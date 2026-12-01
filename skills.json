@@ -1,7 +1,7 @@
 {
   "version": "4.3.2",
-  "updated": "2026-09-21",
-  "total": 141,
+  "updated": "2026-12-01",
+  "total": 142,
   "workAreas": [
     {
       "id": "frontend",
@@ -4585,6 +4585,41 @@
       "notes": "",
       "labels": [],
       "path": "skills/verification-agent"
+    },
+    {
+      "name": "duila",
+      "description": "Agent skill for text, image and video generation plus third-party tool APIs through one USD-billed key. Discovery-first: models, prices and balance are fetched at runtime",
+      "category": "development",
+      "workArea": "agent-engineering",
+      "branch": "Provider Docs",
+      "author": "edwardcharles88",
+      "source": "edwardcharles88/duila-skill",
+      "license": "Proprietary",
+      "tags": [
+        "text-generation",
+        "image-generation",
+        "video-generation",
+        "openai-compatible",
+        "api-gateway",
+        "tools",
+        "search",
+        "scraping"
+      ],
+      "featured": false,
+      "verified": false,
+      "origin": "curated",
+      "trust": "listed",
+      "syncMode": "mirror",
+      "sourceUrl": "https://github.com/edwardcharles88/duila-skill",
+      "whyHere": "One API key and one USD wallet for text, image and video generation plus third-party tool APIs, with live model, price and balance discovery at runtime",
+      "tier": "house",
+      "vendored": true,
+      "distribution": "bundled",
+      "installSource": "",
+      "notes": "",
+      "labels": [],
+      "path": "skills/duila"
     }
   ]
+  
 }
