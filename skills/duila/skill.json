@@ -1,0 +1,78 @@
+{
+  "name": "duila",
+  "display_name": "Duila",
+  "version": "2026-11-26.1",
+  "summary": "One API key for text, image and video generation plus third-party tool APIs.",
+  "description": "Duila gives an agent one USD-billed API key for chat completions, image generation, asynchronous video generation and a catalogue of third-party tool endpoints (search, scraping, papers, data, media). The agent discovers live models, prices, balance and usage from the platform at runtime, so nothing is hard-coded.",
+  "category": "developer-tools",
+  "tags": [
+    "text-generation",
+    "image-generation",
+    "video-generation",
+    "openai-compatible",
+    "api-gateway",
+    "tools",
+    "search",
+    "scraping"
+  ],
+  "triggers": [
+    "generate text with a hosted model",
+    "generate or edit an image",
+    "generate a video",
+    "discover available models and live prices",
+    "check API balance or recent usage",
+    "call a third-party API (search, scraping, papers, data, media) through one key"
+  ],
+  "author": {
+    "name": "Duila",
+    "url": "https://duila.ai"
+  },
+  "homepage": "https://duila.ai",
+  "license": "Proprietary",
+  "default_locale": "en",
+  "skill_file": "SKILL.md",
+  "skill_dir": "duila",
+  "canonical_url": "https://duila.ai/SKILL.md",
+  "requirements": {
+    "network": "Outbound HTTPS access to https://duila.ai",
+    "runtime": "Any agent that can fetch a URL, read Markdown and save a skill folder",
+    "credentials": "A Duila API key stored as API_KEY in the project-root .env file"
+  },
+  "api": {
+    "base_url": "https://duila.ai",
+    "auth": "Authorization: Bearer <API_KEY>",
+    "currency": "USD",
+    "error_format": "OpenAI error object: {error: {message, type, param, code}}"
+  },
+  "entrypoints": [
+    { "method": "GET", "path": "/v1/skills", "purpose": "Capability overview; fetch first on every task." },
+    { "method": "GET", "path": "/v1/skills/guide", "purpose": "Authentication, request formats and polling rules." },
+    { "method": "GET", "path": "/v1/skills/models", "purpose": "Available models; filter with type=text|image|video." },
+    { "method": "GET", "path": "/v1/skills/models/{name}/pricing", "purpose": "Live model pricing in USD." },
+    { "method": "GET", "path": "/v1/skills/balance", "purpose": "Wallet balance in USD." },
+    { "method": "GET", "path": "/v1/skills/usage", "purpose": "Usage summary for the recent days." },
+    { "method": "POST", "path": "/v1/chat/completions", "purpose": "OpenAI-compatible chat completion." },
+    { "method": "POST", "path": "/v1/images/generations", "purpose": "OpenAI-compatible image generation." },
+    { "method": "POST", "path": "/v1/videos", "purpose": "Create an asynchronous video task." },
+    { "method": "GET", "path": "/v1/videos/{video_id}", "purpose": "Poll a video task." },
+    { "method": "GET", "path": "/v1/tools/discover", "purpose": "Find third-party tool endpoints for a task." },
+    { "method": "GET", "path": "/v1/tools/inspect", "purpose": "Read a tool endpoint input schema and prices." },
+    { "method": "POST", "path": "/v1/tools/run", "purpose": "Call a tool endpoint; 202 means poll the run." },
+    { "method": "POST", "path": "/v1/skills/feedback", "purpose": "Report mismatches between docs and behaviour." }
+  ],
+  "install": {
+    "canonical_url": "https://duila.ai/SKILL.md",
+    "target_path": "<skills-dir>/duila/SKILL.md",
+    "steps": [
+      "Download https://duila.ai/SKILL.md.",
+      "Save it as <skills-dir>/duila/SKILL.md in the active client's project-level or user-level skills directory. If the client has no skills directory, save it as a project instruction file.",
+      "Create an API key at https://duila.ai/console/api-keys and write API_KEY=<key> into the project-root .env file.",
+      "Reload the client so the skill is available in the next session."
+    ]
+  },
+  "support": {
+    "console": "https://duila.ai/console/api-keys",
+    "feedback_endpoint": "POST /v1/skills/feedback",
+    "documentation": "https://duila.ai/v1/skills/guide"
+  }
+}
