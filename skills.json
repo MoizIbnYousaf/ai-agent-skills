@@ -1,7 +1,7 @@
 {
   "version": "4.3.2",
-  "updated": "2026-09-21",
-  "total": 141,
+  "updated": "2026-12-16",
+  "total": 142,
   "workAreas": [
     {
       "id": "frontend",
@@ -4585,6 +4585,36 @@
       "notes": "",
       "labels": [],
       "path": "skills/verification-agent"
+    },
+    {
+      "name": "lab-result-interpreter",
+      "description": "Use when interpreting routine clinical lab results (HbA1c, lipid panel, kidney eGFR CKD-EPI 2021, liver FIB-4, HOMA-IR/TyG insulin resistance, and SI mmol/L vs mg/dL units) using Health Vietnam's peer-reviewed calculators and methodology in 8 languages.",
+      "category": "productivity",
+      "workArea": "workflow",
+      "branch": "Research & Writing",
+      "author": "healthvietnam",
+      "source": "healthvietnam/healthvietnam.com",
+      "license": "CC-BY-4.0",
+      "tags": [
+        "healthcare",
+        "clinical-calculators",
+        "mcp"
+      ],
+      "featured": false,
+      "verified": false,
+      "origin": "curated",
+      "trust": "listed",
+      "syncMode": "mirror",
+      "sourceUrl": "https://github.com/healthvietnam/healthvietnam.com/tree/main/skills/lab-result-interpreter",
+      "whyHere": "Bridges SI (mmol/L) and US (mg/dL) clinical lab interpretation with deterministic calculations via a zero-auth Remote MCP server and canonical citations rather than mental arithmetic.",
+      "lastVerified": "2026-12-16",
+      "vendored": true,
+      "tier": "house",
+      "distribution": "bundled",
+      "installSource": "",
+      "notes": "",
+      "labels": [],
+      "path": "skills/lab-result-interpreter"
     }
   ]
 }
