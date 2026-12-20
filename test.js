@@ -2344,6 +2344,7 @@ test('help output shows scope-based targets and legacy agent support', () => {
   assertContains(output, '-p, --project');
   assertContains(output, '.agents/skills/');
   assertContains(output, 'Legacy agents');
+  assertContains(output, 'rovo');
   assertContains(output, '--agent');
   assertContains(output, '--collection');
   assertContains(output, 'Direct repo install (default global targets)');
@@ -2719,6 +2720,40 @@ test('install --agent cursor still works (legacy path)', () => {
   assertContains(output, 'Dry Run');
   assertContains(output, 'Targets:');
   assertContains(output, '.cursor');
+});
+
+test('--agent rovo manages the standalone Rovo CLI skill separately from Claude', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'rovo-home-'));
+  const options = { cwd: home, env: { ...process.env, HOME: home, USERPROFILE: home } };
+  const skill = 'best-practices';
+  const target = path.join(home, '.rovo', 'skills');
+  const claude = path.join(home, '.claude', 'skills', skill, 'SKILL.md');
+  try {
+    fs.mkdirSync(path.dirname(claude), { recursive: true });
+    fs.writeFileSync(claude, 'Existing Claude copy');
+
+    const preview = runCommandResult(['install', skill, '--agent', 'rovo', '--dry-run'], options);
+    assertEqual(preview.status, 0);
+    assertContains(preview.stdout, target);
+    assert(!fs.existsSync(target), 'Dry run should not create the Rovo target');
+
+    const install = runCommandResult(['install', skill, '--agent', 'rovo'], options);
+    assertEqual(install.status, 0);
+    assert(fs.existsSync(path.join(target, skill, 'SKILL.md')), 'Expected the Rovo skill');
+    const list = runCommandResult(['list', '--installed', '--agent', 'rovo', '--format', 'json'], options);
+    assertEqual(list.status, 0);
+    const records = parseJsonLines(list.stdout);
+    assertEqual(records[0].data.scope, 'rovo');
+    assertEqual(records[0].data.path, target);
+    assert(records.some(row => row.data.kind === 'item' && row.data.skill.name === skill));
+
+    const uninstall = runCommandResult(['uninstall', skill, '--agent', 'rovo'], options);
+    assertEqual(uninstall.status, 0);
+    assert(!fs.existsSync(path.join(target, skill)), 'Expected the Rovo skill to be removed');
+    assertEqual(fs.readFileSync(claude, 'utf8'), 'Existing Claude copy');
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
 });
 
 test('install --all targets both global and project scopes (dry-run)', () => {

@@ -6149,7 +6149,7 @@ ${colors.bold}Examples:${colors.reset}
   npx ai-agent-skills vendor ~/repo --skill my-skill --area frontend --branch React --why "I want the local copy."
 
 ${colors.bold}Legacy agents:${colors.reset}
-  Still supported via --agent <name>: cursor, amp, codex, gemini, goose, opencode, letta, kilocode
+  Still supported via --agent <name>: cursor, amp, codex, gemini, goose, opencode, letta, kilocode, rovo
 
 ${colors.bold}More info:${colors.reset}
   Use ${colors.cyan}list${colors.reset} and ${colors.cyan}collections${colors.reset} to inspect the active library

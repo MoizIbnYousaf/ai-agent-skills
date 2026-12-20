@@ -409,6 +409,7 @@ Still supported through `--agent <name>`:
 - `opencode`
 - `letta`
 - `kilocode`
+- `rovo` (standalone Rovo CLI, `~/.rovo/skills/`)
 - `project`
 
 ## What I Care About
