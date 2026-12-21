@@ -2,6 +2,36 @@
 
 All notable changes to this project will be documented in this file.
 
+## [5.0.0] - Unreleased
+
+### Changed
+- The code moved from two large files into small ES modules under `src/`, with one file per command.
+- Node 22 or newer is required.
+- Ink, React and YAML are on their current major versions. `npm audit` reports no known vulnerabilities.
+- An unknown agent name now stops with an error. Install, sync and uninstall used to act on Claude Code's skills instead.
+- The `mktg` collection matches marketing-cli 0.9.0: 33 skills that no longer exist upstream are gone and 8 new ones are in.
+
+### Fixed
+- Commands that fail now exit with an error code. Installing, syncing, removing or reading about a skill that does not exist used to exit as if it had worked.
+- A sync that fails keeps the installed skill. It used to delete it.
+- A Git password stored in a source URL no longer appears in error messages.
+- `init-library --dry-run` no longer creates the folder, and works with `--import`.
+- `curate` with nothing to change says so. `add` keeps the tags and labels you give it. `vendor` and `catalog` respect `--feature` and `--ref`.
+- Installing one skill to two agents counts it once.
+- In the terminal browser, typing `b` in a text field no longer closes it, and typing `q` in the command palette no longer quits.
+- Opening a link from the terminal browser works on Windows and Linux.
+- Installing a collection downloads each repository once. It used to clone the repository again for every skill.
+- A failed download no longer leaves a temporary folder behind.
+- `doctor` counted every check twice in its text output.
+- The value after `--ref` is no longer mistaken for a skill name.
+- The `llm-application-dev` example no longer uses a retired Claude model. Thanks to kasparovabi.
+- `swift-concurrency` and `ios-simulator-skill` point at the folders their repositories use now.
+
+### Added
+- Three new collections: `pstack` (58 skills), `emil-kowalski` (22) and `matt-pocock` (30).
+- `--agent rovo` installs for the Rovo CLI. Thanks to sraizada42.
+- `npm run check:upstreams` confirms that every cataloged skill still exists upstream. It runs weekly on GitHub.
+
 ## [4.3.1] - 2026-05-03
 
 ### Added

@@ -29,7 +29,7 @@ Ask only what you need to choose shelves, starting sources, and default install 
 ```bash
 npx ai-agent-skills init-library my-library
 cd my-library
-npx ai-agent-skills add frontend-design --area frontend --branch Implementation --why "I want this on my shelf."
+npx ai-agent-skills add frontend-design --area frontend --branch Implementation --why "Our default for new screens."
 npx ai-agent-skills add anthropics/skills --skill webapp-testing --area workflow --branch Testing --why "I want browser-level checks in this library."
 npx ai-agent-skills install frontend-design -p
 npx ai-agent-skills sync frontend-design -p

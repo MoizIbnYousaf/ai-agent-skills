@@ -34,7 +34,7 @@ If a skill is fine but does not add much, I would rather leave it out.
 4. Keep the source repo, `sourceUrl`, and attribution clean.
 5. Set the right trust level and sync mode. Most additions should start as `listed` and either `mirror` or `snapshot`.
 6. Make sure the work area and tags are clean. Put the skill in a collection only if it clearly belongs on one of the shorter CLI shelves.
-7. Run `node test.js`.
+7. Run `npm test` and `npm run lint`.
 8. Open a PR with a short explanation of why it belongs.
 
 ## Categories

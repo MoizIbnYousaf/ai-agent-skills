@@ -1,0 +1,85 @@
+export const THEMES = [
+  {
+    id: 'house-amber',
+    label: 'House Amber',
+    caption: 'Warm editorial atlas',
+    colors: {
+      accent: '#f4a261',
+      accentSoft: '#84a59d',
+      success: '#7bd389',
+      warning: '#e9c46a',
+      text: '#f8fafc',
+      muted: '#94a3b8',
+      border: '#3f4c5a',
+      borderSoft: '#22303d',
+      selectedBg: '#18212b',
+      panel: '#10161f',
+      panelSoft: '#0b1119',
+      panelRaised: '#151d28',
+      chipBg: '#17202b',
+      chipActiveBg: '#233140',
+      barMode: '#f4a261',
+      barContext: '#2a9d8f',
+      barHint: '#264653',
+      rail: '#4d5f73',
+    },
+  },
+  {
+    id: 'emerald-stack',
+    label: 'Emerald Stack',
+    caption: 'Deep library stacks',
+    colors: {
+      accent: '#7fc8a9',
+      accentSoft: '#6ba292',
+      success: '#96f2c4',
+      warning: '#e9c46a',
+      text: '#edf6f3',
+      muted: '#8ea7a0',
+      border: '#355250',
+      borderSoft: '#223736',
+      selectedBg: '#12211f',
+      panel: '#0c1515',
+      panelSoft: '#091010',
+      panelRaised: '#111b1b',
+      chipBg: '#14201f',
+      chipActiveBg: '#1c3130',
+      barMode: '#7fc8a9',
+      barContext: '#4f8f87',
+      barHint: '#214e4a',
+      rail: '#4d7972',
+    },
+  },
+  {
+    id: 'blueprint-noir',
+    label: 'Blueprint Noir',
+    caption: 'Night archive glow',
+    colors: {
+      accent: '#8fb8ff',
+      accentSoft: '#7a9cd6',
+      success: '#7bd4b5',
+      warning: '#f2cf7a',
+      text: '#eef3ff',
+      muted: '#91a2bf',
+      border: '#39445f',
+      borderSoft: '#222a3b',
+      selectedBg: '#151b29',
+      panel: '#0c111a',
+      panelSoft: '#090d14',
+      panelRaised: '#111725',
+      chipBg: '#161d2b',
+      chipActiveBg: '#20304a',
+      barMode: '#8fb8ff',
+      barContext: '#5f84c7',
+      barHint: '#223f6a',
+      rail: '#5b6f92',
+    },
+  },
+];
+
+export const COLORS = { ...THEMES[0].colors };
+
+export function applyTheme(themeIndex) {
+  const theme = THEMES[themeIndex] || THEMES[0];
+  Object.assign(COLORS, theme.colors);
+  return theme;
+}
