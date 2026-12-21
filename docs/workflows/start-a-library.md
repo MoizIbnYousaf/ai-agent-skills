@@ -59,4 +59,4 @@ The default workspace starts with five shelves:
 - `workflow`
 - `agent-engineering`
 
-Run `list`, `search`, `collections`, and `browse` from inside the workspace when you want the CLI and TUI to read your library instead of the bundled one.
+Run `list`, `search`, `collections`, and `browse` from inside the workspace to read your library instead of the bundled one. In `browse`, press `:` to add skills and `c` to edit one.

@@ -1026,7 +1026,7 @@
       "trust": "listed",
       "syncMode": "live",
       "sourceUrl": "https://github.com/openai/skills/tree/main/skills/.curated/figma-implement-design",
-      "whyHere": "OpenAI's Figma-driven frontend implementation flow. Pairs with frontend-design — different taste, same shelf, designer-handoff path covered.",
+      "whyHere": "OpenAI's Figma-driven frontend implementation flow. Pairs with frontend-design when you have a designer's file to build from.",
       "addedDate": "2026-05-05",
       "tier": "upstream",
       "distribution": "live",

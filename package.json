@@ -1,7 +1,7 @@
 {
   "name": "ai-agent-skills",
   "version": "5.0.0",
-  "description": "Curated agent skills library and library manager for building your own.",
+  "description": "A package manager for agent skills, with a library to browse and install from, or to build for your team.",
   "bin": {
     "ai-agent-skills": "bin/cli.js"
   },
@@ -16,18 +16,16 @@
     "docs": "node scripts/render-docs.js",
     "check:upstreams": "node scripts/check-upstreams.js",
     "test:live": "node scripts/test-live.js",
-    "test:offline": "node --test \"test/*.test.js\""
+    "test:offline": "node --test \"test/*.test.js\"",
+    "vendor:tui": "node scripts/vendor-tui.js"
   },
   "dependencies": {
-    "htm": "^3.1.1",
-    "ink": "^8.0.0",
-    "ink-text-input": "^6.0.0",
-    "react": "^19.2.0",
     "yaml": "^2.9.1"
   },
   "files": [
     "bin/",
     "src/",
+    "vendor/",
     "skills/",
     "skills.json",
     "docs/workflows/",

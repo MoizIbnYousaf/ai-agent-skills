@@ -10,6 +10,7 @@ npm run format            # fix formatting
 npm run validate          # check skills.json and the bundled skills
 npm run docs              # rebuild the generated parts of README.md and WORK_AREAS.md
 npm run check:upstreams   # confirm that every upstream skill still exists
+npm run vendor:tui        # rebuild vendor/tui/ after changing its version in scripts/vendor-tui.js
 ```
 
 ## Where things are
@@ -24,7 +25,8 @@ npm run check:upstreams   # confirm that every upstream skill still exists
 | `src/library/` | The bundled library and people's own libraries |
 | `src/sources/` | Understanding sources such as `owner/repo` and downloading them |
 | `src/security/` | Checks on names, paths and content from outside |
-| `src/tui/` | The terminal browser, built with Ink |
+| `src/tui/` | The terminal browser. `app.js` holds its state, `views/` draws it, `keys.js` lists the shortcuts, and `dialogs.js` the menus. |
+| `vendor/tui/` | [tui](https://github.com/vercel-labs/tui) by Vercel, which draws the browser, bundled into one file. Its npm package installs a compiler of about 230 MB that we never run. |
 | `skills.json` | The catalog |
 | `skills/` | Skills copied into this repository |
 | `test/` | Tests by topic. `test/network/` holds the ones that download. |
@@ -34,4 +36,5 @@ npm run check:upstreams   # confirm that every upstream skill still exists
 - Treat names, paths, repositories and skill text as untrusted. Pass them through `src/security/` before using them.
 - Text output is for people and `--format json` is for programs. A change to one usually needs the other.
 - Change the catalog with the CLI, then run `npm run docs`. Do not edit the generated tables by hand.
+- Test the browser with `createTestApp`, as `test/browser.test.js` does. It needs no terminal and no network.
 - Tests run with a temporary home folder. Import from `test/helpers.js` so that yours do too.

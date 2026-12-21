@@ -30,6 +30,7 @@ temp/
 # Internal working papers
 docs/*
 !docs/workflows/
+!docs/images/
 docs/workflows/*
 !docs/workflows/*.md
 !docs/releases/

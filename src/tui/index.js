@@ -1,48 +1,48 @@
-import { render } from 'ink';
+import fs from 'node:fs';
+import path from 'node:path';
 
-import { resolveLibraryContext } from '../library/context.js';
-import { App } from './app.js';
+import { runApp } from '../../vendor/tui/index.js';
+import { loadCatalogData } from '../catalog/data.js';
+import { buildReviewQueue } from '../catalog/mutations.js';
+import { readWorkspaceConfig, resolveLibraryContext } from '../library/context.js';
+import { colors } from '../ui/colors.js';
+import { listRepoSkills, openInBrowser, runCli } from './actions.js';
+import { createBrowser } from './app.js';
 import { buildCatalog } from './catalog.js';
-import { html } from './html.js';
-import { enterInteractiveScreen } from './terminal.js';
+import { loadSkillFile } from './skill-file.js';
 
+/** The library that ships with the package can only be edited in a checkout of its repository. */
+function canEditLibrary(context) {
+  return context.mode === 'workspace' || fs.existsSync(path.join(context.rootDir, '.git'));
+}
+
+/** Open the browser and wait until it is closed and its last install has finished. */
 export async function launchTui({ agent = null, scope = 'global' } = {}) {
-  const libraryContext = resolveLibraryContext();
-  const catalog = buildCatalog(libraryContext);
-  const restoreScreen = enterInteractiveScreen(process.stdout);
-
-  return await new Promise((resolve) => {
-    let exitAction = null;
-    const instance = render(
-      html`<${App}
-        catalog=${catalog}
-        scope=${scope}
-        agent=${agent}
-        onExit=${(action) => {
-          exitAction = action;
-        }}
-        libraryContext=${libraryContext}
-      />`,
-      {
-        stdout: process.stdout,
-        stdin: process.stdin,
-        stderr: process.stderr,
-        exitOnCtrlC: true,
-        patchConsole: true,
-      },
-    );
-
-    instance
-      .waitUntilExit()
-      .then(() => {
-        instance.cleanup();
-        restoreScreen();
-        resolve(exitAction);
-      })
-      .catch(() => {
-        instance.cleanup();
-        restoreScreen();
-        resolve(exitAction);
-      });
+  const context = resolveLibraryContext();
+  let app = null;
+  const browser = createBrowser({
+    title:
+      context.mode === 'workspace'
+        ? readWorkspaceConfig(context)?.libraryName || path.basename(context.rootDir)
+        : 'AI Agent Skills',
+    agent,
+    scope,
+    canEdit: canEditLibrary(context),
+    services: {
+      loadCatalog: () => buildCatalog(context),
+      loadSkillFile,
+      listRepoSkills,
+      runCli,
+      openUrl: openInBrowser,
+      reviewQueue: () => buildReviewQueue(loadCatalogData(context)),
+      close: () => app.stop(),
+    },
   });
+
+  app = runApp({ view: browser.view, keys: browser.keys, mouse: { motion: false } });
+  await app.done();
+
+  if (browser.busy()) console.log(`${browser.busy()}…`);
+  await browser.settle();
+  for (const line of browser.finished) console.log(`${colors.green}✓${colors.reset} ${line}`);
 }

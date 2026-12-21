@@ -1,251 +1,236 @@
-import { discoverSourceSkillsForCatalog, openInBrowser } from './actions.js';
-import { getInstallOptions } from './install-options.js';
+import { getMainTargets, getOtherAgentTargets } from './install-targets.js';
 
-const MENU_FOOTER = 'Enter chooses · Esc closes';
+/*
+ * A dialog is data. A menu has `items` and `choose`; a text dialog has `value` and `submit`.
+ * `library` is what app.js lets a dialog do: show, close, install, change, open and find.
+ */
+
+const CANCEL = { label: 'Cancel' };
+
+/** Ask where to install. `args` is what to install: a skill name, or a set. */
+export function installDialog(library, { name, args }) {
+  const install = (target) => library.install({ name, args: [...args, ...target.args], done: target.done });
+  const others = {
+    label: 'Another agent',
+    note: 'Codex, Cursor, Gemini and more',
+    choose: () =>
+      library.show({
+        title: `Install ${name}`,
+        note: 'Which agent is it for?',
+        items: getOtherAgentTargets(library).map((target) => ({ ...target, choose: () => install(target) })),
+      }),
+  };
+  return {
+    title: `Install ${name}`,
+    note: 'Where should it go?',
+    items: [
+      ...getMainTargets(library).map((target) => ({ ...target, choose: () => install(target) })),
+      others,
+      CANCEL,
+    ],
+  };
+}
+
+const shelfItems = (library, choose) =>
+  library.shelves().map(({ id, title, description }) => ({
+    label: title,
+    note: description,
+    choose: () => choose(id),
+  }));
+
+function placeDialog(library, { name, branch = '', place }) {
+  return {
+    title: `Shelf for ${name}`,
+    note: 'Which shelf does it belong on?',
+    items: shelfItems(library, (area) =>
+      library.show({
+        title: `Group for ${name}`,
+        note: 'The heading it sits under on that shelf, like Testing.',
+        value: branch,
+        submit: (group) => place(area, group),
+      }),
+    ),
+  };
+}
 
 const TRUST_LEVELS = [
-  { id: 'listed', label: 'listed', description: 'Included, but still needs more review.' },
-  { id: 'reviewed', label: 'reviewed', description: 'Curated and checked enough to recommend.' },
-  { id: 'verified', label: 'verified', description: 'Personally verified recently.' },
+  { id: 'listed', note: 'In the library. Not checked yet.' },
+  { id: 'reviewed', note: 'Read, and good enough to recommend.' },
+  { id: 'verified', note: 'Tested by you. Records today as the date.' },
 ];
 
 /** Fields edited as one line of text. Notes, tags and labels may be cleared. */
-const EDITABLE_FIELDS = {
-  description: {
-    title: 'Edit description',
-    subtitle: 'Short trigger text for the skill.',
-    read: (skill) => skill.description,
+const TEXT_FIELDS = [
+  { id: 'why', label: 'Why it is here', note: 'What people read before they install it.', key: 'whyHere' },
+  { id: 'description', label: 'Description', note: 'What it does, in a sentence.', key: 'description' },
+  { id: 'tags', label: 'Tags', note: 'Search words, separated by commas.', key: 'tags', optional: true },
+  {
+    id: 'labels',
+    label: 'Labels',
+    note: 'Your own labels, separated by commas.',
+    key: 'labels',
+    optional: true,
   },
-  why: {
-    title: 'Edit why it belongs',
-    subtitle: 'The curator note comes first on the skill page.',
-    read: (skill) => skill.whyHere,
-  },
-  notes: {
-    title: 'Edit notes',
-    subtitle: 'Private curator notes.',
-    read: (skill) => skill.notes,
-    allowBlank: true,
-  },
-  tags: {
-    title: 'Edit tags',
-    subtitle: 'Comma-separated search tags.',
-    read: (skill) => (skill.tags || []).join(', '),
-    allowBlank: true,
-  },
-  labels: {
-    title: 'Edit labels',
-    subtitle: 'Private curator labels.',
-    read: (skill) => (skill.labels || []).join(', '),
-    allowBlank: true,
-  },
-};
+  { id: 'notes', label: 'Private notes', note: 'Only you see these.', key: 'notes', optional: true },
+];
 
-function curateItems(skill) {
-  return [
-    { id: 'move', label: 'Move shelf / branch', description: 'Re-shelve this pick inside the library.' },
-    { id: 'description', label: 'Edit description', description: 'Adjust the short trigger description.' },
-    { id: 'why', label: 'Edit why it belongs', description: 'Rewrite the editorial note.' },
-    { id: 'notes', label: 'Edit notes', description: 'Add curator-only notes.' },
-    { id: 'tags', label: 'Edit tags', description: 'Comma-separated topical search tags.' },
-    { id: 'labels', label: 'Edit labels', description: 'Private curator labels.' },
-    { id: 'trust', label: 'Set trust', description: `Current: ${skill.trust}` },
-    {
-      id: 'featured',
-      label: skill.featured ? 'Unfeature pick' : 'Feature pick',
-      description: 'Toggle whether this pick is featured.',
-    },
-    {
-      id: 'verify',
-      label: skill.lastVerified ? 'Clear verified' : 'Set verified',
-      description: skill.lastVerified
-        ? `Currently ${skill.lastVerified}`
-        : 'Mark this pick as verified today.',
-    },
-    {
-      id: 'remove',
-      label: 'Remove from library',
-      description: 'Delete this pick from shelves and collections.',
-    },
-  ];
-}
+/** Edit one entry of a library. */
+export function editDialog(library, skill) {
+  const change = (args, done) => library.change(['curate', skill.name, ...args], done);
 
-function chooseCurateAction({ id }, { skill, show, mutate }) {
-  if (EDITABLE_FIELDS[id]) {
-    show({ type: 'field', field: id, value: EDITABLE_FIELDS[id].read(skill) || '' });
-  } else if (id === 'move') {
-    show({ type: 'move-area', value: skill.workArea || '' });
-  } else if (id === 'trust') {
-    show({ type: 'trust' });
-  } else if (id === 'remove') {
-    show({ type: 'remove' });
-  } else if (id === 'featured') {
-    mutate(
-      ['curate', skill.name, skill.featured ? '--unfeature' : '--feature'],
-      skill.featured ? 'Removed from featured picks.' : 'Marked as featured.',
-    );
-  } else if (id === 'verify') {
-    mutate(
-      ['curate', skill.name, skill.lastVerified ? '--clear-verified' : '--verify'],
-      skill.lastVerified ? 'Cleared verified state.' : 'Marked as verified.',
-    );
-  }
-}
+  const editField = ({ id, label, note, key, optional }) => ({
+    label,
+    note,
+    choose: () =>
+      library.show({
+        title: `${label}: ${skill.name}`,
+        note,
+        value: [skill[key] || ''].flat().join(', '),
+        optional,
+        submit: (value) => change([`--${id}`, value], `Saved ${label.toLowerCase()} for ${skill.name}`),
+      }),
+  });
 
-/**
- * Every menu and text dialog in the app. A dialog in state is `{ type, value, index, ...details }`.
- * Menus have `items` and `choose`. Text dialogs have `submit`, which gets the trimmed value.
- */
-const DIALOGS = {
-  install: {
-    items: (dialog, { skill, agent }) => getInstallOptions(skill, agent),
-    choose(option, { skill, close, quit }) {
-      if (option.action) return quit(option.action);
-      if (option.id === 'open') openInBrowser(skill.sourceUrl);
-      close();
-    },
-  },
-
-  review: {
-    items: (dialog, { reviewQueue }) => reviewQueue,
-    choose: (entry, { open }) => open({ type: 'skill', skillName: entry.skill.name }),
-  },
-
-  curate: {
-    title: 'Curate this pick',
-    subtitle: 'Edit placement, notes, trust, and labels.',
-    footer: MENU_FOOTER,
-    items: (dialog, { skill }) => curateItems(skill),
-    choose: chooseCurateAction,
-  },
-
-  trust: {
-    title: 'Set trust',
-    subtitle: 'Choose the curator confidence for this pick.',
-    footer: MENU_FOOTER,
-    items: () => TRUST_LEVELS,
-    choose: ({ id }, { skill, mutate }) =>
-      mutate(['curate', skill.name, '--trust', id], `Trust set to ${id}.`),
-  },
-
-  remove: {
-    title: 'Remove from library',
-    subtitle: 'This deletes the pick from shelves and collections.',
-    footer: MENU_FOOTER,
-    items: () => [
-      { id: 'cancel', label: 'Keep it', description: 'Close without changing the library.' },
-      { id: 'remove', label: 'Remove it', description: 'Hard delete this pick from the catalog.' },
-    ],
-    choose({ id }, { skill, mutate, back, close }) {
-      if (id === 'cancel') return close();
-      if (mutate(['curate', skill.name, '--remove', '--yes'], 'Removed from the library.')) back();
-    },
-  },
-
-  field: {
-    title: ({ field }) => EDITABLE_FIELDS[field].title,
-    subtitle: ({ field }) => EDITABLE_FIELDS[field].subtitle,
-    footer: 'Enter saves · Esc closes',
-    allowBlank: ({ field }) => Boolean(EDITABLE_FIELDS[field].allowBlank),
-    submit: (value, { field }, { skill, mutate }) =>
-      mutate(['curate', skill.name, `--${field}`, value], 'Curator note saved.'),
-  },
-
-  'move-area': {
-    title: 'Move shelf',
-    subtitle: 'Enter the shelf id, like frontend, backend, mobile, workflow, or agent-engineering.',
-    footer: 'Enter continues to branch · Esc closes',
-    submit: (value, dialog, { skill, show }) =>
-      show({ type: 'move-branch', workArea: value, value: skill.branch || '' }),
-  },
-
-  'move-branch': {
-    title: 'Move branch',
-    subtitle: ({ workArea }) => `Shelf: ${workArea}`,
-    footer: 'Enter saves placement · Esc closes',
-    submit: (value, { workArea }, { skill, mutate }) =>
-      mutate(['curate', skill.name, '--area', workArea, '--branch', value], 'Shelf placement updated.'),
-  },
-
-  'add-from-library': {
-    title: 'Add From Library',
-    subtitle: 'Enter a bundled skill name like frontend-design or pdf.',
-    footer: 'Enter continues to shelf placement · Esc closes',
-    submit: (value, dialog, { show }) =>
-      show({ type: 'place-area', pick: { name: value, command: ['add', value] } }),
-  },
-
-  'add-from-repo': {
-    title: 'Add From Repo',
-    subtitle: 'Enter a GitHub repo like openai/skills or anthropics/skills.',
-    footer: 'Enter discovers skills · Esc closes',
-    submit(value, dialog, { show, fail }) {
-      try {
-        show({ type: 'repo-skill', source: value, skills: discoverSourceSkillsForCatalog(value) });
-      } catch (error) {
-        fail(error.message);
-      }
-    },
-  },
-
-  'repo-skill': {
-    title: 'Choose upstream skill',
-    subtitle: ({ source }) => source,
-    footer: 'Enter continues to shelf placement · Esc closes',
-    items: ({ source, skills }) =>
-      skills.map((skill) => ({
-        id: skill.name,
-        label: skill.name,
-        description: skill.description || 'No description',
-        meta: skill.relativeDir && skill.relativeDir !== '.' ? skill.relativeDir : 'repo root',
-        pick: { name: skill.name, command: ['catalog', source, '--skill', skill.name] },
-      })),
-    choose: ({ pick }, { show }) => show({ type: 'place-area', pick }),
-  },
-
-  'place-area': {
-    title: 'Choose shelf',
-    subtitle: ({ pick }) => `Skill: ${pick.name}`,
-    footer: 'Enter continues · Esc closes',
-    submit: (value, { pick }, { show }) => show({ type: 'place-branch', pick, workArea: value }),
-  },
-
-  'place-branch': {
-    title: 'Choose branch',
-    subtitle: ({ workArea }) => `Shelf: ${workArea}`,
-    footer: 'Enter continues · Esc closes',
-    submit: (value, { pick, workArea }, { show }) =>
-      show({ type: 'place-why', pick, workArea, branch: value }),
-  },
-
-  'place-why': {
-    title: 'Why it belongs',
-    subtitle: 'The note people read before they install it.',
-    footer: 'Enter adds the skill · Esc closes',
-    submit(value, { pick, workArea, branch }, { mutate, open }) {
-      const args = [...pick.command, '--area', workArea, '--branch', branch, '--why', value];
-      if (mutate(args, `Added ${pick.name}.`)) open({ type: 'skill', skillName: pick.name });
-    },
-  },
-};
-
-const resolve = (value, dialog) => (typeof value === 'function' ? value(dialog) : value);
-
-/** Combine a dialog in state with its definition, ready to draw and to drive from the keyboard. */
-export function describeDialog(dialog, context) {
-  const definition = DIALOGS[dialog.type];
-  const isMenu = Boolean(definition.items);
   return {
-    type: dialog.type,
-    isMenu,
-    title: resolve(definition.title, dialog),
-    subtitle: resolve(definition.subtitle, dialog),
-    footerLines: [definition.footer],
-    items: isMenu ? definition.items(dialog, context) : [],
-    choose: (item) => definition.choose(item, context),
-    submit() {
-      const value = (dialog.value || '').trim();
-      if (value || resolve(definition.allowBlank, dialog)) definition.submit(value, dialog, context);
-    },
+    title: `Edit ${skill.name}`,
+    items: [
+      ...TEXT_FIELDS.map(editField),
+      {
+        label: 'Shelf',
+        note: `${skill.workAreaTitle} / ${skill.branchTitle}`,
+        choose: () =>
+          library.show(
+            placeDialog(library, {
+              name: skill.name,
+              branch: skill.branch,
+              place: (area, group) => change(['--area', area, '--branch', group], `Moved ${skill.name}`),
+            }),
+          ),
+      },
+      {
+        label: 'Trust',
+        note: `Now: ${skill.trust}`,
+        choose: () =>
+          library.show({
+            title: `How far do you trust ${skill.name}?`,
+            items: TRUST_LEVELS.map(({ id, note }) => ({
+              label: id,
+              note,
+              choose: () => change(['--trust', id], `${skill.name} is now ${id}`),
+            })),
+          }),
+      },
+      {
+        label: skill.featured ? 'Stop featuring it' : 'Feature it',
+        note: 'Featured skills come first in lists.',
+        choose: () =>
+          change(
+            [skill.featured ? '--unfeature' : '--feature'],
+            skill.featured ? `${skill.name} is no longer featured` : `${skill.name} is featured`,
+          ),
+      },
+      {
+        label: 'Remove from the library',
+        note: 'Takes it off its shelf and out of its sets.',
+        choose: () =>
+          library.show({
+            title: `Remove ${skill.name}?`,
+            note: 'This edits skills.json. Copies people installed stay where they are.',
+            items: [
+              { label: 'Keep it' },
+              { label: 'Remove it', choose: () => change(['--remove', '--yes'], `Removed ${skill.name}`) },
+            ],
+          }),
+      },
+      CANCEL,
+    ],
+  };
+}
+
+function addDialog(library, { name, command }) {
+  return placeDialog(library, {
+    name,
+    place: (area, branch) =>
+      library.show({
+        title: `Why is ${name} here?`,
+        note: 'What people read before they install it.',
+        value: '',
+        submit: (why) =>
+          library.change(
+            [...command, '--area', area, '--branch', branch, '--why', why],
+            `Added ${name}`,
+            name,
+          ),
+      }),
+  });
+}
+
+const addFromCollection = (library) => ({
+  title: 'Add a skill from AI Agent Skills',
+  note: 'Its name, like frontend-design or pdf.',
+  value: '',
+  submit: (name) => library.show(addDialog(library, { name, command: ['add', name] })),
+});
+
+const addFromGitHub = (library) => ({
+  title: 'Add a skill from GitHub',
+  note: 'A repository, like openai/skills.',
+  value: '',
+  submit: async (source) => {
+    const skills = await library.find(source);
+    if (!skills) return;
+    library.show({
+      title: `Skills in ${source}`,
+      items: skills.map(({ name, description }) => ({
+        label: name,
+        note: description,
+        choose: () =>
+          library.show(addDialog(library, { name, command: ['catalog', source, '--skill', name] })),
+      })),
+    });
+  },
+});
+
+/** Tools for the person who looks after the library. */
+export function libraryDialog(library) {
+  const queue = library.reviewQueue();
+  return {
+    title: 'Library',
+    items: [
+      ...(library.isWorkspace
+        ? [
+            {
+              label: 'Add a skill from GitHub',
+              note: 'Pick one from any repository',
+              choose: () => library.show(addFromGitHub(library)),
+            },
+            {
+              label: 'Add a skill from AI Agent Skills',
+              note: 'Pick one from the collection this tool comes with',
+              choose: () => library.show(addFromCollection(library)),
+            },
+            {
+              label: 'Rebuild README.md and WORK_AREAS.md',
+              choose: () => library.change(['build-docs'], 'Rebuilt README.md and WORK_AREAS.md'),
+            },
+          ]
+        : []),
+      {
+        label: 'Skills to review',
+        note: queue.length === 0 ? 'Nothing to review' : `${queue.length} need a look`,
+        choose: () =>
+          queue.length === 0
+            ? library.close()
+            : library.show({
+                title: 'Skills to review',
+                items: queue.map(({ skill, reasons }) => ({
+                  label: skill.name,
+                  note: reasons.join(', '),
+                  choose: () => library.open(skill.name),
+                })),
+              }),
+      },
+      CANCEL,
+    ],
   };
 }

@@ -7,7 +7,9 @@ All notable changes to this project will be documented in this file.
 ### Changed
 - The code moved from two large files into small ES modules under `src/`, with one file per command.
 - Node 22 or newer is required.
-- Ink, React and YAML are on their current major versions. `npm audit` reports no known vulnerabilities.
+- The terminal browser is new. Search as you type, filter by shelf or set, and read a skill next to the list. It follows your terminal's light or dark background and works with the mouse. It is built with [tui](https://github.com/vercel-labs/tui).
+- Installing from the browser no longer closes it.
+- YAML is the only dependency left. `npm audit` reports no known vulnerabilities.
 - An unknown agent name now stops with an error. Install, sync and uninstall used to act on Claude Code's skills instead.
 - The `mktg` collection matches marketing-cli 0.9.0: 33 skills that no longer exist upstream are gone and 8 new ones are in.
 
@@ -18,7 +20,7 @@ All notable changes to this project will be documented in this file.
 - `init-library --dry-run` no longer creates the folder, and works with `--import`.
 - `curate` with nothing to change says so. `add` keeps the tags and labels you give it. `vendor` and `catalog` respect `--feature` and `--ref`.
 - Installing one skill to two agents counts it once.
-- In the terminal browser, typing `b` in a text field no longer closes it, and typing `q` in the command palette no longer quits.
+- Letters that are shortcuts can be typed in the terminal browser's text fields.
 - Opening a link from the terminal browser works on Windows and Linux.
 - Installing a collection downloads each repository once. It used to clone the repository again for every skill.
 - A failed download no longer leaves a temporary folder behind.
@@ -28,6 +30,8 @@ All notable changes to this project will be documented in this file.
 - `swift-concurrency` and `ios-simulator-skill` point at the folders their repositories use now.
 
 ### Added
+- The terminal browser shows each skill's `SKILL.md`, loaded from its author's repository, and warns about lines that look like prompt injection.
+- The terminal browser can install a whole set, install for any agent, and copy the install command.
 - Three new collections: `pstack` (58 skills), `emil-kowalski` (22) and `matt-pocock` (30).
 - `--agent rovo` installs for the Rovo CLI. Thanks to sraizada42.
 - `npm run check:upstreams` confirms that every cataloged skill still exists upstream. It runs weekly on GitHub.

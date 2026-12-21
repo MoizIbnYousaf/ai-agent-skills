@@ -3,7 +3,7 @@ import prettier from 'eslint-config-prettier';
 import globals from 'globals';
 
 export default [
-  { ignores: ['skills/'] },
+  { ignores: ['skills/', 'vendor/'] },
   js.configs.recommended,
   prettier,
   {

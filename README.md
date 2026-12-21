@@ -19,7 +19,14 @@
 npx ai-agent-skills
 ```
 
-That opens the library in your terminal. Pick a shelf, read why each skill is there, and install it. Node 22 or newer is required.
+That opens the library in your terminal. Search it or pick a shelf, read any skill's `SKILL.md`, and install it without leaving. Press `?` to see every key. Node 22 or newer is required.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/MoizIbnYousaf/Ai-Agent-Skills/main/docs/images/browser-light.png">
+    <img alt="The library in a terminal: a search box, shelves, a list of skills, and one skill open beside it" src="https://raw.githubusercontent.com/MoizIbnYousaf/Ai-Agent-Skills/main/docs/images/browser-dark.png" width="860">
+  </picture>
+</p>
 
 > **These are personal picks.** This is a set of skills I like, not a ranking, an official list or a security review. Other people wrote most of them, and each one belongs to its author under its own license. Skills are instructions your agent will follow, so read one before you install it.
 

@@ -13,7 +13,6 @@ import {
   assertNotContains,
   createWorkspaceFixture,
   runCommandResult,
-  runModule,
   seedWorkspaceCatalog,
 } from './helpers.js';
 
@@ -88,45 +87,6 @@ test('workspace buildCatalog exposes install state and dependency relationships 
   }
 });
 
-test('viewport profile classifies small terminals correctly', () => {
-  const output = runModule(`
-    import * as layout from './src/tui/layout.js';
-    import {formatPreviewLines} from './src/tui/text.js';
-    console.log(JSON.stringify({
-      micro: layout.getViewportProfile({columns: 80, rows: 24}),
-      tooSmall: layout.getViewportProfile({columns: 50, rows: 16})
-    }));
-  `);
-  const data = JSON.parse(output);
-  assert.equal(data.micro.tier, 'micro');
-  assert.equal(data.micro.compact, true);
-  assert.equal(data.tooSmall.tooSmall, true);
-});
-
-test('atlas grid uses one shared tile height for layout math and rendering', () => {
-  const output = runModule(`
-    import * as layout from './src/tui/layout.js';
-    import {formatPreviewLines} from './src/tui/text.js';
-    const compactHeight = layout.getAtlasTileHeight('default', true);
-    const skillCompactHeight = layout.getAtlasTileHeight('skills', true);
-    const viewport = layout.getViewportState({
-      items: Array.from({length: 12}, (_, index) => ({id: String(index)})),
-      selectedIndex: 0,
-      columns: 100,
-      rows: 30,
-      mode: 'default',
-      compact: true,
-      reservedRows: layout.getReservedRows('home-grid', layout.getViewportProfile({columns: 100, rows: 30}), {showInspector: false}),
-    });
-    console.log(JSON.stringify({compactHeight, skillCompactHeight, viewport}));
-  `);
-  const data = JSON.parse(output);
-  assert.equal(data.compactHeight, 8);
-  assert.equal(data.skillCompactHeight, 7);
-  assert.equal(data.viewport.tileHeight, data.compactHeight);
-  assert.equal(data.viewport.visibleRows, 2);
-});
-
 test('vendored catalog skills carry real markdown into the TUI catalog', () => {
   const catalog = buildCatalog();
   const skill = catalog.skills.find((candidate) => candidate.name === 'best-practices');
@@ -162,15 +122,4 @@ test('npm pack --dry-run excludes tmp reports from the tarball', () => {
   assertContains(output, 'docs/workflows/start-a-library.md');
   assertNotContains(output, 'docs/library-experience-plan.md');
   assertNotContains(output, 'docs/video-transcript-gap-analysis.md');
-});
-
-test('preview formatter handles missing markdown for upstream skills', () => {
-  const output = runModule(`
-    import * as layout from './src/tui/layout.js';
-    import {formatPreviewLines} from './src/tui/text.js';
-    console.log(JSON.stringify(formatPreviewLines(null, 4)));
-  `);
-  const data = JSON.parse(output);
-  assert(Array.isArray(data), 'Expected preview formatter to return an array');
-  assert.equal(data.length, 0, 'Expected no preview lines for missing markdown');
 });
