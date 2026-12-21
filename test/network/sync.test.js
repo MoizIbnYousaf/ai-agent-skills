@@ -24,7 +24,7 @@ test('sync works as the primary refresh command and update remains an alias', ()
       cwd: tmpDir,
       env: { ...process.env, HOME: tempHome },
     });
-    assertContains(checkOutput, 'sync');
+    assertContains(checkOutput, 'up to date');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
     fs.rmSync(tempHome, { recursive: true, force: true });

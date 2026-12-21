@@ -38,6 +38,7 @@ export function updateSkillInPath(skillName, destDir, targetLabel = 'global', dr
     const current = origin.open();
     placeSkill(current.dir, destPath, current.meta);
     success(`Updated: ${skillName}`);
+    info(`Target: ${targetLabel}`);
     info(`Location: ${destPath}`);
     return true;
   } catch (cause) {

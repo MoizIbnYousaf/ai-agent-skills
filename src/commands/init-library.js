@@ -170,7 +170,7 @@ function reportCreatedLibrary(context, library, starterData, { readmeAppended, w
     log(`  cd ${librarySlug}`);
   }
   log(
-    '  npx ai-agent-skills add frontend-design --area frontend --branch Implementation --why "Anchors the frontend shelf with stronger UI craft and production-ready interface direction."',
+    '  npx ai-agent-skills add frontend-design --area frontend --branch Implementation --why "Anchors the frontend shelf with stronger UI craft and production-ready interface direction." --collection starter-pack',
   );
   log('  npx ai-agent-skills build-docs');
   log('  git init');
