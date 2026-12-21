@@ -237,6 +237,7 @@ async function catalog({ parsed, payload }) {
       'catalog openai/skills --list',
       'catalog openai/skills --skill linear --area workflow --branch Linear --why "I use it for issue triage."',
     ]);
+    process.exitCode = 1;
     return;
   }
   await catalogSkills(source, buildWorkspaceMutationOptions(parsed, payload));
@@ -254,6 +255,7 @@ async function vendor({ parsed, payload }) {
       'vendor ~/repo --skill my-skill --area frontend --branch React --why "I want a maintained house copy."',
       'vendor openai/skills --list',
     ]);
+    process.exitCode = 1;
     return;
   }
   await vendorSkill(source, buildWorkspaceMutationOptions(parsed, payload));
@@ -281,10 +283,18 @@ function config({ argv }) {
     showConfig();
     return;
   }
-  for (let i = 0; i < settings.length; i++) {
-    if (settings[i].startsWith('--') && settings[i + 1]) {
-      setConfig(settings[i].slice(2), settings[i + 1]);
-      i++;
+  const words = settings.flatMap((word) => word.split(/(?<=^--[A-Za-z-]+)=/));
+  for (let i = 0; i < words.length; i += 2) {
+    const [flag, value] = words.slice(i, i + 2);
+    if (!flag.startsWith('--') || value === undefined) {
+      usage(`Cannot read this setting: ${[flag, value].filter(Boolean).join(' ')}`, [
+        'config --agents claude,cursor',
+      ]);
+      return;
+    }
+    if (!setConfig(flag.slice(2), value)) {
+      process.exitCode = 1;
+      return;
     }
   }
 }

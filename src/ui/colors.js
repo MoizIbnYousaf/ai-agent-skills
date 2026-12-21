@@ -1,11 +1,9 @@
-export const colors = {
-  reset: '\x1b[0m',
-  bold: '\x1b[1m',
-  dim: '\x1b[2m',
-  green: '\x1b[32m',
-  yellow: '\x1b[33m',
-  blue: '\x1b[34m',
-  cyan: '\x1b[36m',
-  red: '\x1b[31m',
-  magenta: '\x1b[35m',
-};
+const CODES = { reset: 0, bold: 1, dim: 2, green: 32, yellow: 33, blue: 34, cyan: 36, red: 31, magenta: 35 };
+
+const { NO_COLOR, FORCE_COLOR } = process.env;
+const isColorful = FORCE_COLOR ? FORCE_COLOR !== '0' : !NO_COLOR && Boolean(process.stdout.isTTY);
+
+/** Terminal color codes, or empty strings when the output goes to a file, a pipe or NO_COLOR. */
+export const colors = Object.fromEntries(
+  Object.entries(CODES).map(([name, code]) => [name, isColorful ? `\x1b[${code}m` : '']),
+);

@@ -43,12 +43,9 @@ export function setConfig(key, value) {
     config.defaultAgent = value;
   } else if (key === 'agents') {
     // Parse comma-separated agents list
-    const agentsList = value
-      .split(',')
-      .map((a) => a.trim())
-      .filter((a) => validAgents.includes(a));
-    if (agentsList.length === 0) {
-      error(`No valid agents in: ${value}`);
+    const agentsList = value.split(',').map((a) => a.trim());
+    if (!agentsList.every((a) => validAgents.includes(a))) {
+      error(`Not all of these are agents: ${value}`);
       log(`Valid agents: ${validAgents.join(', ')}`);
       return false;
     }

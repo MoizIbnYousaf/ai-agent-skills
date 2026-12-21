@@ -95,7 +95,7 @@ function editSkill(skillName, parsed, context) {
   if (Object.keys(changes).length === 0) {
     error('No curator edits specified.');
     log(
-      'Use flags like --area, --branch, --why, --notes, --tags, --labels, --collection, --remove-from-collection, --trust, --feature, or --remove --yes.',
+      'Use flags like --area, --branch, --category, --why, --notes, --tags, --labels, --collection, --remove-from-collection, --trust, --feature, or --remove --yes.',
     );
     process.exitCode = 1;
     return false;
@@ -115,6 +115,7 @@ function getRequestedChanges(parsed) {
   const changes = {
     workArea: parsed.workArea,
     branch: parsed.branch,
+    category: parsed.category,
     description: parsed.description,
     whyHere: parsed.why,
     notes: parsed.notes,

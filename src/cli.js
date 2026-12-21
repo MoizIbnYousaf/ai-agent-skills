@@ -1,4 +1,4 @@
-import { parseArgs } from './commands/args.js';
+import { applyConfiguredAgents, parseArgs } from './commands/args.js';
 import { handlers } from './commands/handlers.js';
 import { INVALID_JSON_INPUT, parseJsonInput } from './commands/payload.js';
 import { resolveCommandAlias } from './commands/registry.js';
@@ -24,8 +24,17 @@ export async function run(argv) {
     const parsed = parseArgs(argv);
     const command = resolveCommandAlias(parsed.command || '') || parsed.command;
     resetOutputState(resolveOutputFormat(parsed), command || 'help', parsed.format != null);
+    applyConfiguredAgents(parsed);
 
-    if (parsed.unknownAgents.length > 0) {
+    if (parsed.help) {
+      showHelp();
+    } else if (parsed.problem && command !== 'config') {
+      fail(
+        parsed.problem,
+        'Run `npx ai-agent-skills help` for the commands and their options.',
+        'INVALID_FLAGS',
+      );
+    } else if (parsed.unknownAgents.length > 0) {
       fail(
         `Unknown agent: ${parsed.unknownAgents.join(', ')}`,
         'Run `npx ai-agent-skills help` for the supported agents.',

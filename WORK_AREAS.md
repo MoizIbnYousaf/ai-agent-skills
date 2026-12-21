@@ -31,7 +31,7 @@ House copies stay flat under `skills/<name>/`. The catalog holds the real struct
 
 ## Mobile
 
-25 skills. Swift, SwiftUI, iOS, and Apple-platform development, with room for future React Native branches.
+25 skills. Swift, SwiftUI, iOS, and Apple-platform development.
 
 | Branch | Skills | Source |
 | --- | --- | --- |

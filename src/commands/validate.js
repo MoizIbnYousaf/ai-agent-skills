@@ -1,6 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { validateCatalogData } from '../catalog/data.js';
+import { generatedDocsAreInSync } from '../catalog/docs.js';
+import { resolveCatalogSkillSourcePath } from '../catalog/paths.js';
+import { getActiveLibraryContext } from '../library/active.js';
 import { MAX_SKILL_SIZE } from '../paths.js';
 import { getDirectorySize } from '../security/files.js';
 import { validateSkillName } from '../security/input.js';
@@ -11,14 +15,41 @@ import { isJsonOutput, log, setJsonResultData } from '../ui/output.js';
 
 const BYTES_PER_MB = 1024 * 1024;
 
+/** Check a skill folder. Without a path inside a library of your own, check the whole library. */
 export function runValidate(targetPath) {
-  const target = targetPath ? expandPath(targetPath) : process.cwd();
-  const result = validateSkill(target);
+  const context = getActiveLibraryContext();
+  const isLibrary = !targetPath && context.mode === 'workspace';
+  const target = isLibrary ? context.rootDir : expandPath(targetPath || '.');
+  const result = isLibrary ? validateLibrary(context) : validateSkill(target);
 
   if (isJsonOutput()) setJsonResultData({ target, ...result });
   else printResult(target, result);
 
   if (!result.ok) process.exitCode = 1;
+}
+
+function validateLibrary(context) {
+  const { data, errors, warnings } = validateCatalogData(readJson(context.skillsJsonPath));
+  const houseCopies = data.skills.filter((skill) => skill.tier === 'house');
+  for (const skill of houseCopies) {
+    const dir = resolveCatalogSkillSourcePath(skill.name, { sourceContext: context, skill });
+    const problems = validateSkill(dir).errors.map((problem) => `${skill.name}: ${problem}`);
+    errors.push(...problems);
+  }
+
+  const docs = generatedDocsAreInSync(data, {
+    context,
+    readmeSource: fs.readFileSync(context.readmePath, 'utf8'),
+    workAreasSource: fs.readFileSync(context.workAreasPath, 'utf8'),
+  });
+  if (!docs.readmeMatches || !docs.workAreasMatches) {
+    warnings.push('README.md or WORK_AREAS.md is out of date. Run `npx ai-agent-skills build-docs`.');
+  }
+  return { ok: errors.length === 0, skillDir: null, summary: null, errors, warnings };
+}
+
+function readJson(file) {
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
 /** Accepts a skill folder or any file directly inside one. */
@@ -81,11 +112,12 @@ function findWarnings({ name, description }, content, dirName) {
 function printResult(target, { skillDir, summary, errors, warnings }) {
   const { bold, dim, green, red, reset, yellow } = colors;
 
-  log(`\n${bold}Validate Skill${reset}`);
+  log(`\n${bold}Validate ${skillDir ? 'Skill' : 'Library'}${reset}`);
   log(`${dim}${target}${reset}\n`);
   for (const message of errors) log(`  ${red}${bold}ERROR${reset} ${message}`);
   for (const message of warnings) log(`  ${yellow}${bold}WARN${reset}  ${message}`);
-  if (errors.length === 0 && warnings.length === 0) log(`  ${green}${bold}PASS${reset} Skill is valid`);
+  if (errors.length === 0 && warnings.length === 0)
+    log(`  ${green}${bold}PASS${reset} ${skillDir ? 'Skill' : 'Library'} is valid`);
   log('');
 
   if (!summary) return;

@@ -1,20 +1,18 @@
 import fs from 'node:fs';
-import path from 'node:path';
 
-import { validateSkillName } from '../security/input.js';
+import { resolveSkillFolder } from '../install/place.js';
 import { colors } from '../ui/colors.js';
 import { error, info, log, success } from '../ui/output.js';
 import { listInstalledSkillsInPath } from './list.js';
 
 export function uninstallSkillFromPath(skillName, destDir, targetLabel = 'global', dryRun = false) {
+  let skillPath;
   try {
-    validateSkillName(skillName);
+    skillPath = resolveSkillFolder(destDir, skillName);
   } catch (e) {
     error(e.message);
     return false;
   }
-
-  const skillPath = path.join(destDir, skillName);
 
   if (!fs.existsSync(skillPath)) {
     error(`Skill "${skillName}" is not installed in ${targetLabel}.`);

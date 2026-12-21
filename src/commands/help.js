@@ -1,4 +1,5 @@
 import { getLibraryModeHint } from '../library/active.js';
+import { AGENT_PATHS } from '../paths.js';
 import { colors } from '../ui/colors.js';
 import { log } from '../ui/output.js';
 
@@ -7,7 +8,7 @@ export function showHelp() {
   const activeLibraryLine = libraryHint ? `\n${libraryHint}\n` : '\n';
   log(`
 ${colors.bold}AI Agent Skills${colors.reset}
-Curated agent skills library and installer${activeLibraryLine}
+The package manager for agent skills${activeLibraryLine}
 
 ${colors.bold}Usage:${colors.reset}
   npx ai-agent-skills [command] [options]
@@ -27,7 +28,7 @@ ${colors.bold}Commands:${colors.reset}
   ${colors.green}uninstall <name>${colors.reset}      Remove an installed skill
   ${colors.green}sync [name]${colors.reset}           Refresh installed skills
   ${colors.green}update [name]${colors.reset}         Compatibility alias for sync
-  ${colors.green}check${colors.reset}                 Check for available updates
+  ${colors.green}check${colors.reset}                 Compare installed skills with their sources
   ${colors.green}init [name]${colors.reset}           Create a new SKILL.md template
   ${colors.green}init-library <name>${colors.reset}   Create a managed library workspace
   ${colors.green}import [path]${colors.reset}         Import local skills into the active managed workspace
@@ -36,7 +37,7 @@ ${colors.bold}Commands:${colors.reset}
   ${colors.green}catalog <repo>${colors.reset}       Add upstream skills to the catalog (no local copy)
   ${colors.green}vendor <source>${colors.reset}       Create a house copy from an explicit source
   ${colors.green}doctor${colors.reset}                Diagnose install issues
-  ${colors.green}validate [path]${colors.reset}       Validate a skill directory
+  ${colors.green}validate [path]${colors.reset}       Validate a skill directory, or the library you are in
   ${colors.green}describe <command>${colors.reset}     Show machine-readable schema for one command
 
 ${colors.bold}Scopes:${colors.reset}
@@ -65,8 +66,9 @@ ${colors.bold}Options:${colors.reset}
   ${colors.cyan}--yes${colors.reset}                 Skip prompts (for CI/CD)
   ${colors.cyan}--all${colors.reset}                 Install to both global and project scopes
   ${colors.cyan}--dry-run${colors.reset}             Show what would be installed
+  ${colors.cyan}--force${colors.reset}               Replace a skill folder that this CLI did not install
   ${colors.cyan}--no-deps${colors.reset}             Skip dependency expansion for catalog installs
-  ${colors.cyan}--agent <name>${colors.reset}        Install to a specific agent path (legacy)
+  ${colors.cyan}--agent <name>${colors.reset}        Install for one agent
   ${colors.cyan}--format <text|json>${colors.reset}  Select output format
   ${colors.cyan}help --json${colors.reset}            Emit machine-readable CLI schema
 
@@ -98,8 +100,8 @@ ${colors.bold}Examples:${colors.reset}
   npx ai-agent-skills curate review
   npx ai-agent-skills vendor ~/repo --skill my-skill --area frontend --branch React --why "I want the local copy."
 
-${colors.bold}Legacy agents:${colors.reset}
-  Still supported via --agent <name>: cursor, amp, codex, gemini, goose, opencode, letta, kilocode, rovo
+${colors.bold}Agents:${colors.reset}
+  --agent takes one of: ${Object.keys(AGENT_PATHS).join(', ')}
 
 ${colors.bold}More info:${colors.reset}
   Use ${colors.cyan}list${colors.reset} and ${colors.cyan}collections${colors.reset} to inspect the active library

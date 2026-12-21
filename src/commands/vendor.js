@@ -12,9 +12,9 @@ import { requireEditableLibraryContext } from '../library/active.js';
 import { copySkillIntoLibrary } from '../library/copy-skill.js';
 import { validateSkillName } from '../security/input.js';
 import { openSource } from '../sources/discover.js';
-import { parseSource } from '../sources/parse.js';
+import { parseSource, sanitizeGitUrl } from '../sources/parse.js';
 import { colors } from '../ui/colors.js';
-import { info, log, success, warn } from '../ui/output.js';
+import { error, info, log, success } from '../ui/output.js';
 import { promptForEditorialFields } from '../ui/prompts.js';
 import { emitNewEntryDryRun, formatPlacement, getEditorialFields } from './catalog-entry.js';
 import { printSourceSkills, selectSourceSkill } from './source-skills.js';
@@ -31,10 +31,11 @@ export async function vendorSkill(source, options = {}) {
     throw new Error('Vendor requires --skill <name> (or use --list to browse the source first).');
   }
 
-  if (parsed.type !== 'local') info(`Preparing ${source}...`);
+  if (parsed.type !== 'local') info(`Preparing ${sanitizeGitUrl(source)}...`);
   const { skills: discovered } = openSource(source, { parsed });
   if (discovered.length === 0) {
-    warn('No skills found in source.');
+    error('No skills found in source.');
+    process.exitCode = 1;
     return false;
   }
 
@@ -58,7 +59,7 @@ export async function vendorSkill(source, options = {}) {
   if (findSkillByName(catalog, skill.name)) {
     throw new Error(`Skill "${skill.name}" already exists in the catalog`);
   }
-  const collectionIds = ensureCollectionIdsExist(fields.collections, catalog);
+  const collectionIds = ensureCollectionIdsExist(fields.collections, catalog, context);
   const entry = buildVendoredEntry({ skill, parsed, fields, catalog });
   if (fs.existsSync(path.join(context.skillsDir, entry.name))) {
     throw new Error(`Folder skills/${entry.name}/ already exists`);

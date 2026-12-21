@@ -361,14 +361,15 @@ const ARGUMENT = objectSchema(
 
 const FLAG = objectSchema(
   {
-    name: stringSchema('Flag name.'),
+    option: stringSchema('Spelling on the command line.'),
+    name: stringSchema('Name in JSON input.'),
     type: stringSchema('Flag type.'),
     enum: arraySchema(stringSchema('Accepted value.')),
     default: { description: 'Default value, of the type of the flag.' },
     description: stringSchema('What the flag does.'),
     alias: stringSchema('Short form.'),
   },
-  ['name', 'type'],
+  ['option', 'name', 'type'],
 );
 
 export const CLI_DESCRIPTION = objectSchema({

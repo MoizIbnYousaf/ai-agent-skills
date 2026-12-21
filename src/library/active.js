@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { loadCatalogData } from '../catalog/data.js';
+import { listInstalledSkillNamesInDir } from '../install/state.js';
 import { colors } from '../ui/colors.js';
 import { error, log } from '../ui/output.js';
 import {
@@ -124,22 +125,8 @@ export function loadSkillsJson() {
 }
 
 export function getAvailableSkills() {
-  const skills = [];
-  const skillsDir = getActiveSkillsDir();
-
   // Vendored skills (local folders)
-  if (fs.existsSync(skillsDir)) {
-    try {
-      skills.push(
-        ...fs.readdirSync(skillsDir).filter((name) => {
-          const skillPath = path.join(skillsDir, name);
-          return fs.statSync(skillPath).isDirectory() && fs.existsSync(path.join(skillPath, 'SKILL.md'));
-        }),
-      );
-    } catch (e) {
-      error(`Failed to read skills directory: ${e.message}`);
-    }
-  }
+  const skills = listInstalledSkillNamesInDir(getActiveSkillsDir());
 
   // Non-vendored cataloged skills (from skills.json)
   try {

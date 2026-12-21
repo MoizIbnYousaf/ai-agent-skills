@@ -50,7 +50,7 @@ async function addBundledSkill(skillName, options, context) {
       sourceLabel: skill.source,
     },
   );
-  const collectionIds = ensureCollectionIdsExist(fields.collections, catalog);
+  const collectionIds = ensureCollectionIdsExist(fields.collections, catalog, context);
   const entry = buildWorkspaceEntry(skill, fields);
 
   if (options.dryRun) {

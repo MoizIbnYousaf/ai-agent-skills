@@ -1,7 +1,7 @@
 <h1 align="center">AI Agent Skills</h1>
 
 <p align="center">
-  A set of agent skills I like, and a tool for keeping your own.
+  The package manager for agent skills. Install the ones I like, or keep a library of your own.
 </p>
 
 <!-- GENERATED:library-stats:start -->
@@ -12,7 +12,7 @@
   <a href="https://github.com/MoizIbnYousaf/Ai-Agent-Skills#shelves"><img alt="Library structure" src="https://img.shields.io/badge/library-225%20skills%20%C2%B7%206%20shelves-cba6f7?style=for-the-badge&labelColor=313244&logo=bookstack&logoColor=cdd6f4" /></a>
 </p>
 
-<p align="center"><sub>18 house copies · 207 cataloged upstream</sub></p>
+<p align="center"><sub>18 copies kept here · 207 installed from their authors</sub></p>
 <!-- GENERATED:library-stats:end -->
 
 ```bash
@@ -42,7 +42,9 @@ npx ai-agent-skills install openai/skills --list     # look before you install
 
 Add `--dry-run` to see what would happen without changing anything.
 
-Skills go to `~/.claude/skills/`, or to `.agents/skills/` with `-p`. To install for another agent, use `--agent` with `cursor`, `codex`, `amp`, `vscode`, `copilot`, `gemini`, `goose`, `opencode`, `letta`, `kilocode`, `rovo` or `project`.
+Skills go to `~/.claude/skills/`, or to `.agents/skills/` with `-p`. The short forms `swift`, `mktg` and `owner/repo` also install for Codex, in `~/.codex/skills/`. A skill folder that you made yourself is never replaced unless you add `--force`.
+
+To install for another agent, use `--agent` with `cursor`, `codex`, `amp`, `vscode`, `copilot`, `gemini`, `goose`, `opencode`, `letta`, `kilocode`, `rovo` or `project`.
 
 ## The library
 
@@ -51,7 +53,7 @@ Skills go to `~/.claude/skills/`, or to `.agents/skills/` with `-p`. To install 
 | --- | --- | --- |
 | Frontend | 30 | Interfaces, design systems, browser work, and product polish. |
 | Backend | 12 | Systems, data, security, and runtime operations. |
-| Mobile | 25 | Swift, SwiftUI, iOS, and Apple-platform development, with room for future React Native branches. |
+| Mobile | 25 | Swift, SwiftUI, iOS, and Apple-platform development. |
 | Workflow | 41 | Files, docs, planning, release work, and research-to-output flows. |
 | Agent Engineering | 66 | MCP, skill-building, prompting discipline, and LLM application work. |
 | Marketing | 51 | Brand, strategy, copy, distribution, creative, SEO, conversion, and growth work. |

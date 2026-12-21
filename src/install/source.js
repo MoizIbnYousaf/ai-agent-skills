@@ -1,8 +1,4 @@
-import fs from 'node:fs';
-import path from 'node:path';
-
 import { isManagedWorkspaceRoot } from '../library/context.js';
-import { copyDir, isSafePath } from '../security/files.js';
 import { findDiscoveredSkill, openSource, uniqueSkillFilters } from '../sources/discover.js';
 import { parseSource, sanitizeGitUrl } from '../sources/parse.js';
 import { colors } from '../ui/colors.js';
@@ -23,7 +19,7 @@ import {
   success,
   warn,
 } from '../ui/output.js';
-import { writeInstalledMeta } from './metadata.js';
+import { placeSkill, resolveSkillFolder } from './place.js';
 import { buildInstallSourceRef, buildRepoId, getSourceLabel } from './provenance.js';
 import { installFromWorkspaceSource } from './shared-library.js';
 import { resolveScopeLabel } from './targets.js';
@@ -50,6 +46,7 @@ export async function installFromSource(
     listMode = false,
     yes = false,
     dryRun = false,
+    force = false,
     noDeps = false,
     readOptions = {},
     fromCatalog = false,
@@ -60,7 +57,7 @@ export async function installFromSource(
   const parsed = parseSource(source);
   try {
     const showProgress = !fromCatalog && !(isMachineReadableOutput() && (listMode || dryRun));
-    if (parsed.type !== 'local' && showProgress) info(`Cloning ${source}...`);
+    if (parsed.type !== 'local' && showProgress) info(`Cloning ${sanitizeGitUrl(source)}...`);
 
     const prepared = openSource(source, { parsed, prefetchSubpaths });
     if (!fromCatalog && isManagedWorkspaceRoot(prepared.rootDir)) {
@@ -71,6 +68,7 @@ export async function installFromSource(
         listMode,
         yes,
         dryRun,
+        force,
         noDeps,
         readOptions,
       });
@@ -78,7 +76,8 @@ export async function installFromSource(
 
     const discovered = prepared.skills;
     if (discovered.length === 0) {
-      warn('No skills found in source');
+      error('No skills found in source');
+      process.exitCode = 1;
       return false;
     }
 
@@ -94,7 +93,7 @@ export async function installFromSource(
       printDryRun(selected, { parsed, targets, usedSparse: prepared.usedSparse });
       return true;
     }
-    return copySkills(selected, { parsed, targets, libraryRepo, printTotal: !fromCatalog });
+    return copySkills(selected, { parsed, targets, force, libraryRepo, printTotal: !fromCatalog });
   } catch (cause) {
     reportSourceError(cause);
     return false;
@@ -112,7 +111,7 @@ function listDiscoveredSkills(source, parsed, discovered, readOptions) {
     log(`  ${colors.green}${name}${colors.reset}`);
     if (description) log(`    ${colors.dim}${description}${colors.reset}`);
   }
-  log(`\n${colors.dim}Install: npx ai-agent-skills ${source} --skill <name>${colors.reset}`);
+  log(`\n${colors.dim}Install: npx ai-agent-skills ${sanitizeGitUrl(source)} --skill <name>${colors.reset}`);
 }
 
 function emitDiscoveredSkillsJson(sourceLabel, discovered, { fields: requestedFields, limit, offset }) {
@@ -178,11 +177,11 @@ function describeSource(parsed) {
   return `git source ${sanitizeGitUrl(parsed.url)}`;
 }
 
-function copySkills(skills, { parsed, targets, libraryRepo, printTotal }) {
+function copySkills(skills, { parsed, targets, force, libraryRepo, printTotal }) {
   let installed = 0;
   for (const skill of skills) {
     try {
-      for (const target of targets) copySkill(skill, target, { parsed, libraryRepo });
+      for (const target of targets) copySkill(skill, target, { parsed, force, libraryRepo });
       log(`  ${colors.green}✓${colors.reset} ${skill.name}`);
       installed++;
     } catch (cause) {
@@ -199,15 +198,8 @@ function copySkills(skills, { parsed, targets, libraryRepo, printTotal }) {
   return failed === 0;
 }
 
-function copySkill(skill, target, { parsed, libraryRepo }) {
-  const destination = path.join(target, skill.name);
-  if (!isSafePath(target, destination)) {
-    throw new Error(`Unsafe install path rejected: ${destination}`);
-  }
-
-  fs.mkdirSync(target, { recursive: true });
-  copyDir(skill.dir, destination);
-  writeInstalledMeta(destination, {
+function copySkill(skill, target, { parsed, force, libraryRepo }) {
+  const meta = {
     ...(libraryRepo && { libraryRepo }),
     sourceType: parsed.type,
     url: parsed.type === 'local' ? null : sanitizeGitUrl(parsed.url),
@@ -218,7 +210,8 @@ function copySkill(skill, target, { parsed, libraryRepo }) {
     skillName: skill.name,
     path: parsed.type === 'local' ? skill.dir : undefined,
     scope: resolveScopeLabel(target),
-  });
+  };
+  placeSkill(skill.dir, resolveSkillFolder(target, skill.name), meta, { force });
 }
 
 function getSubpath(relativeDir) {

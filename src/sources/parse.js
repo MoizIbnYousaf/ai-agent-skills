@@ -73,16 +73,17 @@ export function validateGitUrl(url) {
   return true;
 }
 
+/** Take the password out of a URL, so that it can be shown and saved. */
 export function sanitizeGitUrl(url) {
-  if (!url) return url;
+  if (!url?.includes('://')) return url;
   try {
-    if (!url.includes('://')) return url;
     const parsed = new URL(url);
-    parsed.username = '';
     parsed.password = '';
+    // SSH needs the user to connect. Over HTTPS the user can itself be an access token.
+    if (parsed.protocol !== 'ssh:') parsed.username = '';
     return parsed.toString();
   } catch {
-    return url;
+    return url.replace(/:\/\/.*@/, '://');
   }
 }
 

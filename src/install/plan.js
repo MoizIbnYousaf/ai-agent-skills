@@ -19,6 +19,7 @@ import {
   success,
   warn,
 } from '../ui/output.js';
+import { isForeignFolder, resolveSkillFolder } from './place.js';
 import { getCatalogSkillSourceRef } from './provenance.js';
 import { installSkill } from './skill.js';
 import { installFromSource } from './source.js';
@@ -40,12 +41,14 @@ export function getCatalogInstallPlan(data, requestedNames, noDeps = false) {
  *
  * `sourceContext`, `sourceParsed` and `libraryRepo` describe the library the plan came from
  * when it is not the active one. `parseable` prints the dry run as records for other programs.
+ * `force` replaces folders that this CLI did not install.
  */
 export async function installCatalogPlan(
   plan,
   targets,
   {
     dryRun = false,
+    force = false,
     title = 'Installing skills',
     summaryLine = null,
     sourceContext = getActiveLibraryContext(),
@@ -54,18 +57,24 @@ export async function installCatalogPlan(
     parseable = false,
   } = {},
 ) {
-  const entries = plan.skills.map((skill) => ({
-    skill,
-    isHouse: shouldTreatCatalogSkillAsHouse(skill, sourceContext),
-    sourceRef: getCatalogSkillSourceRef(skill, { sourceContext, sourceParsed }),
-  }));
+  const entries = plan.skills.map((skill) => {
+    const isHouse = shouldTreatCatalogSkillAsHouse(skill, sourceContext);
+    const sourceRef = getCatalogSkillSourceRef(skill, { sourceContext, sourceParsed });
+    if (!isHouse && sourceParsed && sourceParsed.type !== 'local' && isOnThisComputer(sourceRef)) {
+      throw new Error(`The library entry for "${skill.name}" points to this computer: ${sourceRef}`);
+    }
+    return { skill, isHouse, sourceRef };
+  });
 
   if (dryRun && parseable) {
     emitPlanRecords(plan, entries, targets);
     return true;
   }
   printPlan(plan, entries, targets, { dryRun, title, summaryLine });
-  if (dryRun) return true;
+  if (dryRun) {
+    if (!force) warnAboutForeignFolders(entries, targets);
+    return true;
+  }
 
   const subpathsByRepo = groupSubpathsByRepo(entries);
   let completed = 0;
@@ -73,12 +82,13 @@ export async function installCatalogPlan(
     const installed = isHouse
       ? targets
           .map((target) =>
-            installSkill(skill.name, target, { skill, sourceContext, sourceParsed, libraryRepo }),
+            installSkill(skill.name, target, { force, skill, sourceContext, sourceParsed, libraryRepo }),
           )
           .every(Boolean)
       : await installFromSource(sourceRef, {
           targets,
           skillFilters: [skill.name],
+          force,
           fromCatalog: true,
           libraryRepo,
           prefetchSubpaths: subpathsByRepo.get(getRepoKey(parseSource(sourceRef))),
@@ -98,6 +108,19 @@ export async function installCatalogPlan(
   }
   return completed > 0;
 }
+
+function warnAboutForeignFolders(entries, targets) {
+  for (const target of targets) {
+    for (const { skill } of entries) {
+      const destination = resolveSkillFolder(target, skill.name);
+      if (!isForeignFolder(destination)) continue;
+      warn(`${destination} was not installed by ai-agent-skills. It is only replaced with --force.`);
+    }
+  }
+}
+
+/** A downloaded library may not pick files from the computer it is installed on. */
+const isOnThisComputer = (sourceRef) => parseSource(sourceRef).type === 'local' || /^file:/i.test(sourceRef);
 
 const getRepoKey = ({ url, ref }) => `${url}#${ref || ''}`;
 
@@ -161,22 +184,31 @@ function printPlan({ orderedNames, requested }, entries, targets, { dryRun, titl
 }
 
 /** Install one skill, and what it depends on, from the active library. */
-export async function installCatalogSkill(skillName, targets, { dryRun = false, noDeps = false } = {}) {
+export async function installCatalogSkill(
+  skillName,
+  targets,
+  { dryRun = false, force = false, noDeps = false } = {},
+) {
   const data = loadSkillsJson();
   if (!findSkillByName(data, skillName)) {
-    const results = targets.map((target) => installSkill(skillName, target, { dryRun }));
+    const results = targets.map((target) => installSkill(skillName, target, { dryRun, force }));
     if (results.includes(false)) process.exitCode = 1;
     return;
   }
 
   await installCatalogPlan(getCatalogInstallPlan(data, [skillName], noDeps), targets, {
     dryRun,
+    force,
     title: `Installing ${skillName}`,
-    summaryLine: `Would install: ${skillName}`,
+    summaryLine: dryRun ? `Would install: ${skillName}` : null,
   });
 }
 
-export async function installCollection(collectionId, targets, { dryRun = false, noDeps = false } = {}) {
+export async function installCollection(
+  collectionId,
+  targets,
+  { dryRun = false, force = false, noDeps = false } = {},
+) {
   const data = loadSkillsJson();
   const { collection, message, unknown } = resolveCollection(data, collectionId);
 
@@ -197,6 +229,7 @@ export async function installCollection(collectionId, targets, { dryRun = false,
   const plan = getCatalogInstallPlan(data, names, noDeps);
   await installCatalogPlan(plan, targets, {
     dryRun,
+    force,
     title: 'Installing Collection',
     summaryLine: `${dryRun ? 'Would install collection' : 'Collection'}: ${collection.title} [${collection.id}]`,
   });

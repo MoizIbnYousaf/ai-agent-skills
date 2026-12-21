@@ -18,17 +18,16 @@ export function getStandardInstallTargets(cwd = process.cwd()) {
   ];
 }
 
+/** The folders in `dirPath` that hold a skill. A missing or unreadable `dirPath` holds none. */
 export function listInstalledSkillNamesInDir(dirPath) {
-  if (!dirPath || !fs.existsSync(dirPath)) return [];
-
+  let names;
   try {
-    return fs.readdirSync(dirPath).filter((name) => {
-      const skillPath = path.join(dirPath, name);
-      return fs.statSync(skillPath).isDirectory() && fs.existsSync(path.join(skillPath, 'SKILL.md'));
-    });
+    names = fs.readdirSync(dirPath);
   } catch {
     return [];
   }
+  // Dot-folders are copies that are still being made, or that could not be deleted.
+  return names.filter((name) => !name.startsWith('.') && fs.existsSync(path.join(dirPath, name, 'SKILL.md')));
 }
 
 export function buildInstallStateIndex(options = {}) {

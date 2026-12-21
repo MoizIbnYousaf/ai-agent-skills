@@ -174,8 +174,8 @@ test('validate script catches generated doc drift', () => {
     const driftedReadme = fs
       .readFileSync(readmePath, 'utf8')
       .replace(
-        '<p align="center"><sub>1 house copies · 0 cataloged upstream</sub></p>',
-        '<p align="center"><sub>999 house copies · 0 cataloged upstream</sub></p>',
+        '<p align="center"><sub>1 copies kept here · 0 installed from their authors</sub></p>',
+        '<p align="center"><sub>999 copies kept here · 0 installed from their authors</sub></p>',
       );
     fs.writeFileSync(readmePath, driftedReadme);
 

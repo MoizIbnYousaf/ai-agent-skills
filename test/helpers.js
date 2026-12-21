@@ -82,6 +82,22 @@ function copyProject(root, entries) {
   fs.symlinkSync(path.join(REPO_ROOT, 'node_modules'), path.join(root, 'node_modules'), 'junction');
 }
 
+/** A temp folder that is removed when the test ends. */
+export function createTempDir(t) {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ai-agent-skills-test-')));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+/** Write a small skill into `dir`. */
+export function writeSkill(dir, name, body = `Notes for ${name}.`) {
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, 'SKILL.md'),
+    `---\nname: ${JSON.stringify(name)}\ndescription: Use when testing how skills are installed.\n---\n\n# Test skill\n\n${body}\n`,
+  );
+}
+
 const CATALOG_FILES = ['skills.json', 'README.md', 'WORK_AREAS.md'];
 
 export function snapshotCatalogFiles(root) {

@@ -75,11 +75,12 @@ test('browse command shows tty guidance outside a TTY', () => {
   assertContains(output, 'requires a TTY terminal');
 });
 
-test('help output shows scope-based targets and legacy agent support', () => {
+test('help output shows scope-based targets and every agent', () => {
   const output = run('help');
   assertContains(output, '-p, --project');
   assertContains(output, '.agents/skills/');
-  assertContains(output, 'Legacy agents');
+  for (const agent of ['claude', 'codex', 'vscode', 'copilot', 'rovo', 'project'])
+    assertContains(output, agent);
   assertContains(output, '--agent');
   assertContains(output, '--collection');
   assertContains(output, 'Direct repo install (default global targets)');
@@ -163,13 +164,6 @@ test('help shows scope-based targets, not full agent list', () => {
   assertContains(output, '--global');
   assertContains(output, '.agents/skills/');
   assertContains(output, '.claude/skills/');
-});
-
-test('help mentions legacy agent support', () => {
-  const output = run('help');
-  assertContains(output, 'Legacy');
-  assertContains(output, '--agent');
-  assertContains(output, 'agent with shell access');
 });
 
 test('help examples use -p and -g flags', () => {

@@ -12,6 +12,9 @@ import {
   validateCatalogData,
 } from './data.js';
 import { renderGeneratedDocs } from './docs.js';
+import { formatWorkAreaTitle } from './skill.js';
+
+const UNKNOWN_LICENSE = 'Not stated';
 
 const CURATION_STALE_DAYS = 180;
 
@@ -55,8 +58,14 @@ export function ensureRequiredPlacement(fields, data) {
   ].filter(Boolean);
 }
 
-export function ensureCollectionIdsExist(collectionIds, data) {
+/** Check collection ids. A library of your own gets a new collection the first time it is named. */
+export function ensureCollectionIdsExist(collectionIds, data, { mode } = {}) {
   const requested = normalizeListInput(collectionIds);
+  if (mode === 'workspace') {
+    const invalid = requested.find((id) => !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id));
+    if (invalid) throw new Error(`Invalid collection "${invalid}". Use lowercase words with hyphens.`);
+    return requested;
+  }
   const known = new Set((data.collections || []).map((collection) => collection.id));
   const missing = requested.filter((id) => !known.has(id));
   if (missing.length > 0) {
@@ -117,7 +126,7 @@ export function buildUpstreamCatalogEntry({ source, parsed, discoveredSkill, fie
     description,
     author: frontmatter?.author || parsed.owner || 'unknown',
     source: buildRepoId(parsed) || toText(source),
-    license: frontmatter?.license || 'MIT',
+    license: frontmatter?.license || UNKNOWN_LICENSE,
     tier: 'upstream',
     distribution: 'live',
     installSource: buildInstallSourceRef(parsed, relativeDir),
@@ -134,7 +143,7 @@ export function buildHouseCatalogEntry(fields, data) {
     name: fields.name,
     author: toText(fields.author || 'unknown'),
     source: toText(fields.source),
-    license: toText(fields.license || 'MIT'),
+    license: toText(fields.license || UNKNOWN_LICENSE),
     tier: 'house',
     distribution: 'bundled',
     installSource: '',
@@ -157,7 +166,11 @@ function editCollections(collections, collectionIds, editSkills) {
 }
 
 export function addSkillToCollections(collections, skillName, collectionIds) {
-  return editCollections(collections, collectionIds, (skills) =>
+  const known = collections || [];
+  const created = collectionIds
+    .filter((id) => !known.some((collection) => collection.id === id))
+    .map((id) => ({ id, title: formatWorkAreaTitle(id), description: '', skills: [] }));
+  return editCollections([...known, ...created], collectionIds, (skills) =>
     skills.includes(skillName) ? skills : [...skills, skillName],
   );
 }
@@ -193,6 +206,7 @@ const CURATED_FIELDS = {
   labels: normalizeListInput,
   featured: Boolean,
   trust: normalizeTrust,
+  category: (value) => requireText('category', value),
 };
 
 export function applyCurateChanges(skill, changes, data) {
@@ -226,13 +240,30 @@ export function commitCatalogData(rawData, context, { preserveWorkAreas = false 
   }
 
   const docs = renderGeneratedDocs(data, { context });
-  fs.writeFileSync(context.skillsJsonPath, `${JSON.stringify(data, null, 2)}\n`);
-  fs.writeFileSync(context.readmePath, docs.readme);
-  if (!preserveWorkAreas) {
-    fs.writeFileSync(context.workAreasPath, docs.workAreas);
-  }
-
+  writeTogether([
+    [context.skillsJsonPath, `${JSON.stringify(data, null, 2)}\n`],
+    [context.readmePath, docs.readme],
+    ...(preserveWorkAreas ? [] : [[context.workAreasPath, docs.workAreas]]),
+  ]);
   return data;
+}
+
+/** Write every file, or put back the ones already written when one fails. */
+function writeTogether(files) {
+  const originals = [];
+  try {
+    for (const [file, content] of files) {
+      const original = fs.existsSync(file) ? fs.readFileSync(file) : null;
+      fs.writeFileSync(file, content);
+      originals.push([file, original]);
+    }
+  } catch (cause) {
+    for (const [file, original] of originals) {
+      if (original) fs.writeFileSync(file, original);
+      else fs.rmSync(file);
+    }
+    throw cause;
+  }
 }
 
 function commitChanges(data, changes, context) {
@@ -245,7 +276,7 @@ function addEntry(skillName, requestedCollections, createEntry, context) {
     throw new Error(`Skill "${skillName}" already exists in the catalog`);
   }
 
-  const collectionIds = ensureCollectionIdsExist(requestedCollections, data);
+  const collectionIds = ensureCollectionIdsExist(requestedCollections, data, context);
   const entry = createEntry(data);
   return commitChanges(
     data,
@@ -282,7 +313,7 @@ function requireSkill(data, skillName) {
 export function curateSkill(skillName, changes, context) {
   const data = loadCatalogData(context);
   const target = requireSkill(data, skillName);
-  const idsToAdd = ensureCollectionIdsExist(changes.collectionsAdd, data);
+  const idsToAdd = ensureCollectionIdsExist(changes.collectionsAdd, data, context);
   const idsToRemove = ensureCollectionIdsExist(changes.collectionsRemove, data);
 
   const curated = applyCurateChanges(target, changes, data);

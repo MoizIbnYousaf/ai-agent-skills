@@ -62,6 +62,9 @@ function assertTargetIsFree({ inPlace, targetDir }) {
   if (isManagedWorkspaceRoot(targetDir)) {
     throw new Error(`Workspace already initialized at ${targetDir}`);
   }
+  if (fs.existsSync(path.join(targetDir, 'skills.json'))) {
+    throw new Error(`Refusing to overwrite the skills.json in ${targetDir}`);
+  }
   if (!inPlace && fs.existsSync(targetDir) && fs.readdirSync(targetDir).length > 0) {
     throw new Error(`Refusing to overwrite existing directory: ${targetDir}`);
   }
@@ -160,9 +163,12 @@ function reportCreatedLibrary(context, library, starterData, { readmeAppended, w
   }
 
   log(`\n${colors.dim}Next steps:${colors.reset}`);
-  if (!inPlace) log(`  cd ${librarySlug}`);
-  log('  npx ai-agent-skills list --area frontend');
-  log('  npx ai-agent-skills search react-native');
+  if (!inPlace) {
+    // Inside the new folder these would read the new, empty library.
+    log('  npx ai-agent-skills list --area frontend');
+    log('  npx ai-agent-skills search react-native');
+    log(`  cd ${librarySlug}`);
+  }
   log(
     '  npx ai-agent-skills add frontend-design --area frontend --branch Implementation --why "Anchors the frontend shelf with stronger UI craft and production-ready interface direction."',
   );

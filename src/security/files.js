@@ -13,10 +13,10 @@ export function sandboxOutputPath(target, allowedRoot) {
   return resolved;
 }
 
-export function isSafePath(basePath, targetPath) {
-  const normalizedBase = path.normalize(path.resolve(basePath));
-  const normalizedTarget = path.normalize(path.resolve(targetPath));
-  return normalizedTarget.startsWith(normalizedBase + path.sep) || normalizedTarget === normalizedBase;
+/** Whether `target` is `folder` or something in it, once every symlink is followed. */
+export function isReallyInside(folder, target) {
+  const relative = path.relative(fs.realpathSync(folder), fs.realpathSync(target));
+  return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 }
 
 const NEVER_COPIED = new Set(['.git', '.github', 'node_modules', '.DS_Store']);
@@ -24,17 +24,44 @@ const NEVER_COPIED = new Set(['.git', '.github', 'node_modules', '.DS_Store']);
 /**
  * Copy a skill folder, replacing what is at `destination`.
  *
- * The copy is made beside the destination and then moved into place, so a failure leaves
- * the installed version as it was. Symlinks are left out: they could point anywhere.
+ * The copy is made beside the destination, given to `finish`, and then swapped into place, so
+ * a failure at any point leaves the installed version as it was. Symlinks are left out: they
+ * could point anywhere.
  */
-export function copyDir(source, destination) {
-  const temporary = path.join(path.dirname(destination), `.${path.basename(destination)}.tmp-${process.pid}`);
+export function copyDir(source, destination, finish = () => {}) {
+  const parent = fs.realpathSync(path.dirname(destination));
+  const target = path.join(parent, path.basename(destination));
+  if (fs.existsSync(target) && isReallyInside(target, source)) {
+    throw new Error(`${source} is inside ${destination}, the folder it would replace`);
+  }
+
+  const sibling = (label) => path.join(parent, `.${path.basename(target)}.${label}-${process.pid}`);
+  const copy = sibling('new');
+  const previous = sibling('old');
   try {
-    copyTree(source, temporary, { copiedBytes: 0 });
-    fs.rmSync(destination, { recursive: true, force: true });
-    fs.renameSync(temporary, destination);
+    // A project can hold the folder that its own skill is installed into.
+    copyTree(fs.realpathSync(source), copy, { copiedBytes: 0, excludedDir: parent });
+    finish(copy);
+    swapFolder(copy, target, previous);
   } finally {
-    fs.rmSync(temporary, { recursive: true, force: true });
+    fs.rmSync(copy, { recursive: true, force: true });
+  }
+}
+
+function swapFolder(copy, target, previous) {
+  const isReplacing = Boolean(fs.lstatSync(target, { throwIfNoEntry: false }));
+  if (isReplacing) fs.renameSync(target, previous);
+  try {
+    fs.renameSync(copy, target);
+  } catch (cause) {
+    if (isReplacing) fs.renameSync(previous, target);
+    throw cause;
+  }
+
+  try {
+    fs.rmSync(previous, { recursive: true, force: true });
+  } catch {
+    warn(`Could not delete the previous version. It is still at ${previous}`);
   }
 }
 
@@ -42,8 +69,8 @@ function copyTree(source, destination, progress) {
   fs.mkdirSync(destination, { recursive: true });
 
   for (const entry of fs.readdirSync(source, { withFileTypes: true })) {
-    if (NEVER_COPIED.has(entry.name)) continue;
     const from = path.join(source, entry.name);
+    if (NEVER_COPIED.has(entry.name) || from === progress.excludedDir) continue;
     const to = path.join(destination, entry.name);
 
     if (entry.isSymbolicLink()) {
@@ -75,6 +102,7 @@ export function getDirectorySize(dir) {
   } catch {}
   return size;
 }
+
 export function copySkillFiles(srcDir, destDir, sandboxRoot) {
   const skipList = ['.git', 'node_modules', '__pycache__', '__pypackages__', 'metadata.json'];
 
@@ -101,4 +129,27 @@ export function copySkillFiles(srcDir, destDir, sandboxRoot) {
       fs.copyFileSync(srcPath, destPath);
     }
   }
+}
+
+/** Whether two skill folders hold the same files, going by what an install would copy. */
+export function haveSameFiles(left, right, { except }) {
+  const read = (dir) => new Map(listSkillFiles(dir).filter(([name]) => name !== except));
+  const [leftFiles, rightFiles] = [read(left), read(right)];
+  return (
+    leftFiles.size === rightFiles.size &&
+    [...leftFiles].every(
+      ([name, file]) =>
+        rightFiles.has(name) && fs.readFileSync(file).equals(fs.readFileSync(rightFiles.get(name))),
+    )
+  );
+}
+
+function listSkillFiles(dir, prefix = '') {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (NEVER_COPIED.has(entry.name)) return [];
+    const file = path.join(dir, entry.name);
+    const name = `${prefix}${entry.name}`;
+    if (entry.isDirectory()) return listSkillFiles(file, `${name}/`);
+    return entry.isFile() ? [[name, file]] : [];
+  });
 }

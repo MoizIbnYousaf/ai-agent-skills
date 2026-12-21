@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 import { loadCatalogData } from '../src/catalog/data.js';
 import { generatedDocsAreInSync } from '../src/catalog/docs.js';
-import { getGitHubInstallSpec, getSkillsInstallSpec } from '../src/catalog/install-commands.js';
+import { getGitHubInstallSpec } from '../src/catalog/install-commands.js';
 import { buildCatalog } from '../src/tui/catalog.js';
 import { ROOT, assertContains } from './helpers.js';
 
@@ -211,47 +211,6 @@ test('work area metadata is valid', () => {
     assert(ids.has(skill.workArea), `Skill ${skill.name} has invalid workArea ${skill.workArea}`);
     assert(typeof skill.branch === 'string' && skill.branch.trim(), `Skill ${skill.name} missing branch`);
   });
-});
-
-test('skills.sh install spec is created for upstream GitHub skills', () => {
-  const catalog = buildCatalog();
-  const mirrorSkill = catalog.skills.find((skill) => skill.name === 'figma');
-  const snapshotSkill = catalog.skills.find((skill) => skill.name === 'frontend-design');
-  const authoredSkill = catalog.skills.find((skill) => skill.name === 'best-practices');
-
-  const mirrorSpec = getSkillsInstallSpec(mirrorSkill, 'codex');
-  assert(mirrorSpec, 'Expected mirror skill to expose a skills.sh install spec');
-  assertContains(mirrorSpec.command, 'skills@1.4.5');
-  assertContains(mirrorSpec.command, 'figma');
-  assertContains(mirrorSpec.command, 'codex');
-  assertContains(mirrorSpec.command, '--skill');
-
-  const snapshotSpec = getSkillsInstallSpec(snapshotSkill, 'codex');
-  assert(snapshotSpec, 'Expected snapshot skill to expose a skills.sh install spec');
-  assertContains(snapshotSpec.command, 'https://github.com/anthropics/skills');
-  assertContains(snapshotSpec.command, '--skill frontend-design');
-  assertContains(snapshotSpec.command, '--agent codex');
-
-  const authoredSpec = getSkillsInstallSpec(authoredSkill, 'codex');
-  assert(authoredSpec, 'Expected GitHub-backed authored skill to expose a skills.sh install spec');
-  assertContains(authoredSpec.command, 'https://github.com/MoizIbnYousaf/Ai-Agent-Skills');
-  assertContains(authoredSpec.command, '--skill best-practices');
-});
-
-test('skills.sh install spec respects supported agent mappings', () => {
-  const catalog = buildCatalog();
-  const mirrorSkill = catalog.skills.find((skill) => skill.name === 'figma');
-
-  assert.equal(
-    getSkillsInstallSpec(mirrorSkill, 'project'),
-    null,
-    'Project agent should not expose skills.sh install',
-  );
-  assert.equal(
-    getSkillsInstallSpec(mirrorSkill, 'letta'),
-    null,
-    'Unsupported mapped agent should not expose skills.sh install',
-  );
 });
 
 test('github install spec resolves upstream path for curated external skills', () => {

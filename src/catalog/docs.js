@@ -80,7 +80,7 @@ function renderWorkspaceTotals(data) {
 function renderStats(data, context) {
   const { house, upstream } = getCatalogCounts(data);
   const headline = context.mode === 'workspace' ? renderWorkspaceTotals(data) : renderBadges(data);
-  return `${headline}\n\n<p align="center"><sub>${house} house copies · ${upstream} cataloged upstream</sub></p>`;
+  return `${headline}\n\n<p align="center"><sub>${house} copies kept here · ${upstream} installed from their authors</sub></p>`;
 }
 
 function renderShelfTable(data) {

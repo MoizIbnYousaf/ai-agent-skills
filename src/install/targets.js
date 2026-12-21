@@ -20,11 +20,13 @@ export function resolveInstallPath(parsed, options = {}) {
   // 3. Explicit scope flag
   if (parsed.scope === 'project') return [SCOPES.project];
   if (parsed.scope === 'global') return [SCOPES.global];
-  // 4. Optional default agents for direct source shortcuts
+  // 4. The agents chosen with `config`
+  if (parsed.configuredAgent) return uniquePaths(parsed.agents.map((agent) => AGENT_PATHS[agent]));
+  // 5. Optional default agents for direct source shortcuts
   if (Array.isArray(options.defaultAgents) && options.defaultAgents.length > 0) {
     return uniquePaths(options.defaultAgents.map((agent) => AGENT_PATHS[agent] || SCOPES.global));
   }
-  // 4. Default: global
+  // 6. Default: global
   return [SCOPES.global];
 }
 

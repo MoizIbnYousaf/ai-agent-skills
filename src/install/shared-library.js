@@ -1,9 +1,10 @@
 import { getCollectionSkillsInOrder, resolveCollection } from '../catalog/collections.js';
 import { findSkillByName, loadCatalogData } from '../catalog/data.js';
 import { buildDependencyGraph } from '../catalog/dependencies.js';
-import { uniqueSkillFilters } from '../sources/discover.js';
 import { shouldTreatCatalogSkillAsHouse } from '../catalog/paths.js';
 import { createLibraryContext } from '../library/context.js';
+import { uniqueSkillFilters } from '../sources/discover.js';
+import { sanitizeGitUrl } from '../sources/parse.js';
 import { colors } from '../ui/colors.js';
 import {
   DEFAULT_REMOTE_INSTALL_LIST_JSON_FIELDS,
@@ -28,7 +29,7 @@ import { getLibraryRepoProvenance, getSourceLabel } from './provenance.js';
 export async function installFromWorkspaceSource(
   source,
   { parsed, rootDir },
-  { targets, skillFilters, collectionId, listMode, yes, dryRun, noDeps, readOptions },
+  { targets, skillFilters, collectionId, listMode, yes, dryRun, force, noDeps, readOptions },
 ) {
   const context = createLibraryContext(rootDir, 'workspace');
   const data = loadCatalogData(context);
@@ -74,6 +75,7 @@ export async function installFromWorkspaceSource(
   const names = selected.map((skill) => skill.name);
   return installCatalogPlan(getCatalogInstallPlan(data, names, noDeps), targets, {
     dryRun,
+    force,
     title: `Installing ${sourceLabel}`,
     summaryLine: dryRun ? `Would install from ${sourceLabel}` : null,
     sourceContext: context,
@@ -97,7 +99,7 @@ function findCatalogProblem(data) {
 
 /** Returns null, after explaining why, when the request does not match the catalog. */
 function selectLibrarySkills(data, { source, sourceLabel, skillFilters, collectionId }) {
-  const listHint = `Run: npx ai-agent-skills install ${source} --list`;
+  const listHint = `Run: npx ai-agent-skills install ${sanitizeGitUrl(source)} --list`;
 
   if (collectionId && skillFilters.length > 0) {
     refuse(

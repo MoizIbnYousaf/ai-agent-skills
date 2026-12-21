@@ -40,7 +40,13 @@ function resolveSubpath(root, subpath, where = '') {
 const checkouts = new Map();
 
 process.on('exit', () => {
-  for (const { dir } of checkouts.values()) fs.rmSync(dir, { recursive: true, force: true });
+  for (const { dir } of checkouts.values()) {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+    } catch {
+      // The skills are installed. The system clears its temporary folder by itself.
+    }
+  }
 });
 
 function openCheckout(parsed, subpath, prefetchSubpaths = []) {
@@ -97,17 +103,30 @@ function cloneRepository(parsed, dir, subpaths) {
   return false;
 }
 
+// Inside a Git hook these point at the user's own repository, and Git would write there.
+const REPOSITORY_VARIABLES = [
+  'GIT_DIR',
+  'GIT_COMMON_DIR',
+  'GIT_WORK_TREE',
+  'GIT_INDEX_FILE',
+  'GIT_OBJECT_DIRECTORY',
+  'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+  'GIT_PREFIX',
+  'GIT_SHALLOW_FILE',
+];
+
 function git(args) {
-  execFileSync('git', args, {
-    stdio: 'pipe',
-    timeout: 60_000,
-    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
-  });
+  const env = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
+  for (const name of REPOSITORY_VARIABLES) delete env[name];
+  execFileSync('git', args, { stdio: 'pipe', timeout: 60_000, env });
 }
 
 export function classifyGitError(message) {
   const msg = String(message || '');
-  if (msg.includes('timed out') || msg.includes('block timeout')) {
+  if (msg.includes('git ENOENT')) {
+    return 'Git was not found. Install it from https://git-scm.com and try again.';
+  }
+  if (msg.includes('timed out') || msg.includes('block timeout') || msg.includes('ETIMEDOUT')) {
     return 'Clone timed out. If this is a private repo, check your credentials.';
   }
   if (msg.includes('Authentication failed') || msg.includes('Permission denied')) {

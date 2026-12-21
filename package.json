@@ -29,21 +29,25 @@
     "skills/",
     "skills.json",
     "docs/workflows/",
-    "FOR_YOUR_AGENT.md"
+    "FOR_YOUR_AGENT.md",
+    "THIRD_PARTY_LICENSES.md"
   ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/MoizIbnYousaf/Ai-Agent-Skills.git"
   },
   "keywords": [
+    "agent-skills",
+    "skills",
     "ai",
     "agent",
-    "skills",
     "claude",
-    "mcp",
-    "curated",
-    "library",
-    "provenance"
+    "claude-code",
+    "codex",
+    "cursor",
+    "cli",
+    "package-manager",
+    "mcp"
   ],
   "author": "Moiz Ibn Yousaf",
   "license": "MIT",

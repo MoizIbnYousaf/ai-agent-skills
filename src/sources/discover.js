@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { isReallyInside } from '../security/files.js';
 import { parseSkillMarkdown } from '../skills/frontmatter.js';
 import { prepareSource } from './checkout.js';
 import { getRepoNameFromUrl, parseSource } from './parse.js';
@@ -24,10 +25,11 @@ export function openSource(
 ) {
   const prepared = prepareSource(source, { parsed, sparseSubpath, ...rest });
   const { rootDir, repoRoot } = prepared;
-  return {
-    ...prepared,
-    skills: maybeRenameRootSkill(discoverSkills(rootDir, repoRoot), parsed, rootDir, repoRoot),
-  };
+  // A link in someone else's repository could lead to any folder on this computer.
+  const discovered = discoverSkills(rootDir, repoRoot).filter(
+    ({ dir }) => parsed.type === 'local' || isReallyInside(repoRoot, dir),
+  );
+  return { ...prepared, skills: maybeRenameRootSkill(discovered, parsed, rootDir, repoRoot) };
 }
 
 /**
@@ -77,8 +79,10 @@ function readSkill(dir, repoRoot, { isRoot = false } = {}) {
     parseSkillMarkdown(fs.readFileSync(path.join(dir, 'SKILL.md'), 'utf8'))?.frontmatter || {};
   const dirName = path.basename(dir);
   const text = (value) => (typeof value === 'string' ? value.trim() : '');
+  const title = text(frontmatter.name);
   return {
-    name: text(frontmatter.name) || dirName,
+    name: toFolderName(title) || dirName,
+    title,
     description: text(frontmatter.description),
     dirName,
     dir,
@@ -88,16 +92,21 @@ function readSkill(dir, repoRoot, { isRoot = false } = {}) {
   };
 }
 
+/** "My Skill" becomes `my-skill`, the form that agents and the other commands expect. */
+function toFolderName(title) {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
 /** A repository that is itself one skill is installed under the repository's name. */
 function maybeRenameRootSkill(discovered, parsed, rootDir, repoRoot) {
   const [skill] = discovered;
   const isWholeRepository = parsed.type !== 'local' && !parsed.subpath && rootDir === repoRoot;
   if (discovered.length !== 1 || !skill.isRoot || !isWholeRepository) return discovered;
 
-  const name = (parsed.repo || getRepoNameFromUrl(parsed.url) || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
+  const name = toFolderName(parsed.repo || getRepoNameFromUrl(parsed.url) || '');
   return name ? [{ ...skill, name }] : discovered;
 }
 
@@ -109,6 +118,7 @@ export function findDiscoveredSkill(discovered, filter) {
 
   return (
     discovered.find((skill) => skill.name.toLowerCase() === needle) ||
+    discovered.find((skill) => skill.title.toLowerCase() === needle) ||
     discovered.find((skill) => skill.dirName.toLowerCase() === needle) ||
     discovered.find((skill) => skill.relativeDir.toLowerCase() === needle) ||
     null

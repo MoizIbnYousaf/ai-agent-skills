@@ -10,7 +10,7 @@ import { validateSkillName } from '../security/input.js';
 import { openSource } from '../sources/discover.js';
 import { parseSource } from '../sources/parse.js';
 import { colors } from '../ui/colors.js';
-import { info, log, success, warn } from '../ui/output.js';
+import { error, info, log, success, warn } from '../ui/output.js';
 import { promptForEditorialFields } from '../ui/prompts.js';
 import { emitNewEntryDryRun, formatPlacement, getEditorialFields } from './catalog-entry.js';
 import { printSourceSkills, selectSourceSkill } from './source-skills.js';
@@ -27,6 +27,10 @@ export async function catalogSkills(source, options = {}) {
       'Catalog only accepts upstream GitHub repos. Use: npx ai-agent-skills catalog owner/repo --skill <name>',
     );
   }
+  if (parsed.ref?.includes('/')) {
+    // A GitHub link does not say where the branch name ends and the folder begins.
+    throw new Error(`The catalog cannot point to "${parsed.ref}". Use a branch or tag without a slash.`);
+  }
   if (!options.list && !options.skillFilter) {
     throw new Error(
       'Cataloging requires --skill <name>. Use --list to browse available upstream skills first.',
@@ -36,7 +40,8 @@ export async function catalogSkills(source, options = {}) {
   info(`Discovering skills in ${source}...`);
   const { skills: discovered } = openSource(source, { parsed });
   if (discovered.length === 0) {
-    warn('No skills found in source.');
+    error('No skills found in source.');
+    process.exitCode = 1;
     return false;
   }
 
@@ -71,7 +76,12 @@ export async function catalogSkills(source, options = {}) {
   if (options.dryRun) {
     const entry = buildUpstreamCatalogEntry({ ...addition, existingCatalog: catalog });
     const summary = `Catalog ${entry.name} from ${entry.source}`;
-    emitNewEntryDryRun('catalog', summary, entry, ensureCollectionIdsExist(fields.collections, catalog));
+    emitNewEntryDryRun(
+      'catalog',
+      summary,
+      entry,
+      ensureCollectionIdsExist(fields.collections, catalog, context),
+    );
     return true;
   }
 

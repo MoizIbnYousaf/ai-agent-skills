@@ -32,19 +32,13 @@ export function normalizeInstalledMeta(meta = {}) {
 }
 
 export function writeInstalledMeta(skillPath, meta) {
-  try {
-    const metaPath = path.join(skillPath, SKILL_META_FILE);
-    const now = new Date().toISOString();
-    const normalized = normalizeInstalledMeta({
-      ...meta,
-      installedAt: meta.installedAt || now,
-      updatedAt: now,
-    });
-    fs.writeFileSync(metaPath, JSON.stringify(normalized, null, 2));
-    return true;
-  } catch {
-    return false;
-  }
+  const now = new Date().toISOString();
+  const normalized = normalizeInstalledMeta({
+    ...meta,
+    installedAt: meta.installedAt || now,
+    updatedAt: now,
+  });
+  fs.writeFileSync(path.join(skillPath, SKILL_META_FILE), JSON.stringify(normalized, null, 2));
 }
 
 export function readInstalledMeta(skillPath) {

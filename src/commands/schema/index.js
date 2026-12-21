@@ -39,9 +39,15 @@ export function emitSchemaHelp(command = null) {
       origin: ORIGIN_ENUM,
       syncMode: SYNC_MODE_ENUM,
     },
-    globalFlags: GLOBAL_FLAGS.map(getFlagSchema),
+    globalFlags: GLOBAL_FLAGS.map(describeFlag),
     commands: commands.map(describeCommand),
   });
+}
+
+/** `option` is the spelling for the command line. `name` is the one for JSON input. */
+function describeFlag(name) {
+  const option = `--${name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
+  return { option, ...getFlagSchema(name) };
 }
 
 function describeCommand(name) {
@@ -51,7 +57,7 @@ function describeCommand(name) {
     aliases,
     summary,
     args,
-    flags: flags.map(getFlagSchema),
+    flags: flags.map(describeFlag),
     inputSchema: buildCommandInputSchema(name),
     outputSchema: buildCommandOutputSchema(name),
   };

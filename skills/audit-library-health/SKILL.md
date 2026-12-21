@@ -20,13 +20,13 @@ Verify that a skills library is consistent, up-to-date, and ready to share or in
 
 ## Workflow
 
-1. Run the validation script to check catalog integrity.
+1. From the library's folder, check the library itself.
 
 ```bash
 npx ai-agent-skills validate
 ```
 
-This checks: required fields, folder consistency, frontmatter validity, collection integrity, and generated doc sync.
+This checks the required fields, the files of every house copy, dependencies, and whether the generated docs are current.
 
 2. Run doctor to check installed skills health.
 
@@ -34,7 +34,7 @@ This checks: required fields, folder consistency, frontmatter validity, collecti
 npx ai-agent-skills doctor --format json
 ```
 
-3. Check for skills that may need updates.
+3. Compare the installed skills with their sources.
 
 ```bash
 npx ai-agent-skills check --format json
@@ -46,7 +46,7 @@ npx ai-agent-skills check --format json
 npx ai-agent-skills build-docs --dry-run --format json
 ```
 
-If `currentlyInSync` is false, regenerate:
+If a value in `currentlyInSync` is false, regenerate:
 
 ```bash
 npx ai-agent-skills build-docs
@@ -69,6 +69,6 @@ npx ai-agent-skills curate review --format json
 
 ## Gotchas
 
-- `validate` and `doctor` are read-only — they never mutate the library.
-- `check` makes network requests to verify upstream sources. It may be slow or timeout on unreachable repos.
-- The `curate review` queue is derived from missing fields and stale verification dates — it is a heuristic, not a mandate.
+- `validate` and `doctor` are read-only: they never mutate the library.
+- `check` downloads each source to compare it, so it can take a while.
+- The `curate review` queue is derived from missing fields and stale verification dates. It is a heuristic, not a mandate.

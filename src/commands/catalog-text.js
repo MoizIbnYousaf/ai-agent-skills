@@ -13,6 +13,7 @@ export function announceCollection(data, collectionId) {
   if (collectionId && !collection) {
     warn(message);
     if (unknown) printCollectionSuggestions(data);
+    process.exitCode = 1;
     return false;
   }
   if (message) info(message);

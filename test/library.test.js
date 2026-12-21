@@ -633,7 +633,7 @@ test('workspace catalog installs recover after the workspace moves and show a cl
     assertContains(recoveredCheck, 'up to date');
 
     const unavailableCheck = runArgsWithOptions(['check', 'global'], { cwd: tempHome, env: installEnv });
-    assertContains(unavailableCheck, 'workspace source unavailable');
+    assertContains(unavailableCheck, 'workspace library for this installed skill is unavailable');
 
     const unavailableUpdate = runArgsWithOptions(['update', 'local-skill'], {
       cwd: tempHome,

@@ -38,6 +38,7 @@ export function importWorkspaceSkills(importPath = null, options = {}) {
     ? { imported: plan.items, copyFailures: [] }
     : applyImport(plan, { catalog, context, preserveWorkAreas: options.preserveWorkAreas });
 
+  if (copyFailures.length > 0) process.exitCode = 1;
   const summary = summarizeImport(plan, imported, copyFailures);
   if (isJsonOutput()) setJsonResultData(summary);
   else printImportSummary(summary, options.dryRun);
@@ -105,7 +106,7 @@ function buildImportedEntry(candidate, { workArea, needsCuration, branch, locati
       path: location.path,
       tags: Array.isArray(tags) ? tags : [],
       origin: 'authored',
-      trust: 'verified',
+      trust: 'listed',
       syncMode: 'authored',
       whyHere: buildImportedWhyHere(candidate, { workArea, needsCuration }),
       notes: needsCuration ? `${location.note} Needs work area review.` : location.note,

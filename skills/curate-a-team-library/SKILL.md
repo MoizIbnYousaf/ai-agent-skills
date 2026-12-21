@@ -47,7 +47,7 @@ Map the user's stack to shelves before adding anything.
 
 ## Discovery Loop
 
-Browse before curating.
+Browse before curating, outside the new workspace: these commands read the library you are in, and a new one is empty.
 
 ```bash
 npx ai-agent-skills list --area <work-area>
@@ -99,7 +99,7 @@ Bad:
 
 ## Featured Picks
 
-Use `--featured` sparingly.
+Use `--feature` sparingly.
 
 - keep it to about 2 to 3 featured skills per shelf
 - reserve it for skills you would tell a new teammate to install first
@@ -108,7 +108,7 @@ Use `--featured` sparingly.
 
 After the library has about 5 to 8 solid picks, create a `starter-pack` collection.
 
-- Use `--collection starter-pack` while adding new skills.
+- Use `--collection starter-pack` while adding new skills. The first use creates the collection.
 - Or use `npx ai-agent-skills curate <skill> --collection starter-pack` for existing entries.
 - Keep the collection small and onboarding-friendly.
 

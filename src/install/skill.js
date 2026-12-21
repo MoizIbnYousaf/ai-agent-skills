@@ -1,14 +1,13 @@
 import fs from 'node:fs';
-import path from 'node:path';
 
 import { resolveCatalogSkillSourcePath } from '../catalog/paths.js';
 import { levenshteinDistance } from '../catalog/search.js';
 import { getActiveLibraryContext, getAvailableSkills } from '../library/active.js';
-import { copyDir, getDirectorySize, sandboxOutputPath } from '../security/files.js';
+import { getDirectorySize } from '../security/files.js';
 import { validateSkillName } from '../security/input.js';
 import { colors } from '../ui/colors.js';
 import { emitActionableError, error, info, log, success, warn } from '../ui/output.js';
-import { writeInstalledMeta } from './metadata.js';
+import { isForeignFolder, placeSkill, resolveSkillFolder } from './place.js';
 import { buildHouseSkillInstallMeta } from './provenance.js';
 import { resolveScopeLabel } from './targets.js';
 
@@ -26,6 +25,7 @@ export function installSkill(
   targetDir,
   {
     dryRun = false,
+    force = false,
     skill = null,
     sourceContext = getActiveLibraryContext(),
     sourceParsed = null,
@@ -40,21 +40,16 @@ export function installSkill(
       return false;
     }
 
-    const destination = path.join(targetDir, skillName);
-    sandboxOutputPath(destination, targetDir);
-
+    const destination = resolveSkillFolder(targetDir, skillName);
     const summary = { skillName, sourcePath, destination, scope: resolveScopeLabel(targetDir) };
     if (dryRun) {
-      printDryRun(summary);
+      printDryRun(summary, force);
       return true;
     }
 
-    fs.mkdirSync(targetDir, { recursive: true });
-    copyDir(sourcePath, destination);
-    writeInstalledMeta(
-      destination,
-      buildHouseSkillInstallMeta(skillName, targetDir, { sourceContext, skill, sourceParsed, libraryRepo }),
-    );
+    const origin = { sourceContext, skill, sourceParsed, libraryRepo };
+    const meta = buildHouseSkillInstallMeta(skillName, targetDir, origin);
+    placeSkill(sourcePath, destination, meta, { force });
     printInstalled(summary);
     return true;
   } catch (cause) {
@@ -67,14 +62,18 @@ function formatSize(sourcePath) {
   return `${(getDirectorySize(sourcePath) / 1024).toFixed(1)} KB`;
 }
 
-function printDryRun({ skillName, sourcePath, destination, scope }) {
+function printDryRun({ skillName, sourcePath, destination, scope }, force) {
   log(`\n${colors.bold}Dry Run${colors.reset} (no changes made)\n`);
   info(`Would install: ${skillName}`);
   info(`Scope: ${scope}`);
   info(`Source: ${sourcePath}`);
   info(`Destination: ${destination}`);
   info(`Size: ${formatSize(sourcePath)}`);
-  if (fs.existsSync(destination)) warn('Note: Would overwrite existing installation');
+  if (!force && isForeignFolder(destination)) {
+    warn('Note: This folder was not installed by ai-agent-skills. It is only replaced with --force.');
+  } else if (fs.existsSync(destination)) {
+    warn('Note: Would overwrite existing installation');
+  }
 }
 
 function printInstalled({ skillName, sourcePath, destination, scope }) {

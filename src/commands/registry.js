@@ -33,6 +33,12 @@ const FLAG_DEFINITIONS = {
     description: 'Show what would happen without changing files.',
   },
   noDeps: { type: 'boolean', default: false, description: 'Skip dependency expansion for catalog installs.' },
+  force: {
+    type: 'boolean',
+    alias: '-f',
+    default: false,
+    description: 'Replace a skill folder that this CLI did not install.',
+  },
   agent: { type: 'string', alias: '-a', default: null, description: 'Legacy explicit agent target.' },
   agents: { type: 'string[]', default: [], description: 'Legacy explicit agent targets.' },
   installed: {
@@ -96,13 +102,13 @@ export const COMMAND_REGISTRY = {
     aliases: [],
     summary: 'Install the curated Swift hub.',
     args: [],
-    flags: ['project', 'global', 'all', 'list', 'dryRun', 'format'],
+    flags: ['project', 'global', 'all', 'list', 'force', 'dryRun', 'format'],
   },
   [MKTG_SHORTCUT]: {
     aliases: ['marketing-cli'],
     summary: 'Install the curated mktg marketing pack.',
     args: [],
-    flags: ['project', 'global', 'all', 'list', 'dryRun', 'format'],
+    flags: ['project', 'global', 'all', 'list', 'force', 'dryRun', 'format'],
   },
   list: {
     aliases: ['ls'],
@@ -140,6 +146,7 @@ export const COMMAND_REGISTRY = {
       'list',
       'yes',
       'all',
+      'force',
       'dryRun',
       'noDeps',
       'agent',
@@ -283,7 +290,7 @@ export const COMMAND_REGISTRY = {
   },
   check: {
     aliases: [],
-    summary: 'Check installed skills for potential updates.',
+    summary: 'Compare installed skills with their sources.',
     args: [],
     flags: ['project', 'global', 'format'],
   },
@@ -295,7 +302,7 @@ export const COMMAND_REGISTRY = {
   },
   validate: {
     aliases: [],
-    summary: 'Validate a skill directory.',
+    summary: 'Validate a skill directory, or the library you are in.',
     args: [{ name: 'path', required: false, type: 'string' }],
     flags: ['format'],
   },
