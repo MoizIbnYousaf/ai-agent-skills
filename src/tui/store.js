@@ -1,12 +1,15 @@
 import { getBookshelves } from './bookcase.js';
-import { ALL, buildRows, findSkills, getSets, getShelves } from './rows.js';
+import { ALL, INSTALLED, buildRows, findSkills, getSets, getShelves } from './rows.js';
 
 const LOAD_DELAY_MS = 200;
+const FOCUS_DELAY_MS = 150;
 
 /** What the browser knows and shows: the library, the filters and what is chosen. */
 export function createStore(app) {
   const { state } = app;
   let loadTimer;
+  let focusTimer;
+  let stamp = app.services.installedStamp?.();
 
   const redraw = () => app.frameNow?.redraw();
 
@@ -45,12 +48,24 @@ export function createStore(app) {
   };
   const currentSet = () =>
     state.set === ALL ? null : app.catalog.collections.find(({ id }) => id === state.set);
+  /** What Esc does on the bookcase, in the order of `actions.back`. */
+  function escapeWord() {
+    if (state.query || state.picked.size > 0 || state.set !== ALL) return 'clear';
+    return state.stop === 'books' ? 'quit' : 'back';
+  }
   const context = () => ({
     skill: currentSkill(),
     set: currentSet(),
     hasSets: getSets(app.catalog).length > 0,
     canEdit: app.canEdit,
     query: state.query,
+    picked: state.picked.size,
+    escape: escapeWord(),
+    hasInstalled: app.catalog.skills.some((skill) => skill.installStateLabel),
+    changed: [...state.updates.values()].filter((status) => status === 'changed').length,
+    canUndo: Boolean(state.undo),
+    canRetry: Boolean(state.retry),
+    canCancel: Boolean(state.job?.canCancel || state.check),
   });
 
   function loadFile(delay) {
@@ -86,6 +101,7 @@ export function createStore(app) {
     Object.assign(state, change, { listOffset: 0 });
     if (isSearching()) state.stop = 'books';
     select(0);
+    if (state.shelf === INSTALLED) app.checkSoon();
   }
 
   function cycle(options, active, step) {
@@ -96,6 +112,7 @@ export function createStore(app) {
   /** Read the library again after a change, and stay on the same skill where possible. */
   function refresh(name = currentSkill()?.name) {
     app.catalog = app.services.loadCatalog();
+    stamp = app.services.installedStamp?.();
     app.bookshelves = getBookshelves(app.catalog);
     state.book = app.catalog.skills.find((skill) => skill.name === state.book?.name) || null;
     if (state.mode === 'home' && app.catalog.skills.length === 0) state.mode = 'list';
@@ -108,6 +125,20 @@ export function createStore(app) {
     const index = rowsNow().skills.findIndex((skill) => skill.name === name);
     select(index === -1 ? state.selected : index);
     if (isSame) state.cardOffset = cardOffset;
+  }
+
+  /** Back from another window, where something may have been installed. Read the library again if so. */
+  function focusChanged(isFocused) {
+    clearTimeout(focusTimer);
+    if (!isFocused) return;
+    focusTimer = setTimeout(() => {
+      const now = app.services.installedStamp?.();
+      if (now === stamp || state.dialog || state.job) return;
+      stamp = now;
+      refresh();
+      redraw();
+    }, FOCUS_DELAY_MS);
+    focusTimer.unref?.();
   }
 
   const hueOf = (workArea) =>
@@ -131,6 +162,7 @@ export function createStore(app) {
     filter,
     cycle,
     refresh,
+    focusChanged,
     hueOf,
   };
 }

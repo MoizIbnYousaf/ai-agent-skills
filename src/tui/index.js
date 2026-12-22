@@ -6,9 +6,10 @@ import { loadCatalogData } from '../catalog/data.js';
 import { buildReviewQueue } from '../catalog/mutations.js';
 import { readWorkspaceConfig, resolveLibraryContext } from '../library/context.js';
 import { colors } from '../ui/colors.js';
-import { listRepoSkills, openInBrowser, runCli } from './actions.js';
+import { copyText, listRepoSkills, openInBrowser, runCli } from './actions.js';
 import { createBrowser } from './app.js';
 import { buildCatalog } from './catalog.js';
+import { findCopies, getInstalledStamp } from './install-targets.js';
 import { loadSkillFile } from './skill-file.js';
 
 /** The library that ships with the package can only be edited in a checkout of its repository. */
@@ -34,6 +35,9 @@ export async function launchTui({ agent = null, scope = 'global' } = {}) {
       loadSkillFile,
       listRepoSkills,
       runCli,
+      findCopies,
+      copyText,
+      installedStamp: getInstalledStamp,
       openUrl: openInBrowser,
       reviewQueue: () => buildReviewQueue(loadCatalogData(context)),
       close: () => app.stop(),
@@ -44,7 +48,12 @@ export async function launchTui({ agent = null, scope = 'global' } = {}) {
   const quit = () => process.exit(129);
   process.stdout.on('error', quit);
 
-  app = runApp({ view: browser.view, keys: browser.keys, mouse: true });
+  app = runApp({
+    view: browser.view,
+    keys: browser.keys,
+    mouse: true,
+    onFocusChange: browser.focusChanged,
+  });
   await app.done();
   process.stdout.off('error', quit);
 

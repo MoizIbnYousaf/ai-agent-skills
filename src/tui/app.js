@@ -6,11 +6,14 @@ import { createInput } from './input.js';
 import { createJobs } from './jobs.js';
 import { createScreensHome } from './screens/home.js';
 import { createScreensLibrary } from './screens/library.js';
+import { createPicks } from './picks.js';
+import { createSkillMenu } from './skill-menu.js';
 import { createStore } from './store.js';
 import { getBookshelves } from './bookcase.js';
 import { ALL } from './rows.js';
 import { inset, text, truncate } from '../../vendor/tui/index.js';
 import { pickTheme } from './theme.js';
+import { createUpdates } from './updates.js';
 import { drawDialog, drawHelp } from './views/dialog.js';
 
 const SMALLEST = { columns: 40, rows: 12 };
@@ -21,6 +24,9 @@ const PARTS = [
   createJobs,
   createDialogControl,
   createHomeActions,
+  createPicks,
+  createUpdates,
+  createSkillMenu,
   createCommands,
   createInput,
   createChrome,
@@ -31,7 +37,8 @@ const PARTS = [
 /**
  * The skill browser: plain state, a `view` that draws all of it, and `keys` that change it.
  * `services` does everything outside the screen, so tests can run the browser without a terminal or a network:
- * `loadCatalog`, `loadSkillFile`, `listRepoSkills`, `runCli`, `openUrl`, `reviewQueue` and `close`.
+ * `loadCatalog`, `loadSkillFile`, `listRepoSkills`, `runCli`, `openUrl`, `reviewQueue` and `close`. It can do without
+ * `findCopies`, `copyText` and `installedStamp`.
  * `now` is the clock in milliseconds.
  * With `motion` the books are put on their shelves when it opens, until the first key.
  */
@@ -66,6 +73,14 @@ export function createBrowser({
     help: null,
     status: null,
     busy: null,
+    /** What runs now: `{ label, names, startedAt, done, total, canCancel }`. `queued` more wait for it. */
+    job: null,
+    queued: 0,
+    /** The comparison with the sources, while it runs. */
+    check: null,
+    /** How to put back the copy that was removed last, and how to do again what failed last. */
+    undo: null,
+    retry: null,
   };
 
   /**
@@ -92,6 +107,8 @@ export function createBrowser({
     motion,
     isMoving: motion,
     isTooSmall: false,
+    isLeaving: false,
+    lastInput: null,
     rowsCache: null,
     cardCache: null,
     pending: Promise.resolve(),
@@ -118,24 +135,18 @@ export function createBrowser({
     if (state.mode === 'home') app.drawHomeScreen(frame, screen, theme);
     else app.drawLibrary(frame, screen, theme);
 
-    if (state.dialog) {
-      app.hits = [{ ...frame.rect, run: app.clickOutside }];
-      drawDialog(frame, state.dialog, {
-        theme,
-        hits: app.hits,
-        choose: app.chooseFromDialog,
-        submit: app.submitDialog,
-        setValue(value) {
-          state.dialog.value = value;
-        },
-      });
+    if (!state.dialog && app.waiting) {
+      app.show(app.waiting);
+      app.waiting = null;
     }
-    if (state.help) drawHelp(frame, state.help, theme);
+    if (state.help) drawHelp(frame, app, theme);
+    else if (state.dialog) drawDialog(frame, app, theme);
   }
 
   return {
     view,
     keys: app.keys,
+    focusChanged: app.focusChanged,
     state,
     /** Jobs that are still running, and what the finished ones did. */
     settle: () => app.pending,

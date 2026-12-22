@@ -1,32 +1,94 @@
+import { MIN_WHY_HERE_LENGTH } from '../catalog/data.js';
 import { getMainTargets, getOtherAgentTargets } from './install-targets.js';
+import { ALL } from './rows.js';
 
 /*
- * A dialog is data. A menu has `items` and `choose`; a text dialog has `value` and `submit`.
- * `library` is what app.js lets a dialog do: show, close, install, change, open and find.
+ * A dialog is data, and views/dialog.js draws it with the native parts of tui:
+ * - a menu has `items`, each with what it does in `choose`;
+ * - a list of boxes has `checks`, and `value` holds the ones that are checked;
+ * - a form has `fields`, their `values` and `buttons`;
+ * - a line of text has only a `value`.
+ * The last three `submit` what they hold. `library` is what dialog-control.js lets a dialog do.
  */
 
 const CANCEL = { label: 'Cancel' };
 
-/** Ask where to install. `args` is what to install: a skill name, or a set. */
-export function installDialog(library, { name, args }) {
-  const install = (target) => library.install({ name, args: [...args, ...target.args], done: target.done });
-  const others = {
-    label: 'Another agent',
-    note: 'Codex, Cursor, Gemini and more',
-    choose: () =>
-      library.show({
-        title: `Install ${name}`,
-        note: 'Which agent is it for?',
-        items: getOtherAgentTargets(library).map((target) => ({ ...target, choose: () => install(target) })),
-      }),
-  };
+const joinNames = (names) => new Intl.ListFormat('en').format(names);
+
+function agentsDialog(library, { name, install }) {
+  const agents = getOtherAgentTargets(library);
   return {
     title: `Install ${name}`,
-    note: 'Where should it go?',
+    note: 'Which agent is it for?',
+    verb: 'install',
+    checks: agents.map(({ agent, label, note }) => ({ value: agent, label, note })),
+    value: [],
+    submit(chosen) {
+      const labels = agents.filter(({ agent }) => chosen.includes(agent)).map(({ label }) => label);
+      return install({
+        args: [chosen.length > 1 ? '--agents' : '--agent', chosen.join(',')],
+        done: `for ${joinNames(labels)}`,
+      });
+    },
+  };
+}
+
+/** Ask where something goes. `install` gets the place: the options for the command, and how to say it. */
+function placeDialog(library, { name, note, install }) {
+  return {
+    title: `Install ${name}`,
+    note,
     items: [
       ...getMainTargets(library).map((target) => ({ ...target, choose: () => install(target) })),
-      others,
+      {
+        label: 'Another agent',
+        note: 'Codex, Cursor, Gemini and more, one or several',
+        choose: () => library.show(agentsDialog(library, { name, install })),
+      },
       CANCEL,
+    ],
+  };
+}
+
+/** `args` is what to install: a skill name, or a set. */
+export const installDialog = (library, { name, args }) =>
+  placeDialog(library, {
+    name,
+    note: 'Where should it go?',
+    install: (target) => library.install({ name, args: [...args, ...target.args], done: target.done }),
+  });
+
+export const countSkills = (count) => `${count} ${count === 1 ? 'skill' : 'skills'}`;
+
+/** Ask once for all the skills that were chosen. */
+export const installManyDialog = (library, names, install) =>
+  placeDialog(library, {
+    name: countSkills(names.length),
+    note: `${joinNames(names)}. Where should they go?`,
+    install,
+  });
+
+/** Ask before a copy is deleted, and name the folder. Only copies that this tool installed can be. */
+export function removeCopyDialog(name, copies, remove) {
+  const managed = copies.filter((copy) => copy.isManaged);
+  if (managed.length === 0) {
+    const places = joinNames(copies.map(({ folder }) => folder));
+    return {
+      title: `${name} stays`,
+      note: `This tool did not install the copy in ${places}, so it does not delete it.`,
+      items: [{ label: 'Close' }],
+    };
+  }
+  return {
+    title: `Remove ${name}?`,
+    note: 'The folder is deleted, with any changes made in it. You can put it back from its source.',
+    items: [
+      { label: 'Keep it' },
+      ...managed.map((copy) => ({
+        label: `Remove it ${copy.from}`,
+        note: copy.isLink ? `the link ${copy.folder}` : copy.folder,
+        choose: () => remove(copy),
+      })),
     ],
   };
 }
@@ -48,146 +110,151 @@ export function setDialog(sets, active, choose) {
   };
 }
 
-const shelfItems = (library, choose) =>
-  library.shelves().map(({ id, title, description }) => ({
-    label: title,
-    note: description,
-    choose: () => choose(id),
-  }));
+const TRUST_LEVELS = [
+  { value: 'listed', label: 'listed', note: 'In the library. Not checked yet.' },
+  { value: 'reviewed', label: 'reviewed', note: 'Read, and good enough to recommend.' },
+  { value: 'verified', label: 'verified', note: 'Tested by you. Records today as the date.' },
+];
 
-function placeDialog(library, { name, branch = '', place }) {
-  return {
-    title: `Shelf for ${name}`,
-    note: 'Which shelf does it belong on?',
-    items: shelfItems(library, (area) =>
-      library.show({
-        title: `Group for ${name}`,
-        note: 'The heading it sits under on that shelf, like Testing.',
-        value: branch,
-        submit: (group) => place(area, group),
-      }),
-    ),
-  };
+const hasReason = (value) =>
+  value.trim().length < MIN_WHY_HERE_LENGTH ? `Write at least ${MIN_WHY_HERE_LENGTH} characters.` : null;
+
+/** Everything a library says about a skill. `flag` is the option of `curate`, `catalog` and `add`. */
+const FIELDS = {
+  shelf: { label: 'Shelf', type: 'select', flag: '--area' },
+  group: {
+    label: 'Group',
+    type: 'text',
+    flag: '--branch',
+    required: true,
+    note: 'The heading it sits under on that shelf, like Testing.',
+  },
+  why: {
+    label: 'Why it is here',
+    type: 'textarea',
+    rows: 2,
+    flag: '--why',
+    validate: hasReason,
+    note: 'What people read before they install it.',
+  },
+  description: {
+    label: 'Description',
+    type: 'textarea',
+    rows: 2,
+    flag: '--description',
+    required: true,
+    note: 'What it does, in a sentence.',
+  },
+  tags: { label: 'Tags', type: 'text', flag: '--tags', note: 'Search words, separated by commas.' },
+  labels: { label: 'Labels', type: 'text', flag: '--labels', note: 'Your own labels, separated by commas.' },
+  trust: { label: 'Trust', type: 'choice', flag: '--trust', options: TRUST_LEVELS },
+  featured: { label: 'Featured', type: 'switch', note: 'Featured skills come first in lists.' },
+  notes: { label: 'Private notes', type: 'textarea', rows: 2, flag: '--notes', note: 'Only you see these.' },
+};
+
+const NAME_FIELD = {
+  name: 'name',
+  label: 'Name',
+  type: 'text',
+  required: true,
+  note: 'Its name, like frontend-design or pdf.',
+};
+
+function getFields(library, names) {
+  return names.map((name) => ({
+    ...FIELDS[name],
+    name,
+    ...(name === 'shelf'
+      ? {
+          options: library
+            .shelves()
+            .map(({ id, title, description }) => ({ value: id, label: title, note: description })),
+        }
+      : {}),
+  }));
 }
 
-const TRUST_LEVELS = [
-  { id: 'listed', note: 'In the library. Not checked yet.' },
-  { id: 'reviewed', note: 'Read, and good enough to recommend.' },
-  { id: 'verified', note: 'Tested by you. Records today as the date.' },
-];
+const listed = (value) => [value || ''].flat().join(', ');
 
-/** Fields edited as one line of text. Notes, tags and labels may be cleared. */
-const TEXT_FIELDS = [
-  { id: 'why', label: 'Why it is here', note: 'What people read before they install it.', key: 'whyHere' },
-  { id: 'description', label: 'Description', note: 'What it does, in a sentence.', key: 'description' },
-  { id: 'tags', label: 'Tags', note: 'Search words, separated by commas.', key: 'tags', optional: true },
-  {
-    id: 'labels',
-    label: 'Labels',
-    note: 'Your own labels, separated by commas.',
-    key: 'labels',
-    optional: true,
-  },
-  { id: 'notes', label: 'Private notes', note: 'Only you see these.', key: 'notes', optional: true },
-];
+const valuesOf = (skill) => ({
+  shelf: skill.workArea,
+  group: skill.branch || '',
+  why: skill.whyHere || '',
+  description: skill.description || '',
+  tags: listed(skill.tags),
+  labels: listed(skill.labels),
+  trust: skill.trust,
+  featured: Boolean(skill.featured),
+  notes: skill.notes || '',
+});
 
-/** Edit one entry of a library. */
+/** The options for the fields that differ from `before`. */
+function toOptions(values, before = {}) {
+  return Object.keys(FIELDS)
+    .filter((name) => values[name] !== undefined && values[name] !== before[name])
+    .flatMap((name) => {
+      if (name === 'featured') return [values.featured ? '--feature' : '--unfeature'];
+      return [FIELDS[name].flag, values[name].trim()];
+    });
+}
+
+const removeDialog = (library, { name }) => ({
+  title: `Remove ${name}?`,
+  note: 'This edits skills.json. Copies people installed stay where they are.',
+  items: [
+    { label: 'Keep it' },
+    {
+      label: 'Remove it',
+      choose: () => library.change(['curate', name, '--remove', '--yes'], `Removed ${name}`),
+    },
+  ],
+});
+
+/** Edit one entry of a library: every field at once, and one command to save what changed. */
 export function editDialog(library, skill) {
-  const change = (args, done) => library.change(['curate', skill.name, ...args], done);
-
-  const editField = ({ id, label, note, key, optional }) => ({
-    label,
-    note,
-    choose: () =>
-      library.show({
-        title: `${label}: ${skill.name}`,
-        note,
-        value: [skill[key] || ''].flat().join(', '),
-        optional,
-        submit: (value) => change([`--${id}`, value], `Saved ${label.toLowerCase()} for ${skill.name}`),
-      }),
-  });
-
+  const before = valuesOf(skill);
   return {
     title: `Edit ${skill.name}`,
-    items: [
-      ...TEXT_FIELDS.map(editField),
+    fields: getFields(library, Object.keys(FIELDS)),
+    values: before,
+    buttons: [
+      { name: 'save', label: 'Save' },
       {
-        label: 'Shelf',
-        note: `${skill.workAreaTitle} / ${skill.branchTitle}`,
-        choose: () =>
-          library.show(
-            placeDialog(library, {
-              name: skill.name,
-              branch: skill.branch,
-              place: (area, group) => change(['--area', area, '--branch', group], `Moved ${skill.name}`),
-            }),
-          ),
-      },
-      {
-        label: 'Trust',
-        note: `Now: ${skill.trust}`,
-        choose: () =>
-          library.show({
-            title: `How far do you trust ${skill.name}?`,
-            items: TRUST_LEVELS.map(({ id, note }) => ({
-              label: id,
-              note,
-              choose: () => change(['--trust', id], `${skill.name} is now ${id}`),
-            })),
-          }),
-      },
-      {
-        label: skill.featured ? 'Stop featuring it' : 'Feature it',
-        note: 'Featured skills come first in lists.',
-        choose: () =>
-          change(
-            [skill.featured ? '--unfeature' : '--feature'],
-            skill.featured ? `${skill.name} is no longer featured` : `${skill.name} is featured`,
-          ),
-      },
-      {
+        name: 'remove',
         label: 'Remove from the library',
-        note: 'Takes it off its shelf and out of its sets.',
-        choose: () =>
-          library.show({
-            title: `Remove ${skill.name}?`,
-            note: 'This edits skills.json. Copies people installed stay where they are.',
-            items: [
-              { label: 'Keep it' },
-              { label: 'Remove it', choose: () => change(['--remove', '--yes'], `Removed ${skill.name}`) },
-            ],
-          }),
+        run: () => library.show(removeDialog(library, skill)),
       },
-      CANCEL,
     ],
+    submit(values) {
+      const options = toOptions(values, before);
+      if (options.length === 0) return library.say('ok', 'Nothing changed.');
+      return library.change(['curate', skill.name, ...options], `Saved ${skill.name}`);
+    },
   };
 }
 
-function addDialog(library, { name, command }) {
-  return placeDialog(library, {
-    name,
-    place: (area, branch) =>
-      library.show({
-        title: `Why is ${name} here?`,
-        note: 'What people read before they install it.',
-        value: '',
-        submit: (why) =>
-          library.change(
-            [...command, '--area', area, '--branch', branch, '--why', why],
-            `Added ${name}`,
-            name,
-          ),
-      }),
-  });
+/** Add a skill, with where it goes and why. Without `name` the form asks for that too. */
+function addDialog(library, { title, name, command }) {
+  const fields = getFields(library, ['shelf', 'group', 'why', 'tags', 'trust', 'notes']);
+  const empty = Object.fromEntries(fields.map((field) => [field.name, '']));
+  const before = { ...empty, trust: 'listed' };
+  return {
+    title,
+    fields: name ? fields : [NAME_FIELD, ...fields],
+    values: { ...before, shelf: library.shelves()[0]?.id, ...(name ? {} : { name: '' }) },
+    buttons: [{ name: 'save', label: 'Add it' }],
+    submit(values) {
+      const added = name || values.name.trim();
+      return library.change([...command(added), ...toOptions(values, before)], `Added ${added}`, added);
+    },
+  };
 }
 
-const addFromCollection = (library) => ({
-  title: 'Add a skill from AI Agent Skills',
-  note: 'Its name, like frontend-design or pdf.',
-  value: '',
-  submit: (name) => library.show(addDialog(library, { name, command: ['add', name] })),
-});
+const addFromCollection = (library) =>
+  addDialog(library, {
+    title: 'Add a skill from AI Agent Skills',
+    command: (name) => ['add', name],
+  });
 
 const addFromGitHub = (library) => ({
   title: 'Add a skill from GitHub',
@@ -202,7 +269,13 @@ const addFromGitHub = (library) => ({
         label: name,
         note: description,
         choose: () =>
-          library.show(addDialog(library, { name, command: ['catalog', source, '--skill', name] })),
+          library.show(
+            addDialog(library, {
+              title: `Add ${name}`,
+              name,
+              command: () => ['catalog', source, '--skill', name],
+            }),
+          ),
       })),
     });
   },
@@ -249,5 +322,66 @@ export function libraryDialog(library) {
       },
       CANCEL,
     ],
+  };
+}
+
+const byCount = (left, right) => right.count - left.count;
+
+/**
+ * How many skills there are on each shelf and from each source. The bars compare with the longest one.
+ * A line shows its skills: `open` gets the filters for the list.
+ */
+export function numbersDialog(catalog, open) {
+  const toItems = (rows) => {
+    const most = Math.max(1, ...rows.map(({ count }) => count));
+    return rows.map(({ label, count, filters }) => ({
+      label,
+      note: String(count),
+      meter: count / most,
+      choose: () => open({ query: '', shelf: ALL, set: ALL, ...filters }),
+    }));
+  };
+  const isInstalled = (skill) => Boolean(skill.installStateLabel);
+  const trust = [...Map.groupBy(catalog.skills, (skill) => skill.trust)]
+    .map(([level, skills]) => ({ level, count: skills.length }))
+    .sort(byCount)
+    .map(({ level, count }) => `${count} ${level}`);
+  const installed = catalog.skills.filter(isInstalled).length;
+  const tabs = [
+    {
+      title: 'Shelves',
+      items: toItems(
+        catalog.areas
+          .filter(({ skillCount }) => skillCount > 0)
+          .map(({ id, title, skillCount }) => ({ label: title, count: skillCount, filters: { shelf: id } }))
+          .sort(byCount),
+      ),
+    },
+    {
+      title: 'Sources',
+      items: toItems(
+        catalog.sources.map(({ slug, title, skillCount }) => ({
+          label: title,
+          count: skillCount,
+          filters: { query: slug },
+        })),
+      ),
+    },
+    {
+      title: 'Sets',
+      items: toItems(
+        catalog.collections
+          .filter(({ skills }) => skills.length > 0)
+          .map(({ id, title, skills }) => ({ label: title, count: skills.length, filters: { set: id } }))
+          .sort(byCount),
+      ),
+    },
+  ].filter(({ items }) => items.length > 0);
+  return {
+    title: 'The library in numbers',
+    note: `${countSkills(catalog.skills.length)}: ${joinNames(trust)}. ${installed} installed.`,
+    tabs,
+    tab: 0,
+    items: tabs[0]?.items ?? [{ label: 'Close' }],
   };
 }

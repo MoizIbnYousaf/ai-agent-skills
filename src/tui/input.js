@@ -41,7 +41,7 @@ export function createInput(app) {
     if (wheel) {
       wheel(step);
     } else if (step && state.dialog?.items) {
-      app.handleDialogKey({ name: step < 0 ? 'up' : 'down' });
+      app.moveInMenu(step);
     } else if (step && !state.dialog) {
       if (state.mode === 'home') step < 0 ? app.actions.up() : app.actions.down();
       else if (app.layout.card && contains(app.layout.card, mouse)) app.scrollCard(step * 3);
@@ -66,28 +66,56 @@ export function createInput(app) {
   }
 
   /**
-   * The second click of a double-click, or Enter held down, lands on the dialog that the first one opened.
+   * The second click of a double-click, or a key held down, lands on the dialog that the first one opened.
    * It must not choose there: that installed skills nobody asked for.
    */
   const isEcho = (kind) =>
     kind !== null && state.dialog?.openedBy === kind && app.now() - state.dialog.openedAt < ECHO_MS;
   const kindOf = (key) => {
-    if (isKey(key, 'enter')) return 'enter';
-    return key.mouse?.action === 'press' ? 'click' : null;
+    if (isKey(key, 'enter') || isKey(key, 'space')) return 'enter';
+    if (key.mouse) return key.mouse.action === 'press' ? 'click' : null;
+    return key.name === 'char' ? `key ${key.text}` : null;
   };
+  const isTyping = ({ dialog }) => dialog && !dialog.items && !dialog.checks;
+
+  /** Whether a key in a dialog is only the end of what opened it. */
+  function isRepeat(key) {
+    const kind = kindOf(key);
+    if (isEcho(kind) && (kind === 'enter' || !isTyping(state))) return true;
+    app.lastInput = kind;
+    return false;
+  }
+
+  /** Sees every mouse event over a dialog first. True keeps it from the dialog. */
+  function watchMouse(key) {
+    const { mouse } = key;
+    if (['move', 'drag', 'release'].includes(mouse.action)) return handleMouse(mouse);
+    if (mouse.action !== 'press') return false;
+    if (!state.help && isEcho('click')) return true;
+    app.lastInput = 'click';
+    return false;
+  }
+
+  /** The arrows and the page keys scroll the help. Every other key closes it. */
+  function handleHelpKey(key) {
+    const { help } = state;
+    const steps = {
+      up: -1,
+      down: 1,
+      pageup: -help.page,
+      pagedown: help.page,
+      home: -Infinity,
+      end: Infinity,
+    };
+    if (help.last > 0 && steps[key.name]) help.offset += steps[key.name];
+    else state.help = null;
+    if (isKey(key, 'ctrl+c')) app.actions.quit();
+    return true;
+  }
 
   function keys(key) {
-    const before = state.dialog;
-    if (!state.help && isEcho(kindOf(key))) return true;
-    const isHandled = handleKey(key);
-    if (state.dialog && state.dialog !== before) {
-      Object.assign(state.dialog, { openedBy: kindOf(key), openedAt: app.now() });
-    }
-    if (!state.dialog && app.waiting) {
-      app.show(app.waiting);
-      app.waiting = null;
-    }
-    return isHandled;
+    app.lastInput = kindOf(key);
+    return handleKey(key);
   }
 
   function handleKey(key) {
@@ -96,7 +124,7 @@ export function createInput(app) {
     const isPointing = ['move', 'drag', 'release'].includes(key.mouse?.action);
     if (!isPointing) app.isMoving = false;
     if (isKey(key, 'ctrl+c')) {
-      app.services.close();
+      app.actions.quit();
       return true;
     }
     // Nothing can be seen, so nothing may happen.
@@ -104,15 +132,7 @@ export function createInput(app) {
       if (isKey(key, 'q') || isKey(key, 'escape')) app.services.close();
       return true;
     }
-    if (state.help) {
-      if (key.name !== 'mouse' || key.mouse.action === 'press') state.help = null;
-      return true;
-    }
     if (key.name === 'mouse') return handleMouse(key.mouse);
-    if (state.dialog) {
-      app.handleDialogKey(key);
-      return true;
-    }
     const action = findAction(key, state.mode, app.context());
     if (!action && state.mode === 'home' && !state.query) return startSearch(key);
     if (!action) return false;
@@ -120,5 +140,5 @@ export function createInput(app) {
     return true;
   }
 
-  return { isEcho, keys };
+  return { keys, handleMouse, isRepeat, watchMouse, handleHelpKey };
 }

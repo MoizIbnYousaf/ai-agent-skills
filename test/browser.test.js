@@ -341,9 +341,10 @@ test('cancel and escape close a dialog without doing anything', async () => {
   assert.deepEqual(calls.cli, []);
 });
 
-test('y copies the install command and o opens the source', () => {
-  const { press, sees, app, calls } = openList();
+test('y copies the install command and o opens the source', async () => {
+  const { press, sees, app, calls, settle } = openList({ services: { copyText: async () => true } });
   press('y');
+  await settle();
   sees(/Copied: npx ai-agent-skills install frontend-design/);
   assert.deepEqual(app.copied(), ['npx ai-agent-skills install frontend-design']);
   press('o');
@@ -375,9 +376,9 @@ test('help lists every key that works, and any key closes it', () => {
   const { press, sees, misses } = openList();
   press('?');
   sees(/Copy the install command/);
-  sees(/any key closes/);
+  sees(/Keys and mouse/);
   press('x');
-  misses(/any key closes/);
+  misses(/Keys and mouse/);
 });
 
 test('every shortcut has an action and no two clash', () => {
@@ -476,28 +477,28 @@ test('the library tools stay hidden when the library cannot be edited', () => {
 
 test('an entry can be edited in a workspace', async (t) => {
   const { press, type, settle, calls, sees } = openWorkspace(t);
-  press('c', 'enter');
+  press('c', 'tab', 'tab');
   sees(/What people read before they install it/);
   press('ctrl+a', 'ctrl+k');
-  type('Quick b?q');
+  type('Quick b?q, for all of us');
   press('enter');
   await settle();
   const [[command, , flag, value]] = calls.cli;
-  assert.deepEqual([command, flag, value], ['curate', '--why', 'Quick b?q']);
+  assert.deepEqual([command, flag, value], ['curate', '--why', 'Quick b?q, for all of us']);
 });
 
 test('removing an entry asks first and keeps it by default', async (t) => {
   const { press, sees, settle, calls, browser } = openWorkspace(t);
-  press('c');
-  const index = browser.state.dialog.items.findIndex(({ label }) => label === 'Remove from the library');
-  press(...Array(index).fill('down'), 'enter');
+  press('c', 'shift+tab');
+  assert.equal(browser.state.dialog.focus, 'remove');
+  press('enter');
   sees(/▌ Keep it/);
   press('enter');
   await settle();
   assert.deepEqual(calls.cli, []);
 });
 
-test('a skill is added from GitHub in four steps', async (t) => {
+test('a skill is added from GitHub with one form', async (t) => {
   const { press, type, sees, settle, calls } = openWorkspace(t);
   press(':', 'enter');
   type('someone/skills');
@@ -505,15 +506,15 @@ test('a skill is added from GitHub in four steps', async (t) => {
   await settle();
   sees(/from-github .*Found in the repository/);
   press('enter');
-  sees(/Shelf for from-github/);
-  press('enter');
+  sees(/Add from-github/);
+  press('tab');
   type('Testing');
-  press('enter');
-  type('It checks our work.');
+  press('tab');
+  type('It checks all our work.');
   press('enter');
   await settle();
   assert.deepEqual(calls.cli[0].slice(0, 4), ['catalog', 'someone/skills', '--skill', 'from-github']);
-  assert.deepEqual(calls.cli[0].slice(-4), ['--branch', 'Testing', '--why', 'It checks our work.']);
+  assert.deepEqual(calls.cli[0].slice(-4), ['--branch', 'Testing', '--why', 'It checks all our work.']);
 });
 
 test('an empty library says how to start', (t) => {
@@ -713,16 +714,17 @@ test('a window that is too small does nothing but quit', () => {
 
 test('a click on a dialog, or next to one with new text, does not close it', () => {
   const { app, type, press, browser } = openBrowser({ canEdit: true });
-  press('enter', 'c', 'enter');
+  press('enter', 'c', 'tab', 'tab', 'ctrl+e');
   type(' more');
-  const { note } = browser.state.dialog;
-  const at = app.find(note);
+  const at = app.find(browser.state.dialog.title);
   app.click(at.x, at.y);
   app.click(0, 0);
-  assert.match(browser.state.dialog.value, / more$/);
+  assert.match(browser.state.dialog.values.why, / more$/);
   press('escape');
-  assert.match(browser.state.dialog.title, /^Edit /);
-  app.click(0, 0);
+  assert.equal(browser.state.dialog.title, 'Leave without saving?');
+  press('enter');
+  assert.match(browser.state.dialog.values.why, / more$/);
+  press('escape', '2');
   assert.equal(browser.state.dialog, null);
 });
 
