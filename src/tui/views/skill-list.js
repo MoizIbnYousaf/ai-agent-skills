@@ -30,7 +30,7 @@ function drawNote(frame, { x, y, columns }, note, style, match) {
   }
   // What stands before the word goes first when there is no room: the word itself is the reason.
   const start = Math.max(0, findMatch(note.text, note.word));
-  const isCut = widthOf(note.text.slice(0, start) + note.word) + 1 > columns;
+  const isCut = widthOf(note.text) > columns && widthOf(note.text.slice(0, start) + note.word) >= columns;
   const shown = isCut ? `…${note.text.slice(start)}` : note.text;
   drawMatches(frame, x, y, truncate(shown, columns), note.word, style, at, match);
 }
