@@ -183,6 +183,16 @@ test('a set that is on says so, and one key or click searches everything', () =>
   }
 });
 
+test('the first click on a set lights it up, and the second opens it', () => {
+  const { click, state } = openBrowser();
+  click('My Picks');
+  assert.equal(state.mode, 'home');
+  assert.notEqual(state.set, 'all');
+  click('My Picks');
+  assert.equal(state.mode, 'list');
+  assert.notEqual(state.set, 'all');
+});
+
 test('the cross clears the search', () => {
   const { app, click, state } = openBrowser();
   app.type('pdf');
