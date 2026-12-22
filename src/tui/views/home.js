@@ -61,22 +61,34 @@ export function planHome(rows, { lines, hasSets, hasWordmark, results = 0 }) {
   return { plan, gaps, look };
 }
 
-function drawBrand(frame, rect, { title, wordmark, facts, shelves, theme }) {
+/** The counts at the right can be clicked: one opens the library in numbers, the other what is installed. */
+function drawBrand(frame, rect, { title, wordmark, facts, shelves, theme, hover, hits }) {
+  const count = { text: facts.count, run: facts.openNumbers, hover: 'numbers' };
+  const installed = facts.installed && {
+    text: facts.installed,
+    style: theme.ok,
+    run: facts.showInstalled,
+    hover: 'installed',
+  };
   if (rect.rows === WORDMARK_ROWS && wordmark) {
     wordmark.forEach((line, row) => text(frame, rect.x, rect.y + row, line, theme.strong, rect));
-    drawRight(frame, rect, rect.y, facts.count, theme.text);
-    drawRight(frame, rect, rect.y + 1, facts.installed, theme.ok);
+    [{ ...count, style: theme.text }, installed].forEach((span, row) => {
+      if (!span) return;
+      const columns = widthOf(span.text);
+      const at = { ...rect, x: rightOf(rect) - columns, columns };
+      drawSpans(frame, at, rect.y + row, [span], hits, hover);
+    });
     return;
   }
   const end = drawLogo(frame, rect.x, rect.y, theme, Math.min(6, shelves.length));
   const spans = [
-    { text: facts.count, style: theme.muted },
-    ...(facts.installed && rect.columns >= 60 ? [{ text: ` · ${facts.installed}`, style: theme.ok }] : []),
+    { ...count, style: theme.muted },
+    ...(installed && rect.columns >= 60 ? [{ text: ' · ', style: theme.muted }, installed] : []),
   ];
   const columns = spans.reduce((sum, span) => sum + widthOf(span.text), 0);
   const name = truncate(title, rightOf(rect) - end - columns - 3);
   text(frame, end + 1, rect.y, name, theme.strong);
-  drawSpans(frame, { ...rect, x: rightOf(rect) - columns, columns }, rect.y, spans);
+  drawSpans(frame, { ...rect, x: rightOf(rect) - columns, columns }, rect.y, spans, hits, hover);
 }
 
 /** One line for each of the best matches. */

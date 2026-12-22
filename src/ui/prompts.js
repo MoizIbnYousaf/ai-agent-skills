@@ -1,13 +1,12 @@
-import readline from 'node:readline';
-
+import { TRUST_LEVELS } from '../catalog/data.js';
 import { ensureRequiredPlacement } from '../catalog/mutations.js';
 import { getWorkAreas } from '../catalog/skill.js';
 import { loadSkillsJson } from '../library/active.js';
 import { colors } from './colors.js';
-import { isInteractiveTerminal, log } from './output.js';
+import { isInteractiveTerminal, isJsonOutput, log } from './output.js';
 
 const EDITORIAL_PROMPTS = {
-  workArea: 'Shelf id',
+  workArea: 'Shelf',
   branch: 'Branch',
   whyHere: 'Why it belongs',
   category: 'Category',
@@ -18,29 +17,37 @@ const EDITORIAL_PROMPTS = {
   trust: 'Trust',
 };
 
-function createPromptInterface() {
-  return readline.createInterface({ input: process.stdin, output: process.stdout });
+/** Only a question in a terminal needs these, so no other command waits for them. */
+const loadPrompts = () => import('../../vendor/tui/prompt.js');
+
+/** Escape and ctrl+c answer null. Then the command stops before it changes anything. */
+function requireAnswer(answer) {
+  if (answer === null) throw new Error('Canceled. Nothing was changed.');
+  return answer;
 }
 
-function ask(rl, question) {
-  return new Promise((resolve) => {
-    rl.question(`${question}: `, (answer) => resolve(answer.trim()));
-  });
+/** Where questions are drawn. Standard output belongs to the JSON when that was asked for. */
+const getOutput = () => (isJsonOutput() ? process.stderr : process.stdout);
+
+/** A line of text. Enter on nothing keeps the value that is there. */
+async function ask(message, value = '') {
+  const { text } = await loadPrompts();
+  const defaultValue = [value || ''].flat().join(', ').trim();
+  const answer = await text({ message, defaultValue, placeholder: defaultValue, output: getOutput() });
+  return requireAnswer(answer).trim();
 }
 
-async function askWithDefault(rl, label, value) {
-  const current = Array.isArray(value) ? value.join(', ') : String(value || '');
-  const answer = await ask(rl, current ? `${label} [${current}]` : label);
-  return answer || current.trim();
+async function choose(message, items, value) {
+  const { select } = await loadPrompts();
+  return requireAnswer(
+    await select({ message, items, defaultValue: value || items[0].value, output: getOutput() }),
+  );
 }
 
-export async function promptConfirm(label, defaultYes = true) {
-  if (!isInteractiveTerminal()) return defaultYes;
-
-  const rl = createPromptInterface();
-  const answer = (await ask(rl, `${label} ${defaultYes ? '[Y/n]' : '[y/N]'}`)).toLowerCase();
-  rl.close();
-  return answer ? answer === 'y' || answer === 'yes' : defaultYes;
+export async function promptConfirm(message, defaultValue = true) {
+  if (!isInteractiveTerminal()) return defaultValue;
+  const { confirm } = await loadPrompts();
+  return Boolean(await confirm({ message, defaultValue, output: getOutput() }));
 }
 
 /** Return the fields as they are when the placement is complete, and otherwise ask for all of them. */
@@ -54,19 +61,19 @@ export async function promptForEditorialFields(initialFields, { command, title, 
 
   log(`\n${colors.bold}${title}${colors.reset}`);
   log(`${colors.dim}${skillName} from ${sourceLabel}${colors.reset}`);
-  const shelves = getWorkAreas(catalog).map((area) => `${area.id} (${area.title})`);
-  if (shelves.length > 0) log(`${colors.dim}Shelves: ${shelves.join(', ')}${colors.reset}\n`);
+  const shelves = getWorkAreas(catalog).map(({ id, title: label }) => ({ value: id, label }));
+  const choices = {
+    ...(shelves.length > 0 ? { workArea: shelves } : {}),
+    trust: TRUST_LEVELS.map((level) => ({ value: level, label: level })),
+  };
 
   const fields = { ...initialFields };
-  const rl = createPromptInterface();
-  try {
-    for (const [field, label] of Object.entries(EDITORIAL_PROMPTS)) {
-      fields[field] = await askWithDefault(rl, label, fields[field]);
-    }
-    if (!fields.description) fields.description = await ask(rl, 'Description override (optional)');
-  } finally {
-    rl.close();
+  for (const [field, label] of Object.entries(EDITORIAL_PROMPTS)) {
+    fields[field] = choices[field]
+      ? await choose(label, choices[field], fields[field])
+      : await ask(label, fields[field]);
   }
+  if (!fields.description) fields.description = await ask('Description, or enter to keep its own');
 
   const errors = ensureRequiredPlacement(fields, catalog);
   if (errors.length > 0) throw new Error(errors.join('; '));

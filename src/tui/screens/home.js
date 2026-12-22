@@ -115,6 +115,8 @@ export function createScreensHome(app) {
         count: lit.size === total ? `${total} skills` : `${lit.size} of ${total} skills`,
         // In the color that marks these books on the shelves.
         installed: installed > 0 ? `${installed} installed` : '',
+        openNumbers: app.openNumbers,
+        showInstalled: app.showInstalled,
       },
       shelves: app.bookshelves,
       lines,

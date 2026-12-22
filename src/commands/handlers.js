@@ -11,7 +11,7 @@ import { colors } from '../ui/colors.js';
 import { resolveReadJsonOptions } from '../ui/fields.js';
 import { emitActionableError, error, isJsonOutput, log, setJsonResultData } from '../ui/output.js';
 import { addSkillToWorkspace } from './add.js';
-import { browseLibrary } from './browse.js';
+import { browseLibrary, serveBrowser } from './browse.js';
 import { buildDocs } from './build-docs.js';
 import { catalogSkills } from './catalog.js';
 import { checkSkills } from './check.js';
@@ -44,6 +44,7 @@ import { vendorSkill } from './vendor.js';
 /** One entry per canonical command name. Aliases are resolved before lookup. */
 export const handlers = {
   browse: ({ parsed }) => browseLibrary(parsed),
+  mcp: () => serveBrowser(),
   [SWIFT_SHORTCUT]: ({ parsed }) => installShortcut('swift-agent-skills', parsed),
   [MKTG_SHORTCUT]: ({ parsed }) => installShortcut('mktg', parsed),
   list,

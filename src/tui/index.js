@@ -6,10 +6,14 @@ import { loadCatalogData } from '../catalog/data.js';
 import { buildReviewQueue } from '../catalog/mutations.js';
 import { readWorkspaceConfig, resolveLibraryContext } from '../library/context.js';
 import { colors } from '../ui/colors.js';
-import { listRepoSkills, openInBrowser, runCli } from './actions.js';
+import { copyText, listRepoSkills, openInBrowser, runCli } from './actions.js';
 import { createBrowser } from './app.js';
 import { buildCatalog } from './catalog.js';
+import { findCopies, getInstalledStamp } from './install-targets.js';
 import { listSkillFiles, loadSkillFile } from './skill-file.js';
+
+/** The name under which `mcp` finds a browser that was opened with --agent-access. */
+export const AGENT_SERVER = 'ai-agent-skills';
 
 /** The library that ships with the package can only be edited in a checkout of its repository. */
 function canEditLibrary(context) {
@@ -19,8 +23,14 @@ function canEditLibrary(context) {
 /** Over SSH every frame has to travel, so nothing moves there. */
 const isRemote = () => Boolean(process.env.SSH_TTY || process.env.SSH_CONNECTION);
 
+/** Changes with the library's file, or when a skill is installed or removed somewhere else. */
+function getStamp({ skillsJsonPath }) {
+  const { mtimeMs } = fs.statSync(skillsJsonPath, { throwIfNoEntry: false }) || {};
+  return `${mtimeMs} ${getInstalledStamp()}`;
+}
+
 /** Open the browser and wait until it is closed and its last install has finished. */
-export async function launchTui({ agent = null, scope = 'global' } = {}) {
+export async function launchTui({ agent = null, scope = 'global', agentAccess = false } = {}) {
   const context = resolveLibraryContext();
   let app = null;
   const browser = createBrowser({
@@ -42,6 +52,9 @@ export async function launchTui({ agent = null, scope = 'global' } = {}) {
       listSkillFiles,
       listRepoSkills,
       runCli,
+      findCopies,
+      copyText,
+      installedStamp: () => getStamp(context),
       openUrl: openInBrowser,
       reviewQueue: () => buildReviewQueue(loadCatalogData(context)),
       close: () => app.stop(),
@@ -52,7 +65,16 @@ export async function launchTui({ agent = null, scope = 'global' } = {}) {
   const quit = () => process.exit(129);
   process.stdout.on('error', quit);
 
-  app = runApp({ view: browser.view, keys: browser.keys, mouse: true });
+  const server = agentAccess
+    ? (await import('../../vendor/tui/agent.js')).agentServer({ name: AGENT_SERVER, allow: browser.mayAgent })
+    : undefined;
+  app = runApp({
+    view: browser.view,
+    keys: browser.keys,
+    mouse: true,
+    onFocusChange: browser.focusChanged,
+    agent: server,
+  });
   await app.done();
   process.stdout.off('error', quit);
 

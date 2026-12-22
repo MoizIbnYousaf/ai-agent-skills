@@ -167,7 +167,7 @@ export function createReader(app) {
       state.isFolded = !app.layout.isFolded;
       if (state.reader) state.reader.link = null;
     },
-    retry() {
+    reload() {
       const skill = app.currentSkill();
       const { path } = reader();
       if (path === MAIN_FILE) {

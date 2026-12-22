@@ -1,13 +1,35 @@
 import { isKey } from './keys.js';
 import { ALL } from './rows.js';
 
+const BUTTON = 'button';
+
+/** What can have the focus in a form, in the order of Tab: its fields, and then its buttons. */
+export const formParts = ({ fields, buttons }) => [
+  ...fields,
+  ...buttons.map((button) => ({ ...button, type: BUTTON })),
+];
+
+const isChanged = ({ fields, value, initial, values, initialValues }) =>
+  fields ? fields.some(({ name }) => values[name] !== initialValues[name]) : value !== initial;
+
 /** Opens dialogs, closes them, and does what is chosen in them. */
 export function createDialogControl(app) {
   const { state } = app;
+  let lastId = 0;
 
   /** A dialog that another one opened remembers it, so that Esc can go back to it. */
   const show = (dialog) => {
-    state.dialog = { index: 0, initial: dialog.value, back: app.opener, ...dialog };
+    lastId += 1;
+    state.dialog = {
+      id: lastId,
+      index: 0,
+      initial: dialog.value,
+      initialValues: { ...dialog.values },
+      back: app.opener,
+      openedBy: app.lastInput,
+      openedAt: app.now(),
+      ...dialog,
+    };
   };
   /** Show what a job in the background came back with, after the dialog that is open now. */
   const showNext = (dialog) => {
@@ -17,12 +39,26 @@ export function createDialogControl(app) {
   const close = () => {
     state.dialog = null;
   };
+  /** Return to a dialog as it was left. */
+  const reopen = (dialog) => {
+    state.dialog = dialog && { ...dialog, openedBy: app.lastInput, openedAt: app.now() };
+  };
+  /** One step back. A form with something new in it asks first. */
   const goBack = () => {
-    state.dialog = state.dialog.back;
+    const { dialog } = state;
+    if (!dialog.fields || !isChanged(dialog)) return reopen(dialog.back);
+    return show({
+      title: 'Leave without saving?',
+      items: [
+        { label: 'Keep editing', choose: () => reopen(dialog) },
+        { label: 'Leave, and lose the changes', choose: () => reopen(dialog.back) },
+      ],
+      back: dialog,
+    });
   };
   /** A click next to a dialog closes it, unless that would lose what was typed. */
   const clickOutside = () => {
-    if (state.dialog.items || state.dialog.value === state.dialog.initial) close();
+    if (state.dialog.items || !isChanged(state.dialog)) close();
   };
   /** Run what a dialog leads to. What it shows can go back to that dialog. */
   function follow(run) {
@@ -49,10 +85,13 @@ export function createDialogControl(app) {
       close();
       return app.runAndRefresh(`Installing ${name}`, ['install', ...args], `Installed ${name} ${done}`);
     },
+    /** Save a change to the library. When that fails, the form it came from is still there. */
     change(args, done, name) {
+      const form = app.opener?.fields ? app.opener : null;
       close();
-      return app.runAndRefresh('Saving', args, done, name);
+      return app.runAndRefresh('Saving', args, done, name, form);
     },
+    say: app.say,
     open(name) {
       close();
       app.filter({ query: '', shelf: ALL, set: ALL });
@@ -65,27 +104,100 @@ export function createDialogControl(app) {
     follow(state.dialog.items[index].choose);
   }
 
+  /** Send in what a text dialog, a list of boxes or a form holds. */
   function submitDialog() {
-    const { value, optional, submit } = state.dialog;
+    const { fields, checks, values, value, index, optional, submit } = state.dialog;
+    if (fields) return follow(() => submit(values));
+    // Enter without a box checked means the row it is on.
+    if (checks) return follow(() => submit(value.length > 0 ? value : [checks[index].value]));
     const answer = value.trim();
-    if (app.isEcho('enter') || (!answer && !optional)) return;
-    follow(() => submit(answer));
-    // The text field took this Enter, so `keys` does not see it.
-    if (state.dialog) Object.assign(state.dialog, { openedBy: 'enter', openedAt: app.now() });
-  }
-
-  function handleDialogKey(key) {
-    const { dialog } = state;
-    if (isKey(key, 'escape')) return goBack();
-    if (!dialog.items) return undefined;
-
-    const last = dialog.items.length - 1;
-    if (isKey(key, 'up') || isKey(key, 'k')) dialog.index = Math.max(0, dialog.index - 1);
-    else if (isKey(key, 'down') || isKey(key, 'j')) dialog.index = Math.min(last, dialog.index + 1);
-    else if (isKey(key, 'enter')) chooseFromDialog(dialog.index);
-    else if (isKey(key, 'q')) close();
+    if (answer || optional) follow(() => submit(answer));
     return undefined;
   }
 
-  return { show, showNext, close, clickOutside, library, chooseFromDialog, submitDialog, handleDialogKey };
+  const focusField = (name) => {
+    state.dialog.focus = name;
+    state.dialog.mustFocus = true;
+    state.dialog.openSelect = null;
+  };
+  function moveFocus(step) {
+    const parts = formParts(state.dialog);
+    const index = parts.findIndex(({ name }) => name === state.dialog.focus) + step;
+    focusField(parts[(index + parts.length) % parts.length].name);
+  }
+
+  const moveInMenu = (step) => {
+    const { dialog } = state;
+    dialog.index = Math.max(0, Math.min(dialog.index + step, dialog.items.length - 1));
+  };
+
+  /** Another page of the same menu. */
+  function turnTab(step) {
+    const { dialog } = state;
+    dialog.tab = (dialog.tab + step + dialog.tabs.length) % dialog.tabs.length;
+    dialog.items = dialog.tabs[dialog.tab].items;
+    dialog.index = 0;
+  }
+
+  function handleMenuKey(dialog, key) {
+    const turn = { tab: key.shift ? -1 : 1, right: 1, left: -1 }[key.name];
+    if (dialog.tabs && turn) {
+      turnTab(turn);
+      return true;
+    }
+    const letter = key.name === 'char' && !key.ctrl && !key.alt ? key.text : '';
+    const number = /^[1-9]$/.test(letter) ? Number(letter) : 0;
+    if (number > 0 && number <= dialog.items.length) {
+      chooseFromDialog(number - 1);
+      return true;
+    }
+    // Letters go to the item that starts with them. The ones that find nothing work as in the list.
+    if (dialog.items.some(({ label }) => label.toLowerCase().startsWith(letter || '\0'))) return false;
+    if (letter === 'k') moveInMenu(-1);
+    else if (letter === 'j') moveInMenu(1);
+    else if (letter === 'q') close();
+    else return false;
+    return true;
+  }
+
+  function handleFormKey(dialog, key) {
+    const { type } = formParts(dialog).find(({ name }) => name === dialog.focus) || {};
+    if (isKey(key, 'tab')) moveFocus(1);
+    else if (isKey(key, 'shift+tab')) moveFocus(-1);
+    else if (isKey(key, 'ctrl+s')) app.sendForm();
+    else if (dialog.openSelect || ['text', 'textarea'].includes(type)) return false;
+    else if (isKey(key, 'up')) moveFocus(-1);
+    else if (isKey(key, 'down') && type !== 'select') moveFocus(1);
+    else return false;
+    return true;
+  }
+
+  /** Every key while a dialog is open, before its own parts. True when that was all. */
+  function handleDialogKey(key) {
+    if (app.isRepeat(key)) return true;
+    const { dialog } = state;
+    if (isKey(key, 'ctrl+c')) app.actions.quit();
+    else if (dialog.items) return handleMenuKey(dialog, key);
+    else if (dialog.fields) return handleFormKey(dialog, key);
+    else return false;
+    return true;
+  }
+
+  return {
+    show,
+    showNext,
+    close,
+    goBack,
+    reopen,
+    clickOutside,
+    library,
+    chooseFromDialog,
+    submitDialog,
+    moveInMenu,
+    turnTab,
+    leaveForm: follow,
+    moveFocus,
+    focusField,
+    handleDialogKey,
+  };
 }

@@ -15,6 +15,7 @@ ${colors.bold}Usage:${colors.reset}
 
 ${colors.bold}Commands:${colors.reset}
   ${colors.green}browse${colors.reset}                Browse the library in the terminal
+  ${colors.green}mcp${colors.reset}                   MCP server for a browser opened with --agent-access, which can only look
   ${colors.green}swift${colors.reset}                 Install the curated Swift hub
   ${colors.green}mktg${colors.reset}                  Install the curated mktg marketing pack
   ${colors.green}install <source>${colors.reset}      Install skills from the library, a collection, GitHub, git URL, or a local path

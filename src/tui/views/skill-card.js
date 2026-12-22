@@ -36,20 +36,21 @@ function flow(pieces, width, gap) {
   return lines;
 }
 
-function buttonLines({ skill, theme, actions }, width) {
+function buttonLines({ skill, isOwn, theme, actions }, width) {
   const installed = Boolean(skill.installStateLabel);
   const isNarrow = width < 60;
   const button = (label, action, style = theme.button) => ({
     text: ` ${label} `,
     style,
-    run: actions[action],
+    run: () => actions[action](),
     hover: `button:${label}`,
   });
   const buttons = [
+    // A copy that this tool did not install is never replaced, so nothing offers it.
+    installed && isOwn && button('Update  u', 'update', theme.buttonOn),
     installed
-      ? button('Update  u', 'update', theme.buttonOn)
-      : button('Install  i', 'install', theme.buttonOn),
-    installed && button(isNarrow ? 'Install  i' : 'Install elsewhere  i', 'install'),
+      ? button(isNarrow ? 'Install  i' : 'Install elsewhere  i', 'installOne')
+      : button('Install  i', 'installOne', theme.buttonOn),
     skill.sourceUrl && button('Source  o', 'openSource'),
     button(isNarrow ? 'Copy  y' : 'Copy command  y', 'copyCommand'),
   ];
@@ -208,7 +209,7 @@ function bodyLines({ skill, file, path, frame, theme, actions }, width) {
   }
   if (file?.state === 'failed') {
     const hint = skill.sourceUrl ? ' Press o to read it on the web.' : '';
-    const again = { text: ' Try again  r ', style: theme.button, run: actions.retry, hover: 'retry' };
+    const again = { text: ' Try again  r ', style: theme.button, run: actions.reload, hover: 'reload' };
     return [...note(`Could not load it. ${file.message}${hint}`), [], [again]];
   }
   const from = skill.folder ? 'this computer' : skill.source;

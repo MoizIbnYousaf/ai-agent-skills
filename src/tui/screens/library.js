@@ -162,6 +162,7 @@ export function createScreensLibrary(app) {
       width,
       path: at.path,
       update: state.updates.get(skill.name),
+      isOwn: app.isOwn(skill),
       ...look,
     };
     const isSame = Object.keys(key).every((name) => app.cardCache?.[name] === key[name]);
