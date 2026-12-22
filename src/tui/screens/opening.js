@@ -32,7 +32,8 @@ export function createOpening(app) {
     const isOpen = state.mode === 'skill';
     if (!isOpen && before !== 'skill') return;
     const book = app.currentSkill();
-    const place = isOpen ? placeOf(app.hits, book) : from;
+    // Esc leads to the list, so that is where the book goes, wherever it came from.
+    const place = placeOf(app.hits, book) || (isOpen ? null : from);
     if (!book || !place || state.mode === 'home') {
       grown.set(isOpen ? 1 : 0);
       return;

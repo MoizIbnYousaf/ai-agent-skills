@@ -274,6 +274,8 @@ test('the files of a skill are in a tree, by click, with the warning on each', a
   assert.deepEqual([state.reader.path, state.reader.isInFiles], ['SKILL.md', false]);
   click('‹ Back');
   assert.equal(state.mode, 'list');
+  // In the list `f` is for the sets.
+  misses(/4 files/);
 });
 
 test('a wide window has the files next to the text', async () => {

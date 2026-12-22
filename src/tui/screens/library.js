@@ -226,7 +226,7 @@ export function createScreensLibrary(app) {
       theme,
       isFolded,
       canFold: canFold || state.isFolded !== null,
-      fileCount: hasFilesBeside ? 0 : files.length,
+      fileCount: isOpen && !hasFilesBeside ? files.length : 0,
     });
 
     const { lines } = app.cardCache;
