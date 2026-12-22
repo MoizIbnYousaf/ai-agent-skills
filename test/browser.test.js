@@ -36,7 +36,10 @@ function openBrowser({ columns = 120, rows = 36, context = createLibraryContext(
     },
     ...options.services,
   };
-  const browser = createBrowser({ title: 'Test library', ...options, services });
+  // Every look at the clock is a second later, so that no key counts as a double-click.
+  let time = 0;
+  const now = () => (time += 1000);
+  const browser = createBrowser({ title: 'Test library', now, ...options, services });
   const app = createTestApp({
     columns,
     rows,
@@ -68,7 +71,7 @@ function openBrowser({ columns = 120, rows = 36, context = createLibraryContext(
 /** The list next to an open skill, with every shelf on it. */
 function openList(options) {
   const opened = openBrowser(options);
-  opened.press('tab', 'enter');
+  opened.press('enter', 'escape');
   while (opened.browser.state.shelf !== 'all') opened.press('[');
   return opened;
 }
@@ -87,7 +90,8 @@ test('it opens on a bookcase with one spine for every skill', () => {
   sees(/\d+ skills/);
   for (const { title } of catalog.areas) assert.ok(app.find(title), title);
 
-  // Walk along the shelves: every book is there once, and described.
+  // Walk along the shelves from the first book: every one is there once, and described.
+  press('pageup', 'home');
   const seen = [];
   for (let step = 0; step < catalog.skills.length; step++) {
     press('right');
@@ -95,7 +99,7 @@ test('it opens on a bookcase with one spine for every skill', () => {
     assert.ok(app.find(name), name);
     seen.push(name);
   }
-  // The walk began at the first book, and it stops at the last one.
+  // The walk stops at the last one.
   assert.equal(new Set(seen).size, catalog.skills.length - 1);
 });
 
@@ -167,6 +171,8 @@ test('tab moves through the shelves, and enter opens the one that is chosen', ()
   assert.deepEqual([browser.state.stop, browser.state.shelfOn], ['shelf', 'backend']);
   sees(/Backend .*\d+ skills/);
   press('shift+tab', 'enter');
+  assert.deepEqual([browser.state.mode, browser.state.isShelfOut], ['home', true]);
+  press('enter', 'escape');
   assert.deepEqual([browser.state.mode, browser.state.shelf], ['list', 'frontend']);
   press('tab');
   assert.equal(browser.state.shelf, 'backend');
@@ -174,7 +180,7 @@ test('tab moves through the shelves, and enter opens the one that is chosen', ()
 
 test('the arrows walk along a shelf, to other shelves and to the sets', () => {
   const { press, browser } = openBrowser();
-  press('right', 'right', 'left');
+  press('home', 'right', 'right', 'left');
   const second = browser.state.book;
   assert.equal(second.workArea, 'frontend');
   press('down');
@@ -218,7 +224,7 @@ test('the sets are in one menu, which starts at the set that is on', () => {
 
 test('enter on a book reads it next to the rest of its shelf', () => {
   const { press, browser, sees } = openBrowser();
-  press('down', 'right');
+  press('home', 'down', 'right');
   const { book } = browser.state;
   press('enter');
   assert.deepEqual([browser.state.mode, browser.state.shelf], ['skill', 'backend']);
@@ -338,9 +344,10 @@ test('cancel and escape close a dialog without doing anything', async () => {
   assert.deepEqual(calls.cli, []);
 });
 
-test('y copies the install command and o opens the source', () => {
-  const { press, sees, app, calls } = openList();
+test('y copies the install command and o opens the source', async () => {
+  const { press, sees, app, calls, settle } = openList({ services: { copyText: async () => true } });
   press('y');
+  await settle();
   sees(/Copied: npx ai-agent-skills install frontend-design/);
   assert.deepEqual(app.copied(), ['npx ai-agent-skills install frontend-design']);
   press('o');
@@ -357,8 +364,11 @@ test('the mouse selects, opens, filters and scrolls', () => {
   const shelf = app.find('Backend');
   app.click(shelf.x, shelf.y);
   assert.equal(browser.state.shelf, 'backend');
+  const all = app.find('All 2');
+  app.click(all.x, all.y);
+  // The wheel moves the page under the pointer, and leaves the chosen skill alone.
   app.wheel(x, y, 'down');
-  assert.equal(browser.state.selected, 1);
+  assert.deepEqual([browser.state.selected, browser.state.listOffset > 0], [0, true]);
 });
 
 test('a click outside a dialog closes it', () => {
@@ -372,9 +382,9 @@ test('help lists every key that works, and any key closes it', () => {
   const { press, sees, misses } = openList();
   press('?');
   sees(/Copy the install command/);
-  sees(/any key closes/);
+  sees(/Keys and mouse/);
   press('x');
-  misses(/any key closes/);
+  misses(/Keys and mouse/);
 });
 
 test('every shortcut has an action and no two clash', () => {
@@ -415,7 +425,20 @@ for (const [columns, rows] of [
     sees(/Frontend/);
     type('design');
     sees(/█ \S*design/);
-    press('escape', '?', 'x', ...Array(8).fill('down'), 'up', 'left', 'tab', 'enter', 'up', 'down');
+    press(
+      'escape',
+      '?',
+      'x',
+      ...Array(8).fill('down'),
+      'up',
+      'left',
+      'tab',
+      'enter',
+      'enter',
+      'escape',
+      'up',
+      'down',
+    );
     press('tab', 'shift+tab');
     while (browser.state.shelf !== 'all') press('[');
     press('g', 'enter', '?', 'x', 'i');
@@ -473,28 +496,28 @@ test('the library tools stay hidden when the library cannot be edited', () => {
 
 test('an entry can be edited in a workspace', async (t) => {
   const { press, type, settle, calls, sees } = openWorkspace(t);
-  press('c', 'enter');
+  press('c', 'tab', 'tab');
   sees(/What people read before they install it/);
   press('ctrl+a', 'ctrl+k');
-  type('Quick b?q');
+  type('Quick b?q, for all of us');
   press('enter');
   await settle();
   const [[command, , flag, value]] = calls.cli;
-  assert.deepEqual([command, flag, value], ['curate', '--why', 'Quick b?q']);
+  assert.deepEqual([command, flag, value], ['curate', '--why', 'Quick b?q, for all of us']);
 });
 
 test('removing an entry asks first and keeps it by default', async (t) => {
   const { press, sees, settle, calls, browser } = openWorkspace(t);
-  press('c');
-  const index = browser.state.dialog.items.findIndex(({ label }) => label === 'Remove from the library');
-  press(...Array(index).fill('down'), 'enter');
+  press('c', 'shift+tab');
+  assert.equal(browser.state.dialog.focus, 'remove');
+  press('enter');
   sees(/▌ Keep it/);
   press('enter');
   await settle();
   assert.deepEqual(calls.cli, []);
 });
 
-test('a skill is added from GitHub in four steps', async (t) => {
+test('a skill is added from GitHub with one form', async (t) => {
   const { press, type, sees, settle, calls } = openWorkspace(t);
   press(':', 'enter');
   type('someone/skills');
@@ -502,15 +525,15 @@ test('a skill is added from GitHub in four steps', async (t) => {
   await settle();
   sees(/from-github .*Found in the repository/);
   press('enter');
-  sees(/Shelf for from-github/);
-  press('enter');
+  sees(/Add from-github/);
+  press('tab');
   type('Testing');
-  press('enter');
-  type('It checks our work.');
+  press('tab');
+  type('It checks all our work.');
   press('enter');
   await settle();
   assert.deepEqual(calls.cli[0].slice(0, 4), ['catalog', 'someone/skills', '--skill', 'from-github']);
-  assert.deepEqual(calls.cli[0].slice(-4), ['--branch', 'Testing', '--why', 'It checks our work.']);
+  assert.deepEqual(calls.cli[0].slice(-4), ['--branch', 'Testing', '--why', 'It checks all our work.']);
 });
 
 test('an empty library says how to start', (t) => {
@@ -561,10 +584,12 @@ test('installed books are marked on their shelf and counted', () => {
     .screen()
     .flatMap((_, row) =>
       Array.from({ length: 120 }, (__, column) => app.cell(column, row)).filter(
-        (cell) => cell.text === '▔' && cell.fg === green,
+        (cell) => ['▀', '▘'].includes(cell.text) && cell.fg === green,
       ),
     );
-  assert.ok(marked.length >= 1 && marked.length <= 4);
+  // One on the shelf, and one that says what it means.
+  assert.ok(marked.length >= 2 && marked.length <= 5);
+  press('home');
   sees(new RegExp(first.name));
   press('right');
   sees(/✓ Installed for every project/);
@@ -674,4 +699,118 @@ test('a paste on the bookcase searches, and more can be typed after it', () => {
   app.input('\u001b[200~swift\n\u001b[201~');
   type('ui');
   assert.equal(browser.state.query, 'swift ui');
+});
+
+test('a double-click or a repeated Enter does not choose from the dialog it opened', async () => {
+  const clock = { time: 0 };
+  const { app, press, calls, browser, settle } = openBrowser({ now: () => clock.time });
+  press('enter', 'enter', 'enter');
+  assert.match(browser.state.dialog.title, /^Install/);
+  assert.deepEqual(calls.cli, []);
+
+  const agent = app.find('Another agent');
+  clock.time += 1000;
+  app.click(agent.x, agent.y);
+  app.click(agent.x, agent.y);
+  assert.equal(browser.state.dialog.note, 'Which agent is it for?');
+  assert.deepEqual(calls.cli, []);
+
+  clock.time += 1000;
+  press('enter');
+  await settle();
+  assert.equal(calls.cli.length, 1);
+});
+
+test('a window that is too small does nothing but quit', () => {
+  const { app, press, calls, browser, sees } = openBrowser();
+  press('enter', 'i');
+  app.resize(36, 10);
+  sees(/bigger/);
+  press('enter', 'down', 'enter');
+  assert.deepEqual(calls.cli, []);
+  assert.ok(browser.state.dialog);
+  press('q');
+  assert.equal(calls.closed, 1);
+});
+
+test('a click on a dialog, or next to one with new text, does not close it', () => {
+  const { app, type, press, browser } = openBrowser({ canEdit: true });
+  press('enter', 'c', 'tab', 'tab', 'ctrl+e');
+  type(' more');
+  const at = app.find(browser.state.dialog.title);
+  app.click(at.x, at.y);
+  app.click(0, 0);
+  assert.match(browser.state.dialog.values.why, / more$/);
+  press('escape');
+  assert.equal(browser.state.dialog.title, 'Leave without saving?');
+  press('enter');
+  assert.match(browser.state.dialog.values.why, / more$/);
+  press('escape', '2');
+  assert.equal(browser.state.dialog, null);
+});
+
+test('a failed install waits in the footer while a search is typed', async () => {
+  let answer;
+  const runCli = () => new Promise((resolve) => (answer = resolve));
+  const { press, type, browser, settle } = openBrowser({ services: { runCli } });
+  press('enter', 'enter', 'enter', '/');
+  await sleep(5);
+  type('mo');
+  answer({ ok: false, message: 'No network.' });
+  await settle();
+  type('tion');
+  assert.equal(browser.state.dialog, null);
+  assert.equal(browser.state.query, 'motion');
+  assert.equal(browser.state.status.message, 'No network.');
+});
+
+test('a finished install leaves the page where it was read', async () => {
+  const markdown = 'A line.\n\n'.repeat(80);
+  const loadSkillFile = async () => ({ markdown, suspicious: false });
+  const { press, browser, settle } = openBrowser({ services: { loadSkillFile } });
+  press('enter');
+  await sleep(10);
+  await settle();
+  press('pagedown', 'pagedown');
+  const { cardOffset } = browser.state;
+  assert.ok(cardOffset > 0);
+  press('u', 'i', 'enter');
+  await settle();
+  assert.equal(browser.state.cardOffset, cardOffset);
+});
+
+test('the open skill has no holes in its page', async () => {
+  const markdown =
+    '- One item that is long enough to go on over the end of its first line, and then some more.\n\n| A | B |\n| - | - |\n| c | d |\n';
+  const loadSkillFile = async () => ({ markdown, suspicious: false });
+  const { app, press, settle } = openBrowser({ columns: 80, services: { loadSkillFile } });
+  press('enter');
+  await sleep(10);
+  await settle();
+  press('end');
+  const at = app.find('One item');
+  const { bg } = app.cell(at.x, at.y);
+  for (let y = at.y; y < at.y + 7; y++) {
+    for (let x = at.x - 1; x < 74; x++) assert.equal(app.cell(x, y).bg, bg, `${x}, ${y}`);
+  }
+});
+
+test('it asks the terminal for its background, which its colors are mixed from', () => {
+  const { browser } = openBrowser();
+  let isAsking = false;
+  const view = (frame) => {
+    browser.view(frame);
+    isAsking = frame.surfaceUsed;
+  };
+  createTestApp({ columns: 100, rows: 30, view }).settle();
+  assert.equal(isAsking, true);
+});
+
+test('the pointer only draws a frame when what is under it changes', () => {
+  const { browser, press } = openBrowser();
+  const move = (x, y) => browser.keys({ name: 'mouse', mouse: { action: 'move', button: 'none', x, y } });
+  press('enter');
+  assert.equal(move(0, 0), false);
+  assert.equal(move(1, 0), false);
+  assert.equal(browser.state.hover, null);
 });

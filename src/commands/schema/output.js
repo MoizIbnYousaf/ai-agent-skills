@@ -91,6 +91,8 @@ const OUTPUTS = {
   uninstall: MUTATION,
   sync: MUTATION,
   browse: MUTATION,
+  // It speaks the Model Context Protocol, one message for each line.
+  mcp: () => ({ format: 'json-rpc' }),
   swift: MUTATION,
   mktg: MUTATION,
   init: MUTATION,

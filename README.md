@@ -19,7 +19,7 @@
 npx ai-agent-skills
 ```
 
-That opens the library in your terminal as a bookcase, with a shelf for each kind of work and a book for each skill. Type to light up the books that match, open one to read its `SKILL.md`, and install it without leaving. Press `?` to see every key. Node 22 or newer is required.
+That opens the library in your terminal as a bookcase, with a shelf for each kind of work and a book for each skill. Type to light up the books that match, pull out a shelf to read the spines, open a skill to read its files, and install one or several without leaving. It all works with the keyboard and with the mouse. Press `?` to see every key. Node 22 or newer is required.
 
 <p align="center">
   <picture>
@@ -127,11 +127,14 @@ https://raw.githubusercontent.com/MoizIbnYousaf/Ai-Agent-Skills/main/FOR_YOUR_AG
 
 Every command takes `--format json`, and `npx ai-agent-skills help --json` describes them all.
 
+To look through the library together, open it with `npx ai-agent-skills browse --agent-access` and add `npx ai-agent-skills mcp` to your agent as an MCP server. The agent can search and read in your open browser. It cannot install, change or close anything.
+
 ## Commands
 
 | Command | What it does |
 | --- | --- |
 | `browse` | Open the library in the terminal |
+| `mcp` | Let your agent look around in a browser you opened with `--agent-access` |
 | `list`, `search`, `collections` | Find skills |
 | `info`, `preview` | Read about one skill |
 | `install`, `uninstall`, `sync` | Manage installed skills |

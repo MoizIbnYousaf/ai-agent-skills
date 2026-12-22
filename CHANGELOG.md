@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file.
 
+## [5.2.0] - 2026-12-21
+
+### Added
+- Enter on a shelf pulls it out, so you can read the names on the spines. Esc puts it back.
+- Choose several skills with `space`, or by clicking their boxes, and install them together.
+- Remove an installed skill with `x`, and put it back with `z`. Only copies that this tool installed can be removed or updated.
+- `=` compares what you installed with its source, and `U` updates everything that changed.
+- A running install shows its time and can be canceled with `ctrl+x`. What failed can be tried again with `r`.
+- An open skill lists its other files, on `f`, and links to similar skills and to the sets it is in.
+- Every skill has a menu with all you can do with it: right-click it, or press `.` in the list and `ctrl+o` anywhere.
+- `#` shows the library in numbers, and each number leads to its skills.
+- Drag the line between the list and the skill to resize them, or press `<` and `>`.
+- `browse --agent-access` lets an agent on your computer look around in the open browser, through `ai-agent-skills mcp`. It can search and read, and it cannot install, change or close anything.
+
+### Changed
+- Everything in the browser works with the keyboard and with the mouse.
+- Search puts skills whose name matches first, and says why the others match.
+- A search inside a shelf or a set says how many more there are in the whole library, one key away on `ctrl+l`.
+- Books show how far a skill was checked by their height: listed, reviewed or verified.
+- Enter on the first screen starts at a featured skill.
+- Nothing moves over SSH, with `NO_COLOR`, or with `AI_AGENT_SKILLS_NO_MOTION` set.
+
+### Fixed
+- Terminals with full color showed only 16 colors.
+- The browser ends when its terminal window is closed. It used to keep running.
+- A pasted text can no longer start an install.
+
 ## [5.1.0] - 2026-12-21
 
 ### Changed

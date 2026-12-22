@@ -32,6 +32,7 @@ const SWITCHES = {
   '--remove': { remove: true },
   '--import': { importMode: true },
   '--auto-classify': { autoClassify: true },
+  '--agent-access': { agentAccess: true },
 };
 
 /** Flags followed by a value: the option that receives it. */
@@ -117,6 +118,7 @@ function createDefaults() {
     yes: false,
     importMode: false,
     autoClassify: false,
+    agentAccess: false,
     help: false,
     problem: null,
   };

@@ -1,4006 +1,93 @@
-// tui 0.5.2, Copyright Vercel, Inc. Apache-2.0: see LICENSE in this folder. Built by scripts/vendor-tui.js; do not edit.
-
-// package/dist/text/width-data.js
-var zeroWidth = [
-  768,
-  879,
-  1155,
-  1161,
-  1425,
-  1469,
-  1471,
-  1471,
-  1473,
-  1474,
-  1476,
-  1477,
-  1479,
-  1479,
-  1536,
-  1541,
-  1552,
-  1562,
-  1564,
-  1564,
-  1611,
-  1631,
-  1648,
-  1648,
-  1750,
-  1757,
-  1759,
-  1764,
-  1767,
-  1768,
-  1770,
-  1773,
-  1807,
-  1807,
-  1809,
-  1809,
-  1840,
-  1866,
-  1958,
-  1968,
-  2027,
-  2035,
-  2045,
-  2045,
-  2070,
-  2073,
-  2075,
-  2083,
-  2085,
-  2087,
-  2089,
-  2093,
-  2137,
-  2139,
-  2192,
-  2193,
-  2199,
-  2207,
-  2250,
-  2306,
-  2362,
-  2362,
-  2364,
-  2364,
-  2369,
-  2376,
-  2381,
-  2381,
-  2385,
-  2391,
-  2402,
-  2403,
-  2433,
-  2433,
-  2492,
-  2492,
-  2497,
-  2500,
-  2509,
-  2509,
-  2530,
-  2531,
-  2558,
-  2558,
-  2561,
-  2562,
-  2620,
-  2620,
-  2625,
-  2626,
-  2631,
-  2632,
-  2635,
-  2637,
-  2641,
-  2641,
-  2672,
-  2673,
-  2677,
-  2677,
-  2689,
-  2690,
-  2748,
-  2748,
-  2753,
-  2757,
-  2759,
-  2760,
-  2765,
-  2765,
-  2786,
-  2787,
-  2810,
-  2815,
-  2817,
-  2817,
-  2876,
-  2876,
-  2879,
-  2879,
-  2881,
-  2884,
-  2893,
-  2893,
-  2901,
-  2902,
-  2914,
-  2915,
-  2946,
-  2946,
-  3008,
-  3008,
-  3021,
-  3021,
-  3072,
-  3072,
-  3076,
-  3076,
-  3132,
-  3132,
-  3134,
-  3136,
-  3142,
-  3144,
-  3146,
-  3149,
-  3157,
-  3158,
-  3170,
-  3171,
-  3201,
-  3201,
-  3260,
-  3260,
-  3263,
-  3263,
-  3270,
-  3270,
-  3276,
-  3277,
-  3298,
-  3299,
-  3328,
-  3329,
-  3387,
-  3388,
-  3393,
-  3396,
-  3405,
-  3405,
-  3426,
-  3427,
-  3457,
-  3457,
-  3530,
-  3530,
-  3538,
-  3540,
-  3542,
-  3542,
-  3633,
-  3633,
-  3636,
-  3642,
-  3655,
-  3662,
-  3761,
-  3761,
-  3764,
-  3772,
-  3784,
-  3790,
-  3864,
-  3865,
-  3893,
-  3893,
-  3895,
-  3895,
-  3897,
-  3897,
-  3953,
-  3966,
-  3968,
-  3972,
-  3974,
-  3975,
-  3981,
-  3991,
-  3993,
-  4028,
-  4038,
-  4038,
-  4141,
-  4144,
-  4146,
-  4151,
-  4153,
-  4154,
-  4157,
-  4158,
-  4184,
-  4185,
-  4190,
-  4192,
-  4209,
-  4212,
-  4226,
-  4226,
-  4229,
-  4230,
-  4237,
-  4237,
-  4253,
-  4253,
-  4448,
-  4607,
-  4957,
-  4959,
-  5906,
-  5908,
-  5938,
-  5939,
-  5970,
-  5971,
-  6002,
-  6003,
-  6068,
-  6069,
-  6071,
-  6077,
-  6086,
-  6086,
-  6089,
-  6099,
-  6109,
-  6109,
-  6155,
-  6159,
-  6277,
-  6278,
-  6313,
-  6313,
-  6432,
-  6434,
-  6439,
-  6440,
-  6450,
-  6450,
-  6457,
-  6459,
-  6679,
-  6680,
-  6683,
-  6683,
-  6742,
-  6742,
-  6744,
-  6750,
-  6752,
-  6752,
-  6754,
-  6754,
-  6757,
-  6764,
-  6771,
-  6780,
-  6783,
-  6783,
-  6832,
-  6877,
-  6880,
-  6891,
-  6912,
-  6915,
-  6964,
-  6964,
-  6966,
-  6970,
-  6972,
-  6972,
-  6978,
-  6978,
-  7019,
-  7027,
-  7040,
-  7041,
-  7074,
-  7077,
-  7080,
-  7081,
-  7083,
-  7085,
-  7142,
-  7142,
-  7144,
-  7145,
-  7149,
-  7149,
-  7151,
-  7153,
-  7212,
-  7219,
-  7222,
-  7223,
-  7376,
-  7378,
-  7380,
-  7392,
-  7394,
-  7400,
-  7405,
-  7405,
-  7412,
-  7412,
-  7416,
-  7417,
-  7616,
-  7679,
-  8203,
-  8207,
-  8234,
-  8238,
-  8288,
-  8292,
-  8294,
-  8303,
-  8400,
-  8432,
-  11503,
-  11505,
-  11647,
-  11647,
-  11744,
-  11775,
-  12330,
-  12333,
-  12441,
-  12442,
-  42607,
-  42610,
-  42612,
-  42621,
-  42654,
-  42655,
-  42736,
-  42737,
-  43010,
-  43010,
-  43014,
-  43014,
-  43019,
-  43019,
-  43045,
-  43046,
-  43052,
-  43052,
-  43204,
-  43205,
-  43232,
-  43249,
-  43263,
-  43263,
-  43302,
-  43309,
-  43335,
-  43345,
-  43392,
-  43394,
-  43443,
-  43443,
-  43446,
-  43449,
-  43452,
-  43453,
-  43493,
-  43493,
-  43561,
-  43566,
-  43569,
-  43570,
-  43573,
-  43574,
-  43587,
-  43587,
-  43596,
-  43596,
-  43644,
-  43644,
-  43696,
-  43696,
-  43698,
-  43700,
-  43703,
-  43704,
-  43710,
-  43711,
-  43713,
-  43713,
-  43756,
-  43757,
-  43766,
-  43766,
-  44005,
-  44005,
-  44008,
-  44008,
-  44013,
-  44013,
-  55216,
-  55295,
-  64286,
-  64286,
-  65024,
-  65039,
-  65056,
-  65071,
-  65279,
-  65279,
-  65529,
-  65531,
-  66045,
-  66045,
-  66272,
-  66272,
-  66422,
-  66426,
-  68097,
-  68099,
-  68101,
-  68102,
-  68108,
-  68111,
-  68152,
-  68154,
-  68159,
-  68159,
-  68325,
-  68326,
-  68900,
-  68903,
-  68969,
-  68973,
-  69291,
-  69292,
-  69370,
-  69375,
-  69446,
-  69456,
-  69506,
-  69509,
-  69633,
-  69633,
-  69688,
-  69702,
-  69744,
-  69744,
-  69747,
-  69748,
-  69759,
-  69761,
-  69811,
-  69814,
-  69817,
-  69818,
-  69821,
-  69821,
-  69826,
-  69826,
-  69837,
-  69837,
-  69888,
-  69890,
-  69927,
-  69931,
-  69933,
-  69940,
-  70003,
-  70003,
-  70016,
-  70017,
-  70070,
-  70078,
-  70089,
-  70092,
-  70095,
-  70095,
-  70191,
-  70193,
-  70196,
-  70196,
-  70198,
-  70199,
-  70206,
-  70206,
-  70209,
-  70209,
-  70367,
-  70367,
-  70371,
-  70378,
-  70400,
-  70401,
-  70459,
-  70460,
-  70464,
-  70464,
-  70502,
-  70508,
-  70512,
-  70516,
-  70587,
-  70592,
-  70606,
-  70606,
-  70608,
-  70608,
-  70610,
-  70610,
-  70625,
-  70626,
-  70712,
-  70719,
-  70722,
-  70724,
-  70726,
-  70726,
-  70750,
-  70750,
-  70835,
-  70840,
-  70842,
-  70842,
-  70847,
-  70848,
-  70850,
-  70851,
-  71090,
-  71093,
-  71100,
-  71101,
-  71103,
-  71104,
-  71132,
-  71133,
-  71219,
-  71226,
-  71229,
-  71229,
-  71231,
-  71232,
-  71339,
-  71339,
-  71341,
-  71341,
-  71344,
-  71349,
-  71351,
-  71351,
-  71453,
-  71453,
-  71455,
-  71455,
-  71458,
-  71461,
-  71463,
-  71467,
-  71727,
-  71735,
-  71737,
-  71738,
-  71995,
-  71996,
-  71998,
-  71998,
-  72003,
-  72003,
-  72148,
-  72151,
-  72154,
-  72155,
-  72160,
-  72160,
-  72193,
-  72202,
-  72243,
-  72248,
-  72251,
-  72254,
-  72263,
-  72263,
-  72273,
-  72278,
-  72281,
-  72283,
-  72330,
-  72342,
-  72344,
-  72345,
-  72544,
-  72544,
-  72546,
-  72548,
-  72550,
-  72550,
-  72752,
-  72758,
-  72760,
-  72765,
-  72767,
-  72767,
-  72850,
-  72871,
-  72874,
-  72880,
-  72882,
-  72883,
-  72885,
-  72886,
-  73009,
-  73014,
-  73018,
-  73018,
-  73020,
-  73021,
-  73023,
-  73029,
-  73031,
-  73031,
-  73104,
-  73105,
-  73109,
-  73109,
-  73111,
-  73111,
-  73459,
-  73460,
-  73472,
-  73473,
-  73526,
-  73530,
-  73536,
-  73536,
-  73538,
-  73538,
-  73562,
-  73562,
-  78896,
-  78912,
-  78919,
-  78933,
-  90398,
-  90409,
-  90413,
-  90415,
-  92912,
-  92916,
-  92976,
-  92982,
-  94031,
-  94031,
-  94095,
-  94098,
-  94180,
-  94180,
-  113821,
-  113822,
-  113824,
-  113827,
-  118528,
-  118573,
-  118576,
-  118598,
-  119143,
-  119145,
-  119155,
-  119170,
-  119173,
-  119179,
-  119210,
-  119213,
-  119362,
-  119364,
-  121344,
-  121398,
-  121403,
-  121452,
-  121461,
-  121461,
-  121476,
-  121476,
-  121499,
-  121503,
-  121505,
-  121519,
-  122880,
-  122886,
-  122888,
-  122904,
-  122907,
-  122913,
-  122915,
-  122916,
-  122918,
-  122922,
-  123023,
-  123023,
-  123184,
-  123190,
-  123566,
-  123566,
-  123628,
-  123631,
-  124140,
-  124143,
-  124398,
-  124399,
-  124643,
-  124643,
-  124646,
-  124646,
-  124654,
-  124655,
-  124661,
-  124661,
-  125136,
-  125142,
-  125252,
-  125258,
-  917505,
-  917505,
-  917536,
-  917631,
-  917760,
-  917999
-];
-var wide = [
-  4352,
-  4447,
-  8986,
-  8987,
-  9001,
-  9002,
-  9193,
-  9196,
-  9200,
-  9200,
-  9203,
-  9203,
-  9725,
-  9726,
-  9748,
-  9749,
-  9776,
-  9783,
-  9800,
-  9811,
-  9855,
-  9855,
-  9866,
-  9871,
-  9875,
-  9875,
-  9889,
-  9889,
-  9898,
-  9899,
-  9917,
-  9918,
-  9924,
-  9925,
-  9934,
-  9934,
-  9940,
-  9940,
-  9962,
-  9962,
-  9970,
-  9971,
-  9973,
-  9973,
-  9978,
-  9978,
-  9981,
-  9981,
-  9989,
-  9989,
-  9994,
-  9995,
-  10024,
-  10024,
-  10060,
-  10060,
-  10062,
-  10062,
-  10067,
-  10069,
-  10071,
-  10071,
-  10133,
-  10135,
-  10160,
-  10160,
-  10175,
-  10175,
-  11035,
-  11036,
-  11088,
-  11088,
-  11093,
-  11093,
-  11904,
-  11929,
-  11931,
-  12019,
-  12032,
-  12245,
-  12272,
-  12329,
-  12334,
-  12350,
-  12353,
-  12438,
-  12443,
-  12543,
-  12549,
-  12591,
-  12593,
-  12686,
-  12688,
-  12773,
-  12783,
-  12830,
-  12832,
-  12871,
-  12880,
-  42124,
-  42128,
-  42182,
-  43360,
-  43388,
-  44032,
-  55203,
-  63744,
-  64255,
-  65040,
-  65049,
-  65072,
-  65106,
-  65108,
-  65126,
-  65128,
-  65131,
-  65281,
-  65376,
-  65504,
-  65510,
-  94176,
-  94179,
-  94192,
-  94198,
-  94208,
-  101589,
-  101631,
-  101662,
-  101760,
-  101874,
-  110576,
-  110579,
-  110581,
-  110587,
-  110589,
-  110590,
-  110592,
-  110882,
-  110898,
-  110898,
-  110928,
-  110930,
-  110933,
-  110933,
-  110948,
-  110951,
-  110960,
-  111355,
-  119552,
-  119638,
-  119648,
-  119670,
-  126980,
-  126980,
-  127183,
-  127183,
-  127374,
-  127374,
-  127377,
-  127386,
-  127488,
-  127490,
-  127504,
-  127547,
-  127552,
-  127560,
-  127568,
-  127569,
-  127584,
-  127589,
-  127744,
-  127776,
-  127789,
-  127797,
-  127799,
-  127868,
-  127870,
-  127891,
-  127904,
-  127946,
-  127951,
-  127955,
-  127968,
-  127984,
-  127988,
-  127988,
-  127992,
-  128062,
-  128064,
-  128064,
-  128066,
-  128252,
-  128255,
-  128317,
-  128331,
-  128334,
-  128336,
-  128359,
-  128378,
-  128378,
-  128405,
-  128406,
-  128420,
-  128420,
-  128507,
-  128591,
-  128640,
-  128709,
-  128716,
-  128716,
-  128720,
-  128722,
-  128725,
-  128728,
-  128732,
-  128735,
-  128747,
-  128748,
-  128756,
-  128764,
-  128992,
-  129003,
-  129008,
-  129008,
-  129292,
-  129338,
-  129340,
-  129349,
-  129351,
-  129535,
-  129648,
-  129660,
-  129664,
-  129674,
-  129678,
-  129734,
-  129736,
-  129736,
-  129741,
-  129756,
-  129759,
-  129770,
-  129775,
-  129784,
-  131072,
-  196605,
-  196608,
-  262141
-];
-var ambiguous = [
-  161,
-  161,
-  164,
-  164,
-  167,
-  168,
-  170,
-  170,
-  174,
-  174,
-  176,
-  180,
-  182,
-  186,
-  188,
-  191,
-  198,
-  198,
-  208,
-  208,
-  215,
-  216,
-  222,
-  225,
-  230,
-  230,
-  232,
-  234,
-  236,
-  237,
-  240,
-  240,
-  242,
-  243,
-  247,
-  250,
-  252,
-  252,
-  254,
-  254,
-  257,
-  257,
-  273,
-  273,
-  275,
-  275,
-  283,
-  283,
-  294,
-  295,
-  299,
-  299,
-  305,
-  307,
-  312,
-  312,
-  319,
-  322,
-  324,
-  324,
-  328,
-  331,
-  333,
-  333,
-  338,
-  339,
-  358,
-  359,
-  363,
-  363,
-  462,
-  462,
-  464,
-  464,
-  466,
-  466,
-  468,
-  468,
-  470,
-  470,
-  472,
-  472,
-  474,
-  474,
-  476,
-  476,
-  593,
-  593,
-  609,
-  609,
-  708,
-  708,
-  711,
-  711,
-  713,
-  715,
-  717,
-  717,
-  720,
-  720,
-  728,
-  731,
-  733,
-  733,
-  735,
-  735,
-  913,
-  929,
-  931,
-  937,
-  945,
-  961,
-  963,
-  969,
-  1025,
-  1025,
-  1040,
-  1103,
-  1105,
-  1105,
-  8208,
-  8208,
-  8211,
-  8214,
-  8216,
-  8217,
-  8220,
-  8221,
-  8224,
-  8226,
-  8228,
-  8231,
-  8240,
-  8240,
-  8242,
-  8243,
-  8245,
-  8245,
-  8251,
-  8251,
-  8254,
-  8254,
-  8308,
-  8308,
-  8319,
-  8319,
-  8321,
-  8324,
-  8364,
-  8364,
-  8451,
-  8451,
-  8453,
-  8453,
-  8457,
-  8457,
-  8467,
-  8467,
-  8470,
-  8470,
-  8481,
-  8482,
-  8486,
-  8486,
-  8491,
-  8491,
-  8531,
-  8532,
-  8539,
-  8542,
-  8544,
-  8555,
-  8560,
-  8569,
-  8585,
-  8585,
-  8592,
-  8601,
-  8632,
-  8633,
-  8658,
-  8658,
-  8660,
-  8660,
-  8679,
-  8679,
-  8704,
-  8704,
-  8706,
-  8707,
-  8711,
-  8712,
-  8715,
-  8715,
-  8719,
-  8719,
-  8721,
-  8721,
-  8725,
-  8725,
-  8730,
-  8730,
-  8733,
-  8736,
-  8739,
-  8739,
-  8741,
-  8741,
-  8743,
-  8748,
-  8750,
-  8750,
-  8756,
-  8759,
-  8764,
-  8765,
-  8776,
-  8776,
-  8780,
-  8780,
-  8786,
-  8786,
-  8800,
-  8801,
-  8804,
-  8807,
-  8810,
-  8811,
-  8814,
-  8815,
-  8834,
-  8835,
-  8838,
-  8839,
-  8853,
-  8853,
-  8857,
-  8857,
-  8869,
-  8869,
-  8895,
-  8895,
-  8978,
-  8978,
-  9312,
-  9449,
-  9451,
-  9547,
-  9552,
-  9587,
-  9600,
-  9615,
-  9618,
-  9621,
-  9632,
-  9633,
-  9635,
-  9641,
-  9650,
-  9651,
-  9654,
-  9655,
-  9660,
-  9661,
-  9664,
-  9665,
-  9670,
-  9672,
-  9675,
-  9675,
-  9678,
-  9681,
-  9698,
-  9701,
-  9711,
-  9711,
-  9733,
-  9734,
-  9737,
-  9737,
-  9742,
-  9743,
-  9756,
-  9756,
-  9758,
-  9758,
-  9792,
-  9792,
-  9794,
-  9794,
-  9824,
-  9825,
-  9827,
-  9829,
-  9831,
-  9834,
-  9836,
-  9837,
-  9839,
-  9839,
-  9886,
-  9887,
-  9919,
-  9919,
-  9926,
-  9933,
-  9935,
-  9939,
-  9941,
-  9953,
-  9955,
-  9955,
-  9960,
-  9961,
-  9963,
-  9969,
-  9972,
-  9972,
-  9974,
-  9977,
-  9979,
-  9980,
-  9982,
-  9983,
-  10045,
-  10045,
-  10102,
-  10111,
-  11094,
-  11097,
-  12872,
-  12879,
-  57344,
-  63743,
-  65533,
-  65533,
-  127232,
-  127242,
-  127248,
-  127277,
-  127280,
-  127337,
-  127344,
-  127373,
-  127375,
-  127376,
-  127387,
-  127404,
-  983040,
-  1048573,
-  1048576,
-  1114109
-];
-var pictographic = [
-  169,
-  169,
-  174,
-  174,
-  8252,
-  8252,
-  8265,
-  8265,
-  8482,
-  8482,
-  8505,
-  8505,
-  8596,
-  8601,
-  8617,
-  8618,
-  8986,
-  8987,
-  9e3,
-  9e3,
-  9167,
-  9167,
-  9193,
-  9203,
-  9208,
-  9210,
-  9410,
-  9410,
-  9642,
-  9643,
-  9654,
-  9654,
-  9664,
-  9664,
-  9723,
-  9726,
-  9728,
-  9732,
-  9742,
-  9742,
-  9745,
-  9745,
-  9748,
-  9749,
-  9752,
-  9752,
-  9757,
-  9757,
-  9760,
-  9760,
-  9762,
-  9763,
-  9766,
-  9766,
-  9770,
-  9770,
-  9774,
-  9775,
-  9784,
-  9786,
-  9792,
-  9792,
-  9794,
-  9794,
-  9800,
-  9811,
-  9823,
-  9824,
-  9827,
-  9827,
-  9829,
-  9830,
-  9832,
-  9832,
-  9851,
-  9851,
-  9854,
-  9855,
-  9874,
-  9879,
-  9881,
-  9881,
-  9883,
-  9884,
-  9888,
-  9889,
-  9895,
-  9895,
-  9898,
-  9899,
-  9904,
-  9905,
-  9917,
-  9918,
-  9924,
-  9925,
-  9928,
-  9928,
-  9934,
-  9935,
-  9937,
-  9937,
-  9939,
-  9940,
-  9961,
-  9962,
-  9968,
-  9973,
-  9975,
-  9978,
-  9981,
-  9981,
-  9986,
-  9986,
-  9989,
-  9989,
-  9992,
-  9997,
-  9999,
-  9999,
-  10002,
-  10002,
-  10004,
-  10004,
-  10006,
-  10006,
-  10013,
-  10013,
-  10017,
-  10017,
-  10024,
-  10024,
-  10035,
-  10036,
-  10052,
-  10052,
-  10055,
-  10055,
-  10060,
-  10060,
-  10062,
-  10062,
-  10067,
-  10069,
-  10071,
-  10071,
-  10083,
-  10084,
-  10133,
-  10135,
-  10145,
-  10145,
-  10160,
-  10160,
-  10175,
-  10175,
-  10548,
-  10549,
-  11013,
-  11015,
-  11035,
-  11036,
-  11088,
-  11088,
-  11093,
-  11093,
-  12336,
-  12336,
-  12349,
-  12349,
-  12951,
-  12951,
-  12953,
-  12953,
-  126980,
-  126980,
-  127020,
-  127023,
-  127124,
-  127135,
-  127151,
-  127152,
-  127168,
-  127168,
-  127183,
-  127184,
-  127222,
-  127231,
-  127344,
-  127345,
-  127358,
-  127359,
-  127374,
-  127374,
-  127377,
-  127386,
-  127406,
-  127461,
-  127489,
-  127503,
-  127514,
-  127514,
-  127535,
-  127535,
-  127538,
-  127546,
-  127548,
-  127551,
-  127561,
-  127583,
-  127590,
-  127777,
-  127780,
-  127891,
-  127894,
-  127895,
-  127897,
-  127899,
-  127902,
-  127984,
-  127987,
-  127989,
-  127991,
-  127994,
-  128e3,
-  128253,
-  128255,
-  128317,
-  128329,
-  128334,
-  128336,
-  128359,
-  128367,
-  128368,
-  128371,
-  128378,
-  128391,
-  128391,
-  128394,
-  128397,
-  128400,
-  128400,
-  128405,
-  128406,
-  128420,
-  128421,
-  128424,
-  128424,
-  128433,
-  128434,
-  128444,
-  128444,
-  128450,
-  128452,
-  128465,
-  128467,
-  128476,
-  128478,
-  128481,
-  128481,
-  128483,
-  128483,
-  128488,
-  128488,
-  128495,
-  128495,
-  128499,
-  128499,
-  128506,
-  128591,
-  128640,
-  128709,
-  128715,
-  128722,
-  128725,
-  128741,
-  128745,
-  128745,
-  128747,
-  128752,
-  128755,
-  128767,
-  128986,
-  129023,
-  129036,
-  129039,
-  129096,
-  129103,
-  129114,
-  129119,
-  129160,
-  129167,
-  129198,
-  129199,
-  129212,
-  129215,
-  129218,
-  129231,
-  129241,
-  129279,
-  129292,
-  129338,
-  129340,
-  129349,
-  129351,
-  129535,
-  129624,
-  129631,
-  129646,
-  129791,
-  130048,
-  131069
-];
-
-// package/dist/text/width.js
-var ZERO = 0;
-var NARROW = 1;
-var WIDE = 2;
-var AMBIGUOUS = 3;
-var PICTOGRAPHIC = 4;
-var plane = new Uint8Array(65536).fill(NARROW);
-var astralStarts = [];
-var astralEnds = [];
-var astralKinds = [];
-function mark(table, kind, astral) {
-  for (let index = 0; index < table.length; index += 2) {
-    const start = table[index] | 0;
-    const end = table[index + 1] | 0;
-    for (let point = start; point <= Math.min(end, 65535); point++) {
-      plane[point] = kind === PICTOGRAPHIC ? plane[point] | PICTOGRAPHIC : kind;
-    }
-    if (end > 65535) {
-      astral.push({ start: Math.max(start, 65536), end, kind });
-    }
-  }
-}
-function build() {
-  const astral = [];
-  mark(ambiguous, AMBIGUOUS, astral);
-  mark(wide, WIDE, astral);
-  mark(zeroWidth, ZERO, astral);
-  const flags = [];
-  mark(pictographic, PICTOGRAPHIC, flags);
-  const bounds = /* @__PURE__ */ new Set();
-  for (const range of [...astral, ...flags]) {
-    bounds.add(range.start);
-    bounds.add(range.end + 1);
-  }
-  const points = [...bounds].toSorted((a, b) => a - b);
-  for (let index = 0; index < points.length - 1; index++) {
-    const start = points[index] | 0;
-    const end = points[index + 1] - 1 | 0;
-    let kind = NARROW;
-    for (const range of astral) {
-      if (range.start <= start && end <= range.end) {
-        kind = range.kind;
-      }
-    }
-    for (const range of flags) {
-      if (range.start <= start && end <= range.end) {
-        kind |= PICTOGRAPHIC;
-      }
-    }
-    if (kind !== NARROW) {
-      astralStarts.push(start);
-      astralEnds.push(end);
-      astralKinds.push(kind);
-    }
-  }
-}
-build();
-function kindOf(codePoint) {
-  if (codePoint < 65536) {
-    return plane[codePoint] | 0;
-  }
-  let low = 0;
-  let high = astralStarts.length - 1;
-  while (low <= high) {
-    const middle = low + high >> 1;
-    if (codePoint < astralStarts[middle]) {
-      high = middle - 1;
-    } else if (codePoint > astralEnds[middle]) {
-      low = middle + 1;
-    } else {
-      return astralKinds[middle] | 0;
-    }
-  }
-  return NARROW;
-}
-function pointWidth(codePoint, ambiguousWidth) {
-  const kind = kindOf(codePoint) & 3;
-  if (kind === AMBIGUOUS) {
-    return ambiguousWidth;
-  }
-  return kind;
-}
-function isPictographic(codePoint) {
-  return (kindOf(codePoint) & PICTOGRAPHIC) !== 0;
-}
-function isRegionalIndicator(codePoint) {
-  return codePoint >= 127462 && codePoint <= 127487;
-}
-
-// package/dist/text/text.js
-var ZWJ = 8205;
-var VS15 = 65038;
-var VS16 = 65039;
-var KEYCAP = 8419;
-function isControl(codePoint) {
-  return codePoint < 32 || codePoint >= 127 && codePoint <= 159;
-}
-function isSkinTone(codePoint) {
-  return codePoint >= 127995 && codePoint <= 127999;
-}
-function isKeycapBase(codePoint) {
-  return codePoint >= 48 && codePoint <= 57 || codePoint === 35 || codePoint === 42;
-}
-function sizeOf(codePoint) {
-  return codePoint > 65535 ? 2 : 1;
-}
-function clusterAt(text2, index, ambiguousWidth = 1) {
-  return scan(text2, index, ambiguousWidth);
-}
-function scan(text2, index, ambiguousWidth) {
-  const first = text2.charCodeAt(index);
-  if (first >= 32 && first < 127) {
-    const next = index + 1 < text2.length ? text2.charCodeAt(index + 1) : 0;
-    if (next < 768) {
-      return (index + 1) * 4 + 1;
-    }
-  }
-  if (first >= 160 && (first < 55296 || first > 57343)) {
-    const following = index + 1 < text2.length ? text2.charCodeAt(index + 1) : 32;
-    if ((following < 55296 || following > 57343) && pointWidth(following, 1) !== 0) {
-      return (index + 1) * 4 + pointWidth(first, ambiguousWidth);
-    }
-  }
-  return scanCluster(text2, index, ambiguousWidth);
-}
-function scanCluster(text2, index, ambiguousWidth) {
-  const base = text2.codePointAt(index) ?? 0;
-  let end = index + sizeOf(base);
-  if (isControl(base)) {
-    return end * 4 + 1;
-  }
-  let width = pointWidth(base, ambiguousWidth);
-  const emoji = isPictographic(base);
-  if (isRegionalIndicator(base)) {
-    const next = text2.codePointAt(end) ?? 0;
-    if (isRegionalIndicator(next)) {
-      return (end + 2) * 4 + 2;
-    }
-    return end * 4 + width;
-  }
-  while (end < text2.length) {
-    const next = text2.codePointAt(end) ?? 0;
-    if (next === VS16) {
-      if (emoji) {
-        width = 2;
-      }
-    } else if (next === VS15) {
-      if (emoji) {
-        width = 1;
-      }
-    } else if (next === KEYCAP) {
-      if (isKeycapBase(base)) {
-        width = 2;
-      }
-    } else if (next === ZWJ) {
-      const joined = text2.codePointAt(end + 1) ?? 0;
-      if (emoji && isPictographic(joined)) {
-        width = 2;
-        end += 1 + sizeOf(joined);
-        continue;
-      }
-    } else if (isSkinTone(next)) {
-      if (!emoji) {
-        break;
-      }
-      width = 2;
-    } else if (pointWidth(next, 1) !== 0 || isControl(next)) {
-      break;
-    }
-    end += sizeOf(next);
-  }
-  return end * 4 + width;
-}
-function clusterEnd(packed) {
-  return packed >> 2;
-}
-function clusterWidth(packed) {
-  return packed & 3;
-}
-function isBreakingSpace(char) {
-  return char === " " || char === "	" || char === "\n" || char === "\r";
-}
-function isCjkLetter(codePoint) {
-  return codePoint >= 12353 && codePoint <= 12447 || codePoint >= 12449 && codePoint <= 12543 || codePoint >= 12784 && codePoint <= 12799 || codePoint >= 13312 && codePoint <= 19903 || codePoint >= 19968 && codePoint <= 40959 || codePoint >= 63744 && codePoint <= 64255 || codePoint >= 65382 && codePoint <= 65437 || codePoint >= 110592 && codePoint <= 110847 || codePoint >= 131072 && codePoint <= 262143;
-}
-function isClosing(codePoint) {
-  switch (codePoint) {
-    case 33:
-    case 41:
-    case 44:
-    case 46:
-    case 47:
-    case 58:
-    case 59:
-    case 63:
-    case 93:
-    case 125:
-    case 12289:
-    case 12290:
-    case 12293:
-    case 12297:
-    case 12299:
-    case 12301:
-    case 12303:
-    case 12305:
-    case 12309:
-    case 12311:
-    case 12313:
-    case 12315:
-    case 12316:
-    case 12318:
-    case 12319:
-    case 12336:
-    case 12337:
-    case 12338:
-    case 12339:
-    case 12340:
-    case 12341:
-    case 12347:
-    case 12349:
-    case 12353:
-    case 12355:
-    case 12357:
-    case 12359:
-    case 12361:
-    case 12387:
-    case 12419:
-    case 12421:
-    case 12423:
-    case 12430:
-    case 12437:
-    case 12438:
-    case 12443:
-    case 12444:
-    case 12445:
-    case 12446:
-    case 12448:
-    case 12449:
-    case 12451:
-    case 12453:
-    case 12455:
-    case 12457:
-    case 12483:
-    case 12515:
-    case 12517:
-    case 12519:
-    case 12526:
-    case 12533:
-    case 12534:
-    case 12539:
-    case 12540:
-    case 12541:
-    case 12542:
-    case 8217:
-    case 8221:
-    case 8229:
-    case 8230:
-    case 8252:
-    case 8263:
-    case 8264:
-    case 8265:
-    case 65281:
-    case 65289:
-    case 65292:
-    case 65294:
-    case 65306:
-    case 65307:
-    case 65311:
-    case 65341:
-    case 65373:
-    case 65376:
-    case 65377:
-    case 65379:
-    case 65380:
-    case 65381:
-    case 65383:
-    case 65384:
-    case 65385:
-    case 65386:
-    case 65387:
-    case 65388:
-    case 65389:
-    case 65390:
-    case 65391:
-    case 65392:
-    case 65438:
-    case 65439:
-      return true;
-    default:
-      return false;
-  }
-}
-function isOpening(codePoint) {
-  switch (codePoint) {
-    case 40:
-    case 91:
-    case 123:
-    case 8216:
-    case 8220:
-    case 8222:
-    case 12296:
-    case 12298:
-    case 12300:
-    case 12302:
-    case 12304:
-    case 12308:
-    case 12310:
-    case 12312:
-    case 12314:
-    case 12317:
-    case 65288:
-    case 65339:
-    case 65371:
-    case 65375:
-    case 65378:
-      return true;
-    default:
-      return false;
-  }
-}
-function isGlue(codePoint) {
-  return codePoint === 160 || codePoint === 8239 || codePoint === 8288 || codePoint === 65279;
-}
-function breaksBetweenCodes(first, last, next) {
-  if (first < 128 && last < 128 && next < 128) {
-    return false;
-  }
-  if (isGlue(first) || isGlue(last) || isGlue(next) || last === 8205 || next === 8205) {
-    return false;
-  }
-  if (!isCjkLetter(first) && !isCjkLetter(next)) {
-    return false;
-  }
-  return !isClosing(next) && !isOpening(first);
-}
-function breaksBetween(before2, after2) {
-  const first = before2.codePointAt(0) ?? 0;
-  const last = before2.length > 0 ? before2.charCodeAt(before2.length - 1) : 0;
-  const next = after2.codePointAt(0) ?? 0;
-  return breaksBetweenCodes(first, last, next);
-}
-function widthOf(text2, ambiguousWidth = 1) {
-  let width = 0;
-  let index = 0;
-  while (index < text2.length) {
-    const packed = scan(text2, index, ambiguousWidth);
-    width += clusterWidth(packed);
-    index = clusterEnd(packed);
-  }
-  return width;
-}
-function wrap(text2, columns, ambiguousWidth = 1) {
-  if (text2 === "") {
-    return [];
-  }
-  const room2 = Math.max(1, columns);
-  const lines = [];
-  for (const paragraph of text2.split("\n")) {
-    let line = "";
-    let used = 0;
-    let breakAt = 0;
-    let breakUsed = 0;
-    let previous = "";
-    let index = 0;
-    while (index < paragraph.length) {
-      const packed = scan(paragraph, index, ambiguousWidth);
-      const end = clusterEnd(packed);
-      const cluster = paragraph.slice(index, end);
-      index = end;
-      if (isBreakingSpace(cluster)) {
-        if (used + 1 > room2) {
-          lines.push(line);
-          line = "";
-          used = 0;
-          breakAt = 0;
-          previous = "";
-          continue;
-        }
-        line += " ";
-        used += 1;
-        breakAt = line.length;
-        breakUsed = used;
-        previous = "";
-        continue;
-      }
-      const width = clusterWidth(packed);
-      if (used > 0 && breaksBetween(previous, cluster)) {
-        breakAt = line.length;
-        breakUsed = used;
-      }
-      previous = cluster;
-      if (used + width > room2 && breakAt > 0) {
-        lines.push(line.slice(0, breakAt).trimEnd());
-        line = line.slice(breakAt);
-        used -= breakUsed;
-        breakAt = 0;
-      }
-      if (used + width > room2 && used > 0) {
-        lines.push(line);
-        line = "";
-        used = 0;
-      }
-      line += cluster;
-      used += width;
-    }
-    lines.push(line.trimEnd());
-  }
-  return lines;
-}
-function truncate(text2, columns, ellipsis = "\u2026", ambiguousWidth = 1) {
-  if (widthOf(text2, ambiguousWidth) <= columns) {
-    return text2;
-  }
-  const room2 = columns - widthOf(ellipsis, ambiguousWidth);
-  if (room2 < 0) {
-    return "";
-  }
-  let used = 0;
-  let index = 0;
-  while (index < text2.length) {
-    const packed = scan(text2, index, ambiguousWidth);
-    if (used + clusterWidth(packed) > room2) {
-      break;
-    }
-    used += clusterWidth(packed);
-    index = clusterEnd(packed);
-  }
-  return text2.slice(0, index) + ellipsis;
-}
-
-// package/dist/cells/cells.js
-var SPACE = 32;
-var CLUSTER = 2147483648;
-var CONTINUATION = 0;
-function createCells(columns, rows) {
-  const size = Math.max(0, columns) * Math.max(0, rows);
-  const cells2 = {
-    columns: Math.max(0, columns) | 0,
-    rows: Math.max(0, rows) | 0,
-    chars: new Uint32Array(size).fill(SPACE),
-    styles: new Uint32Array(size),
-    widths: new Uint8Array(size).fill(1),
-    clusters: [],
-    ambiguousWidth: 1
-  };
-  return cells2;
-}
-function pictureOf(codePoint) {
-  if (codePoint === 9) {
-    return SPACE;
-  }
-  if (codePoint < 32) {
-    return 9216 + codePoint;
-  }
-  if (codePoint === 127) {
-    return 9249;
-  }
-  return 65533;
-}
-function blank(cells2, at, style) {
-  cells2.chars[at] = SPACE;
-  cells2.widths[at] = 1;
-  cells2.styles[at] = style;
-}
-function release(cells2, at, rowStart, rowEnd) {
-  if (cells2.widths[at] === 0 && at > rowStart) {
-    blank(cells2, at - 1, cells2.styles[at - 1]);
-  }
-  if (cells2.widths[at] === 2 && at + 1 < rowEnd) {
-    blank(cells2, at + 1, cells2.styles[at + 1]);
-  }
-}
-function write(cells2, x, y, text2, style = 0, right = cells2.columns, left = 0) {
-  let column = x | 0;
-  const row = y | 0;
-  const edge = Math.min(right | 0, cells2.columns);
-  const origin = Math.max(left | 0, 0);
-  if (row < 0 || row >= cells2.rows || column >= edge) {
-    return column;
-  }
-  const rowStart = row * cells2.columns;
-  const rowEnd = rowStart + cells2.columns;
-  const chars = cells2.chars;
-  const widths = cells2.widths;
-  const styles = cells2.styles;
-  const length = text2.length;
-  let index = 0;
-  while (index < length && column < edge) {
-    const unit = text2.charCodeAt(index);
-    if (unit >= 32 && unit < 127 && column >= origin && (index + 1 === length || text2.charCodeAt(index + 1) < 128)) {
-      const at2 = rowStart + column;
-      if (widths[at2] !== 1) {
-        release(cells2, at2, rowStart, rowEnd);
-      }
-      chars[at2] = unit;
-      widths[at2] = 1;
-      styles[at2] = style;
-      column++;
-      index++;
-      continue;
-    }
-    const packed = scan(text2, index, cells2.ambiguousWidth);
-    const end = clusterEnd(packed);
-    const width = clusterWidth(packed);
-    const start = index;
-    index = end;
-    if (width === 0) {
-      continue;
-    }
-    if (column < origin) {
-      column += width;
-      continue;
-    }
-    const at = rowStart + column;
-    if (column + width > edge) {
-      release(cells2, at, rowStart, rowEnd);
-      blank(cells2, at, style);
-      column = edge;
-      break;
-    }
-    if (cells2.widths[at] !== 1) {
-      release(cells2, at, rowStart, rowEnd);
-    }
-    if (end === start + 1 && unit >= 32 && unit < 127) {
-      cells2.chars[at] = unit;
-      cells2.widths[at] = 1;
-      cells2.styles[at] = style;
-      column += 1;
-      continue;
-    }
-    const codePoint = text2.codePointAt(start) ?? SPACE;
-    if (end - start === (codePoint > 65535 ? 2 : 1)) {
-      cells2.chars[at] = isControl(codePoint) ? pictureOf(codePoint) : codePoint;
-    } else {
-      cells2.chars[at] = (CLUSTER | cells2.clusters.length) >>> 0;
-      cells2.clusters.push(text2.slice(start, end));
-    }
-    cells2.widths[at] = width;
-    cells2.styles[at] = style;
-    if (width === 2) {
-      if (cells2.widths[at + 1] !== 1) {
-        release(cells2, at + 1, rowStart, rowEnd);
-      }
-      cells2.chars[at + 1] = CONTINUATION;
-      cells2.widths[at + 1] = 0;
-      cells2.styles[at + 1] = style;
-    }
-    column += width;
-  }
-  return column;
-}
-function fill(cells2, rect, style = 0) {
-  const left = Math.max(0, rect.x | 0);
-  const top = Math.max(0, rect.y | 0);
-  const right = Math.min(cells2.columns, rect.x + rect.columns | 0);
-  const bottom = Math.min(cells2.rows, rect.y + rect.rows | 0);
-  for (let row = top; row < bottom; row++) {
-    const rowStart = row * cells2.columns;
-    if (left < right) {
-      release(cells2, rowStart + left, rowStart, rowStart + cells2.columns);
-      release(cells2, rowStart + right - 1, rowStart, rowStart + cells2.columns);
-    }
-    for (let column = left; column < right; column++) {
-      blank(cells2, rowStart + column, style);
-    }
-  }
-}
-function clear(cells2) {
-  cells2.chars.fill(SPACE);
-  cells2.styles.fill(0);
-  cells2.widths.fill(1);
-  cells2.clusters.length = 0;
-}
-function cellText(cells2, at) {
-  if (cells2.widths[at] === 0) {
-    return "";
-  }
-  const value = cells2.chars[at] ?? 32;
-  return value >= CLUSTER ? cells2.clusters[value - CLUSTER] ?? "" : String.fromCodePoint(value);
-}
-function rowText(cells2, y) {
-  let text2 = "";
-  const rowStart = (y | 0) * cells2.columns;
-  for (let column = 0; column < cells2.columns; column++) {
-    text2 += cellText(cells2, rowStart + column);
-  }
-  return text2;
-}
-
-// package/dist/terminal/terminal.js
-import { writeSync } from "node:fs";
-
-// package/dist/terminal/keys.js
-var ESC = "\x1B";
-var SS3 = "O";
-var PASTE_START = "\x1B[200~";
-var PASTE_END = "\x1B[201~";
-var REPLY_OSC = "\x1B]";
-var REPLY_APC = "\x1B_";
-var tildeKeys = {
-  "1": "home",
-  "2": "insert",
-  "3": "delete",
-  "4": "end",
-  "5": "pageup",
-  "6": "pagedown",
-  "7": "home",
-  "8": "end",
-  "11": "f1",
-  "12": "f2",
-  "13": "f3",
-  "14": "f4",
-  "15": "f5",
-  "17": "f6",
-  "18": "f7",
-  "19": "f8",
-  "20": "f9",
-  "21": "f10",
-  "23": "f11",
-  "24": "f12"
-};
-var letterKeys = {
-  A: "up",
-  B: "down",
-  C: "right",
-  D: "left",
-  H: "home",
-  F: "end",
-  P: "f1",
-  Q: "f2",
-  R: "f3",
-  S: "f4"
-};
-function baseOf(name, text2) {
-  if (name !== "char") {
-    return name;
-  }
-  return text2 === " " ? "space" : text2.toLowerCase();
-}
-function key(name, text2 = "", modifiers = 0, event = "press", base = baseOf(name, text2)) {
-  const bits = Math.max(0, modifiers - 1);
-  return {
-    name,
-    text: text2,
-    base,
-    event,
-    ctrl: (bits & 4) !== 0,
-    alt: (bits & 2) !== 0,
-    shift: (bits & 1) !== 0,
-    newline: void 0,
-    mouse: void 0,
-    alone: false
-  };
-}
-function newlineKey(modifiers, from, event = "press") {
-  const item = key("newline", "", modifiers, event);
-  item.newline = from;
-  return item;
-}
-function controlKey(code, alt) {
-  const modifiers = alt ? 3 : 1;
-  if (code === 13) {
-    return alt ? newlineKey(modifiers, "cr") : key("enter");
-  }
-  if (code === 10) {
-    return newlineKey(modifiers, "lf");
-  }
-  if (code === 9) {
-    return key("tab", "", modifiers);
-  }
-  if (code === 127) {
-    return key("backspace", "", modifiers);
-  }
-  if (code === 0) {
-    return key("char", " ", alt ? 7 : 5);
-  }
-  return key("char", String.fromCharCode(code + 96), alt ? 7 : 5);
-}
-function fromCodePoint(code, modifiers, event = "press", typed = "") {
-  if (code === 13) {
-    return modifiers > 1 ? newlineKey(modifiers, "cr", event) : key("enter", "", 1, event);
-  }
-  if (code === 9) {
-    return key("tab", "", modifiers, event);
-  }
-  if (code === 27) {
-    return key("escape", "", modifiers, event);
-  }
-  if (code === 127 || code === 8) {
-    return key("backspace", "", modifiers, event);
-  }
-  const plain = String.fromCodePoint(code);
-  return key("char", typed || plain, modifiers, event, baseOf("char", plain));
-}
-var PRIVATE_START = 57344;
-var PRIVATE_END = 63743;
-var modifierKeys = {
-  57441: "shift",
-  57442: "ctrl",
-  57443: "alt",
-  57447: "shift",
-  57448: "ctrl",
-  57449: "alt"
-};
-var KEYPAD_TEXT = "0123456789./*-+";
-var keypadKeys = {
-  57414: "enter",
-  57417: "left",
-  57418: "right",
-  57419: "up",
-  57420: "down",
-  57421: "pageup",
-  57422: "pagedown",
-  57423: "home",
-  57424: "end",
-  57425: "insert",
-  57426: "delete"
-};
-function eventOf(field) {
-  const event = field.split(":")[1];
-  return event === "2" ? "repeat" : event === "3" ? "release" : "press";
-}
-function codeKey(parts, modifiers, event) {
-  const code = parseInt((parts[0] ?? "").split(":")[0] ?? "", 10) || 0;
-  const modifier = modifierKeys[code];
-  if (modifier) {
-    return key(modifier, "", modifiers, event);
-  }
-  if (modifiers - 1 & 56) {
-    return null;
-  }
-  if (code >= 57399 && code < 57399 + KEYPAD_TEXT.length) {
-    return key("char", KEYPAD_TEXT[code - 57399] ?? "", modifiers, event);
-  }
-  const keypad = keypadKeys[code];
-  if (keypad) {
-    return key(keypad, "", modifiers, event);
-  }
-  if (code >= PRIVATE_START && code <= PRIVATE_END || code > 1114111) {
-    return null;
-  }
-  const typed = parts[2];
-  let text2 = "";
-  if (typed) {
-    for (const unit of typed.split(":")) {
-      const point = parseInt(unit, 10);
-      if (point > 31 && point <= 1114111 && (point < PRIVATE_START || point > PRIVATE_END)) {
-        text2 += String.fromCodePoint(point);
-      }
-    }
-  }
-  return fromCodePoint(code, modifiers, event, text2);
-}
-var BUTTONS = ["left", "middle", "right", "none"];
-var SCROLLS = ["scroll-up", "scroll-down", "scroll-left", "scroll-right"];
-function mouseKey(params, final) {
-  const parts = params.slice(1).split(";");
-  const code = parseInt(parts[0] ?? "", 10);
-  const x = parseInt(parts[1] ?? "", 10);
-  const y = parseInt(parts[2] ?? "", 10);
-  if (!(code >= 0 && code < 128 && x >= 1 && y >= 1) || final !== "M" && final !== "m") {
-    return null;
-  }
-  const item = key("mouse", "", 1 + (code >> 2 & 7));
-  const button = BUTTONS[code & 3] ?? "none";
-  let action = final === "m" ? "release" : "press";
-  if (code & 64) {
-    action = SCROLLS[code & 3] ?? "scroll-up";
-  } else if (code & 32) {
-    action = button === "none" ? "move" : "drag";
-  }
-  item.mouse = { action, button: code & 64 ? "none" : button, x: x - 1, y: y - 1 };
-  return item;
-}
-function csiKey(params, final) {
-  if (params.startsWith("<")) {
-    return mouseKey(params, final);
-  }
-  if (params === "" && (final === "I" || final === "O")) {
-    return key(final === "I" ? "focus" : "blur");
-  }
-  if (params.startsWith("?")) {
-    return null;
-  }
-  if (final === "t") {
-    const report = params.split(";");
-    if (report.length === 3 && /^[0-9]+$/.test(report[0] ?? "") && /^[0-9]+$/.test(report[1] ?? "") && /^[0-9]+$/.test(report[2] ?? "")) {
-      return key("reply", `[${params}t`);
-    }
-    return null;
-  }
-  const parts = params.split(";");
-  const modifiers = parseInt(parts[1] ?? "1", 10) || 1;
-  const event = eventOf(parts[1] ?? "");
-  if (final === "~") {
-    if (parts[0] === "27" && parts.length >= 3) {
-      const code = parseInt(parts[2] ?? "", 10) || 0;
-      if (code <= 0 || code > 1114111 || code >= 55296 && code <= 57343 || code >= PRIVATE_START && code <= PRIVATE_END) {
-        return null;
-      }
-      return fromCodePoint(code, modifiers, event);
-    }
-    const name2 = tildeKeys[parts[0] ?? ""];
-    return name2 ? key(name2, "", modifiers, event) : null;
-  }
-  if (final === "u") {
-    return codeKey(parts, modifiers, event);
-  }
-  if (final === "Z") {
-    return key("tab", "", 2, event);
-  }
-  const name = letterKeys[final];
-  return name ? key(name, "", modifiers, event) : null;
-}
-function isTyped(item) {
-  if (item.event === "release") {
-    return false;
-  }
-  const name = item.name;
-  return name !== "reply" && name !== "focus" && name !== "blur" && name !== "shift" && name !== "ctrl" && name !== "alt" && name !== "mouse";
-}
-function createKeyReader(options = {}) {
-  const escapeDelay = options.escapeDelay ?? 25;
-  const sequenceDelay = options.sequenceDelay ?? 250;
-  let pasting = false;
-  let pasted = "";
-  let discarding = "";
-  let held = "";
-  let heldDelay = 0;
-  let heldAlone = false;
-  function holdFor(prefix, delay) {
-    held = prefix;
-    heldDelay = delay;
-  }
-  function read(input) {
-    const keys = [];
-    let chunk;
-    if (held && !pasting && input.startsWith(ESC) && !held.startsWith(REPLY_OSC) && !held.startsWith(REPLY_APC)) {
-      if (held === ESC) {
-        chunk = held + input;
-      } else if (held === ESC + ESC) {
-        const escape = key("escape", "", 3);
-        escape.alone = true;
-        keys.push(escape);
-        chunk = input;
-      } else {
-        chunk = input;
-      }
-    } else {
-      chunk = held + input;
-    }
-    held = "";
-    heldDelay = 0;
-    heldAlone = false;
-    let index = 0;
-    while (index < chunk.length) {
-      if (pasting) {
-        const close = chunk.indexOf(PASTE_END, index);
-        if (close < 0) {
-          const tail = chunk.slice(index);
-          let keep = 0;
-          for (let size = Math.min(PASTE_END.length - 1, tail.length); size > 0; size--) {
-            if (tail.endsWith(PASTE_END.slice(0, size))) {
-              keep = size;
-              break;
-            }
-          }
-          pasted += tail.slice(0, tail.length - keep);
-          if (keep > 0) {
-            holdFor(tail.slice(tail.length - keep), 0);
-          }
-          break;
-        }
-        keys.push(key("paste", pasted + chunk.slice(index, close)));
-        pasting = false;
-        pasted = "";
-        index = close + PASTE_END.length;
-        continue;
-      }
-      if (discarding) {
-        const st = chunk.indexOf("\x1B\\", index);
-        const bell = discarding === "osc" ? chunk.indexOf("\x07", index) : -1;
-        const close = st < 0 ? bell : bell < 0 ? st : Math.min(st, bell);
-        if (close < 0) {
-          if (chunk.length > index && chunk.endsWith(ESC)) {
-            holdFor(ESC, sequenceDelay);
-          }
-          break;
-        }
-        discarding = "";
-        index = close + (close === bell ? 1 : 2);
-        continue;
-      }
-      if (chunk.startsWith(PASTE_START, index)) {
-        pasting = true;
-        index += PASTE_START.length;
-        continue;
-      }
-      if (chunk.startsWith(REPLY_APC, index)) {
-        const close = chunk.indexOf("\x1B\\", index);
-        if (close < 0) {
-          if (chunk.length - index < 4096) {
-            holdFor(chunk.slice(index), sequenceDelay);
-            break;
-          }
-          discarding = "apc";
-          index += 2;
-          continue;
-        }
-        keys.push(key("reply", chunk.slice(index + 2, close)));
-        index = close + 2;
-        continue;
-      }
-      if (chunk.startsWith(REPLY_OSC, index)) {
-        const bell = chunk.indexOf("\x07", index);
-        const st = chunk.indexOf("\x1B\\", index);
-        const close = bell < 0 ? st : st < 0 ? bell : Math.min(bell, st);
-        if (close < 0) {
-          if (chunk.length - index < 256) {
-            holdFor(chunk.slice(index), sequenceDelay);
-            break;
-          }
-          discarding = "osc";
-          index += 2;
-          continue;
-        }
-        keys.push(key("reply", chunk.slice(index + 2, close)));
-        index = close + (close === bell ? 1 : 2);
-        continue;
-      }
-      const char = chunk[index];
-      if (char === ESC) {
-        const next = chunk[index + 1];
-        const alt = next === ESC;
-        const at = alt ? index + 1 : index;
-        if (alt) {
-          if (chunk.startsWith(PASTE_START, at) || chunk.startsWith(REPLY_OSC, at) || chunk.startsWith(REPLY_APC, at)) {
-            keys.push(key("escape"));
-            index = at;
-            continue;
-          }
-        }
-        const symbol = chunk[at + 1];
-        if (symbol === "[" || symbol === "O") {
-          let end = at + 2;
-          while (end < chunk.length && chunk.charCodeAt(end) >= 48 && chunk.charCodeAt(end) <= 63) {
-            end++;
-          }
-          while (end < chunk.length && chunk.charCodeAt(end) >= 32 && chunk.charCodeAt(end) <= 47) {
-            end++;
-          }
-          if (end >= chunk.length) {
-            if (chunk.length - index < 32) {
-              holdFor(chunk.slice(index), sequenceDelay);
-              break;
-            }
-            index = end;
-            continue;
-          }
-          const parsed = csiKey(chunk.slice(at + 2, end), chunk[end] ?? "");
-          if (parsed) {
-            if (alt) {
-              parsed.alt = true;
-            }
-            keys.push(parsed);
-            index = end + 1;
-            continue;
-          }
-          const point3 = chunk.codePointAt(end);
-          const width = point3 !== void 0 && point3 > 65535 ? 2 : 1;
-          if (!alt && point3 !== void 0 && end === at + 2 && point3 >= 32 && point3 !== 127) {
-            keys.push(key("char", String.fromCodePoint(point3)));
-          }
-          index = end + width;
-          continue;
-        }
-        if (symbol === void 0) {
-          holdFor(chunk.slice(index), escapeDelay);
-          break;
-        }
-        if (alt) {
-          keys.push(key("escape", "", 3));
-          index = at + 1;
-          continue;
-        }
-        const code2 = symbol.charCodeAt(0);
-        if (code2 < 32 || code2 === 127) {
-          keys.push(controlKey(code2, true));
-          index = at + 2;
-          continue;
-        }
-        const point2 = chunk.codePointAt(at + 1) ?? code2;
-        keys.push(key("char", String.fromCodePoint(point2), 3));
-        index = at + 2 + (point2 > 65535 ? 1 : 0);
-        continue;
-      }
-      const code = chunk.charCodeAt(index);
-      if (code < 32 || code === 127) {
-        keys.push(controlKey(code, false));
-        index += 1;
-        continue;
-      }
-      const point = chunk.codePointAt(index) ?? code;
-      keys.push(key("char", String.fromCodePoint(point)));
-      index += point > 65535 ? 2 : 1;
-    }
-    let typed = 0;
-    for (const item of keys) {
-      if (isTyped(item)) {
-        typed++;
-      }
-    }
-    if (typed + (held === ESC || held === ESC + ESC || held === ESC + SS3 ? 1 : 0) === 1) {
-      for (const item of keys) {
-        if (isTyped(item) && item.name !== "paste") {
-          item.alone = true;
-        }
-      }
-    }
-    if (held === ESC || held === ESC + ESC || held === ESC + SS3) {
-      heldAlone = typed === 0;
-    }
-    if (held && heldDelay === 0) {
-      for (const item of flush()) {
-        keys.push(item);
-      }
-    }
-    return keys;
-  }
-  function flushDelay() {
-    if (discarding) {
-      return sequenceDelay;
-    }
-    return held ? heldDelay : 0;
-  }
-  function flush() {
-    if (pasting) {
-      return [];
-    }
-    if (discarding) {
-      discarding = "";
-      held = "";
-      heldDelay = 0;
-      heldAlone = false;
-      return [];
-    }
-    if (!held) {
-      return [];
-    }
-    const prefix = held;
-    const alone = heldAlone;
-    held = "";
-    heldDelay = 0;
-    heldAlone = false;
-    if (prefix === ESC) {
-      const escape = key("escape");
-      escape.alone = alone;
-      return [escape];
-    }
-    if (prefix === ESC + ESC) {
-      const escape = key("escape", "", 3);
-      escape.alone = alone;
-      return [escape];
-    }
-    if (prefix === ESC + SS3) {
-      const letter = key("char", "O", 4);
-      letter.alone = alone;
-      return [letter];
-    }
-    return [];
-  }
-  return { read, flush, flushDelay };
-}
-function matchesShortcut(item, shortcut) {
-  const parts = shortcut.toLowerCase().split("+");
-  const name = parts[parts.length - 1];
-  const wants = (modifier) => parts.includes(modifier);
-  if (wants("ctrl") !== item.ctrl || wants("alt") !== item.alt || wants("shift") !== item.shift) {
-    return false;
-  }
-  if (item.name !== "char") {
-    return item.name === name;
-  }
-  return item.text === " " ? name === "space" : item.text.toLowerCase() === name;
-}
-
-// package/dist/terminal/terminal.js
-function plainOutput(env, isTTY) {
-  return !isTTY || (env.TERM ?? "").toLowerCase() === "dumb";
-}
-var PASTE_ON = "\x1B[?2004h";
-var PASTE_OFF = "\x1B[?2004l";
-var inputFramed = true;
-var ENTER = "\x1B[?1049h\x1B[?2004h\x1B[>1u\x1B[H\x1B[2J";
-var LEAVE = "\x1B[0m\x1B[?25h\x1B[<u\x1B[?1007l\x1B[?2004l\x1B[?1049l";
-var CURSOR_DEFAULT = "\x1B[0 q";
-var ALT_SCROLL_ON = "\x1B[?1007h";
-var ALT_SCROLL_OFF = "\x1B[?1007l";
-var ENTER_INLINE = "\x1B[?2004h\x1B[>1u";
-var LEAVE_INLINE = "\x1B[0m\x1B[?25h\x1B[<u\x1B[?2004l";
-var FOCUS_ON = "\x1B[?1004h";
-var FOCUS_OFF = "\x1B[?1004l";
-var EVENTS_ON = "\x1B[<u\x1B[>27u" + FOCUS_ON;
-var EVENTS_OFF = FOCUS_OFF;
-var MOUSE_ON = ALT_SCROLL_OFF + "\x1B[?1003h\x1B[?1006h";
-var MOUSE_CLICKS_ON = ALT_SCROLL_OFF + "\x1B[?1000h\x1B[?1006h";
-var MOUSE_OFF = "\x1B[?1006l\x1B[?1003l\x1B[?1000l";
-function mouseMode(setting) {
-  if (setting === void 0 || setting === false) {
-    return "off";
-  }
-  if (setting === true) {
-    return "motion";
-  }
-  return setting.motion === false ? "clicks" : "motion";
-}
-var BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-function base64(text2) {
-  return base64Bytes(new TextEncoder().encode(text2));
-}
-function base64Bytes(bytes) {
-  let out = "";
-  for (let at = 0; at < bytes.length; at += 3) {
-    const first = bytes[at] ?? 0;
-    const second = bytes[at + 1] ?? 0;
-    const third = bytes[at + 2] ?? 0;
-    const group = first << 16 | second << 8 | third;
-    out += BASE64[group >> 18 & 63] ?? "";
-    out += BASE64[group >> 12 & 63] ?? "";
-    out += at + 1 < bytes.length ? BASE64[group >> 6 & 63] ?? "" : "=";
-    out += at + 2 < bytes.length ? BASE64[group & 63] ?? "" : "=";
-  }
-  return out;
-}
-function watch(name, handler) {
-  try {
-    process.on(name, handler);
-  } catch {
-  }
-}
-function unwatch(name, handler) {
-  try {
-    process.off(name, handler);
-  } catch {
-  }
-}
-var SIGNALS = [
-  { name: "SIGHUP", code: 129 },
-  { name: "SIGINT", code: 130 },
-  { name: "SIGQUIT", code: 131 },
-  { name: "SIGTERM", code: 143 }
-];
-var SIGNAL_TIMEOUT = 2e3;
-var SUSPEND_RESTART = 100;
-function bindTerminal(options) {
-  const customInput = options.input;
-  const customOutput = options.output;
-  const reader = createKeyReader(options.keyDelays);
-  const inline2 = options.inline ?? false;
-  let mouse = inline2 ? "off" : mouseMode(options.mouse);
-  const plain = options.plain ?? plainOutput(process.env, customOutput ? customOutput.isTTY === true : process.stdout.isTTY === true);
-  let bound = false;
-  let suspended = false;
-  let pasteOn = false;
-  let keeper = null;
-  let restartTimer = null;
-  let inputWatched = false;
-  let resizeWatched = false;
-  let lastSize = size();
-  let terminating = false;
-  let cellReport = null;
-  let screenReport = null;
-  const signals = SIGNALS.map(({ name, code }) => ({
-    name,
-    handler: () => {
-      void terminate(code, name);
-    }
-  }));
-  function size() {
-    if (customOutput) {
-      return { columns: customOutput.columns || 80, rows: customOutput.rows || 24 };
-    }
-    return { columns: process.stdout.columns || 80, rows: process.stdout.rows || 24 };
-  }
-  function cellSize() {
-    if (cellReport) {
-      return cellReport;
-    }
-    if (!screenReport) {
-      return null;
-    }
-    const screen = size();
-    return {
-      width: Math.max(1, Math.round(screenReport.width / screen.columns)),
-      height: Math.max(1, Math.round(screenReport.height / screen.rows))
-    };
-  }
-  function pixelSize() {
-    if (screenReport) {
-      return screenReport;
-    }
-    if (!cellReport) {
-      return null;
-    }
-    const screen = size();
-    return {
-      width: cellReport.width * screen.columns,
-      height: cellReport.height * screen.rows
-    };
-  }
-  function reportPixels() {
-    options.onPixels?.(cellSize(), pixelSize());
-  }
-  function askPixels() {
-    if (!plain) {
-      write2("\x1B[14t\x1B[16t");
-    }
-  }
-  function readPixels(report) {
-    const parts = report.slice(1, -1).split(";");
-    if (parts.length !== 3) {
-      return false;
-    }
-    const code = parseInt(parts[0] ?? "", 10);
-    const height = parseInt(parts[1] ?? "", 10);
-    const width = parseInt(parts[2] ?? "", 10);
-    if (!(width > 0 && height > 0) || code !== 4 && code !== 6) {
-      return false;
-    }
-    const found = { width, height };
-    if (code === 6) {
-      cellReport = found;
-    } else {
-      screenReport = found;
-    }
-    reportPixels();
-    return true;
-  }
-  function write2(bytes) {
-    if (customOutput) {
-      customOutput.write(bytes);
-    } else {
-      process.stdout.write(bytes);
-    }
-  }
-  function rawMode(on) {
-    if (customInput) {
-      if (customInput.isTTY && customInput.setRawMode) {
-        customInput.setRawMode(on);
-      }
-    } else if (process.stdin.isTTY) {
-      process.stdin.setRawMode(on);
-    }
-  }
-  function frameInput(on) {
-    if (customInput) {
-      if (!customInput.write) {
-        return false;
-      }
-      try {
-        customInput.write(on ? PASTE_ON : PASTE_OFF);
-        return true;
-      } catch {
-        return false;
-      }
-    }
-    try {
-      writeSync(process.stdin.fd, on ? PASTE_ON : PASTE_OFF);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  const decoder = new TextDecoder();
-  let flushTimer = null;
-  function scheduleFlush() {
-    if (flushTimer !== null) {
-      clearTimeout(flushTimer);
-      flushTimer = null;
-    }
-    const delay = reader.flushDelay();
-    if (delay > 0) {
-      flushTimer = setTimeout(() => {
-        flushTimer = null;
-        if (bound) {
-          deliver(reader.flush());
-        }
-      }, delay);
-    }
-  }
-  function readReply(item) {
-    return item.name === "reply" && item.text.startsWith("[") && item.text.endsWith("t") && readPixels(item.text);
-  }
-  function deliver(keys) {
-    let kept = null;
-    for (let index = 0; index < keys.length; index++) {
-      if (readReply(keys[index])) {
-        if (!kept) {
-          kept = keys.slice(0, index);
-        }
-      } else if (kept) {
-        kept.push(keys[index]);
-      }
-    }
-    const out = kept ?? keys;
-    if (out.length === 0) {
-      return;
-    }
-    if (options.onKeys) {
-      options.onKeys(out);
-    } else {
-      for (const item of out) {
-        options.onKey(item);
-      }
-    }
-  }
-  const onData = (chunk) => {
-    if (!bound) {
-      return;
-    }
-    deliver(reader.read(decoder.decode(chunk, { stream: true })));
-    scheduleFlush();
-  };
-  const onResize = () => {
-    if (!bound) {
-      return;
-    }
-    lastSize = size();
-    screenReport = null;
-    options.onResize?.(lastSize);
-    reportPixels();
-    askPixels();
-  };
-  function leave() {
-    if (restartTimer !== null) {
-      clearTimeout(restartTimer);
-      restartTimer = null;
-    }
-    if (keeper !== null) {
-      clearInterval(keeper);
-      keeper = null;
-    }
-    if (!bound) {
-      return;
-    }
-    bound = false;
-    if (flushTimer !== null) {
-      clearTimeout(flushTimer);
-      flushTimer = null;
-    }
-    if (pasteOn) {
-      frameInput(false);
-      pasteOn = false;
-    }
-    inputFramed = true;
-    if (!plain) {
-      if (options.onRestore) {
-        write2(options.onRestore());
-      }
-      write2(
-        // Ends a synchronized update a signal caught in the middle of.
-        "\x1B[?2026l" + (options.keyEvents ? EVENTS_OFF : mouse === "off" ? "" : FOCUS_OFF) + (mouse === "off" ? "" : MOUSE_OFF) + (inline2 ? LEAVE_INLINE : LEAVE)
-      );
-    }
-    rawMode(false);
-    if (customInput) {
-      customInput.pause();
-      if (inputWatched) {
-        if (customInput.off) {
-          customInput.off("data", onData);
-          inputWatched = false;
-        } else if (customInput.removeListener) {
-          customInput.removeListener("data", onData);
-          inputWatched = false;
-        }
-      }
-    } else {
-      process.stdin.pause();
-    }
-    if (customOutput && resizeWatched) {
-      if (customOutput.off) {
-        customOutput.off("resize", onResize);
-        resizeWatched = false;
-      } else if (customOutput.removeListener) {
-        customOutput.removeListener("resize", onResize);
-        resizeWatched = false;
-      }
-    }
-    process.off("exit", onExit);
-    unwatch("SIGCONT", onContinue);
-    unwatch("SIGTSTP", suspend);
-    process.off("uncaughtException", onCrash);
-    for (const { name, handler } of signals) {
-      unwatch(name, handler);
-    }
-  }
-  function setMouse(setting) {
-    const next = inline2 ? "off" : mouseMode(setting);
-    if (next === mouse) {
-      return;
-    }
-    const previous = mouse;
-    mouse = next;
-    if (!bound || plain) {
-      return;
-    }
-    if (!options.keyEvents && previous === "off" !== (next === "off")) {
-      write2(next === "off" ? FOCUS_OFF : FOCUS_ON);
-    }
-    if (previous !== "off") {
-      write2(MOUSE_OFF);
-    }
-    if (next === "motion") {
-      write2(MOUSE_ON);
-    } else if (next === "clicks") {
-      write2(MOUSE_CLICKS_ON);
-    } else {
-      write2(ALT_SCROLL_ON);
-    }
-  }
-  function enter() {
-    bound = true;
-    inputFramed = !plain;
-    scheduleFlush();
-    if (!plain) {
-      write2((inline2 ? ENTER_INLINE : ENTER) + (options.keyEvents ? EVENTS_ON : mouse === "off" ? "" : FOCUS_ON) + (mouse === "motion" ? MOUSE_ON : mouse === "clicks" ? MOUSE_CLICKS_ON : inline2 ? "" : ALT_SCROLL_ON));
-    } else {
-      const inputTTY = customInput ? customInput.isTTY === true : process.stdin.isTTY === true;
-      inputFramed = false;
-      if (inputTTY) {
-        pasteOn = frameInput(true);
-      }
-    }
-    rawMode(true);
-    if (customInput) {
-      if (!inputWatched) {
-        customInput.on("data", onData);
-        inputWatched = true;
-      }
-      customInput.resume();
-    } else {
-      if (!inputWatched) {
-        process.stdin.on("data", onData);
-        inputWatched = true;
-      }
-      process.stdin.resume();
-    }
-    if (!plain) {
-      if (customOutput) {
-        if (customOutput.on && !resizeWatched) {
-          customOutput.on("resize", onResize);
-          resizeWatched = true;
-        }
-      } else if (!resizeWatched) {
-        process.stdout.on("resize", onResize);
-        resizeWatched = true;
-      }
-    }
-    process.on("exit", onExit);
-    watch("SIGCONT", onContinue);
-    watch("SIGTSTP", suspend);
-    process.on("uncaughtException", onCrash);
-    for (const { name, handler } of signals) {
-      watch(name, handler);
-    }
-    askPixels();
-    reportPixels();
-  }
-  function restore() {
-    leave();
-  }
-  async function terminate(code, name) {
-    if (terminating) {
-      return;
-    }
-    terminating = true;
-    try {
-      options.onSignalStart?.();
-    } catch {
-    }
-    leave();
-    const timer = setTimeout(() => process.exit(code), SIGNAL_TIMEOUT);
-    try {
-      await options.onSignal?.(name);
-    } catch {
-    }
-    clearTimeout(timer);
-    process.exit(code);
-  }
-  const onExit = () => leave();
-  function onCrash(error) {
-    leave();
-    process.stderr.write(`${error instanceof Error ? error.stack ?? error.message : String(error)}
-`);
-    process.exit(1);
-  }
-  function suspend() {
-    if (!bound || suspended) {
-      return;
-    }
-    suspended = true;
-    leave();
-    keeper = setInterval(() => {
-    }, 1e3);
-    watch("SIGCONT", onContinue);
-    try {
-      process.kill(process.pid, "SIGTSTP");
-    } catch {
-      suspended = false;
-      if (keeper !== null) {
-        clearInterval(keeper);
-        keeper = null;
-      }
-      restart();
-      return;
-    }
-    restartTimer = setTimeout(onContinue, SUSPEND_RESTART);
-  }
-  function restart() {
-    enter();
-    const next = size();
-    if (next.columns !== lastSize.columns || next.rows !== lastSize.rows) {
-      lastSize = next;
-      options.onResize?.(next);
-    }
-    options.onResume?.();
-  }
-  function onContinue() {
-    if (restartTimer !== null) {
-      clearTimeout(restartTimer);
-      restartTimer = null;
-    }
-    unwatch("SIGCONT", onContinue);
-    if (!suspended) {
-      return;
-    }
-    suspended = false;
-    if (keeper !== null) {
-      clearInterval(keeper);
-      keeper = null;
-    }
-    restart();
-  }
-  enter();
-  return {
-    get columns() {
-      return size().columns;
-    },
-    get rows() {
-      return size().rows;
-    },
-    /** One cell's size in device pixels, or null when the terminal hasn't reported it. */
-    get cellSize() {
-      return cellSize();
-    },
-    /** The screen's size in device pixels, or null when the terminal hasn't reported it. */
-    get pixelSize() {
-      return pixelSize();
-    },
-    /** Writes bytes as they are: a renderer's frame. */
-    write: (bytes) => write2(bytes),
-    /**
-     * Puts text on the system clipboard, through the terminal (OSC 52): it works over SSH too.
-     * Some terminals ask first, or need it turned on.
-     */
-    copy: (text2) => {
-      if (!plain) {
-        write2(`\x1B]52;c;${base64(text2)}\x07`);
-      }
-    },
-    /** Asks for the terminal's background color; the answer comes as a `reply` key. */
-    askBackground: () => {
-      if (!plain) {
-        write2("\x1B]11;?\x1B\\");
-      }
-    },
-    /** Changes how much of the mouse the terminal sends, while the app runs. */
-    setMouse,
-    /** Puts the terminal back and stops the process until it's continued. */
-    suspend,
-    restore
-  };
-}
-
-// package/dist/cells/style.js
-var BOLD = 1;
-var DIM = 2;
-var ITALIC = 4;
-var UNDERLINE = 8;
-var INVERSE = 16;
-var STRIKETHROUGH = 32;
-var DEFAULT_COLOR = -1;
-var RGB = 16777216;
-var PACKED = 2147483648;
-var MOST_STYLES = 1 << 16;
-function unpack(value) {
-  const red = value >> 10 & 31;
-  const green = value >> 5 & 31;
-  const blue = value & 31;
-  return (red << 3 | red >> 2) << 16 | (green << 3 | green >> 2) << 8 | blue << 3 | blue >> 2;
-}
-function packedColor(id, background) {
-  return unpack(background ? id & 32767 : id >>> 15 & 32767);
-}
-function hexDigit(code) {
-  if (code >= 48 && code <= 57) {
-    return code - 48;
-  }
-  if (code >= 97 && code <= 102) {
-    return code - 87;
-  }
-  if (code >= 65 && code <= 70) {
-    return code - 55;
-  }
-  return -1;
-}
-function colorOf(color) {
-  if (color === void 0 || color === "default") {
-    return DEFAULT_COLOR;
-  }
-  if (typeof color === "number") {
-    return Math.max(0, Math.min(255, color | 0));
-  }
-  if (color.length !== 7) {
-    return DEFAULT_COLOR;
-  }
-  let value = 0;
-  for (let index = 1; index < 7; index++) {
-    const digit = hexDigit(color.charCodeAt(index));
-    if (digit < 0) {
-      return DEFAULT_COLOR;
-    }
-    value = value * 16 + digit;
-  }
-  return RGB | value;
-}
-function level(value, threshold) {
-  return Math.min(31, Math.floor((value & 255) * 31 / 255 + threshold));
-}
-function rgb(fg, bg, fgThreshold = 0.5, bgThreshold = 0.5) {
-  return (PACKED | level(fg >> 16, fgThreshold) << 25 | level(fg >> 8, fgThreshold) << 20 | level(fg, fgThreshold) << 15 | level(bg >> 16, bgThreshold) << 10 | level(bg >> 8, bgThreshold) << 5 | level(bg, bgThreshold)) >>> 0;
-}
-function createStyles() {
-  const foregrounds = [DEFAULT_COLOR];
-  const backgrounds = [DEFAULT_COLOR];
-  const attributes = [0];
-  const links = [""];
-  const linkIds = /* @__PURE__ */ new Map([["", 0]]);
-  const linkUrls = [""];
-  const tables = [/* @__PURE__ */ new Map([[0, 0]])];
-  let generation = 0;
-  function reset() {
-    foregrounds.length = 1;
-    backgrounds.length = 1;
-    attributes.length = 1;
-    links.length = 1;
-    linkIds.clear();
-    linkIds.set("", 0);
-    linkUrls.length = 1;
-    tables.length = 0;
-    tables.push(/* @__PURE__ */ new Map([[0, 0]]));
-    generation++;
-  }
-  function linkOf(url) {
-    if (!url) {
-      return 0;
-    }
-    const known = linkIds.get(url);
-    if (known !== void 0) {
-      return known;
-    }
-    let clean = "";
-    for (let index = 0; index < url.length; index++) {
-      const code = url.charCodeAt(index);
-      if (code >= 32 && code !== 127 && !(code >= 128 && code < 160)) {
-        clean += url[index] ?? "";
-      }
-    }
-    const id = linkUrls.length;
-    linkUrls.push(clean);
-    linkIds.set(url, id);
-    return id;
-  }
-  function idOf(fg, bg, attrs, link = 0) {
-    const slot = attrs + link * 64;
-    let table = tables[slot];
-    if (!table) {
-      table = /* @__PURE__ */ new Map();
-      tables[slot] = table;
-    }
-    const key2 = (fg + 1) * 67108864 + (bg + 1);
-    const known = table.get(key2);
-    if (known !== void 0) {
-      return known;
-    }
-    const id = foregrounds.length;
-    foregrounds.push(fg);
-    backgrounds.push(bg);
-    attributes.push(attrs);
-    links.push(linkUrls[link] ?? "");
-    table.set(key2, id);
-    return id;
-  }
-  function style(input) {
-    if (foregrounds.length >= MOST_STYLES) {
-      reset();
-    }
-    const attrs = (input.bold ? BOLD : 0) | (input.dim ? DIM : 0) | (input.italic ? ITALIC : 0) | (input.underline ? UNDERLINE : 0) | (input.inverse ? INVERSE : 0) | (input.strikethrough ? STRIKETHROUGH : 0);
-    return idOf(colorOf(input.fg), colorOf(input.bg), attrs, linkOf(input.link));
-  }
-  function colors(fg, bg) {
-    if (foregrounds.length >= MOST_STYLES) {
-      reset();
-    }
-    return idOf(fg < 0 ? DEFAULT_COLOR : RGB | fg & 16777215, bg < 0 ? DEFAULT_COLOR : RGB | bg & 16777215, 0);
-  }
-  return {
-    attributes,
-    backgrounds,
-    colors,
-    foregrounds,
-    // Counts the times the tables started over, as they do when they fill: ids from before a
-    // start are gone.
-    generation: () => generation,
-    links,
-    rgb,
-    style
-  };
-}
-
-// package/dist/cells/renderer.js
-var GAP = 4;
-var NO_BYTES = new Uint8Array(0);
-function createOutput() {
-  const out = { bytes: new Uint8Array(64 * 1024), length: 0 };
-  return out;
-}
-function room(out, more) {
-  if (out.length + more <= out.bytes.length) {
-    return;
-  }
-  const grown = new Uint8Array(Math.max(out.bytes.length * 2, out.length + more));
-  grown.set(out.bytes.subarray(0, out.length));
-  out.bytes = grown;
-}
-function writeAscii(out, value) {
-  room(out, value.length);
-  const bytes = out.bytes;
-  let length = out.length;
-  for (let index = 0; index < value.length; index++) {
-    bytes[length++] = value.charCodeAt(index);
-  }
-  out.length = length;
-}
-function writeNumber(out, value) {
-  room(out, 10);
-  const bytes = out.bytes;
-  if (value === 0) {
-    bytes[out.length++] = 48;
-    return;
-  }
-  let divisor = 1;
-  while (divisor * 10 <= value) {
-    divisor *= 10;
-  }
-  let length = out.length;
-  while (divisor > 0) {
-    bytes[length++] = 48 + (value / divisor | 0) % 10;
-    divisor = divisor / 10 | 0;
-  }
-  out.length = length;
-}
-function writeCodePoint(out, value) {
-  room(out, 4);
-  const bytes = out.bytes;
-  let length = out.length;
-  if (value < 128) {
-    bytes[length++] = value;
-  } else if (value < 2048) {
-    bytes[length++] = 192 | value >> 6;
-    bytes[length++] = 128 | value & 63;
-  } else if (value < 65536) {
-    bytes[length++] = 224 | value >> 12;
-    bytes[length++] = 128 | value >> 6 & 63;
-    bytes[length++] = 128 | value & 63;
-  } else {
-    bytes[length++] = 240 | value >> 18;
-    bytes[length++] = 128 | value >> 12 & 63;
-    bytes[length++] = 128 | value >> 6 & 63;
-    bytes[length++] = 128 | value & 63;
-  }
-  out.length = length;
-}
-function writeText(out, value) {
-  for (let index = 0; index < value.length; ) {
-    const point = value.codePointAt(index) ?? 32;
-    writeCodePoint(out, point);
-    index += point > 65535 ? 2 : 1;
-  }
-}
-var cube = [0, 95, 135, 175, 215, 255];
-function nearestLevel(value) {
-  let best = 0;
-  for (let index = 1; index < 6; index++) {
-    if (Math.abs(cube[index] - value) < Math.abs(cube[best] - value)) {
-      best = index;
-    }
-  }
-  return best;
-}
-function rgbTo256(rgb2) {
-  const red = rgb2 >> 16 & 255;
-  const green = rgb2 >> 8 & 255;
-  const blue = rgb2 & 255;
-  const r = nearestLevel(red);
-  const g = nearestLevel(green);
-  const b = nearestLevel(blue);
-  const cubeIndex = 16 + 36 * r + 6 * g + b;
-  const cubeDistance = (cube[r] - red) ** 2 + (cube[g] - green) ** 2 + (cube[b] - blue) ** 2;
-  const gray = Math.max(0, Math.min(23, Math.round(((red + green + blue) / 3 - 8) / 10)));
-  const level2 = 8 + gray * 10;
-  const grayDistance = (level2 - red) ** 2 + (level2 - green) ** 2 + (level2 - blue) ** 2;
-  return grayDistance < cubeDistance ? 232 + gray : cubeIndex;
-}
-var basic = [
-  0,
-  8388608,
-  32768,
-  8421376,
-  128,
-  8388736,
-  32896,
-  12632256,
-  8421504,
-  16711680,
-  65280,
-  16776960,
-  255,
-  16711935,
-  65535,
-  16777215
-];
-function rgbOfIndex(index) {
-  if (index < 16) {
-    return basic[index];
-  }
-  if (index >= 232) {
-    const level2 = 8 + (index - 232) * 10;
-    return level2 << 16 | level2 << 8 | level2;
-  }
-  const value = index - 16;
-  return cube[value / 36 | 0] << 16 | cube[(value / 6 | 0) % 6] << 8 | cube[value % 6];
-}
-function rgbTo16(rgb2) {
-  let best = 0;
-  let bestDistance = Infinity;
-  for (let index = 0; index < 16; index++) {
-    const color = basic[index] | 0;
-    const distance = ((color >> 16 & 255) - (rgb2 >> 16 & 255)) ** 2 + ((color >> 8 & 255) - (rgb2 >> 8 & 255)) ** 2 + ((color & 255) - (rgb2 & 255)) ** 2;
-    if (distance < bestDistance) {
-      best = index;
-      bestDistance = distance;
-    }
-  }
-  return best;
-}
-function lengthOf(cells2, y) {
-  const start = y * cells2.columns;
-  for (let x = cells2.columns - 1; x >= 0; x--) {
-    const at = start + x;
-    if (cells2.chars[at] !== 32 || cells2.styles[at] !== 0) {
-      return x + Math.max(1, cells2.widths[at] | 0);
-    }
-  }
-  return 0;
-}
-function shapeOf(cursor) {
-  const named = cursor.shape;
-  if (!named) {
-    return 0;
-  }
-  const steady = cursor.blink === false ? 1 : 0;
-  return (named === "block" ? 1 : named === "underline" ? 3 : 5) + steady;
-}
-function createRenderer(styles, options = {}) {
-  const colors = options.colors ?? "truecolor";
-  const inline2 = options.inline ?? false;
-  const plain = options.plain ?? false;
-  const out = createOutput();
-  const shapeOut = { bytes: new Uint8Array(6), length: 0 };
-  let previous = null;
-  let style = -1;
-  let link = "";
-  const trimmed = [];
-  let cursorX = -1;
-  let placed = false;
-  let cursorY = inline2 ? 0 : -1;
-  let generation = styles.generation();
-  let shape = 0;
-  function resetShape() {
-    if (shape === 0) {
-      return;
-    }
-    shape = 0;
-    writeAscii(out, CURSOR_DEFAULT);
-  }
-  function shapeBytes(cursor) {
-    if (!cursor) {
-      return NO_BYTES;
-    }
-    const code = shapeOf(cursor);
-    if (code === shape) {
-      return NO_BYTES;
-    }
-    shape = code;
-    shapeOut.length = 0;
-    writeAscii(shapeOut, "\x1B[");
-    writeNumber(shapeOut, code);
-    writeAscii(shapeOut, " q");
-    return shapeOut.bytes.slice(0, shapeOut.length);
-  }
-  function color(value, background) {
-    if (value === DEFAULT_COLOR || colors === "none") {
-      return;
-    }
-    const isRgb = (value & RGB) !== 0;
-    const rgb2 = value & 16777215;
-    if (colors === "truecolor" && isRgb) {
-      rgbOut(background ? ";48;2;" : ";38;2;", rgb2);
-      return;
-    }
-    if (colors === "16") {
-      const index = isRgb ? rgbTo16(rgb2) : value < 16 ? value : rgbTo16(rgbOfIndex(value));
-      writeAscii(out, ";");
-      writeNumber(out, (background ? 40 : 30) + (index < 8 ? index : 60 + index - 8));
-      return;
-    }
-    writeAscii(out, background ? ";48;5;" : ";38;5;");
-    writeNumber(out, isRgb ? rgbTo256(rgb2) : value);
-  }
-  function rgbOut(prefix, rgb2) {
-    writeAscii(out, prefix);
-    writeNumber(out, rgb2 >> 16 & 255);
-    writeAscii(out, ";");
-    writeNumber(out, rgb2 >> 8 & 255);
-    writeAscii(out, ";");
-    writeNumber(out, rgb2 & 255);
-  }
-  function setPacked(id) {
-    const fg = packedColor(id, false);
-    const bg = packedColor(id, true);
-    if (style >= PACKED && colors === "truecolor") {
-      const fgChanged = fg !== packedColor(style, false);
-      const bgChanged = bg !== packedColor(style, true);
-      style = id;
-      if (fgChanged) {
-        rgbOut("\x1B[38;2;", fg);
-        if (bgChanged) {
-          rgbOut(";48;2;", bg);
-        }
-      } else {
-        rgbOut("\x1B[48;2;", bg);
-      }
-      writeAscii(out, "m");
-      return;
-    }
-    style = id;
-    writeAscii(out, "\x1B[0");
-    color(RGB | fg, false);
-    color(RGB | bg, true);
-    writeAscii(out, "m");
-    if (link) {
-      writeAscii(out, "\x1B]8;;\x1B\\");
-      link = "";
-    }
-  }
-  function setStyle(id) {
-    if (id === style) {
-      return;
-    }
-    if (id >= PACKED) {
-      setPacked(id);
-      return;
-    }
-    style = id;
-    const attrs = styles.attributes[id] ?? 0;
-    writeAscii(out, "\x1B[0");
-    if (attrs & BOLD) {
-      writeAscii(out, ";1");
-    }
-    if (attrs & DIM) {
-      writeAscii(out, ";2");
-    }
-    if (attrs & ITALIC) {
-      writeAscii(out, ";3");
-    }
-    if (attrs & UNDERLINE) {
-      writeAscii(out, ";4");
-    }
-    if (attrs & INVERSE) {
-      writeAscii(out, ";7");
-    }
-    if (attrs & STRIKETHROUGH) {
-      writeAscii(out, ";9");
-    }
-    color(styles.foregrounds[id] ?? DEFAULT_COLOR, false);
-    color(styles.backgrounds[id] ?? DEFAULT_COLOR, true);
-    writeAscii(out, "m");
-    const next = styles.links[id] ?? "";
-    if (next !== link) {
-      writeAscii(out, "\x1B]8;;");
-      writeText(out, next);
-      writeAscii(out, "\x1B\\");
-      link = next;
-    }
-  }
-  function endLink() {
-    if (link) {
-      writeAscii(out, "\x1B]8;;\x1B\\");
-      link = "";
-      style = -1;
-    }
-  }
-  function moveTo(x, y) {
-    if (x === cursorX && y === cursorY && placed) {
-      return;
-    }
-    if (inline2) {
-      if (y < cursorY) {
-        writeAscii(out, "\x1B[");
-        writeNumber(out, cursorY - y);
-        writeAscii(out, "A");
-      } else if (y > cursorY) {
-        writeAscii(out, "\x1B[");
-        writeNumber(out, y - cursorY);
-        writeAscii(out, "B");
-      }
-      writeAscii(out, "\x1B[");
-      writeNumber(out, x + 1);
-      writeAscii(out, "G");
-      cursorX = x;
-      cursorY = y;
-      placed = true;
-      return;
-    }
-    writeAscii(out, "\x1B[");
-    writeNumber(out, y + 1);
-    writeAscii(out, ";");
-    writeNumber(out, x + 1);
-    writeAscii(out, "H");
-    cursorX = x;
-    cursorY = y;
-    placed = true;
-  }
-  function same(next, at) {
-    if (previous === null) {
-      return false;
-    }
-    const char = next.chars[at];
-    const before2 = previous.chars[at];
-    if (next.styles[at] !== previous.styles[at] || next.widths[at] !== previous.widths[at]) {
-      return false;
-    }
-    if (char >= CLUSTER && before2 >= CLUSTER) {
-      return next.clusters[char - CLUSTER] === previous.clusters[before2 - CLUSTER];
-    }
-    return char === before2;
-  }
-  function unchanged(next, start, end) {
-    if (previous === null) {
-      return false;
-    }
-    const chars = next.chars;
-    const before2 = previous.chars;
-    for (let at = start; at < end; at++) {
-      if (chars[at] !== before2[at]) {
-        return false;
-      }
-    }
-    const cellStyles = next.styles;
-    const stylesBefore = previous.styles;
-    for (let at = start; at < end; at++) {
-      if (cellStyles[at] !== stylesBefore[at]) {
-        return false;
-      }
-    }
-    const widths = next.widths;
-    const widthsBefore = previous.widths;
-    for (let at = start; at < end; at++) {
-      if (widths[at] !== widthsBefore[at]) {
-        return false;
-      }
-    }
-    for (let at = start; at < end; at++) {
-      if (chars[at] >= CLUSTER && next.clusters[chars[at] - CLUSTER] !== previous.clusters[before2[at] - CLUSTER]) {
-        return false;
-      }
-    }
-    return true;
-  }
-  function row(next, y) {
-    const columns = next.columns;
-    const start = y * columns;
-    if (unchanged(next, start, start + columns)) {
-      return;
-    }
-    const chars = next.chars;
-    const cellStyles = next.styles;
-    const widths = next.widths;
-    const before2 = previous;
-    let x = 0;
-    while (x < columns) {
-      if (before2 !== null && same(next, start + x)) {
-        x++;
-        continue;
-      }
-      if (widths[start + x] === 0 && x > 0) {
-        x--;
-      }
-      while (x < columns) {
-        const at = start + x;
-        const width = widths[at] | 0;
-        const blank2 = before2 === null && chars[at] === 32 && cellStyles[at] === 0;
-        if (width !== 0 && !blank2) {
-          if (x !== cursorX || y !== cursorY || !placed) {
-            moveTo(x, y);
-          }
-          const id = cellStyles[at] >>> 0;
-          if (id !== style) {
-            setStyle(id);
-          }
-          const char = chars[at];
-          if (char >= CLUSTER) {
-            writeText(out, next.clusters[char - CLUSTER] ?? " ");
-          } else if (char < 2048) {
-            if (out.length + 2 > out.bytes.length) {
-              room(out, 2);
-            }
-            if (char < 128) {
-              out.bytes[out.length++] = char;
-            } else {
-              out.bytes[out.length++] = 192 | char >> 6;
-              out.bytes[out.length++] = 128 | char & 63;
-            }
-          } else {
-            writeCodePoint(out, char);
-          }
-          cursorX += width;
-          if (width === 2 || char >= CLUSTER) {
-            placed = false;
-          }
-        }
-        x += width > 0 ? width : 1;
-        if (before2 === null) {
-          continue;
-        }
-        const beforeChars = before2.chars;
-        const beforeStyles = before2.styles;
-        const beforeWidths = before2.widths;
-        let ahead = 0;
-        while (ahead < GAP && x + ahead < columns) {
-          const later = start + x + ahead;
-          const now = chars[later];
-          const old = beforeChars[later];
-          if (cellStyles[later] !== beforeStyles[later] || widths[later] !== beforeWidths[later]) {
-            break;
-          }
-          if (now >= CLUSTER && old >= CLUSTER ? next.clusters[now - CLUSTER] !== before2.clusters[old - CLUSTER] : now !== old) {
-            break;
-          }
-          ahead++;
-        }
-        if (ahead === GAP || x + ahead >= columns) {
-          x += ahead;
-          break;
-        }
-      }
-    }
-  }
-  function plainFrame(next) {
-    out.length = 0;
-    trimmed.length = next.rows;
-    let last = -1;
-    for (let y = 0; y < next.rows; y++) {
-      const line = rowText(next, y).trimEnd();
-      trimmed[y] = line;
-      if (line.length > 0) {
-        last = y;
-      }
-    }
-    for (let y = 0; y <= last; y++) {
-      writeText(out, trimmed[y] ?? "");
-      writeAscii(out, "\n");
-    }
-    return out.bytes.subarray(0, out.length);
-  }
-  function render(next, cursor = null) {
-    if (plain) {
-      return plainFrame(next);
-    }
-    out.length = 0;
-    writeAscii(out, "\x1B[?2026h\x1B[?25l");
-    const current = styles.generation();
-    if (current !== generation) {
-      generation = current;
-      previous = null;
-    }
-    if (previous === null || previous.columns !== next.columns || previous.rows !== next.rows) {
-      previous = null;
-      style = -1;
-      if (inline2) {
-        begin(next.rows);
-      } else {
-        cursorX = -1;
-        placed = false;
-        writeAscii(out, "\x1B[0m\x1B[2J");
-      }
-    }
-    for (let y = 0; y < next.rows; y++) {
-      row(next, y);
-    }
-    endLink();
-    if (cursor) {
-      moveTo(cursor.x | 0, cursor.y | 0);
-      writeAscii(out, "\x1B[?25h");
-    }
-    writeAscii(out, "\x1B[?2026l");
-    if (previous === null) {
-      previous = createCells(next.columns, next.rows);
-    }
-    previous.chars.set(next.chars);
-    previous.styles.set(next.styles);
-    previous.widths.set(next.widths);
-    previous.clusters = next.clusters.slice();
-    return out.bytes.subarray(0, out.length);
-  }
-  function begin(rows) {
-    moveTo(0, 0);
-    writeAscii(out, "\x1B[0m\x1B[J");
-    if (rows > 1) {
-      for (let line = 1; line < rows; line++) {
-        writeAscii(out, "\n");
-      }
-      writeAscii(out, "\x1B[");
-      writeNumber(out, rows - 1);
-      writeAscii(out, "A");
-    }
-    cursorX = 0;
-    cursorY = 0;
-    placed = true;
-  }
-  function leave() {
-    if (plain) {
-      return new Uint8Array(0);
-    }
-    out.length = 0;
-    endLink();
-    resetShape();
-    let rows = 0;
-    if (previous !== null) {
-      for (let y = previous.rows - 1; y >= 0 && rows === 0; y--) {
-        const at = y * previous.columns;
-        for (let x = 0; x < previous.columns; x++) {
-          if (previous.chars[at + x] !== 32 || previous.styles[at + x] !== 0) {
-            rows = y + 1;
-            break;
-          }
-        }
-      }
-    }
-    if (rows > 0) {
-      moveTo(0, rows - 1);
-      writeAscii(out, "\x1B[0m\r\n");
-    } else {
-      moveTo(0, 0);
-    }
-    writeAscii(out, "\x1B[0m\x1B[J\x1B[?25h");
-    previous = null;
-    style = -1;
-    cursorX = -1;
-    cursorY = 0;
-    placed = false;
-    return out.bytes.subarray(0, out.length);
-  }
-  function invalidate() {
-    previous = null;
-  }
-  function shapeReset() {
-    if (shape === 0) {
-      return new Uint8Array(0);
-    }
-    out.length = 0;
-    resetShape();
-    return out.bytes.subarray(0, out.length);
-  }
-  function resize(columns) {
-    if (inline2 && previous !== null && columns > 0 && columns !== previous.columns) {
-      let above = 0;
-      for (let y = 0; y < cursorY && y < previous.rows; y++) {
-        above += Math.max(1, Math.ceil(lengthOf(previous, y) / columns));
-      }
-      if (cursorY < previous.rows) {
-        above += Math.floor(Math.min(Math.max(0, cursorX), lengthOf(previous, cursorY)) / columns);
-      }
-      cursorY = above;
-      cursorX = -1;
-      placed = false;
-    }
-    previous = null;
-  }
-  return { invalidate, leave, render, resize, shapeBytes, shapeReset };
-}
-function colorDepthOf(env) {
-  if (env.NO_COLOR) {
-    return "none";
-  }
-  const colorterm = env.COLORTERM ?? "";
-  if (colorterm === "truecolor" || colorterm === "24bit") {
-    return "truecolor";
-  }
-  if ((env.TERM ?? "").includes("256color")) {
-    return "256";
-  }
-  return "16";
-}
+// tui 0.5.3, Copyright Vercel, Inc. Apache-2.0: see LICENSE in this folder. Built by scripts/vendor-tui.js; do not edit.
+import {
+  CheckboxGroup,
+  Input,
+  Listbox,
+  anchoredOffset,
+  bindTerminal,
+  colorDepthOf,
+  createKeyReader,
+  createListNavigation,
+  createMultilineEditing,
+  createNavigationState,
+  createRenderer,
+  createScroll,
+  createSelection,
+  createSelectionState,
+  createStyles,
+  createTestApp,
+  createTextEditing,
+  createTypeahead,
+  createTypeaheadState,
+  hintedIndex,
+  matchesShortcut,
+  navigationMove,
+  navigationMoveIndex,
+  runApp,
+  scrollByKey,
+  scrollIntoView,
+  selectionExtendTo,
+  selectionPick,
+  selectionSelectOnly,
+  selectionToggle,
+  textIndexAt,
+  textRowOf,
+  typeaheadFind,
+  typeaheadFindIndex,
+  wheelKey,
+  wheelOffset,
+  wheelSteps,
+  wrapTextRows
+} from "./shared-24KQVNZ7.js";
+import {
+  REDACTED,
+  align,
+  asciiGlyphs,
+  breaksBetween,
+  center,
+  classicGlyphs,
+  classicTheme,
+  clear,
+  clusterAt,
+  clusterBoundary,
+  clusterEnd,
+  clusterWidth,
+  codePointWidth,
+  controllable,
+  createCells,
+  defaultGlyphs,
+  defaultSpacing,
+  defaultTheme,
+  definePrimitive,
+  fill,
+  focusStyle,
+  insertPrefixEnd,
+  inset,
+  instanceStyle,
+  isBreakingSpace,
+  isPictographic,
+  mergeGlyphs,
+  mergeSpacing,
+  mergeStyles,
+  mergeThemes,
+  paint,
+  prefixEnd,
+  resting,
+  rowText,
+  scan,
+  setCell,
+  setCluster,
+  split,
+  surfaceFor,
+  surfaceOf,
+  text,
+  truncate,
+  unicodeVersion,
+  wholeLimit,
+  widthOf,
+  wrap,
+  write
+} from "./shared-A2ZG3HG5.js";
 
 // package/dist/draw/box.js
 var borders = {
@@ -4010,7 +97,7 @@ var borders = {
   heavy: ["\u250F", "\u2513", "\u2517", "\u251B", "\u2501", "\u2503"],
   ascii: ["+", "+", "+", "+", "-", "|"]
 };
-function drawBox(cells2, rect, options = {}) {
+function drawBox(cells, rect, options = {}) {
   const [topLeft, topRight, bottomLeft, bottomRight, across, down] = borders[options.border ?? "rounded"];
   const style = options.style ?? 0;
   const right = rect.x + rect.columns;
@@ -4019,2099 +106,4284 @@ function drawBox(cells2, rect, options = {}) {
     return { x: rect.x, y: rect.y, columns: 0, rows: 0 };
   }
   const line = across.repeat(rect.columns - 2);
-  write(cells2, rect.x, rect.y, topLeft + line + topRight, style, right, 0);
-  write(cells2, rect.x, bottom, bottomLeft + line + bottomRight, style, right, 0);
+  write(cells, rect.x, rect.y, topLeft + line + topRight, style, right, 0);
+  write(cells, rect.x, bottom, bottomLeft + line + bottomRight, style, right, 0);
   for (let row = rect.y + 1; row < bottom; row++) {
-    write(cells2, rect.x, row, down, style, right, 0);
-    write(cells2, right - 1, row, down, style, right, 0);
+    write(cells, rect.x, row, down, style, right, 0);
+    write(cells, right - 1, row, down, style, right, 0);
   }
   if (options.title && rect.columns > 4) {
     const title = ` ${truncate(options.title, rect.columns - 4)} `;
-    write(cells2, rect.x + 1, rect.y, title, options.titleStyle ?? style, right - 1, 0);
+    write(cells, rect.x + 1, rect.y, title, options.titleStyle ?? style, right - 1, 0);
   }
   return { x: rect.x + 1, y: rect.y + 1, columns: rect.columns - 2, rows: rect.rows - 2 };
 }
 
-// package/dist/app/glyphs.js
-var defaultGlyphs = {
-  checked: "\u25FC",
-  unchecked: "\u25FB",
-  radioOn: "\u25C9",
-  radioOff: "\u25CB",
-  switchOn: "\u2501\u2501\u25CF",
-  switchOff: "\u25CB\u2500\u2500",
-  expanded: "\u25BE",
-  collapsed: "\u25B8",
-  selectOpen: "\u25B4",
-  selectClosed: "\u25BE",
-  selected: "\u2713",
-  check: "\u2713",
-  sliderFilled: "\u2501",
-  sliderEmpty: "\u2500",
-  sliderKnob: "\u25CF",
-  scrollThumb: "\u2503",
-  scrollTrack: " ",
-  buttonStart: "[",
-  buttonEnd: "]",
-  border: "rounded"
-};
-function mergeGlyphs(glyphs, over) {
-  if (!over) {
-    return glyphs;
+// package/dist/draw/canvas.js
+var EMPTY = -1;
+var UPPER = 9600;
+var LOWER = 9604;
+var FULL = 9608;
+var BRAILLE = 10240;
+var DOTS = [1, 8, 2, 16, 4, 32, 64, 128];
+var scratch = null;
+function cut(direction, distance, into) {
+  if (direction === 0) {
+    return distance >= 0;
   }
-  return {
-    checked: over.checked ?? glyphs.checked,
-    unchecked: over.unchecked ?? glyphs.unchecked,
-    radioOn: over.radioOn ?? glyphs.radioOn,
-    radioOff: over.radioOff ?? glyphs.radioOff,
-    switchOn: over.switchOn ?? glyphs.switchOn,
-    switchOff: over.switchOff ?? glyphs.switchOff,
-    expanded: over.expanded ?? glyphs.expanded,
-    collapsed: over.collapsed ?? glyphs.collapsed,
-    selectOpen: over.selectOpen ?? glyphs.selectOpen,
-    selectClosed: over.selectClosed ?? glyphs.selectClosed,
-    selected: over.selected ?? glyphs.selected,
-    check: over.check ?? glyphs.check,
-    sliderFilled: over.sliderFilled ?? glyphs.sliderFilled,
-    sliderEmpty: over.sliderEmpty ?? glyphs.sliderEmpty,
-    sliderKnob: over.sliderKnob ?? glyphs.sliderKnob,
-    scrollThumb: over.scrollThumb ?? glyphs.scrollThumb,
-    scrollTrack: over.scrollTrack ?? glyphs.scrollTrack,
-    buttonStart: over.buttonStart ?? glyphs.buttonStart,
-    buttonEnd: over.buttonEnd ?? glyphs.buttonEnd,
-    border: over.border ?? glyphs.border
+  const at = distance / direction;
+  if (direction < 0) {
+    if (at > (into[1] ?? 1)) {
+      return false;
+    }
+    into[0] = Math.max(into[0] ?? 0, at);
+  } else {
+    if (at < (into[0] ?? 0)) {
+      return false;
+    }
+    into[1] = Math.min(into[1] ?? 1, at);
+  }
+  return true;
+}
+function createCanvas(mode = "blocks") {
+  const across = mode === "blocks" ? 1 : 2;
+  const down = mode === "blocks" ? 2 : 4;
+  let pixels = new Int32Array(0);
+  const canvas = {
+    mode,
+    /** Pixels across. */
+    width: 0,
+    /** Pixels down. */
+    height: 0,
+    /** Sizes the canvas to `columns` by `rows` cells, and empties it. */
+    resize(columns, rows) {
+      const width = Math.max(0, columns | 0) * across;
+      const height = Math.max(0, rows | 0) * down;
+      if (width * height !== pixels.length) {
+        pixels = new Int32Array(width * height);
+      }
+      canvas.width = width;
+      canvas.height = height;
+      pixels.fill(EMPTY);
+    },
+    /** Sets every pixel to `color`, or empties them all. */
+    clear(color = EMPTY) {
+      pixels.fill(color < 0 ? EMPTY : color & 16777215);
+    },
+    /** A pixel's color, or -1 when it's empty or outside. */
+    get(x, y) {
+      const column = Math.floor(x);
+      const row = Math.floor(y);
+      if (column < 0 || row < 0 || column >= canvas.width || row >= canvas.height) {
+        return EMPTY;
+      }
+      return pixels[row * canvas.width + column] ?? EMPTY;
+    },
+    /** Sets a pixel to `color`, or empties it with -1. */
+    set(x, y, color) {
+      const column = Math.floor(x);
+      const row = Math.floor(y);
+      if (column < 0 || row < 0 || column >= canvas.width || row >= canvas.height) {
+        return;
+      }
+      pixels[row * canvas.width + column] = color < 0 ? EMPTY : color & 16777215;
+    },
+    /**
+     * A line from one pixel to another, both ends included. It's cut to the canvas first, so
+     * one reaching far outside costs only what it shows.
+     */
+    line(x0, y0, x1, y1, color) {
+      const spanX = x1 - x0;
+      const spanY = y1 - y0;
+      if (!Number.isFinite(spanX) || !Number.isFinite(spanY)) {
+        return;
+      }
+      const range = scratch ??= new Float64Array(2);
+      range[0] = 0;
+      range[1] = 1;
+      if (!cut(-spanX, x0, range) || !cut(spanX, canvas.width - 0.5 - x0, range) || !cut(-spanY, y0, range) || !cut(spanY, canvas.height - 0.5 - y0, range)) {
+        return;
+      }
+      const from = range[0] ?? 0;
+      const to = range[1] ?? 1;
+      let x = Math.floor(x0 + spanX * from);
+      let y = Math.floor(y0 + spanY * from);
+      const endX = Math.floor(x0 + spanX * to);
+      const endY = Math.floor(y0 + spanY * to);
+      const dx = Math.abs(endX - x);
+      const dy = -Math.abs(endY - y);
+      const stepX = x < endX ? 1 : -1;
+      const stepY = y < endY ? 1 : -1;
+      let error = dx + dy;
+      let left = dx - dy + 1;
+      while (left-- > 0) {
+        canvas.set(x, y, color);
+        if (x === endX && y === endY) {
+          return;
+        }
+        const twice = error * 2;
+        if (twice >= dy) {
+          error += dy;
+          x += stepX;
+        }
+        if (twice <= dx) {
+          error += dx;
+          y += stepY;
+        }
+      }
+    },
+    /** A filled rectangle of `width` by `height` pixels. */
+    rect(x, y, width, height, color) {
+      const left = Math.max(0, Math.floor(x));
+      const top = Math.max(0, Math.floor(y));
+      const right = Math.min(canvas.width, Math.floor(x + width));
+      const bottom = Math.min(canvas.height, Math.floor(y + height));
+      const value = color < 0 ? EMPTY : color & 16777215;
+      for (let row = top; row < bottom; row++) {
+        pixels.fill(value, row * canvas.width + left, row * canvas.width + Math.max(left, right));
+      }
+    },
+    /** A filled circle around a point. */
+    circle(x, y, radius, color) {
+      const reach = Math.max(0, radius);
+      const top = Math.max(0, Math.floor(y - reach));
+      const bottom = Math.min(canvas.height - 1, Math.floor(y + reach));
+      for (let row = top; row <= bottom; row++) {
+        const offset = row + 0.5 - y;
+        const half = Math.sqrt(Math.max(0, reach * reach - offset * offset));
+        canvas.rect(x - half + 0.5, row, half * 2, 1, color);
+      }
+    },
+    /** @internal */
+    pixels: () => pixels
   };
+  return canvas;
+}
+function drawCanvas(frame, rect, canvas) {
+  const pixels = canvas.pixels();
+  const width = canvas.width;
+  const blocks = canvas.mode === "blocks";
+  const columns = Math.min(rect.columns, blocks ? width : width >> 1);
+  const rows = Math.min(rect.rows, blocks ? canvas.height >> 1 : canvas.height >> 2);
+  const styles = frame.styles;
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
+      const x = rect.x + column;
+      const y = rect.y + row;
+      if (blocks) {
+        const at = row * 2 * width + column;
+        const top = pixels[at] ?? EMPTY;
+        const bottom = pixels[at + width] ?? EMPTY;
+        if (top === EMPTY && bottom === EMPTY) {
+          continue;
+        }
+        if (top === bottom) {
+          setCell(frame.cells, x, y, FULL, styles.colors(top, top));
+        } else if (bottom === EMPTY) {
+          setCell(frame.cells, x, y, UPPER, styles.colors(top, EMPTY));
+        } else if (top === EMPTY) {
+          setCell(frame.cells, x, y, LOWER, styles.colors(bottom, EMPTY));
+        } else {
+          setCell(frame.cells, x, y, UPPER, styles.colors(top, bottom));
+        }
+        continue;
+      }
+      let dots = 0;
+      let color = EMPTY;
+      for (let dot = 0; dot < 8; dot++) {
+        const value = pixels[(row * 4 + (dot >> 1)) * width + column * 2 + (dot & 1)] ?? EMPTY;
+        if (value !== EMPTY) {
+          dots |= DOTS[dot] ?? 0;
+          if (color === EMPTY) {
+            color = value;
+          }
+        }
+      }
+      if (dots) {
+        setCell(frame.cells, x, y, BRAILLE + dots, styles.colors(color, EMPTY));
+      }
+    }
+  }
 }
 
-// package/dist/app/spacing.js
-var defaultSpacing = { gap: 1, padding: 1, indent: 2, columnGap: 1 };
-function cells(value) {
-  return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+// package/dist/draw/chart.js
+var BRAILLE2 = 10240;
+var DOTS2 = [1, 8, 2, 16, 4, 32, 64, 128];
+var AXIS = 9474;
+var TICK = 9508;
+function formatValue(value) {
+  return String(Math.round(value * 100) / 100);
 }
-function mergeSpacing(spacing, over) {
-  if (!over) {
-    return spacing;
+function createChart() {
+  const canvas = createCanvas("braille");
+  const styles = [];
+  function draw(frame, rect, options) {
+    const series = options.series;
+    let min = options.min ?? Number.POSITIVE_INFINITY;
+    let max = options.max ?? Number.NEGATIVE_INFINITY;
+    for (const line of series) {
+      for (const value of line.values) {
+        if (Number.isFinite(value)) {
+          if (options.min === void 0 && value < min) {
+            min = value;
+          }
+          if (options.max === void 0 && value > max) {
+            max = value;
+          }
+        }
+      }
+    }
+    if (!Number.isFinite(min) || !Number.isFinite(max)) {
+      min = 0;
+      max = 1;
+    }
+    if (max <= min) {
+      max = min + 1;
+    }
+    const format = options.format ?? formatValue;
+    const top = format(max);
+    const bottom = format(min);
+    const gutter = Math.max(top.length, bottom.length);
+    const labeled = rect.columns > gutter + 2 && rect.rows > 1;
+    const left = labeled ? gutter + 1 : 0;
+    const area = { x: rect.x + left, y: rect.y, columns: rect.columns - left, rows: rect.rows };
+    if (labeled) {
+      const muted = frame.styles.style(frame.theme.muted);
+      text(frame, rect.x + gutter - top.length, rect.y, top, muted, rect);
+      text(frame, rect.x + gutter - bottom.length, rect.y + rect.rows - 1, bottom, muted, rect);
+      for (let row = 0; row < rect.rows; row++) {
+        const tick = row === 0 || row === rect.rows - 1;
+        setCell(frame.cells, rect.x + gutter, rect.y + row, tick ? TICK : AXIS, muted);
+      }
+    }
+    canvas.resize(area.columns, area.rows);
+    const width = canvas.width;
+    const height = canvas.height;
+    styles.length = 0;
+    for (let index = 0; index < series.length; index++) {
+      const line = series[index];
+      if (!line) {
+        continue;
+      }
+      const given = line.style ?? frame.theme.primary;
+      styles.push(typeof given === "number" ? given : frame.styles.style(given));
+      const values = line.values;
+      const last = values.length - 1;
+      let lastX = Number.NaN;
+      let lastY = Number.NaN;
+      for (let at = 0; at <= last; at++) {
+        const value = values[at] ?? Number.NaN;
+        if (!Number.isFinite(value)) {
+          lastX = Number.NaN;
+          continue;
+        }
+        const x = last > 0 ? at * (width - 1) / last : 0;
+        const share = (Math.max(min, Math.min(max, value)) - min) / (max - min);
+        const y = (height - 1) * (1 - share);
+        if (Number.isNaN(lastX)) {
+          canvas.set(x, y, index + 1);
+        } else {
+          canvas.line(lastX, lastY, x, y, index + 1);
+        }
+        lastX = x;
+        lastY = y;
+      }
+    }
+    const pixels = canvas.pixels();
+    for (let row = 0; row < area.rows; row++) {
+      for (let column = 0; column < area.columns; column++) {
+        let dots = 0;
+        let owner = -1;
+        for (let dot = 0; dot < 8; dot++) {
+          const value = pixels[(row * 4 + (dot >> 1)) * width + column * 2 + (dot & 1)] ?? -1;
+          if (value > 0) {
+            dots |= DOTS2[dot] ?? 0;
+            if (owner < 0) {
+              owner = value - 1;
+            }
+          }
+        }
+        if (dots) {
+          setCell(frame.cells, area.x + column, area.y + row, BRAILLE2 + dots, styles[owner] ?? 0);
+        }
+      }
+    }
   }
-  return {
-    gap: cells(over.gap ?? spacing.gap),
-    padding: cells(over.padding ?? spacing.padding),
-    indent: cells(over.indent ?? spacing.indent),
-    columnGap: cells(over.columnGap ?? spacing.columnGap)
-  };
+  return { draw };
 }
 
-// package/dist/app/theme.js
-var defaultTheme = {
-  primary: { fg: 6, bold: true },
-  success: { fg: 2, bold: true },
-  destructive: { fg: 1, bold: true },
-  muted: { dim: true },
-  // Inverse, so the text takes the terminal's own background: readable on light and dark.
-  highlight: { fg: 6, inverse: true },
-  selected: { bold: true },
-  code: { fg: 3 },
-  link: { fg: 4, underline: true },
-  heading: { bold: true },
-  border: {},
-  match: { fg: 0, bg: 3 },
-  disabled: { dim: true },
-  hover: { underline: true },
-  active: { fg: 6, bold: true, underline: true },
-  warning: { fg: 3, bold: true },
-  info: { fg: 4 },
-  selection: { bg: 8 },
-  focusBorder: { fg: 6, bold: true },
-  surface: "auto"
-};
-var classicTheme = {
-  // The roles both looks share, kept as one object each: only the three below differ.
-  primary: defaultTheme.primary,
-  success: defaultTheme.success,
-  destructive: defaultTheme.destructive,
-  muted: defaultTheme.muted,
-  highlight: { inverse: true },
-  selected: defaultTheme.selected,
-  code: defaultTheme.code,
-  link: defaultTheme.link,
-  heading: defaultTheme.heading,
-  border: defaultTheme.border,
-  match: defaultTheme.match,
-  disabled: defaultTheme.disabled,
-  hover: defaultTheme.hover,
-  active: { bold: true },
-  warning: defaultTheme.warning,
-  info: defaultTheme.info,
-  selection: defaultTheme.selection,
-  focusBorder: defaultTheme.focusBorder
-};
-function mergeStyles(under, over) {
+// package/dist/draw/image.js
+var PLACEHOLDER = "\u{10EEEE}";
+var DIACRITICS = [
+  773,
+  781,
+  782,
+  784,
+  786,
+  829,
+  830,
+  831,
+  838,
+  842,
+  843,
+  844,
+  848,
+  849,
+  850,
+  855,
+  859,
+  867,
+  868,
+  869,
+  870,
+  871,
+  872,
+  873,
+  874,
+  875,
+  876,
+  877,
+  878,
+  879,
+  1155,
+  1156,
+  1157,
+  1158,
+  1159,
+  1426,
+  1427,
+  1428,
+  1429,
+  1431,
+  1432,
+  1433,
+  1436,
+  1437,
+  1438,
+  1439,
+  1440,
+  1441,
+  1448,
+  1449,
+  1451,
+  1452,
+  1455,
+  1476,
+  1552,
+  1553,
+  1554,
+  1555,
+  1556,
+  1557,
+  1558,
+  1559,
+  1623,
+  1624,
+  1625,
+  1626,
+  1627,
+  1629,
+  1630,
+  1750,
+  1751,
+  1752,
+  1753,
+  1754,
+  1755,
+  1756,
+  1759,
+  1760,
+  1761,
+  1762,
+  1764,
+  1767,
+  1768,
+  1771,
+  1772,
+  1840,
+  1842,
+  1843,
+  1845,
+  1846,
+  1850,
+  1853,
+  1855,
+  1856,
+  1857,
+  1859,
+  1861,
+  1863,
+  1865,
+  1866,
+  2027,
+  2028,
+  2029,
+  2030,
+  2031,
+  2032,
+  2033,
+  2035,
+  2070,
+  2071,
+  2072,
+  2073,
+  2075,
+  2076,
+  2077,
+  2078,
+  2079,
+  2080,
+  2081,
+  2082,
+  2083,
+  2085,
+  2086,
+  2087,
+  2089,
+  2090,
+  2091,
+  2092,
+  2093,
+  2385,
+  2387,
+  2388,
+  3970,
+  3971,
+  3974,
+  3975,
+  4957,
+  4958,
+  4959,
+  6109,
+  6458,
+  6679,
+  6773,
+  6774,
+  6775,
+  6776,
+  6777,
+  6778,
+  6779,
+  6780,
+  7019,
+  7021,
+  7022,
+  7023,
+  7024,
+  7025,
+  7026,
+  7027,
+  7376,
+  7377,
+  7378,
+  7386,
+  7387,
+  7392,
+  7616,
+  7617,
+  7619,
+  7620,
+  7621,
+  7622,
+  7623,
+  7624,
+  7625,
+  7627,
+  7628,
+  7633,
+  7634,
+  7635,
+  7636,
+  7637,
+  7638,
+  7639,
+  7640,
+  7641,
+  7642,
+  7643,
+  7644,
+  7645,
+  7646,
+  7647,
+  7648,
+  7649,
+  7650,
+  7651,
+  7652,
+  7653,
+  7654,
+  7678,
+  8400,
+  8401,
+  8404,
+  8405,
+  8406,
+  8407,
+  8411,
+  8412,
+  8417,
+  8423,
+  8425,
+  8432,
+  11503,
+  11504,
+  11505,
+  11744,
+  11745,
+  11746,
+  11747,
+  11748,
+  11749,
+  11750,
+  11751,
+  11752,
+  11753,
+  11754,
+  11755,
+  11756,
+  11757,
+  11758,
+  11759,
+  11760,
+  11761,
+  11762,
+  11763,
+  11764,
+  11765,
+  11766,
+  11767,
+  11768,
+  11769,
+  11770,
+  11771,
+  11772,
+  11773,
+  11774,
+  11775,
+  42607,
+  42620,
+  42621,
+  42736,
+  42737,
+  43232,
+  43233,
+  43234,
+  43235,
+  43236,
+  43237,
+  43238,
+  43239,
+  43240,
+  43241,
+  43242,
+  43243,
+  43244,
+  43245,
+  43246,
+  43247,
+  43248,
+  43249,
+  43696,
+  43698,
+  43699,
+  43703,
+  43704,
+  43710,
+  43711,
+  43713,
+  65056,
+  65057,
+  65058,
+  65059,
+  65060,
+  65061,
+  65062,
+  68111,
+  68152,
+  119173,
+  119174,
+  119175,
+  119176,
+  119177,
+  119210,
+  119211,
+  119212,
+  119213,
+  119362,
+  119363,
+  119364
+];
+var MOST = DIACRITICS.length;
+var CHUNK = 4096;
+var nextId = 0;
+function nextImageId() {
+  if (nextId === 0) {
+    nextId = 1 + Math.floor(Math.random() * 16777200);
+  }
+  return nextId++;
+}
+var placeholders = [];
+function placeholderOf(row, column) {
+  const at = row * MOST + column;
+  let known = placeholders[at];
+  if (known === void 0) {
+    known = PLACEHOLDER + String.fromCodePoint(DIACRITICS[row] ?? 773) + String.fromCodePoint(DIACRITICS[column] ?? 773);
+    placeholders[at] = known;
+  }
+  return known;
+}
+function createImage(pixels, width, height) {
   return {
-    fg: over.fg ?? under.fg,
-    bg: over.bg ?? under.bg,
-    bold: over.bold ?? under.bold,
-    dim: over.dim ?? under.dim,
-    italic: over.italic ?? under.italic,
-    underline: over.underline ?? under.underline,
-    inverse: over.inverse ?? under.inverse,
-    strikethrough: over.strikethrough ?? under.strikethrough,
-    link: over.link ?? under.link
+    width: Math.max(0, width | 0),
+    height: Math.max(0, height | 0),
+    pixels,
+    /** @internal Its id for the terminal. */
+    id: nextImageId() & 16777215,
+    /** @internal Whether the terminal has these pixels. */
+    sent: false,
+    /** @internal Whether the terminal holds a picture under its id, these pixels or older ones. */
+    held: false,
+    /** @internal The size of its placement in the terminal, in cells. */
+    columns: 0,
+    rows: 0,
+    /** @internal What it's drawn with in half blocks, and the size it was fitted to. */
+    canvas: createCanvas(),
+    fitted: ""
   };
 }
-function instanceStyle(part, instance) {
-  return {
-    fg: instance.fg ?? part.fg,
-    bg: part.bg ?? instance.bg,
-    bold: instance.bold ?? part.bold,
-    dim: instance.dim ?? part.dim,
-    italic: instance.italic ?? part.italic,
-    underline: instance.underline ?? part.underline,
-    inverse: instance.inverse ?? part.inverse,
-    strikethrough: instance.strikethrough ?? part.strikethrough,
-    link: instance.link ?? part.link
-  };
-}
-var CHANNEL_MOST = [15, 255, 4095, 65535];
-function hexByte(value) {
-  const hex2 = Math.round(value).toString(16);
-  return hex2.length < 2 ? `0${hex2}` : hex2;
-}
-function hexDigit2(code) {
-  if (code >= 48 && code <= 57) {
-    return code - 48;
+var ALPHABET = null;
+var PAD = 61;
+var PIECE = CHUNK / 4 * 3;
+function ascii(text2) {
+  const bytes = new Uint8Array(text2.length);
+  for (let index = 0; index < text2.length; index++) {
+    bytes[index] = text2.charCodeAt(index);
   }
-  if (code >= 97 && code <= 102) {
-    return code - 87;
+  return bytes;
+}
+function encode(image) {
+  const alphabet = ALPHABET ??= ascii("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/");
+  const pixels = image.pixels;
+  const length = Math.min(pixels.length, image.width * image.height * 4);
+  const pieces = Math.max(1, Math.ceil(length / PIECE));
+  const first = ascii(`\x1B_Ga=t,f=32,s=${image.width},v=${image.height},i=${image.id},q=2,m=`);
+  const out = new Uint8Array(first.length + (pieces - 1) * 5 + pieces * 4 + Math.ceil(length / 3) * 4);
+  let to = 0;
+  for (let piece = 0; piece < pieces; piece++) {
+    if (piece === 0) {
+      out.set(first, 0);
+      to = first.length;
+    } else {
+      out[to] = 27;
+      out[to + 1] = 95;
+      out[to + 2] = 71;
+      out[to + 3] = 109;
+      out[to + 4] = 61;
+      to += 5;
+    }
+    out[to] = piece < pieces - 1 ? 49 : 48;
+    out[to + 1] = 59;
+    to += 2;
+    const end = Math.min(length, (piece + 1) * PIECE);
+    let at = piece * PIECE;
+    for (; at + 2 < end; at += 3) {
+      const group = (pixels[at] ?? 0) << 16 | (pixels[at + 1] ?? 0) << 8 | (pixels[at + 2] ?? 0);
+      out[to] = alphabet[group >> 18] ?? 0;
+      out[to + 1] = alphabet[group >> 12 & 63] ?? 0;
+      out[to + 2] = alphabet[group >> 6 & 63] ?? 0;
+      out[to + 3] = alphabet[group & 63] ?? 0;
+      to += 4;
+    }
+    if (at < end) {
+      const group = (pixels[at] ?? 0) << 16 | (at + 1 < end ? pixels[at + 1] ?? 0 : 0) << 8;
+      out[to] = alphabet[group >> 18] ?? 0;
+      out[to + 1] = alphabet[group >> 12 & 63] ?? 0;
+      out[to + 2] = at + 1 < end ? alphabet[group >> 6 & 63] ?? 0 : PAD;
+      out[to + 3] = PAD;
+      to += 4;
+    }
+    out[to] = 27;
+    out[to + 1] = 92;
+    to += 2;
   }
-  if (code >= 65 && code <= 70) {
-    return code - 55;
+  return out;
+}
+function transmit(frame, image, columns, rows) {
+  if (!image.sent) {
+    frame.graphicsOut.push(encode(image));
+    image.sent = true;
+    image.held = true;
+  }
+  frame.graphicsOut.push(ascii(`\x1B_Ga=p,U=1,i=${image.id},p=1,c=${columns},r=${rows},q=2\x1B\\`));
+  image.columns = columns;
+  image.rows = rows;
+}
+function fit(image, columns, rows) {
+  const canvas = image.canvas;
+  canvas.resize(columns, rows);
+  if (!image.width || !image.height) {
+    return;
+  }
+  const scale = Math.min(canvas.width / image.width, canvas.height / image.height);
+  const width = Math.max(1, Math.round(image.width * scale));
+  const height = Math.max(1, Math.round(image.height * scale));
+  const left = Math.floor((canvas.width - width) / 2);
+  const top = Math.floor((canvas.height - height) / 2);
+  const pixels = image.pixels;
+  for (let y = 0; y < height; y++) {
+    const fromY = Math.floor(y * image.height / height);
+    const toY = Math.max(fromY + 1, Math.floor((y + 1) * image.height / height));
+    for (let x = 0; x < width; x++) {
+      const fromX = Math.floor(x * image.width / width);
+      const toX = Math.max(fromX + 1, Math.floor((x + 1) * image.width / width));
+      let red = 0;
+      let green = 0;
+      let blue = 0;
+      let alpha = 0;
+      let count = 0;
+      for (let sourceY = fromY; sourceY < toY; sourceY++) {
+        for (let sourceX = fromX; sourceX < toX; sourceX++) {
+          const at = (sourceY * image.width + sourceX) * 4;
+          red += pixels[at] ?? 0;
+          green += pixels[at + 1] ?? 0;
+          blue += pixels[at + 2] ?? 0;
+          alpha += pixels[at + 3] ?? 0;
+          count++;
+        }
+      }
+      if (alpha / count >= 128) {
+        const color = Math.round(red / count) << 16 | Math.round(green / count) << 8 | Math.round(blue / count);
+        canvas.set(left + x, top + y, color);
+      }
+    }
+  }
+}
+function drawImage(frame, rect, image) {
+  const columns = Math.max(0, Math.min(rect.columns, MOST));
+  const rows = Math.max(0, Math.min(rect.rows, MOST));
+  if (!columns || !rows || !image.width || !image.height) {
+    return;
+  }
+  if (frame.graphics) {
+    if (!image.sent || image.columns !== columns || image.rows !== rows) {
+      transmit(frame, image, columns, rows);
+    }
+    const style = frame.styles.colors(image.id, -1);
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        setCluster(frame.cells, rect.x + column, rect.y + row, placeholderOf(row, column), style);
+      }
+    }
+    return;
+  }
+  const size = `${columns}x${rows}`;
+  if (image.fitted !== size) {
+    fit(image, columns, rows);
+    image.fitted = size;
+  }
+  drawCanvas(frame, { x: rect.x, y: rect.y, columns, rows }, image.canvas);
+}
+function updateImage(image, pixels = image.pixels, width = image.width, height = image.height) {
+  image.pixels = pixels;
+  image.width = Math.max(0, width | 0);
+  image.height = Math.max(0, height | 0);
+  image.sent = false;
+  image.fitted = "";
+}
+function freeImage(frame, image) {
+  if (image.held && frame.graphics) {
+    frame.graphicsOut.push(ascii(`\x1B_Ga=d,d=I,i=${image.id},q=2\x1B\\`));
+  }
+  image.sent = false;
+  image.held = false;
+  image.columns = 0;
+  image.rows = 0;
+}
+
+// package/dist/draw/shader.js
+var UPPER2 = 9600;
+var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+var THRESHOLDS = BAYER.map((value) => (value + 0.5) / 16);
+function rgb(red, green, blue) {
+  const r = Math.round(Math.max(0, Math.min(1, red)) * 255);
+  const g = Math.round(Math.max(0, Math.min(1, green)) * 255);
+  const b = Math.round(Math.max(0, Math.min(1, blue)) * 255);
+  return r << 16 | g << 8 | b;
+}
+function drawShader(frame, rect, shade) {
+  const cells = frame.cells;
+  const styles = frame.styles;
+  const left = Math.max(0, rect.x | 0);
+  const top = Math.max(0, rect.y | 0);
+  const right = Math.min(cells.columns, rect.x + rect.columns | 0);
+  const bottom = Math.min(cells.rows, rect.y + rect.rows | 0);
+  const time = frame.time / 1e3;
+  for (let row = top; row < bottom; row++) {
+    const y = (row - rect.y) * 2;
+    for (let column = left; column < right; column++) {
+      const x = column - rect.x;
+      const upper = shade(x, y, time);
+      const lower = shade(x, y + 1, time);
+      const at = (y & 3) << 2 | x & 3;
+      const style = styles.rgb(upper, lower, THRESHOLDS[at] ?? 0.5, THRESHOLDS[at + 4 & 15] ?? 0.5);
+      setCell(cells, column, row, UPPER2, style);
+    }
+  }
+}
+
+// package/dist/search/filter.js
+var BATCH = 1024;
+var RESUME = 24;
+function hasCapital(query) {
+  for (let index = 0; index < query.length; index++) {
+    const code = query.charCodeAt(index);
+    if (code >= 65 && code <= 90) {
+      return true;
+    }
+  }
+  return false;
+}
+function twoWay(value, query, from) {
+  const length = query.length;
+  let split2 = -1;
+  let right = 0;
+  let offset = 1;
+  let period = 1;
+  while (right + offset < length) {
+    if (query.charCodeAt(split2 + offset) === query.charCodeAt(right + offset)) {
+      if (offset === period) {
+        right += period;
+        offset = 1;
+      } else {
+        offset++;
+      }
+    } else if (query.charCodeAt(split2 + offset) > query.charCodeAt(right + offset)) {
+      right += offset;
+      offset = 1;
+      period = right - split2;
+    } else {
+      split2 = right++;
+      offset = 1;
+      period = 1;
+    }
+  }
+  const upper = period;
+  const upperSplit = split2;
+  split2 = -1;
+  right = 0;
+  offset = 1;
+  period = 1;
+  while (right + offset < length) {
+    if (query.charCodeAt(split2 + offset) === query.charCodeAt(right + offset)) {
+      if (offset === period) {
+        right += period;
+        offset = 1;
+      } else {
+        offset++;
+      }
+    } else if (query.charCodeAt(split2 + offset) < query.charCodeAt(right + offset)) {
+      right += offset;
+      offset = 1;
+      period = right - split2;
+    } else {
+      split2 = right++;
+      offset = 1;
+      period = 1;
+    }
+  }
+  if (split2 <= upperSplit) {
+    split2 = upperSplit;
+    period = upper;
+  }
+  let periodic = true;
+  for (let at2 = 0; at2 <= split2; at2++) {
+    if (query.charCodeAt(at2) !== query.charCodeAt(at2 + period)) {
+      periodic = false;
+      break;
+    }
+  }
+  let resting2 = periodic ? length - period : 0;
+  if (!periodic) {
+    period = Math.max(split2 + 1, length - split2 - 1);
+  }
+  let memory = 0;
+  let at = from;
+  while (at < value.length) {
+    let index = Math.max(split2 + 1, memory);
+    while (index < length) {
+      let code = value.charCodeAt(at + index);
+      if (code >= 65 && code <= 90) {
+        code += 32;
+      }
+      if (code !== query.charCodeAt(index)) {
+        break;
+      }
+      index++;
+    }
+    if (index < length) {
+      at += index - split2;
+      memory = 0;
+      continue;
+    }
+    index = split2;
+    while (index >= memory) {
+      let code = value.charCodeAt(at + index);
+      if (code >= 65 && code <= 90) {
+        code += 32;
+      }
+      if (code !== query.charCodeAt(index)) {
+        break;
+      }
+      index--;
+    }
+    if (index < memory) {
+      return at;
+    }
+    at += period;
+    memory = resting2;
   }
   return -1;
 }
-function channel(reply, from, to) {
-  const digits = to - from;
-  if (digits < 1 || digits > 4) {
+function search(value, query, from, match) {
+  const length = query.length;
+  if (length === 0) {
     return -1;
   }
-  let value = 0;
-  for (let index = from; index < to; index++) {
-    const digit = hexDigit2(reply.charCodeAt(index));
-    if (digit < 0) {
-      return -1;
+  if (match !== void 0 && match.exact) {
+    return value.indexOf(query, from);
+  }
+  const first = query.charCodeAt(0);
+  const letter = first >= 97 && first <= 122;
+  const capital = letter ? first - 32 : -1;
+  const head = letter ? "" : match === void 0 ? first < 128 ? query.charAt(0) : "" : match.head;
+  const last = value.length - length;
+  let at = Math.max(0, from);
+  while (at <= last) {
+    if (head !== "" && Number.isInteger(at)) {
+      at = value.indexOf(head, at);
+      if (at < 0 || at > last) {
+        return -1;
+      }
+    } else {
+      while (at <= last) {
+        const code = value.charCodeAt(at);
+        if (code === first || code === capital) {
+          break;
+        }
+        at++;
+      }
+      if (at > last) {
+        return -1;
+      }
     }
-    value = value * 16 + digit;
-  }
-  const most = CHANNEL_MOST[digits - 1];
-  return Math.round(value / most * 255);
-}
-function backgroundFrom(reply) {
-  if (reply.length < 8 || reply.charCodeAt(0) !== 49 || reply.charCodeAt(1) !== 49 || reply.charCodeAt(2) !== 59 || (reply.charCodeAt(3) | 32) !== 114 || (reply.charCodeAt(4) | 32) !== 103 || (reply.charCodeAt(5) | 32) !== 98) {
-    return null;
-  }
-  let at;
-  if ((reply.charCodeAt(6) | 32) === 97) {
-    if (reply.charCodeAt(7) !== 58) {
-      return null;
+    let index = 1;
+    while (index < length) {
+      let code = value.charCodeAt(at + index);
+      if (code >= 65 && code <= 90) {
+        code += 32;
+      }
+      if (code !== query.charCodeAt(index)) {
+        break;
+      }
+      index++;
     }
-    at = 8;
-  } else if (reply.charCodeAt(6) === 58) {
-    at = 7;
-  } else {
-    return null;
+    if (index === length) {
+      return at;
+    }
+    if (index >= RESUME) {
+      return twoWay(value, query, at);
+    }
+    at++;
   }
-  const first = reply.indexOf("/", at);
-  const second = first < 0 ? -1 : reply.indexOf("/", first + 1);
-  if (first < 0 || second < 0) {
-    return null;
+  return -1;
+}
+function findMatch(value, query, from = 0) {
+  const length = query.length;
+  if (length === 0 || value.length < length) {
+    return -1;
   }
-  let end = second + 1;
-  while (end < reply.length && end < second + 5 && hexDigit2(reply.charCodeAt(end)) >= 0) {
-    end++;
+  const first = query.charCodeAt(0);
+  if (length === 1 && first >= 97 && first <= 122) {
+    const last = value.length - 1;
+    const capital = first - 32;
+    for (let at = Math.max(0, from); at <= last; at++) {
+      const code = value.charCodeAt(at);
+      if (code === first || code === capital) {
+        return at;
+      }
+    }
+    return -1;
   }
-  const red = channel(reply, at, first);
-  const green = channel(reply, first + 1, second);
-  const blue = channel(reply, second + 1, end);
-  if (red < 0 || green < 0 || blue < 0) {
-    return null;
+  if (hasCapital(query)) {
+    return value.indexOf(query, from);
   }
-  return `#${hexByte(red)}${hexByte(green)}${hexByte(blue)}`;
+  return search(value, query, from, void 0);
 }
-function surfaceFor(background) {
-  const red = Number.parseInt(background.slice(1, 3), 16);
-  const green = Number.parseInt(background.slice(3, 5), 16);
-  const blue = Number.parseInt(background.slice(5, 7), 16);
-  const light = (red * 0.2126 + green * 0.7152 + blue * 0.0722) / 255;
-  const toward = light < 0.5 ? 255 : 0;
-  const amount = light < 0.5 ? 0.08 : 0.06;
-  return {
-    bg: `#${hexByte(red + (toward - red) * amount)}${hexByte(green + (toward - green) * amount)}${hexByte(blue + (toward - blue) * amount)}`
-  };
-}
-var drawing = null;
-function beginDraw(frame) {
-  drawing = frame;
-}
-function endDraw() {
-  drawing = null;
-}
-function surfaceOfTint(theme, tint) {
-  const surface = theme.surface;
-  if (typeof surface === "string") {
-    return tint;
-  }
-  return surface !== void 0 && surface.bg !== void 0 ? surface : null;
-}
-function mergeThemes(theme, over) {
-  if (!over) {
-    return theme;
-  }
-  const under = theme.surface;
-  const surface = over.surface;
-  return {
-    primary: over.primary ? mergeStyles(theme.primary, over.primary) : theme.primary,
-    success: over.success ? mergeStyles(theme.success, over.success) : theme.success,
-    destructive: over.destructive ? mergeStyles(theme.destructive, over.destructive) : theme.destructive,
-    muted: over.muted ? mergeStyles(theme.muted, over.muted) : theme.muted,
-    highlight: over.highlight ? mergeStyles(theme.highlight, over.highlight) : theme.highlight,
-    selected: over.selected ? mergeStyles(theme.selected, over.selected) : theme.selected,
-    code: over.code ? mergeStyles(theme.code, over.code) : theme.code,
-    link: over.link ? mergeStyles(theme.link, over.link) : theme.link,
-    heading: over.heading ? mergeStyles(theme.heading, over.heading) : theme.heading,
-    border: over.border ? mergeStyles(theme.border, over.border) : theme.border,
-    match: over.match ? mergeStyles(theme.match, over.match) : theme.match,
-    disabled: over.disabled ? mergeStyles(theme.disabled, over.disabled) : theme.disabled,
-    hover: over.hover ? mergeStyles(theme.hover, over.hover) : theme.hover,
-    active: over.active ? mergeStyles(theme.active, over.active) : theme.active,
-    warning: over.warning ? mergeStyles(theme.warning, over.warning) : theme.warning,
-    info: over.info ? mergeStyles(theme.info, over.info) : theme.info,
-    selection: over.selection ? mergeStyles(theme.selection, over.selection) : theme.selection,
-    focusBorder: over.focusBorder ? mergeStyles(theme.focusBorder, over.focusBorder) : theme.focusBorder,
-    surface: surface === void 0 ? under : typeof surface === "string" || under === void 0 || typeof under === "string" ? surface : mergeStyles(under, surface)
-  };
-}
-
-// package/dist/app/frame.js
-var serials = 0;
-function createFrame(cells2, styles, redraw, theme = defaultTheme, glyphs = defaultGlyphs, spacing = defaultSpacing) {
-  const frame = {
-    cells: cells2,
-    styles,
-    theme,
-    background: null,
-    tint: null,
-    surfaces: false,
-    surfaceUsed: false,
-    glyphs,
-    spacing,
-    rect: { x: 0, y: 0, columns: cells2.columns, rows: cells2.rows },
-    cellSize: null,
-    pixelSize: null,
-    cursor: null,
-    time: 0,
-    delta: 0,
-    fps: 0,
-    held: () => false,
-    copy: () => {
+function createFilter() {
+  let found = new Int32Array(1024);
+  let candidates = new Int32Array(1024);
+  let candidateCount = 0;
+  let candidateAt = 0;
+  let query = "";
+  let match = { exact: false, head: "" };
+  let all = true;
+  const filter = {
+    /** How many lines match, so far. */
+    count: 0,
+    /** How many of the list's lines have been tested. */
+    scanned: 0,
+    /** Whether every line has been tested. */
+    done: true,
+    /** The index in the list of the `index`th match. */
+    at(index) {
+      return all ? index : found[index] ?? -1;
     },
-    animate: () => {
-    },
-    captureKey: null,
-    pointerRoot: "",
-    animating: false,
-    pointer: { x: -1, y: -1 },
-    graphics: false,
-    graphicsOut: [],
-    mouse: false,
-    wheelRows: 3,
-    regions: [],
-    owner: "",
-    blocked: false,
-    keysHandler: null,
-    keysHandlerOwner: "",
-    focusables: [],
-    focused: "",
-    serial: serials++,
-    generation: 0,
-    seen: /* @__PURE__ */ new Set(),
-    suffixes: /* @__PURE__ */ new Map(),
-    trapDepth: 0,
-    trapIds: [],
-    layers: [],
-    keysFirstAllowed: null,
-    agents: [],
-    privateParts: [],
-    redraw,
-    focus: () => false,
-    focusComponent: () => false,
-    beginFocusTransaction: () => frame.focusTransaction?.begin(),
-    endFocusTransaction: (allowed, settle) => frame.focusTransaction?.end(allowed, settle) ?? false
+    /**
+     * Tests lines for up to `budget` milliseconds, `query` against `lines`. Returns whether the
+     * matches changed.
+     */
+    update(lines, next, budget = 4) {
+      const before = filter.count;
+      const retargeted = next !== query;
+      if (retargeted) {
+        retarget(next);
+      }
+      if (lines.length < filter.scanned) {
+        restart();
+      }
+      if (all) {
+        const changed = retargeted || filter.count !== lines.length;
+        filter.count = lines.length;
+        filter.scanned = lines.length;
+        filter.done = true;
+        return changed;
+      }
+      const deadline = performance.now() + budget;
+      let work = 0;
+      while (candidateAt < candidateCount) {
+        const index = candidates[candidateAt++] ?? 0;
+        if (search(lines[index] ?? "", query, 0, match) >= 0) {
+          push(index);
+        }
+        if (++work % BATCH === 0 && performance.now() > deadline) {
+          filter.done = false;
+          return true;
+        }
+      }
+      while (filter.scanned < lines.length) {
+        const index = filter.scanned++;
+        if (search(lines[index] ?? "", query, 0, match) >= 0) {
+          push(index);
+        }
+        if (++work % BATCH === 0 && performance.now() > deadline) {
+          filter.done = false;
+          return true;
+        }
+      }
+      filter.done = true;
+      return retargeted || filter.count !== before;
+    }
   };
-  return frame;
+  function push(index) {
+    if (filter.count === found.length) {
+      const grown = new Int32Array(found.length * 2);
+      grown.set(found);
+      found = grown;
+    }
+    found[filter.count++] = index;
+  }
+  function restart() {
+    filter.count = 0;
+    filter.scanned = 0;
+    candidateCount = 0;
+    candidateAt = 0;
+  }
+  function retarget(next) {
+    const exact = hasCapital(next);
+    const narrows = !all && query !== "" && next.includes(query) && exact === match.exact;
+    query = next;
+    match = { exact, head: next.charAt(0) };
+    all = next === "";
+    if (!narrows) {
+      restart();
+      return;
+    }
+    const left = candidateCount - candidateAt;
+    const size = filter.count + left;
+    if (candidates.length < size) {
+      const room = new Int32Array(Math.max(1024, size * 2));
+      room.set(found.subarray(0, filter.count));
+      room.set(candidates.subarray(candidateAt, candidateCount), filter.count);
+      candidates = room;
+    } else {
+      candidates.copyWithin(filter.count, candidateAt, candidateCount);
+      candidates.set(found.subarray(0, filter.count));
+    }
+    candidateCount = size;
+    candidateAt = 0;
+    filter.count = 0;
+  }
+  return filter;
 }
-function text(frame, x, y, value, style = 0, clip = frame.rect) {
+function drawMatches(frame, x, y, value, query, style = 0, clip = frame.rect, match = frame.theme.match) {
   if (y < clip.y || y >= clip.y + clip.rows) {
     return x;
   }
-  const id = typeof style === "number" ? style : frame.styles.style(style);
-  return write(frame.cells, x, y, value, id, clip.x + clip.columns, clip.x);
-}
-function paint(frame, rect, style = 0) {
-  fill(frame.cells, rect, typeof style === "number" ? style : frame.styles.style(style));
-}
-function finite(value, fallback) {
-  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-}
-function resolveSize(size) {
-  if (typeof size === "number") {
-    const value = finite(size, 0);
-    return value >= 0 ? { size: Math.floor(value), weight: 0, percent: 0, min: 0, max: Infinity } : { size: 0, weight: -value, percent: 0, min: 0, max: Infinity };
+  const cells = frame.cells;
+  const base = typeof style === "number" ? style : frame.styles.style(style);
+  const end = Math.min(cells.columns, clip.x + clip.columns);
+  const left = Math.max(x, clip.x);
+  const after = write(cells, x, y, value, base, end, clip.x);
+  let start = findMatch(value, query);
+  if (start < 0 || y < 0 || y >= cells.rows) {
+    return after;
   }
-  const grow = Math.max(0, finite(size.grow, 0));
-  const min = Math.max(0, Math.floor(finite(size.min, 0)));
-  const max = size.max === void 0 ? Infinity : Math.max(min, Math.floor(finite(size.max, 0)));
-  if (size.cells !== void 0) {
-    return {
-      size: Math.max(0, Math.floor(finite(size.cells, 0))),
-      weight: grow,
-      percent: 0,
-      min,
-      max
-    };
-  }
-  return {
-    size: 0,
-    weight: grow,
-    percent: Math.max(0, finite(size.percent, 0)),
-    min,
-    max
-  };
-}
-function growParts(parts, amount) {
-  let pool = amount;
-  let active = parts.filter((part) => part.weight > 0 && part.size < part.max);
-  while (pool > 0 && active.length > 0) {
-    let weights = 0;
-    for (const part of active) {
-      weights += part.weight;
+  const id = typeof match === "number" ? match : frame.styles.style(match);
+  const rowStart = y * cells.columns;
+  const origin = Math.max(left, 0);
+  let column = x;
+  let index = 0;
+  while (index < value.length && column < end && start >= 0) {
+    const unit = value.charCodeAt(index);
+    let next = index + 1;
+    let width = 1;
+    if (unit < 32 || unit >= 127 || next < value.length && value.charCodeAt(next) >= 128) {
+      const packed = scan(value, index, cells.ambiguousWidth);
+      next = clusterEnd(packed);
+      width = clusterWidth(packed);
     }
-    let given = 0;
-    let capped = false;
-    for (const part of active) {
-      const share = Math.floor(pool * part.weight / weights);
-      const room2 = part.max - part.size;
-      if (share > room2) {
-        capped = true;
-      }
-      const take = Math.max(0, Math.min(share, room2));
-      part.size += take;
-      given += take;
-    }
-    pool -= given;
-    active = active.filter((part) => part.size < part.max);
-    if (pool > 0 && active.length > 0 && !capped) {
-      const last = active[active.length - 1];
-      const take = Math.min(pool, last.max - last.size);
-      last.size += take;
-      pool -= take;
-      active = active.filter((part) => part.size < part.max);
-    }
-  }
-}
-function numericSizes(sizes) {
-  for (const size of sizes) {
-    if (typeof size !== "number") {
-      return false;
-    }
-  }
-  return true;
-}
-function fixedAfter(sizes, start) {
-  for (let index = start; index < sizes.length; index++) {
-    const later = sizes[index];
-    if (typeof later !== "number" || later < 0) {
-      return false;
-    }
-  }
-  return true;
-}
-function splitNumbers(rect, direction, sizes, gap) {
-  const total = direction === "rows" ? rect.rows : rect.columns;
-  let fixed = gap * Math.max(0, sizes.length - 1);
-  let shares = 0;
-  for (let index = 0; index < sizes.length; index++) {
-    const value = sizes[index];
-    const size = typeof value === "number" ? value : 0;
-    if (size >= 0) {
-      fixed += size;
-    } else {
-      shares -= size;
-    }
-  }
-  const left = Math.max(0, total - fixed);
-  const out = [];
-  let at = 0;
-  let given = 0;
-  for (let index = 0; index < sizes.length; index++) {
-    const value = sizes[index];
-    const size = typeof value === "number" ? value : 0;
-    let length = size >= 0 ? size : Math.floor(left * -size / Math.max(1, shares));
-    if (size < 0) {
-      given += length;
-      if (fixedAfter(sizes, index + 1)) {
-        length += left - given;
+    if (index >= start && column >= origin) {
+      for (let cell = column; cell < column + width && cell < end; cell++) {
+        cells.styles[rowStart + cell] = id;
       }
     }
-    length = Math.max(0, Math.min(length, total - at));
-    out.push(direction === "rows" ? { x: rect.x, y: rect.y + at, columns: rect.columns, rows: length } : { x: rect.x + at, y: rect.y, columns: length, rows: rect.rows });
-    at += length + gap;
-  }
-  return out;
-}
-function split(rect, direction, sizes, gap = 0) {
-  if (numericSizes(sizes)) {
-    return splitNumbers(rect, direction, sizes, gap);
-  }
-  const total = direction === "rows" ? rect.rows : rect.columns;
-  const available = Math.max(0, total - gap * Math.max(0, sizes.length - 1));
-  const parts = [];
-  for (const size of sizes) {
-    parts.push(resolveSize(size));
-  }
-  let percentTotal = 0;
-  for (const part of parts) {
-    if (part.percent > 0) {
-      percentTotal += part.percent;
-      part.size = Math.floor(available * part.percent / 100);
-    }
-    part.size = Math.max(part.min, Math.min(part.max, part.size));
-  }
-  let used = 0;
-  for (const part of parts) {
-    used += part.size;
-  }
-  if (used < available) {
-    const grow = parts.filter((part) => part.weight > 0);
-    if (grow.length > 0) {
-      growParts(grow, available - used);
-    } else if (percentTotal >= 100) {
-      let left = available - used;
-      let moved = left > 0;
-      while (left > 0 && moved) {
-        moved = false;
-        for (let index = parts.length - 1; index >= 0 && left > 0; index--) {
-          const part = parts[index];
-          if (part.percent > 0 && part.size < part.max) {
-            part.size++;
-            left--;
-            moved = true;
-          }
-        }
-      }
+    column += width;
+    index = next;
+    if (index >= start + query.length) {
+      start = findMatch(value, query, index);
     }
   }
-  let excess = -available;
-  for (const part of parts) {
-    excess += part.size;
-  }
-  for (let index = parts.length - 1; index >= 0 && excess > 0; index--) {
-    const room2 = parts[index].size - parts[index].min;
-    const take = Math.min(room2, excess);
-    parts[index].size -= take;
-    excess -= take;
-  }
-  const out = [];
-  let at = 0;
-  for (const part of parts) {
-    const start = Math.min(at, total);
-    const length = Math.max(0, Math.min(part.size, total - start));
-    out.push(direction === "rows" ? { x: rect.x, y: rect.y + start, columns: rect.columns, rows: length } : { x: rect.x + start, y: rect.y, columns: length, rows: rect.rows });
-    at = start + length + gap;
-  }
-  return out;
-}
-function inset(rect, padding) {
-  const vertical = typeof padding === "number" ? padding : padding[0];
-  const horizontal = typeof padding === "number" ? padding : padding[1];
-  return {
-    x: rect.x + horizontal,
-    y: rect.y + vertical,
-    columns: Math.max(0, rect.columns - horizontal * 2),
-    rows: Math.max(0, rect.rows - vertical * 2)
-  };
+  return after;
 }
 
-// package/dist/primitive/primitive.js
-var agentChanges = null;
-function createChangeDetails(reason, key2) {
-  const source = agentChanges !== null ? "agent" : key2 === null ? "programmatic" : key2.name === "paste" ? "paste" : key2.name === "mouse" ? "mouse" : "keyboard";
-  const details = {
-    reason,
-    source,
-    key: key2,
-    canceled: false,
-    cancel: () => {
-      details.canceled = true;
-    }
-  };
-  return details;
+// package/dist/motion/motion.js
+var STEP = 4;
+var MOST2 = 64;
+function linear(progress) {
+  return progress;
 }
-var REDACTED = "[redacted]";
-var controlledChanged = false;
-function takeControlledChange() {
-  const changed = controlledChanged;
-  controlledChanged = false;
-  return changed;
+function easeIn(progress) {
+  return progress * progress * progress;
 }
-function controllable(context, name, read, initial, notify, privacy) {
-  let stored = initial;
-  let vetoed = false;
-  function get() {
-    const given = read(context.props());
-    return given === void 0 ? stored : given;
-  }
-  function set(value, reason, key2) {
-    const props = context.props();
-    const details = createChangeDetails(reason, key2);
-    notify(props, value, details);
-    vetoed = details.canceled;
-    if (details.canceled) {
-      return false;
-    }
-    const given = read(context.props());
-    if (given === void 0) {
-      stored = value;
-    } else if (given !== value) {
-      controlledChanged = true;
-    }
-    const agent = (typeof privacy === "function" ? privacy() : privacy) ?? props.agent;
-    if (agent !== "hidden" && agentChanges) {
-      const secret = agent === "secret";
-      const change = {
-        ref: context.id,
-        key: name,
-        value: secret ? REDACTED : value
-      };
-      agentChanges.changes.push(change);
-      if (secret) {
-        agentChanges.secrets.add(change);
-      }
-    }
-    context.redraw();
-    return true;
-  }
-  return { get, set, canceled: () => vetoed };
+function easeOut(progress) {
+  const left = 1 - progress;
+  return 1 - left * left * left;
 }
-var NO_ITEM = { value: "", label: "" };
-var NO_STYLE = {};
-function definePrimitive(definition) {
-  const instances = /* @__PURE__ */ new Map();
-  function create(id, frame, props) {
-    const core = {
-      id,
-      props,
-      frame,
-      generation: frame.generation,
-      drawn: [],
-      last: [],
-      labels: /* @__PURE__ */ new Map(),
-      presses: /* @__PURE__ */ new Map(),
-      disabled: /* @__PURE__ */ new Set()
-    };
-    const context = {
-      id,
-      props: () => core.props,
-      generation: () => core.frame.generation,
-      theme: () => mergeThemes(core.frame.theme, core.props.theme),
-      items: () => core.last,
-      labelOf: (value) => core.labels.get(value) ?? value,
-      isDisabled: (value) => core.disabled.has(value),
-      press: (value, key2) => {
-        const press = core.presses.get(value);
-        if (!press) {
-          return false;
-        }
-        press(key2);
-        return true;
-      },
-      redraw: () => core.frame.redraw()
-    };
-    const state = definition.state(context);
-    const api = definition.api(context, state);
-    const instance = { core, state, api };
-    return instance;
+function easeInOut(progress) {
+  if (progress < 0.5) {
+    return 4 * progress * progress * progress;
   }
-  function Root(frame, props, body) {
-    const base = props.id ?? definition.name;
-    let count = frame.suffixes.get(base) ?? 1;
-    let id = count === 1 ? base : `${base}#${count}`;
-    while (frame.seen.has(id)) {
-      count++;
-      id = `${base}#${count}`;
-    }
-    frame.seen.add(id);
-    frame.suffixes.set(base, count + 1);
-    const key2 = `${frame.serial}/${id}`;
-    let instance = instances.get(key2);
-    if (!instance || instance.core.generation < frame.generation - 1) {
-      instance = create(id, frame, props);
-      instances.set(key2, instance);
-    }
-    const { core } = instance;
-    core.props = props;
-    core.frame = frame;
-    core.generation = frame.generation;
-    core.last = core.drawn;
-    core.drawn = [];
-    core.presses.clear();
-    core.disabled.clear();
-    const theme = mergeThemes(frame.theme, props.theme);
-    const surface = surfaceOfTint(theme, frame.tint);
-    const raised = definition.raised === true && surface !== null && props.style?.bg === void 0;
-    if (definition.raised === true && frame.surfaces && props.style?.bg === void 0 && (surface !== null || typeof theme.surface === "string")) {
-      frame.surfaceUsed = true;
-    }
-    if (raised && surface !== null) {
-      props = { ...props, style: mergeStyles(surface, props.style ?? NO_STYLE) };
-    }
-    const root = {
-      frame,
-      rect: frame.rect,
-      state: instance.state,
-      api: instance.api,
-      props,
-      theme,
-      raised,
-      glyphs: mergeGlyphs(frame.glyphs, props.glyphs),
-      spacing: mergeSpacing(frame.spacing, props.spacing),
-      style: props.style ? frame.styles.style(props.style) : 0,
-      focused: false,
-      focusWithin: frame.focused.startsWith(`${id}/`),
-      value: "",
-      label: "",
-      core,
-      trapped: frame.trapDepth > 0,
-      drew: []
-    };
-    const agent = definition.agent;
-    if (agent && props.agent !== "hidden") {
-      frame.agents.push({
-        ref: id,
-        component: definition.name,
-        label: props.label ?? "",
-        secret: props.agent === "secret",
-        describe: () => agent(root)
-      });
-    }
-    body(root);
-  }
-  function part(name, options) {
-    const draw = (parent, rect, body = null, item = NO_ITEM) => {
-      const { frame, core } = parent;
-      const focusId = `${core.id}/${name}`;
-      const overlay = options.trap !== void 0 && options.trap !== false;
-      const settings = typeof options.trap === "object" ? options.trap : null;
-      const modal = overlay && (settings === null || (settings.modalRule ? settings.modalRule() : settings.modal !== false));
-      const trapped = parent.trapped || modal;
-      const current = {
-        frame,
-        rect,
-        state: parent.state,
-        api: parent.api,
-        props: parent.props,
-        theme: parent.theme,
-        raised: parent.raised,
-        glyphs: parent.glyphs,
-        spacing: parent.spacing,
-        style: 0,
-        focused: false,
-        focusWithin: parent.focusWithin,
-        value: item.value,
-        label: item.label || item.value,
-        core,
-        trapped,
-        drew: []
-      };
-      if (options.present && !options.present(current)) {
+  const left = -2 * progress + 2;
+  return 1 - left * left * left / 2;
+}
+function createSpring(value = 0, options = {}) {
+  const stiffness = options.stiffness ?? 170;
+  const damping = options.damping ?? 26;
+  const mass = Math.max(1e-4, options.mass ?? 1);
+  const precision = options.precision ?? 0.01;
+  let last = -1;
+  const spring = {
+    /** Where it is, as of the last `update`. */
+    value,
+    /** Where it's going. */
+    target: value,
+    /** How fast it moves, in units a second. */
+    velocity: 0,
+    /** Whether it's on its way, rather than at rest at its target. */
+    moving: false,
+    /** Sends it toward `target`, from where it is, at the speed it has. */
+    to(target) {
+      if (target === spring.target) {
         return;
       }
-      const focusable = parent.props.focusable !== false && (typeof options.focusable === "function" ? options.focusable(current) : options.focusable === true);
-      current.focused = focusable && frame.focused === focusId;
-      parent.drew.push(name);
-      const privacy = parent.props.agent;
-      if (privacy === "secret" || privacy === "hidden") {
-        frame.privateParts.push({ rect, privacy });
+      spring.target = target;
+      if (!spring.moving) {
+        spring.moving = true;
+        last = -1;
       }
-      if (options.style || parent.props.style) {
-        const own2 = options.style ? options.style(current) : NO_STYLE;
-        current.style = frame.styles.style(parent.props.style ? instanceStyle(own2, parent.props.style) : own2);
+    },
+    /** Puts it at `value` at once, at rest. */
+    set(next) {
+      spring.value = next;
+      spring.target = next;
+      spring.velocity = 0;
+      spring.moving = false;
+    },
+    /** Moves it to `frame`'s time, and returns where it is. */
+    update(frame) {
+      if (!spring.moving) {
+        return spring.value;
       }
-      const itemDisabled = item.disabled === true;
-      if (item.value) {
-        core.drawn.push(item.value);
-        core.labels.set(item.value, current.label);
-        if (itemDisabled) {
-          core.disabled.add(item.value);
-        } else if (options.press) {
-          const press = options.press;
-          core.presses.set(item.value, (key2) => press(current, key2));
-        }
+      let left = last < 0 ? 0 : Math.min(MOST2, Math.max(0, frame.time - last));
+      last = frame.time;
+      while (left > 0) {
+        const step = Math.min(STEP, left) / 1e3;
+        const force = -stiffness * (spring.value - spring.target) - damping * spring.velocity;
+        spring.velocity += force / mass * step;
+        spring.value += spring.velocity * step;
+        left -= STEP;
       }
-      const own = options.keys;
-      const root = definition.keys;
-      const keys = (key2) => (own ? own(key2, current) : false) || (root ? root(key2, current) : false);
-      const disabled = itemDisabled || parent.props.disabled === true || options.disabled === true || typeof options.disabled === "function" && options.disabled(current);
-      const blocked = frame.blocked || disabled;
-      const parentKeys = frame.keysHandler;
-      const parentKeysOwner = frame.keysHandlerOwner;
-      const ownsKeys = own !== void 0 || root !== void 0;
-      if (focusable) {
-        const acceptsTab = options.acceptsTab === true || typeof options.acceptsTab === "function" && options.acceptsTab(current);
-        frame.focusables.push({
-          id: focusId,
-          root: core.id,
-          trapped,
-          trap: frame.trapIds[frame.trapIds.length - 1] ?? "",
-          keys,
-          tabIndex: parent.props.tabIndex,
-          disabled: blocked,
-          acceptsTab,
-          autoFocus: parent.props.autoFocus === true,
-          onFocus: parent.props.onFocus,
-          onBlur: parent.props.onBlur
-        });
+      if (Math.abs(spring.velocity) < precision && Math.abs(spring.value - spring.target) < precision) {
+        spring.value = spring.target;
+        spring.velocity = 0;
+        spring.moving = false;
+        return spring.value;
       }
-      if (overlay) {
-        const first = options.keysFirst ?? settings?.keysFirst;
-        const escape = settings?.escape;
-        const outsidePress = settings?.outsidePress;
-        frame.layers.push({
-          id: focusId,
-          owner: core.id,
-          rect,
-          modal,
-          contains: settings?.contains ?? null,
-          keysFirst: first ? (key2) => first(key2, current) : null,
-          keysFirstOwner: first ? core.id : "",
-          keys: ownsKeys ? keys : parentKeys,
-          keysOwner: ownsKeys ? core.id : parentKeys ? parentKeysOwner : "",
-          onEscape: escape ? (key2) => escape(key2, current) : null,
-          onEscapeOwner: escape ? core.id : "",
-          onOutsidePress: outsidePress ? (key2) => outsidePress(key2, current) : null,
-          onOutsidePressOwner: outsidePress ? core.id : "",
-          initialFocus: settings?.initialFocusRule ? settings.initialFocusRule() ?? "" : settings?.initialFocus ?? "",
-          finalFocus: settings?.finalFocusRule ? settings.finalFocusRule() ?? "" : settings?.finalFocus ?? "",
-          restoreFocus: settings?.restoreFocusRule ? settings.restoreFocusRule() : settings?.restoreFocus !== false
-        });
-        if (modal) {
-          frame.trapDepth++;
-          frame.trapIds.push(focusId);
-        }
+      frame.animate();
+      return spring.value;
+    }
+  };
+  return spring;
+}
+function createTransition(value = 0, options = {}) {
+  const duration = Math.max(0, options.duration ?? 250);
+  const easing = options.easing ?? easeOut;
+  let from = value;
+  let started = -1;
+  const transition = {
+    /** Where it is, as of the last `update`. */
+    value,
+    /** Where it's going. */
+    target: value,
+    /** Whether it's on its way. */
+    moving: false,
+    /** Sends it toward `target`, from where it is now. */
+    to(target) {
+      if (target === transition.target) {
+        return;
       }
-      const owner = frame.owner;
-      if (frame.mouse) {
-        const press = item.value ? options.press : void 0;
-        const mouse = options.mouse;
-        const wheel = options.wheel;
-        const region = focusable ? focusId : owner;
-        if (region || press || mouse || wheel) {
-          frame.regions.push({
-            rect,
-            owner: region,
-            root: core.id,
-            trapped,
-            disabled: blocked,
-            keys: ownsKeys ? keys : parentKeys,
-            press: press ? (key2) => press(current, key2) : null,
-            mouse: mouse ? (key2) => mouse(key2, current) : null,
-            wheel: wheel ? (key2) => wheel(key2, current) : null
-          });
-        }
+      from = transition.value;
+      transition.target = target;
+      transition.moving = true;
+      started = -1;
+    },
+    /** Puts it at `value` at once. */
+    set(next) {
+      transition.value = next;
+      transition.target = next;
+      transition.moving = false;
+    },
+    /** Moves it to `frame`'s time, and returns where it is. */
+    update(frame) {
+      if (!transition.moving) {
+        return transition.value;
       }
-      if (focusable) {
-        frame.owner = focusId;
+      if (started < 0) {
+        started = frame.time;
       }
-      if (options.fill && current.raised) {
-        paint(frame, rect, parent.props.style ?? NO_STYLE);
+      const progress = duration > 0 ? Math.min(1, (frame.time - started) / duration) : 1;
+      if (progress >= 1) {
+        transition.value = transition.target;
+        transition.moving = false;
+        return transition.value;
       }
-      const blockedBefore = frame.blocked;
-      frame.blocked = blocked;
-      frame.keysHandler = ownsKeys ? keys : parentKeys;
-      frame.keysHandlerOwner = ownsKeys ? core.id : parentKeysOwner;
-      if (options.decorate) {
-        current.rect = options.decorate(current);
-      }
-      if (body) {
-        body(current);
-      } else if (options.draw) {
-        options.draw(current);
-      }
-      frame.blocked = blockedBefore;
-      frame.keysHandler = parentKeys;
-      frame.keysHandlerOwner = parentKeysOwner;
-      frame.owner = owner;
-      if (modal) {
-        frame.trapDepth--;
-      }
-    };
-    return draw;
-  }
-  return definition.slots(part, Root);
+      transition.value = from + (transition.target - from) * easing(Math.max(0, progress));
+      frame.animate();
+      return transition.value;
+    }
+  };
+  return transition;
 }
 
-// package/dist/app/app.js
-var HOLD_WITHOUT_RELEASE = 500;
-function imageTerm(term) {
-  return term === "xterm-kitty" || term === "xterm-ghostty" || term === "xterm-rex";
+// package/dist/game/game.js
+var EDGE = 1e-6;
+var REACH = 0.5;
+var MAX_TICKS = 1e3;
+function drawnOf(key, paint2) {
+  const drawn = paint2?.char ?? key;
+  const codePoint = drawn.codePointAt(0) ?? 0;
+  return codePointWidth(codePoint) === 1 ? codePoint : 0;
 }
-function graphicsOf(env) {
-  if (env.TMUX || (env.TERM ?? "").startsWith("screen")) {
-    return false;
+function createPalette(paints) {
+  const ids = paints.map(() => 0);
+  let resolved = null;
+  let resolvedGeneration = -1;
+  return function idsFor(styles) {
+    const generation = styles.generation();
+    if (resolved !== styles || resolvedGeneration !== generation) {
+      resolved = styles;
+      resolvedGeneration = generation;
+      paints.forEach((paint2, index) => {
+        ids[index] = paint2 ? styles.style(paint2) : 0;
+      });
+    }
+    return ids;
+  };
+}
+function createSprite(art, palette = {}) {
+  let columns = 0;
+  for (const line of art) {
+    columns = Math.max(columns, Array.from(line).length);
   }
-  return imageTerm(env.TERM ?? "") || env.TERM_PROGRAM === "rex";
+  const rows = art.length;
+  const chars = new Int32Array(columns * rows);
+  const paints = new Uint16Array(columns * rows);
+  const keys = [];
+  const used = [];
+  art.forEach((line, row) => {
+    let column = 0;
+    for (const key of line) {
+      if (key !== " ") {
+        let index = keys.indexOf(key);
+        if (index < 0) {
+          index = keys.length;
+          keys.push(key);
+          used.push(palette[key]);
+        }
+        chars[row * columns + column] = drawnOf(key, palette[key]);
+        paints[row * columns + column] = index;
+      }
+      column++;
+    }
+  });
+  return { columns, rows, chars, paints, idsFor: createPalette(used) };
 }
-var DCS_START = [27, 80, 116, 109, 117, 120, 59];
-var DCS_END = [27, 92];
-function passthroughPieces(piece) {
-  const pieces = [];
-  let at = 0;
-  while (at + 1 < piece.length) {
-    if (piece[at] !== 27 || piece[at + 1] !== 95) {
-      at++;
+function drawSprite(frame, sprite, x, y, clip = frame.rect) {
+  const ids = sprite.idsFor(frame.styles);
+  const left = Math.round(x);
+  const top = Math.round(y);
+  const right = clip.x + clip.columns;
+  const bottom = clip.y + clip.rows;
+  for (let row = 0; row < sprite.rows; row++) {
+    const screenY = top + row;
+    if (screenY < clip.y || screenY >= bottom) {
       continue;
     }
-    let end = at + 2;
-    while (end + 1 < piece.length && !(piece[end] === 27 && piece[end + 1] === 92)) {
-      end++;
-    }
-    const stop = Math.min(piece.length, end + 2);
-    let escapes = 0;
-    for (let index = at; index < stop; index++) {
-      if (piece[index] === 27) {
-        escapes++;
+    for (let column = 0; column < sprite.columns; column++) {
+      const screenX = left + column;
+      const at = row * sprite.columns + column;
+      const codePoint = sprite.chars[at] ?? 0;
+      if (codePoint && screenX >= clip.x && screenX < right) {
+        setCell(frame.cells, screenX, screenY, codePoint, ids[sprite.paints[at] ?? 0] ?? 0);
       }
     }
-    const wrapped = new Uint8Array(DCS_START.length + stop - at + escapes + DCS_END.length);
-    wrapped.set(DCS_START, 0);
-    let to = DCS_START.length;
-    for (let index = at; index < stop; index++) {
-      if (piece[index] === 27) {
-        wrapped[to++] = 27;
+  }
+}
+function createTilemap(rows, tiles) {
+  let columns = 0;
+  for (const line of rows) {
+    columns = Math.max(columns, Array.from(line).length);
+  }
+  const keys = [" "];
+  const kinds = [tiles[" "]];
+  const drawn = [drawnOf(" ", tiles[" "])];
+  const solids = [tiles[" "]?.solid ? 1 : 0];
+  const indexOf2 = (key) => {
+    let index = keys.indexOf(key);
+    if (index < 0) {
+      index = keys.length;
+      keys.push(key);
+      kinds.push(tiles[key]);
+      drawn.push(drawnOf(key, tiles[key]));
+      solids.push(tiles[key]?.solid ? 1 : 0);
+    }
+    return index;
+  };
+  for (const key of Object.keys(tiles)) {
+    indexOf2(key);
+  }
+  const cells = new Uint16Array(columns * rows.length);
+  rows.forEach((line, row) => {
+    let column = 0;
+    for (const key of line) {
+      cells[row * columns + column] = indexOf2(key);
+      column++;
+    }
+  });
+  const map = {
+    columns,
+    rows: rows.length,
+    /** @internal Each cell's tile, by its index in `keys`. */
+    cells,
+    /** @internal */
+    keys,
+    /** @internal */
+    drawn,
+    /** @internal */
+    solids,
+    /** @internal */
+    idsFor: createPalette(kinds),
+    /** The tile's character at a cell, or "" outside the map. */
+    get(x, y) {
+      const column = Math.floor(x);
+      const row = Math.floor(y);
+      if (!(column >= 0 && row >= 0 && column < columns && row < map.rows)) {
+        return "";
       }
-      wrapped[to++] = piece[index] ?? 0;
-    }
-    wrapped.set(DCS_END, to);
-    pieces.push(wrapped);
-    at = stop;
-  }
-  return pieces;
-}
-var ARROWS = {
-  "scroll-up": "up",
-  "scroll-down": "down",
-  "scroll-left": "left",
-  "scroll-right": "right"
-};
-function arrowKey(name) {
-  return {
-    name,
-    text: "",
-    base: name,
-    event: "press",
-    ctrl: false,
-    alt: false,
-    shift: false,
-    alone: true
-  };
-}
-function wheeled(item) {
-  return item.mouse !== void 0 && item.mouse.action.startsWith("scroll-");
-}
-function navigation(item) {
-  if (item.mouse) {
-    return wheeled(item);
-  }
-  return item.name === "up" || item.name === "down" || item.name === "left" || item.name === "right" || item.name === "home" || item.name === "end" || item.name === "pageup" || item.name === "pagedown";
-}
-var UNHANDLED = 0;
-var COMPONENT = 1;
-var APP = 2;
-function inside(rect, x, y) {
-  return x >= rect.x && y >= rect.y && x < rect.x + rect.columns && y < rect.y + rect.rows;
-}
-function positive(value, fallback) {
-  return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : fallback;
-}
-function sameBytes(first, second) {
-  if (first.length !== second.length) {
-    return false;
-  }
-  for (let index = 0; index < first.length; index++) {
-    if (first[index] !== second[index]) {
-      return false;
-    }
-  }
-  return true;
-}
-var ANIMATION_INTERVAL = 1e3 / 60;
-var SYNC_START = "\x1B[?2026h";
-var FPS_WINDOW = 240;
-function createLoop(options, columns, rows, clock) {
-  const styles = createStyles();
-  let cells2 = createCells(columns, rows);
-  let dirty = true;
-  let unpainted = false;
-  let scheduled = null;
-  const frame = createFrame(cells2, styles, () => {
-    dirty = true;
-    scheduled?.();
-  }, options.theme ?? defaultTheme, mergeGlyphs(defaultGlyphs, options.glyphs), mergeSpacing(defaultSpacing, options.spacing));
-  frame.animate = () => {
-    frame.animating = true;
-  };
-  frame.focusHooks = {
-    getHeard: () => focusHeard,
-    reason: () => focusReason,
-    setHeard: (part) => {
-      focusHeard = part;
+      return keys[cells[row * columns + column] ?? 0] ?? " ";
     },
-    setReason: (reason) => {
-      focusReason = reason;
-    },
-    deliver: deliverFocus,
-    compose,
-    snapshot: () => ({
-      layers: openLayers.slice(),
-      saved: new Map(savedFocus)
-    }),
-    restore: (snapshot) => {
-      openLayers.length = 0;
-      for (const layer of snapshot.layers) {
-        openLayers.push(layer);
+    /** Puts a tile at a cell: a gem picked up becomes floor. Outside the map it does nothing. */
+    set(x, y, key) {
+      const column = Math.floor(x);
+      const row = Math.floor(y);
+      if (column >= 0 && row >= 0 && column < columns && row < map.rows) {
+        cells[row * columns + column] = indexOf2(key);
       }
-      savedFocus.clear();
-      snapshot.saved.forEach((saved, id) => savedFocus.set(id, saved));
-    }
-  };
-  frame.focus = focus;
-  frame.focusComponent = focusComponent;
-  function draw(again = false) {
-    const generation = styles.generation();
-    const now = clock();
-    frame.delta = frame.generation ? Math.max(0, now - frame.time) : 0;
-    frame.time = now;
-    beginDraw(frame);
-    try {
-      compose();
-    } finally {
-      endDraw();
-    }
-    takeControlledChange();
-    if (!again && styles.generation() !== generation) {
-      draw(true);
-    }
-  }
-  let focusReason = "auto";
-  let focusHeard = null;
-  const savedFocus = /* @__PURE__ */ new Map();
-  const openLayers = [];
-  function topLayer() {
-    return frame.layers.length ? frame.layers[frame.layers.length - 1] ?? null : null;
-  }
-  function modalOpen() {
-    for (let index = 0; index < frame.layers.length; index++) {
-      if (frame.layers[index]?.modal) {
+    },
+    /** Whether the cell is a solid tile, or outside the map. */
+    solid(x, y) {
+      const column = Math.floor(x);
+      const row = Math.floor(y);
+      if (!(column >= 0 && row >= 0 && column < columns && row < map.rows)) {
         return true;
       }
-    }
-    return false;
-  }
-  function allowedOwner(owner) {
-    return !frame.keysFirstAllowed || owner === "" || frame.keysFirstAllowed(owner);
-  }
-  function candidates() {
-    return modalOpen() ? frame.focusables.filter((item) => item.trapped) : frame.focusables;
-  }
-  function eligible() {
-    return candidates().filter((item) => !item.disabled);
-  }
-  function tabOrder() {
-    const all = eligible();
-    const ranked = all.filter((item) => item.tabIndex !== void 0 && (item.tabIndex ?? 0) >= 0);
-    ranked.sort((left, right) => (left.tabIndex ?? 0) - (right.tabIndex ?? 0));
-    return ranked.concat(all.filter((item) => item.tabIndex === void 0));
-  }
-  function targetOf(id) {
-    return frame.focusables.find((item) => item.id === id) ?? frame.focusables.find((item) => item.root === id && !item.disabled);
-  }
-  function layerTarget(id) {
-    const exact = frame.focusables.find((item) => item.id === id);
-    if (exact) {
-      return exact.disabled ? void 0 : exact;
-    }
-    return frame.focusables.find((item) => item.root === id && !item.disabled);
-  }
-  function focusOn(target, reason) {
-    if (!target || target.disabled) {
-      return false;
-    }
-    if (modalOpen() && !target.trapped) {
-      return false;
-    }
-    if (frame.focused !== target.id) {
-      frame.focused = target.id;
-      focusReason = reason;
-      frame.redraw();
-    }
-    return true;
-  }
-  function focus(id, reason = "programmatic") {
-    return focusOn(targetOf(id), reason);
-  }
-  function focusComponent(id) {
-    return focusOn(frame.focusables.find((item) => item.root === id && !item.disabled), "programmatic");
-  }
-  function deliverFocus(allowed) {
-    const next = frame.focusables.find((item) => item.id === frame.focused) ?? null;
-    if ((next?.id ?? "") === (focusHeard?.id ?? "")) {
-      focusHeard = next;
-      return false;
-    }
-    if (next && allowed && !allowed(next.root)) {
-      return false;
-    }
-    const reason = next ? focusReason : "removed";
-    if (focusHeard) {
-      focusHeard.onBlur?.({ id: focusHeard.root, part: focusHeard.id, reason });
-    }
-    if (next) {
-      next.onFocus?.({ id: next.root, part: next.id, reason });
-    }
-    focusHeard = next;
-    focusReason = "auto";
-    return true;
-  }
-  function compose() {
-    dirty = false;
-    unpainted = true;
-    frame.surfaceUsed = false;
-    clear(cells2);
-    frame.focusables.length = 0;
-    frame.seen.clear();
-    frame.suffixes.clear();
-    frame.generation++;
-    frame.cursor = null;
-    frame.trapDepth = 0;
-    frame.layers.length = 0;
-    frame.trapIds.length = 0;
-    frame.agents.length = 0;
-    frame.privateParts.length = 0;
-    frame.regions.length = 0;
-    frame.owner = "";
-    frame.blocked = false;
-    frame.keysHandler = null;
-    frame.keysHandlerOwner = "";
-    frame.animating = false;
-    const before2 = frame.focused;
-    options.view(frame);
-    const layers = frame.layers;
-    let restored = "";
-    let finalTarget = "";
-    for (let index = openLayers.length - 1; index >= 0; index--) {
-      const closed = openLayers[index];
-      if (!closed) {
-        continue;
-      }
-      let open = false;
-      for (let next = 0; next < layers.length; next++) {
-        if (layers[next]?.id === closed.id) {
-          open = true;
-          break;
-        }
-      }
-      if (open) {
-        continue;
-      }
-      if (closed.finalFocus) {
-        finalTarget = closed.finalFocus;
-      }
-      if (closed.restoreFocus) {
-        const saved = savedFocus.get(closed.id);
-        if (saved !== void 0) {
-          restored = saved;
-        }
-      }
-      savedFocus.delete(closed.id);
-    }
-    let opened = null;
-    for (let index = 0; index < layers.length; index++) {
-      const layer = layers[index];
-      if (!layer) {
-        continue;
-      }
-      let known = false;
-      for (let previous = 0; previous < openLayers.length; previous++) {
-        if (openLayers[previous]?.id === layer.id) {
-          known = true;
-          break;
-        }
-      }
-      if (known) {
-        continue;
-      }
-      if (layer.restoreFocus && (layer.modal || layer.initialFocus)) {
-        savedFocus.set(layer.id, before2);
-      }
-      if (layer.initialFocus || layer.modal) {
-        opened = layer;
-      }
-    }
-    openLayers.length = 0;
-    for (let index = 0; index < layers.length; index++) {
-      const layer = layers[index];
-      if (layer) {
-        openLayers.push(layer);
-      }
-    }
-    let refocus = false;
-    if (opened) {
-      let next = opened.initialFocus ? layerTarget(opened.initialFocus) : void 0;
-      if (next && modalOpen() && !next.trapped) {
-        next = void 0;
-      }
-      if (!next && opened.modal) {
-        const members = eligible().filter((item) => item.trap === opened.id);
-        next = members.find((item) => item.autoFocus) ?? members[0];
-      }
-      if (next && frame.focused !== next.id) {
-        frame.focused = next.id;
-        focusReason = "auto";
-        refocus = true;
-      }
-    }
-    let back = finalTarget ? layerTarget(finalTarget) : void 0;
-    if (back && modalOpen() && !back.trapped) {
-      back = void 0;
-    }
-    if (!back && restored) {
-      back = eligible().find((item) => item.id === restored);
-    }
-    if (back) {
-      if (frame.focused !== back.id) {
-        frame.focused = back.id;
-        focusReason = "restore";
-        refocus = true;
-      }
-    }
-    const restoring = restored !== "" || finalTarget !== "";
-    const order = eligible();
-    if (order.length && !order.some((item) => item.id === frame.focused)) {
-      const next = restoring ? order[0] : order.find((item) => item.autoFocus) ?? order[0];
-      frame.focused = next.id;
-      focusReason = restoring ? "restore" : "auto";
-      compose();
-      return;
-    }
-    if (!order.length && frame.focused) {
-      frame.focused = "";
-      focusReason = "removed";
-      refocus = true;
-    }
-    if (refocus) {
-      compose();
-      return;
-    }
-    if (!frame.focusTransaction?.record()) {
-      deliverFocus();
-    }
-  }
-  function key2(item) {
-    const handled = route(item) !== UNHANDLED;
-    if (dirty) {
-      draw();
-    }
-    return handled;
-  }
-  function keys(items, unhandled) {
-    let wheelBefore = false;
-    for (let index = 0; index < items.length; index++) {
-      const item = items[index];
-      const moves = navigation(item);
-      const wheel = wheeled(item);
-      if (dirty && (wheel ? !wheelBefore : !moves)) {
-        draw();
-      }
-      const handled = route(item);
-      if (handled === UNHANDLED && unhandled) {
-        unhandled(item);
-      }
-      const controlled = takeControlledChange();
-      const shares = moves && handled === COMPONENT && !controlled;
-      if (dirty && (!shares || index === items.length - 1)) {
-        draw();
-      }
-      wheelBefore = wheel;
-    }
-  }
-  const held = /* @__PURE__ */ new Map();
-  let releases = false;
-  frame.held = (name) => {
-    const at = held.get(name);
-    if (at === void 0) {
-      return false;
-    }
-    return releases || clock() - at < HOLD_WITHOUT_RELEASE;
-  };
-  function track(item) {
-    if (item.name === "blur") {
-      held.clear();
-      options.onFocusChange?.(false);
-      return true;
-    }
-    if (item.name === "focus") {
-      options.onFocusChange?.(true);
-      return true;
-    }
-    if (item.event === "release") {
-      releases = true;
-      held.delete(item.base);
-      return true;
-    }
-    if (item.name !== "paste" && item.name !== "reply") {
-      held.set(item.base, clock());
-    }
-    return item.name === "shift" || item.name === "ctrl" || item.name === "alt";
-  }
-  frame.mouse = options.mouse === true || typeof options.mouse === "object" && options.mouse !== null;
-  frame.wheelRows = positive(options.wheelRows, 3);
-  const surfaces = options.surfaces !== false && (options.colors ?? colorDepthOf(process.env)) === "truecolor";
-  frame.surfaces = surfaces;
-  function setBackground(background) {
-    if (background === null || background === frame.background) {
-      return;
-    }
-    frame.background = background;
-    if (!surfaces) {
-      return;
-    }
-    frame.tint = surfaceFor(background);
-    if (frame.surfaceUsed) {
-      frame.redraw();
-    }
-  }
-  function unhandledMouse(item) {
-    if (modalOpen()) {
-      return UNHANDLED;
-    }
-    if (options.keys?.(item, frame)) {
-      frame.redraw();
-      return APP;
-    }
-    return UNHANDLED;
-  }
-  function point(item, mouse) {
-    frame.pointer.x = mouse.x;
-    frame.pointer.y = mouse.y;
-    const top = topLayer();
-    const outsideOwner = top?.onOutsidePressOwner ?? "";
-    if (top?.onOutsidePress && mouse.action === "press") {
-      const on = top.contains ? top.contains(mouse.x, mouse.y) : inside(top.rect, mouse.x, mouse.y);
-      if (!on && allowedOwner(outsideOwner) && top.onOutsidePress(item)) {
-        frame.redraw();
-        return COMPONENT;
-      }
-    }
-    const trapping = modalOpen();
-    const regions = frame.regions;
-    if (mouse.action.startsWith("scroll-") && !options.wheelAsArrows) {
-      for (let index = regions.length - 1; index >= 0; index--) {
-        const region = regions[index];
-        if (!region || trapping && !region.trapped || !inside(region.rect, mouse.x, mouse.y)) {
-          continue;
-        }
-        if (region.disabled) {
-          continue;
-        }
-        frame.pointerRoot = region.root;
-        const took = region.wheel?.(item) === true || region.mouse?.(item) === true;
-        frame.pointerRoot = "";
-        if (took) {
-          frame.redraw();
-          return COMPONENT;
-        }
-      }
-      return trapping ? UNHANDLED : unhandledMouse(item);
-    }
-    for (let index = regions.length - 1; index >= 0; index--) {
-      const region = regions[index];
-      if (!region || trapping && !region.trapped || !inside(region.rect, mouse.x, mouse.y)) {
-        continue;
-      }
-      const click = mouse.action === "press" && mouse.button === "left";
-      if (click && region.owner && !region.disabled) {
-        focus(region.owner, "click");
-      }
-      let tookMouse = false;
-      if (!region.disabled) {
-        frame.pointerRoot = region.root;
-        tookMouse = region.mouse?.(item) === true;
-        frame.pointerRoot = "";
-      }
-      if (tookMouse) {
-        frame.redraw();
-        return COMPONENT;
-      }
-      if (click && !region.disabled && (region.owner || region.press)) {
-        frame.pointerRoot = region.root;
-        region.press?.(item);
-        frame.pointerRoot = "";
-        frame.redraw();
-        return COMPONENT;
-      }
-      const arrow = ARROWS[mouse.action];
-      if (arrow && !region.disabled) {
-        const owner = region.owner ? targetOf(region.owner) : void 0;
-        if (region.keys?.(arrowKey(arrow))) {
-          frame.redraw();
-          return COMPONENT;
-        }
-        if (owner && owner.keys !== region.keys && owner.keys(arrowKey(arrow))) {
-          frame.redraw();
-          return COMPONENT;
-        }
-      }
-    }
-    if (trapping) {
-      return UNHANDLED;
-    }
-    return unhandledMouse(item);
-  }
-  function route(item) {
-    if (item.name === "reply") {
-      setBackground(backgroundFrom(item.text));
-    }
-    if (frame.captureKey !== null) {
-      const result = frame.captureKey(item);
-      if (result === 3) {
-        return unhandledMouse(item);
-      }
-      if (result !== 0) {
-        frame.redraw();
-        return result === 2 ? APP : COMPONENT;
-      }
-    }
-    if (track(item)) {
-      return UNHANDLED;
-    }
-    if (item.mouse) {
-      return point(item, item.mouse);
-    }
-    const top = topLayer();
-    const firstOwner = top?.keysFirstOwner ?? "";
-    if (top?.keysFirst && allowedOwner(firstOwner) && top.keysFirst(item)) {
-      frame.redraw();
-      return APP;
-    }
-    if (frame.keysFirstAllowed) {
-      const current = frame.focusables.find((candidate) => candidate.id === frame.focused);
-      if (current && !frame.keysFirstAllowed(current.root)) {
-        return UNHANDLED;
-      }
-    }
-    if (item.name === "tab" && !item.ctrl && !item.alt || matchesShortcut(item, "shift+tab")) {
-      const current = eligible().find((candidate) => candidate.id === frame.focused);
-      if (current?.acceptsTab && current.keys(item)) {
-        frame.redraw();
-        return COMPONENT;
-      }
-      const order = tabOrder();
-      if (order.length && item.name !== "paste") {
-        const at = order.findIndex((candidate) => candidate.id === frame.focused);
-        if (at < 0) {
-          frame.focused = order[item.shift ? order.length - 1 : 0].id;
-          focusReason = item.shift ? "shift-tab" : "tab";
-        } else {
-          const step = item.shift ? order.length - 1 : 1;
-          frame.focused = order[(at + step) % order.length].id;
-          focusReason = item.shift ? "shift-tab" : "tab";
-        }
-        frame.redraw();
-        return COMPONENT;
-      }
-    }
-    const focused = eligible().find((candidate) => candidate.id === frame.focused);
-    if (focused?.keys(item)) {
-      frame.redraw();
-      return COMPONENT;
-    }
-    const keysOwner = top?.keysOwner ?? "";
-    if (top?.keys && allowedOwner(keysOwner) && top.keys(item)) {
-      frame.redraw();
-      return APP;
-    }
-    const escapeOwner = top?.onEscapeOwner ?? "";
-    if (item.name === "escape" && top?.onEscape && allowedOwner(escapeOwner) && top.onEscape(item)) {
-      frame.redraw();
-      return APP;
-    }
-    if (modalOpen()) {
-      return UNHANDLED;
-    }
-    if (options.keys?.(item, frame)) {
-      frame.redraw();
-      return APP;
-    }
-    return UNHANDLED;
-  }
-  function resize(nextColumns, nextRows) {
-    cells2 = createCells(nextColumns, nextRows);
-    frame.cells = cells2;
-    frame.rect = { x: 0, y: 0, columns: nextColumns, rows: nextRows };
-    frame.redraw();
-  }
-  function press(shortcut) {
-    const parts = shortcut.split("+");
-    const name = parts[parts.length - 1];
-    const space = name === "space";
-    const single = space || name.length === 1;
-    return key2({
-      name: single ? "char" : name,
-      text: single ? space ? " " : name : "",
-      base: single ? space || name === " " ? "space" : name.toLowerCase() : name,
-      event: "press",
-      ctrl: parts.includes("ctrl"),
-      alt: parts.includes("alt"),
-      shift: parts.includes("shift"),
-      alone: true
-    });
-  }
-  function type(text2) {
-    for (const char of text2) {
-      key2({
-        name: "char",
-        text: char,
-        base: char === " " ? "space" : char.toLowerCase(),
-        event: "press",
-        ctrl: false,
-        alt: false,
-        shift: false,
-        alone: true
-      });
-    }
-  }
-  function screen() {
-    const lines = [];
-    for (let row = 0; row < frame.cells.rows; row++) {
-      lines.push(rowText(frame.cells, row).trimEnd());
-    }
-    return lines;
-  }
-  return {
-    frame,
-    styles,
-    surfaces,
-    setBackground,
-    draw,
-    key: key2,
-    keys,
-    press,
-    type,
-    screen,
-    resize,
-    get dirty() {
-      return dirty;
+      return solids[cells[row * columns + column] ?? 0] === 1;
     },
-    /** Takes the frame drawn since the last call, if there is one. */
-    takeFrame: () => {
-      const fresh = unpainted;
-      unpainted = false;
-      return fresh;
-    },
-    onDirty: (callback) => {
-      scheduled = callback;
-    }
-  };
-}
-function runApp(options) {
-  const agent = options.agent;
-  const mcp = agent?.serve() ?? false;
-  let terminal = null;
-  const inline2 = options.rows !== void 0;
-  const height = (screen) => inline2 ? Math.max(1, Math.min(options.rows ?? 1, screen)) : screen;
-  const columns = options.output ? options.output.columns || 80 : process.stdout.columns || 80;
-  const rows = height(options.output ? options.output.rows || 24 : process.stdout.rows || 24);
-  const started = performance.now();
-  const clock = () => performance.now() - started;
-  const loop = createLoop(options, columns, rows, clock);
-  const capture = options.mouse === void 0 || options.mouse === false ? true : options.mouse;
-  let wantedMouse = loop.frame.mouse;
-  let asked = false;
-  const plain = plainOutput(process.env, options.output ? options.output.isTTY === true : process.stdout.isTTY === true);
-  const renderer = createRenderer(loop.styles, {
-    colors: options.colors ?? colorDepthOf(process.env),
-    inline: inline2,
-    plain
-  });
-  let pending = false;
-  let shown = null;
-  const painted = new Float64Array(FPS_WINDOW);
-  let paints = 0;
-  const interval = options.fps && options.fps > 0 ? 1e3 / options.fps : 0;
-  let ticker = null;
-  let animator = null;
-  let due = 0;
-  let stoppedWith = null;
-  let awaiting = false;
-  let halted = false;
-  let settleDone = null;
-  const completion = new Promise((resolve) => {
-    settleDone = resolve;
-  });
-  function finish(code) {
-    if (stoppedWith !== null) {
-      return;
-    }
-    stoppedWith = code;
-    settleDone?.(code);
-  }
-  function measure(now) {
-    let count = 0;
-    const kept = Math.min(paints, FPS_WINDOW);
-    for (let index = 0; index < kept; index++) {
-      if (now - (painted[index] ?? 0) < 1e3) {
-        count++;
+    /** Where each tile of a character is, top to bottom: where the player and gems start. */
+    find(key) {
+      const index = keys.indexOf(key);
+      const out = [];
+      if (index < 0) {
+        return out;
       }
-    }
-    return count;
-  }
-  function paint2(final = false) {
-    pending = false;
-    if (!terminal || halted) {
-      return;
-    }
-    if (loop.dirty) {
-      loop.frame.fps = measure(clock());
-      loop.draw();
-    }
-    if (loop.frame.mouse !== wantedMouse) {
-      wantedMouse = loop.frame.mouse;
-      terminal.setMouse(wantedMouse ? capture : false);
-    }
-    if (!loop.takeFrame()) {
-      return;
-    }
-    if ((!plain || inline2) && loop.frame.animating && !interval && !animator) {
-      animator = setTimeout(animateFrame, ANIMATION_INTERVAL);
-    }
-    if (!plain) {
-      const graphics = loop.frame.graphicsOut;
-      if (graphics.length) {
-        terminal.write(SYNC_START);
-        for (const piece of graphics) {
-          if (passthrough) {
-            for (const wrapped of passthroughPieces(piece)) {
-              terminal.write(wrapped);
-            }
-          } else {
-            terminal.write(piece);
-          }
-        }
-        graphics.length = 0;
-      }
-    }
-    if (!plain) {
-      const shape = renderer.shapeBytes(loop.frame.cursor);
-      if (shape.length) {
-        terminal.write(shape);
-      }
-    }
-    const bytes = renderer.render(loop.frame.cells, loop.frame.cursor);
-    if (plain) {
-      if (!inline2 && !final) {
-        return;
-      }
-      if (shown && sameBytes(shown, bytes)) {
-        return;
-      }
-      shown = bytes.slice();
-    }
-    terminal.write(bytes);
-    if (!asked && !final && !plain && loop.surfaces && loop.frame.surfaceUsed && process.env.TERM !== "linux") {
-      asked = true;
-      terminal.askBackground();
-    }
-    painted[paints % FPS_WINDOW] = clock();
-    paints++;
-  }
-  function animateFrame() {
-    animator = null;
-    if (terminal && !halted) {
-      loop.frame.redraw();
-    }
-  }
-  function tick() {
-    ticker = null;
-    if (!terminal || halted) {
-      return;
-    }
-    loop.frame.redraw();
-    const now = clock();
-    due = Math.max(due + interval, now);
-    ticker = setTimeout(tick, due - now);
-  }
-  loop.onDirty(() => {
-    if (!pending && !halted) {
-      pending = true;
-      setImmediate(paint2);
-    }
-  });
-  function halt() {
-    halted = true;
-    if (ticker) {
-      clearTimeout(ticker);
-      ticker = null;
-    }
-    if (animator) {
-      clearTimeout(animator);
-      animator = null;
-    }
-  }
-  function release2() {
-    if (ticker) {
-      clearTimeout(ticker);
-      ticker = null;
-    }
-    if (animator) {
-      clearTimeout(animator);
-      animator = null;
-    }
-    loop.frame.redraw();
-    paint2(true);
-    terminal?.restore();
-    terminal = null;
-  }
-  function stop() {
-    release2();
-    finish(0);
-  }
-  function exit(code = 0) {
-    release2();
-    finish(code);
-    process.exit(code);
-  }
-  function interrupt(code) {
-    release2();
-    finish(code);
-    if (awaiting) {
-      process.exitCode = code;
-    } else {
-      process.exit(code);
-    }
-  }
-  const app = {
-    frame: loop.frame,
-    stop,
-    exit,
-    /**
-     * A promise that settles when the app stops, with the code it stopped with: 0 for `stop`,
-     * `exit`'s code, or 130 for an unhandled Ctrl+C. Calling it takes over Ctrl+C: the terminal
-     * is given back and the promise settles, instead of the process exiting at once.
-     */
-    done: () => {
-      awaiting = true;
-      return completion;
-    },
-    redraw: () => loop.frame.redraw(),
-    /**
-     * Moves the focus to a part by its id, or to a component's id for its first part that takes
-     * keys. False when it isn't drawn, takes no keys, or a dialog keeps it out.
-     */
-    focus: (id) => {
-      const moved = loop.frame.focus(id);
-      if (moved) {
-        paint2();
-      }
-      return moved;
-    },
-    /** The id of the part with the focus, or "" when none takes it. */
-    focused: () => loop.frame.focused,
-    /** Draws now what changed, instead of on the next turn of the event loop. */
-    settle: paint2,
-    press: (shortcut) => {
-      loop.press(shortcut);
-      paint2();
-    },
-    type: (text2) => {
-      loop.type(text2);
-      paint2();
-    },
-    screen: () => {
-      paint2();
-      return loop.screen();
-    }
-  };
-  if (mcp) {
-    return app;
-  }
-  loop.frame.copy = (value) => {
-    terminal?.copy(value);
-  };
-  const passthrough = !plain && options.graphicsPassthrough === true;
-  loop.frame.graphics = !plain && (graphicsOf(process.env) || passthrough) && (options.colors ?? colorDepthOf(process.env)) === "truecolor";
-  function unhandled(item) {
-    if (matchesShortcut(item, "ctrl+c")) {
-      interrupt(130);
-    } else if (matchesShortcut(item, "ctrl+z")) {
-      terminal?.suspend();
-    }
-  }
-  terminal = bindTerminal({
-    input: options.input,
-    output: options.output,
-    inline: inline2,
-    plain,
-    keyEvents: options.heldKeys ?? false,
-    keyDelays: options.keyDelays,
-    mouse: inline2 ? false : options.mouse ?? false,
-    onSignal: options.onSignal,
-    onSignalStart: halt,
-    onKey: (item) => {
-      if (!loop.key(item)) {
-        unhandled(item);
-      }
-    },
-    onKeys: (items) => loop.keys(items, unhandled),
-    onResize: (size) => {
-      renderer.resize(size.columns);
-      loop.resize(size.columns, height(size.rows));
-    },
-    onPixels: (cell, screen) => {
-      loop.frame.cellSize = cell;
-      loop.frame.pixelSize = screen;
-      loop.frame.redraw();
-      paint2();
-    },
-    onRestore: () => inline2 ? renderer.leave() : renderer.shapeReset(),
-    onResume: () => {
-      renderer.invalidate();
-      loop.frame.redraw();
-      paint2();
-    }
-  });
-  paint2();
-  if (interval) {
-    due = clock();
-    tick();
-  }
-  agent?.listen(app);
-  return app;
-}
-function mouseReport(code, x, y, end) {
-  return `\x1B[<${code};${Math.max(0, x | 0) + 1};${Math.max(0, y | 0) + 1}${end}`;
-}
-function hex(value) {
-  return `#${(value & 16777215).toString(16).padStart(6, "0")}`;
-}
-function colorName(value) {
-  if (value < 0) {
-    return "default";
-  }
-  return value >= RGB ? hex(value) : value;
-}
-function createTestApp(options) {
-  let now = 0;
-  const loop = createLoop(options, options.columns ?? 80, options.rows ?? 24, () => now);
-  const reader = createKeyReader(options.keyDelays);
-  let cellReport = options.cellSize ?? null;
-  let screenReport = options.pixelSize ?? null;
-  function applyPixels() {
-    const rect = loop.frame.rect;
-    const columns = Math.max(1, rect.columns);
-    const rows = Math.max(1, rect.rows);
-    loop.frame.cellSize = cellReport ? cellReport : screenReport ? {
-      width: Math.max(1, Math.round(screenReport.width / columns)),
-      height: Math.max(1, Math.round(screenReport.height / rows))
-    } : null;
-    loop.frame.pixelSize = screenReport ? screenReport : cellReport ? { width: cellReport.width * columns, height: cellReport.height * rows } : null;
-  }
-  applyPixels();
-  let flushAt = 0;
-  const copied = [];
-  loop.frame.copy = (value) => {
-    copied.push(value);
-  };
-  loop.frame.graphics = options.graphics ?? false;
-  loop.setBackground(options.background ?? null);
-  loop.draw();
-  function settle() {
-    if (loop.dirty) {
-      loop.draw();
-    }
-  }
-  function input(data) {
-    loop.keys(reader.read(data));
-    const delay = reader.flushDelay();
-    flushAt = delay > 0 ? now + delay : 0;
-    settle();
-  }
-  return {
-    frame: loop.frame,
-    /** Sends what the terminal would: `"\r"`, `"\x1b[B"`, a bracketed paste. */
-    input,
-    /** Presses one key by its shortcut: `"down"`, `"enter"`, `"space"`, `"ctrl+k"`, `"x"`. */
-    press(shortcut) {
-      loop.press(shortcut);
-      settle();
-    },
-    /** Types text one keystroke at a time. */
-    type(text2) {
-      loop.type(text2);
-      settle();
-    },
-    /** The screen as lines of text, without trailing spaces. */
-    screen() {
-      settle();
-      return loop.screen();
-    },
-    /** Draws now what changed. */
-    settle,
-    /**
-     * Clicks the left button on a cell, counted from 0 at the top left: a press and a release,
-     * as the terminal sends them. Parts take the mouse in an app run with `mouse: true`.
-     */
-    click(x, y) {
-      input(mouseReport(0, x, y, "M") + mouseReport(0, x, y, "m"));
-    },
-    /** Turns the mouse wheel once over a cell, `"up"` or `"down"`. */
-    wheel(x, y, direction) {
-      input(mouseReport(direction === "up" ? 64 : 65, x, y, "M"));
-    },
-    /**
-     * Where `text` first is on the screen, from the top, as the cell it starts at: what `click`
-     * takes. Null when it isn't on the screen.
-     */
-    find(text2) {
-      settle();
-      const cells2 = loop.frame.cells;
-      for (let y = 0; y < cells2.rows; y++) {
-        const line = rowText(cells2, y);
-        const at = text2 ? line.indexOf(text2) : -1;
-        if (at < 0) {
-          continue;
-        }
-        let x = 0;
-        let index = 0;
-        const rowStart = y * cells2.columns;
-        while (x < cells2.columns && index < at) {
-          index += cellText(cells2, rowStart + x).length;
-          x++;
-        }
-        while (x < cells2.columns && cells2.widths[rowStart + x] === 0) {
-          x++;
-        }
-        return { x, y };
-      }
-      return null;
-    },
-    /** A cell of the screen, counted from 0 at the top left: its text and style. */
-    cell(x, y) {
-      settle();
-      const cells2 = loop.frame.cells;
-      const styles = loop.styles;
-      const onScreen = x >= 0 && y >= 0 && x < cells2.columns && y < cells2.rows;
-      const at = onScreen ? (y | 0) * cells2.columns + (x | 0) : -1;
-      const id = at >= 0 ? (cells2.styles[at] ?? 0) >>> 0 : 0;
-      const packed = id >= PACKED;
-      const attrs = packed ? 0 : styles.attributes[id] ?? 0;
-      const cell = {
-        text: at >= 0 ? cellText(cells2, at) : "",
-        fg: packed ? hex(packedColor(id, false)) : colorName(styles.foregrounds[id] ?? -1),
-        bg: packed ? hex(packedColor(id, true)) : colorName(styles.backgrounds[id] ?? -1),
-        bold: (attrs & BOLD) !== 0,
-        dim: (attrs & DIM) !== 0,
-        italic: (attrs & ITALIC) !== 0,
-        underline: (attrs & UNDERLINE) !== 0,
-        inverse: (attrs & INVERSE) !== 0,
-        strikethrough: (attrs & STRIKETHROUGH) !== 0,
-        link: packed ? "" : styles.links[id] ?? ""
-      };
-      return cell;
-    },
-    /**
-     * Moves the app's clock on by `ms` and draws: with `fps`, or after a frame that called
-     * `animate`, a frame as the timer would; otherwise only what changed.
-     */
-    advance(ms) {
-      now += Math.max(0, ms);
-      if (flushAt > 0 && now >= flushAt) {
-        flushAt = 0;
-        loop.keys(reader.flush());
-      }
-      if (options.fps && options.fps > 0 || loop.frame.animating) {
-        loop.frame.redraw();
-      }
-      settle();
-    },
-    /** What images sent the terminal, and empties it: their data and placements. */
-    graphics: () => {
-      let out = "";
-      for (const piece of loop.frame.graphicsOut.splice(0)) {
-        for (let at = 0; at < piece.length; at += 8192) {
-          out += String.fromCharCode(...piece.subarray(at, at + 8192));
+      for (let at = 0; at < cells.length; at++) {
+        if (cells[at] === index) {
+          out.push({ x: at % columns, y: Math.floor(at / columns) });
         }
       }
       return out;
-    },
-    /** What the app put on the clipboard, oldest first. */
-    copied: () => copied.slice(),
-    /**
-     * Moves the focus to a part by its id, or to a component's id for its first part that takes
-     * keys. False when it isn't drawn, takes no keys, or a dialog keeps it out.
-     */
-    focus(id) {
-      const moved = loop.frame.focus(id);
-      settle();
-      return moved;
-    },
-    /** The id of the part with the focus. */
-    focused: () => loop.frame.focused,
-    /**
-     * Changes the screen's size, as a terminal would: the screen's pixel report describes the old
-     * window, so it's dropped unless given again. A cell's report still holds and gives the new
-     * screen's size.
-     */
-    resize(columns, rows, pixels = {}) {
-      loop.resize(columns, rows);
-      screenReport = pixels.pixelSize ?? null;
-      if (pixels.cellSize) {
-        cellReport = pixels.cellSize;
+    }
+  };
+  return map;
+}
+function createCamera() {
+  const camera = {
+    x: 0,
+    y: 0,
+    /** Centers `x`, `y` in a view of `columns` by `rows`, kept inside `map` when it's bigger. */
+    follow(x, y, columns, rows, map) {
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(columns) || !Number.isFinite(rows)) {
+        return;
       }
-      applyPixels();
-      settle();
+      camera.x = Math.round(clamp(x - columns / 2, 0, map.columns - columns));
+      camera.y = Math.round(clamp(y - rows / 2, 0, map.rows - rows));
+    }
+  };
+  return camera;
+}
+function clamp(value, low, high) {
+  return high < low ? 0 : Math.max(low, Math.min(high, value));
+}
+function drawTilemap(frame, map, rect, camera) {
+  if (!Number.isFinite(rect.x) || !Number.isFinite(rect.y) || !Number.isFinite(rect.columns) || !Number.isFinite(rect.rows)) {
+    return;
+  }
+  const ids = map.idsFor(frame.styles);
+  const left = Math.max(0, Math.floor(-rect.x), Math.ceil(-camera.x));
+  const top = Math.max(0, Math.floor(-rect.y), Math.ceil(-camera.y));
+  const mapLeft = left + camera.x;
+  const mapTop = top + camera.y;
+  const screenLeft = rect.x + left;
+  const screenTop = rect.y + top;
+  const width = Math.min(rect.columns - left, Math.ceil(frame.cells.columns - screenLeft), Math.ceil(map.columns - mapLeft));
+  const height = Math.min(rect.rows - top, Math.ceil(frame.cells.rows - screenTop), Math.ceil(map.rows - mapTop));
+  for (let y = 0; y < height; y++) {
+    const mapY = mapTop + y;
+    for (let x = 0; x < width; x++) {
+      const index = map.cells[mapY * map.columns + mapLeft + x] ?? 0;
+      const codePoint = map.drawn[index] ?? 0;
+      if (codePoint) {
+        setCell(frame.cells, screenLeft + x, screenTop + y, codePoint, ids[index] ?? 0);
+      }
+    }
+  }
+}
+function overlaps(a, b) {
+  return a.x < b.x + b.columns && b.x < a.x + a.columns && a.y < b.y + b.rows && b.y < a.y + a.rows;
+}
+function blocked(map, box) {
+  const left = Math.floor(box.x + EDGE);
+  const right = Math.floor(box.x + box.columns - EDGE);
+  const top = Math.floor(box.y + EDGE);
+  const bottom = Math.floor(box.y + box.rows - EDGE);
+  if (left > right || top > bottom) {
+    return false;
+  }
+  if (!(left >= 0 && top >= 0 && right < map.columns && bottom < map.rows)) {
+    return true;
+  }
+  for (let y = top; y <= bottom; y++) {
+    for (let x = left; x <= right; x++) {
+      if (map.solid(x, y)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+var Hit = { left: 1, right: 2, top: 4, bottom: 8 };
+function moveBody(map, body, dx, dy) {
+  if (!Number.isFinite(body.x) || !Number.isFinite(body.y) || !Number.isFinite(body.columns) || !Number.isFinite(body.rows)) {
+    return 0;
+  }
+  let hit = 0;
+  for (let axis = 0; axis < 2; axis++) {
+    const across = axis === 0;
+    let left = across ? dx : dy;
+    if (!Number.isFinite(left)) {
+      continue;
+    }
+    let strides = 2 * (across ? map.columns : map.rows) + 4;
+    while (left !== 0) {
+      const step = strides-- > 0 ? Math.max(-REACH, Math.min(REACH, left)) : left;
+      left -= step;
+      if (across) {
+        body.x += step;
+      } else {
+        body.y += step;
+      }
+      if (!blocked(map, body)) {
+        continue;
+      }
+      if (across) {
+        body.x = step > 0 ? Math.floor(body.x + body.columns - EDGE) - body.columns : Math.floor(body.x + EDGE) + 1;
+        hit |= step > 0 ? Hit.right : Hit.left;
+      } else {
+        body.y = step > 0 ? Math.floor(body.y + body.rows - EDGE) - body.rows : Math.floor(body.y + EDGE) + 1;
+        hit |= step > 0 ? Hit.bottom : Hit.top;
+      }
+      left = 0;
+    }
+  }
+  return hit;
+}
+function touches(map, box, key) {
+  const left = Math.floor(box.x + EDGE);
+  const right = Math.floor(box.x + box.columns - EDGE);
+  const top = Math.floor(box.y + EDGE);
+  const bottom = Math.floor(box.y + box.rows - EDGE);
+  if (!(left <= right && top <= bottom)) {
+    return false;
+  }
+  if (key === "" && (left < 0 || top < 0 || right >= map.columns || bottom >= map.rows)) {
+    return true;
+  }
+  const fromX = Math.max(0, left);
+  const toX = Math.min(map.columns - 1, right);
+  const fromY = Math.max(0, top);
+  const toY = Math.min(map.rows - 1, bottom);
+  for (let y = fromY; y <= toY; y++) {
+    for (let x = fromX; x <= toX; x++) {
+      if (map.get(x, y) === key) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+function createFixedStep(tick, options = {}) {
+  const rate = options.rate ?? 60;
+  const catchUp = options.most ?? 250;
+  const perSecond = Number.isFinite(rate) && rate > 0 ? Math.min(rate, 1e3) : 60;
+  const step = 1e3 / Math.max(1, perSecond);
+  const wanted = Number.isFinite(catchUp) && catchUp >= 0 ? catchUp : 250;
+  const most = Math.max(step, Math.min(wanted, step * MAX_TICKS));
+  let last = -1;
+  let owed = 0;
+  const fixed = {
+    /** How far it is between the last tick and the next, as of the last `update`. */
+    alpha: 0,
+    /** The ticks it has run. */
+    ticks: 0,
+    /** Runs the ticks this frame owes, and returns `alpha`. */
+    update(frame) {
+      frame.animate();
+      if (Number.isFinite(frame.time)) {
+        owed += last < 0 ? 0 : Math.min(most, Math.max(0, frame.time - last));
+        last = frame.time;
+      }
+      let ran = 0;
+      while (owed >= step && ran < MAX_TICKS) {
+        owed -= step;
+        ran++;
+        fixed.ticks++;
+        tick(step / 1e3);
+      }
+      if (owed >= step) {
+        owed = 0;
+      }
+      fixed.alpha = owed / step;
+      return fixed.alpha;
+    },
+    /** Starts again from the next frame, after a pause: the time paused isn't caught up. */
+    reset() {
+      last = -1;
+      owed = 0;
+      fixed.alpha = 0;
+    }
+  };
+  return fixed;
+}
+function lerp(from, to, amount) {
+  return from + (to - from) * amount;
+}
+
+// package/dist/draw/meter.js
+var EIGHTHS = [9615, 9614, 9613, 9612, 9611, 9610, 9609];
+var FULL2 = 9608;
+var TRACK = 9617;
+function drawMeter(frame, rect, value, options = {}) {
+  const fill2 = options.style ?? frame.theme.primary;
+  const rest = options.track ?? frame.theme.muted;
+  const style = typeof fill2 === "number" ? fill2 : frame.styles.style(fill2);
+  const track = typeof rest === "number" ? rest : frame.styles.style(rest);
+  const share = Number.isNaN(value) ? 0 : Math.max(0, Math.min(1, value));
+  const eighths = Math.round(share * rect.columns * 8);
+  const full = eighths >> 3;
+  const part = eighths & 7;
+  for (let row = 0; row < rect.rows; row++) {
+    const y = rect.y + row;
+    for (let column = 0; column < rect.columns; column++) {
+      const x = rect.x + column;
+      if (column < full) {
+        setCell(frame.cells, x, y, FULL2, style);
+      } else if (column === full && part) {
+        setCell(frame.cells, x, y, EIGHTHS[part - 1] ?? FULL2, style);
+      } else {
+        setCell(frame.cells, x, y, TRACK, track);
+      }
+    }
+  }
+}
+
+// package/dist/draw/sparkline.js
+var BARS = [9601, 9602, 9603, 9604, 9605, 9606, 9607, 9608];
+function drawSparkline(frame, rect, values, options = {}) {
+  const given = options.style ?? frame.theme.primary;
+  const style = typeof given === "number" ? given : frame.styles.style(given);
+  const shown = Math.min(values.length, Math.max(0, rect.columns));
+  const first = values.length - shown;
+  const min = options.min ?? 0;
+  let max = options.max ?? Number.NEGATIVE_INFINITY;
+  if (options.max === void 0) {
+    for (let index = first; index < values.length; index++) {
+      const value = values[index] ?? Number.NaN;
+      if (value > max) {
+        max = value;
+      }
+    }
+  }
+  const range = max - min;
+  const height = rect.rows * 8;
+  const x = rect.x + rect.columns - shown;
+  for (let column = 0; column < shown; column++) {
+    const value = values[first + column] ?? Number.NaN;
+    if (!(range > 0) || Number.isNaN(value)) {
+      continue;
+    }
+    let eighths = Math.round((Math.min(max, value) - min) / range * height);
+    for (let row = rect.rows - 1; row >= 0 && eighths > 0; row--) {
+      setCell(frame.cells, x + column, rect.y + row, BARS[Math.min(8, eighths) - 1] ?? 9608, style);
+      eighths -= 8;
+    }
+  }
+}
+
+// package/dist/keymap/keymap.js
+function scopesOf(scope) {
+  if (scope === void 0) {
+    return [];
+  }
+  return typeof scope === "string" ? [scope] : scope;
+}
+function keysOf(binding) {
+  return typeof binding.keys === "string" ? [binding.keys] : binding.keys;
+}
+function compileShortcut(shortcut) {
+  const parts = shortcut.toLowerCase().split("+");
+  let bits = 0;
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+    bits |= part === "ctrl" ? 1 : part === "alt" ? 2 : part === "shift" ? 4 : 0;
+  }
+  return { bits, target: parts[parts.length - 1] };
+}
+function compileSlot(binding) {
+  const keys = binding.keys;
+  return {
+    binding,
+    keys,
+    snapshot: typeof keys === "string" ? [] : [...keys],
+    shortcuts: keysOf(binding).map(compileShortcut)
+  };
+}
+function matchesText(typed, target) {
+  if (typed.length === 1) {
+    const code = typed.charCodeAt(0);
+    if (code === 32) {
+      return target === "space";
+    }
+    if (code < 128) {
+      return target.length === 1 && (code >= 65 && code <= 90 ? code + 32 : code) === target.charCodeAt(0);
+    }
+  }
+  return typed.toLowerCase() === target;
+}
+function matchesBinding(shortcuts, key) {
+  const bits = (key.ctrl ? 1 : 0) | (key.alt ? 2 : 0) | (key.shift ? 4 : 0);
+  for (let i = 0; i < shortcuts.length; i++) {
+    const shortcut = shortcuts[i];
+    if (shortcut.bits !== bits) {
+      continue;
+    }
+    if (key.name === "char" ? matchesText(key.text, shortcut.target) : key.name === shortcut.target) {
+      return true;
+    }
+  }
+  return false;
+}
+function createKeymap(input) {
+  const options = Array.isArray(input) ? { bindings: input } : input;
+  const bindings = options.bindings;
+  const disabled = [...options.disabledScopes ?? []];
+  const slots = bindings.map(compileSlot);
+  function isScopeEnabled(scope) {
+    return disabled.indexOf(scope) < 0;
+  }
+  function applies(binding, active) {
+    if (binding.scope !== void 0) {
+      if (active.indexOf(binding.scope) < 0 || !isScopeEnabled(binding.scope)) {
+        return false;
+      }
+    }
+    return binding.when ? binding.when() : true;
+  }
+  function shortcutsAt(at, binding) {
+    const keys = binding.keys;
+    const slot = slots[at];
+    if (slot !== void 0 && slot.binding === binding && slot.keys === keys) {
+      if (typeof keys === "string") {
+        return slot.shortcuts;
+      }
+      let same3 = slot.snapshot.length === keys.length;
+      for (let i = 0; same3 && i < keys.length; i++) {
+        same3 = slot.snapshot[i] === keys[i];
+      }
+      if (same3) {
+        return slot.shortcuts;
+      }
+    }
+    const next = compileSlot(binding);
+    slots[at] = next;
+    return next.shortcuts;
+  }
+  function scan2(key, name, scope) {
+    for (let i = 0; i < bindings.length; i++) {
+      const binding = bindings[i];
+      if (binding.scope !== name) {
+        continue;
+      }
+      if (!matchesBinding(shortcutsAt(i, binding), key)) {
+        continue;
+      }
+      if (binding.when && !binding.when()) {
+        if (name !== void 0 && (!isScopeEnabled(name) || Array.isArray(scope) && scope.indexOf(name) < 0)) {
+          return null;
+        }
+        continue;
+      }
+      return binding.action;
+    }
+    return null;
+  }
+  function handle(key, scope) {
+    if (slots.length > bindings.length) {
+      slots.length = bindings.length;
+    }
+    if (scope !== void 0) {
+      for (let i = 0; i < (typeof scope === "string" ? 1 : scope.length); i++) {
+        const name = typeof scope === "string" ? scope : scope[i];
+        const action = isScopeEnabled(name) ? scan2(key, name, scope) : null;
+        if (action !== null) {
+          return action;
+        }
+      }
+    }
+    return scan2(key, void 0);
+  }
+  function help(scope) {
+    const active = scopesOf(scope);
+    const entries = [];
+    for (const binding of bindings) {
+      if (!binding.description) {
+        continue;
+      }
+      if (!applies(binding, active)) {
+        continue;
+      }
+      const entry = {
+        action: binding.action,
+        keys: [...keysOf(binding)],
+        description: binding.description
+      };
+      if (binding.scope !== void 0) {
+        entry.scope = binding.scope;
+      }
+      entries.push(entry);
+    }
+    return entries;
+  }
+  function setScopeEnabled(scope, enabled) {
+    const at = disabled.indexOf(scope);
+    if (!enabled && at < 0) {
+      disabled.push(scope);
+    } else if (enabled && at >= 0) {
+      disabled.splice(at, 1);
+    }
+  }
+  return { handle, help, setScopeEnabled, isScopeEnabled };
+}
+function drawHelp(frame, rect, entries, options = {}) {
+  if (rect.columns <= 0 || rect.rows <= 0) {
+    return rect.x;
+  }
+  let value = options.empty ?? "";
+  if (entries.length > 0) {
+    const separator = options.separator ?? " \xB7 ";
+    const hints = [];
+    for (const entry of entries) {
+      hints.push(`${entry.keys.join(" / ")} ${entry.description}`);
+    }
+    value = hints.join(separator);
+  }
+  if (value === "") {
+    return rect.x;
+  }
+  return text(frame, rect.x, rect.y, truncate(value, rect.columns), options.style ?? frame.theme.muted, rect);
+}
+
+// package/dist/app/classic.js
+var classic = { theme: classicTheme, glyphs: classicGlyphs, spacing: defaultSpacing };
+
+// package/dist/behaviors/capture.js
+function startCapture(frame, handler, options) {
+  const attempt = (frame.captureId ?? 0) + 1;
+  frame.captureId = attempt;
+  const previous = frame.captureEnd;
+  if (previous) {
+    previous(true);
+    if (frame.captureId !== attempt || frame.captureEnd) {
+      return;
+    }
+  }
+  const root = frame.pointerRoot;
+  const onCancel = options?.onCancel;
+  const cancelOnEscape = options?.cancelOnEscape === true;
+  const button = options?.button;
+  let active = true;
+  const allowed = () => {
+    const check2 = frame.keysFirstAllowed;
+    return !check2 || root !== "" && check2(root);
+  };
+  const end = (cancel) => {
+    if (!active) {
+      return;
+    }
+    active = false;
+    frame.captureEnd = null;
+    frame.captureKey = null;
+    if (cancel) {
+      onCancel?.();
+    }
+  };
+  frame.captureKey = (key) => {
+    if (!active) {
+      return 0;
+    }
+    const mouse = key.mouse;
+    if (mouse) {
+      const action = mouse.action;
+      if (action === "drag" || action === "move" || action === "release") {
+        frame.pointer.x = mouse.x;
+        frame.pointer.y = mouse.y;
+        const handled = handler(key);
+        if (action === "release" && (button === void 0 || mouse.button === button)) {
+          end(false);
+        }
+        return handled ? 1 : 3;
+      }
+      return 0;
+    }
+    if (key.name === "blur" && allowed()) {
+      end(true);
+    } else if (key.name === "escape" && cancelOnEscape && allowed()) {
+      end(true);
+      return 2;
+    }
+    return 0;
+  };
+  frame.captureEnd = end;
+}
+function capturePointer(frame, handler, options) {
+  installPointerCapture(frame);
+  startCapture(frame, handler, options);
+}
+function installPointerCapture(frame) {
+  if (frame.capturePointer) {
+    return;
+  }
+  frame.capturePointer = (handler, options) => startCapture(frame, handler, options);
+  frame.releasePointer = () => {
+    releasePointer(frame);
+  };
+}
+function releasePointer(frame) {
+  if (frame.captureEnd) {
+    frame.captureEnd(false);
+    return;
+  }
+  frame.captureKey = null;
+}
+
+// package/dist/behaviors/collection.js
+var PLAIN_MIN = 8;
+function samePlainEntries(rows, state, entries) {
+  if (entries.length !== state.count || !state.rowsReady) {
+    return false;
+  }
+  for (let index = 0; index < entries.length; index++) {
+    const row = rows[index];
+    const item = entries[index];
+    if (row === void 0 || row.kind !== "item" || row.value !== item.value || row.label !== (item.label || item.value) || row.disabled !== (item.disabled === true) || row.item !== item) {
+      return false;
+    }
+  }
+  return true;
+}
+function ensurePlainFirstEnabled(state) {
+  if (state.firstReady) {
+    return;
+  }
+  state.firstReady = true;
+  state.firstEnabled = "";
+  const entries = state.entries;
+  for (let at = 0; at < state.count; at++) {
+    const item = entries[at];
+    if (item.disabled !== true) {
+      state.firstEnabled = item.value;
+      return;
+    }
+  }
+}
+function ensurePlainValues(state) {
+  if (state.values === null) {
+    state.values = [];
+  }
+  if (state.valuesReady) {
+    return;
+  }
+  const next = state.values;
+  const entries = state.entries;
+  for (let at = 0; at < state.count; at++) {
+    if (at < next.length) {
+      next[at] = entries[at].value;
+    } else {
+      next.push(entries[at].value);
+    }
+  }
+  while (next.length > state.count) {
+    next.pop();
+  }
+  state.valuesReady = true;
+}
+function ensurePlainIndex(state) {
+  if (state.indexReady) {
+    return;
+  }
+  ensurePlainValues(state);
+  if (state.index === null) {
+    state.index = /* @__PURE__ */ new Map();
+  }
+  const index = state.index;
+  index.clear();
+  const entries = state.entries;
+  for (let at = 0; at < state.count; at++) {
+    index.set(entries[at].value, at);
+  }
+  state.indexReady = true;
+}
+function refreshPlain(rows, state, wantRows, wantValues, wantIndex, wantFirst) {
+  const entries = state.entries;
+  const count = state.count;
+  const needValues = wantValues || wantIndex;
+  if (needValues && state.values === null) {
+    state.values = [];
+  }
+  if (wantIndex && state.index === null) {
+    state.index = /* @__PURE__ */ new Map();
+  }
+  const values = needValues ? state.values : null;
+  const index = wantIndex ? state.index : null;
+  const previousCount = values === null ? 0 : values.length;
+  let rowCount = 0;
+  let found = false;
+  if (wantFirst) {
+    state.firstEnabled = "";
+  }
+  for (let at = 0; at < count; at++) {
+    const item = entries[at];
+    if (index !== null && values !== null) {
+      const previous = at < previousCount ? values[at] : void 0;
+      if (previous !== void 0 && previous !== item.value && index.get(previous) === at) {
+        index.delete(previous);
+      }
+      index.set(item.value, at);
+    }
+    if (wantRows) {
+      const row = rows[at];
+      if (row === void 0) {
+        rows.push({
+          kind: "item",
+          value: item.value,
+          label: item.label || item.value,
+          disabled: item.disabled === true,
+          itemIndex: at,
+          item
+        });
+      } else {
+        row.kind = "item";
+        row.value = item.value;
+        row.label = item.label || item.value;
+        row.disabled = item.disabled === true;
+        row.itemIndex = at;
+        row.item = item;
+      }
+      rowCount++;
+    }
+    if (values !== null) {
+      if (at < values.length) {
+        values[at] = item.value;
+      } else {
+        values.push(item.value);
+      }
+    }
+    if (wantFirst && !found && item.disabled !== true) {
+      found = true;
+      state.firstEnabled = item.value;
+    }
+  }
+  if (index !== null && values !== null) {
+    for (let at = count; at < previousCount; at++) {
+      const previous = values[at];
+      if (previous !== void 0 && index.get(previous) === at) {
+        index.delete(previous);
+      }
+    }
+  }
+  if (values !== null) {
+    while (values.length > count) {
+      values.pop();
+    }
+  }
+  if (wantRows) {
+    while (rows.length > rowCount) {
+      rows.pop();
+    }
+  }
+  if (wantRows) {
+    state.rowsReady = true;
+  }
+  if (needValues) {
+    state.valuesReady = true;
+  }
+  if (wantIndex) {
+    state.indexReady = true;
+  }
+  if (wantFirst) {
+    state.firstReady = true;
+  }
+}
+function buildPlainRows(rows, state) {
+  if (!state.rowsReady) {
+    refreshPlain(rows, state, true, false, false, false);
+  }
+  return state.count;
+}
+function createCollection(options) {
+  const rows = [];
+  const values = [];
+  const items = [];
+  const itemIndexByValue = /* @__PURE__ */ new Map();
+  const rowIndexByValue = /* @__PURE__ */ new Map();
+  let rowCount = 0;
+  let itemCount = 0;
+  let firstEnabled = "";
+  let enabledFound = false;
+  let cachedItems = null;
+  let cachedEntries = null;
+  let cachedGeneration = -1;
+  let synced = false;
+  let plainState = null;
+  function rowAt(index) {
+    const row = rows[index];
+    if (row !== void 0) {
+      return row;
+    }
+    const fresh = {
+      kind: "item",
+      value: "",
+      label: "",
+      disabled: false,
+      itemIndex: -1,
+      item: null
+    };
+    rows.push(fresh);
+    return fresh;
+  }
+  function writeRow(kind, value, label, disabled, itemIndex, item) {
+    const at = rowCount;
+    const row = rowAt(at);
+    if ((kind !== "item" || row.value !== value) && rowIndexByValue.get(row.value) === at) {
+      rowIndexByValue.delete(row.value);
+    }
+    row.kind = kind;
+    row.value = value;
+    row.label = label;
+    row.disabled = disabled;
+    row.itemIndex = itemIndex;
+    row.item = item;
+    rowCount++;
+    return at;
+  }
+  function writeItem(item) {
+    const at = itemCount;
+    const disabled = item.disabled === true;
+    const previous = values[at];
+    if (previous !== void 0 && previous !== item.value && itemIndexByValue.get(previous) === at) {
+      itemIndexByValue.delete(previous);
+    }
+    values[at] = item.value;
+    items[at] = item;
+    itemCount++;
+    const rowIndex = writeRow("item", item.value, item.label || item.value, disabled, at, item);
+    if (itemIndexByValue.get(item.value) !== at) {
+      itemIndexByValue.set(item.value, at);
+    }
+    if (rowIndexByValue.get(item.value) !== rowIndex) {
+      rowIndexByValue.set(item.value, rowIndex);
+    }
+    if (!disabled && !enabledFound) {
+      firstEnabled = item.value;
+      enabledFound = true;
+    }
+  }
+  function sameItem(item, rowIndex, itemIndex) {
+    const row = rows[rowIndex];
+    if (row === void 0 || row.kind !== "item") {
+      return false;
+    }
+    return row.value === item.value && row.label === (item.label || item.value) && row.disabled === (item.disabled === true) && row.itemIndex === itemIndex && row.item === item && values[itemIndex] === item.value && items[itemIndex] === item;
+  }
+  function sameEntries(entries) {
+    let rowIndex = 0;
+    let itemIndex = 0;
+    for (let index = 0; index < entries.length; index++) {
+      const entry = entries[index];
+      const row = rows[rowIndex];
+      if ("type" in entry && entry.type === "group") {
+        if (row === void 0 || row.kind !== "group" || row.label !== (entry.label ?? "")) {
+          return false;
+        }
+        rowIndex++;
+        for (let child = 0; child < entry.items.length; child++) {
+          if (!sameItem(entry.items[child], rowIndex, itemIndex)) {
+            return false;
+          }
+          rowIndex++;
+          itemIndex++;
+        }
+      } else if ("type" in entry && entry.type === "separator") {
+        if (row === void 0 || row.kind !== "separator") {
+          return false;
+        }
+        rowIndex++;
+      } else {
+        if (!sameItem(entry, rowIndex, itemIndex)) {
+          return false;
+        }
+        rowIndex++;
+        itemIndex++;
+      }
+    }
+    return rowIndex === rowCount && itemIndex === itemCount;
+  }
+  function adoptPlain(state, current, eager) {
+    const hadRows = state.rowsReady;
+    const hadValues = state.valuesReady;
+    const hadIndex = state.indexReady;
+    const hadFirst = state.firstReady;
+    state.entries = current;
+    state.count = current.length;
+    state.rowsReady = false;
+    state.valuesReady = false;
+    state.indexReady = false;
+    state.firstReady = false;
+    if (eager) {
+      refreshPlain(rows, state, true, true, true, true);
+      return;
+    }
+    if (hadRows || hadValues || hadIndex) {
+      refreshPlain(rows, state, hadRows, hadValues, hadIndex, hadFirst);
+    }
+  }
+  function finishRebuild(previousRowCount, previousItemCount) {
+    for (let at = itemCount; at < previousItemCount; at++) {
+      const previous = values[at];
+      if (previous !== void 0 && itemIndexByValue.get(previous) === at) {
+        itemIndexByValue.delete(previous);
+      }
+    }
+    for (let at = rowCount; at < previousRowCount; at++) {
+      const row = rows[at];
+      if (row !== void 0 && row.kind === "item" && rowIndexByValue.get(row.value) === at) {
+        rowIndexByValue.delete(row.value);
+      }
+    }
+    while (rows.length > rowCount) {
+      rows.pop();
+    }
+    while (values.length > itemCount) {
+      values.pop();
+    }
+    while (items.length > itemCount) {
+      items.pop();
+    }
+  }
+  function syncItems(itemsOf2) {
+    const current = itemsOf2();
+    const generation = options.generation ? options.generation() : -1;
+    if (synced && current === cachedItems && generation === cachedGeneration) {
+      return;
+    }
+    if (synced && plainState !== null && samePlainEntries(rows, plainState, current)) {
+      plainState.entries = current;
+      cachedItems = current;
+      cachedGeneration = generation;
+      return;
+    }
+    cachedItems = current;
+    cachedGeneration = generation;
+    synced = true;
+    if (plainState === null) {
+      plainState = {
+        entries: current,
+        count: 0,
+        values: null,
+        valuesReady: false,
+        index: null,
+        indexReady: false,
+        firstEnabled: "",
+        firstReady: false,
+        rowsReady: false
+      };
+    }
+    adoptPlain(plainState, current, current.length < PLAIN_MIN);
+  }
+  function rebuildGrouped(entries) {
+    const previousRowCount = rowCount;
+    const previousItemCount = itemCount;
+    rowCount = 0;
+    itemCount = 0;
+    enabledFound = false;
+    firstEnabled = "";
+    for (let index = 0; index < entries.length; index++) {
+      const entry = entries[index];
+      if ("type" in entry && entry.type === "group") {
+        writeRow("group", "", entry.label ?? "", false, -1, null);
+        for (let child = 0; child < entry.items.length; child++) {
+          writeItem(entry.items[child]);
+        }
+      } else if ("type" in entry && entry.type === "separator") {
+        writeRow("separator", "", "", false, -1, null);
+      } else {
+        writeItem(entry);
+      }
+    }
+    finishRebuild(previousRowCount, previousItemCount);
+  }
+  function sync() {
+    if (options.items !== void 0) {
+      syncItems(options.items);
+      return;
+    }
+    const entries = options.entries === void 0 ? [] : options.entries();
+    const generation = options.generation ? options.generation() : -1;
+    if (synced && entries === cachedEntries && generation === cachedGeneration) {
+      return;
+    }
+    if (synced && plainState === null && sameEntries(entries)) {
+      cachedEntries = entries;
+      cachedGeneration = generation;
+      return;
+    }
+    cachedEntries = entries;
+    cachedGeneration = generation;
+    synced = true;
+    plainState = null;
+    rebuildGrouped(entries);
+  }
+  function indexOf2(value) {
+    sync();
+    if (plainState !== null) {
+      ensurePlainIndex(plainState);
+      const index2 = plainState.index === null ? void 0 : plainState.index.get(value);
+      if (index2 === void 0 || index2 < 0 || index2 >= plainState.count) {
+        return -1;
+      }
+      return index2;
+    }
+    const index = itemIndexByValue.get(value);
+    if (index === void 0 || index < 0 || index >= itemCount) {
+      return -1;
+    }
+    return values[index] === value ? index : -1;
+  }
+  return {
+    /** Every drawable row, including group headings and separators, in draw order. */
+    rows() {
+      sync();
+      if (plainState !== null) {
+        rowCount = buildPlainRows(rows, plainState);
+      }
+      return rows;
+    },
+    /** How many items there are, without group headings or separators. */
+    count() {
+      sync();
+      return plainState === null ? itemCount : plainState.count;
+    },
+    /** How many drawable rows there are, group headings and separators included. */
+    rowCount() {
+      sync();
+      return plainState === null ? rowCount : plainState.count;
+    },
+    /** The item values in order, in an array reused until the entries change. */
+    values() {
+      sync();
+      if (plainState === null) {
+        return values;
+      }
+      ensurePlainValues(plainState);
+      return plainState.values;
+    },
+    /** The item at an item index, or undefined. */
+    itemAt(index) {
+      sync();
+      if (plainState !== null) {
+        return index >= 0 && index < plainState.count ? plainState.entries[index] : void 0;
+      }
+      return items[index];
+    },
+    /** An item's index among items, or -1. */
+    indexOf: indexOf2,
+    /** Whether an item is in the collection. */
+    has(value) {
+      return indexOf2(value) >= 0;
+    },
+    /** An item's label; the value when it has none, or when it is not in the collection. */
+    labelOf(value) {
+      const index = indexOf2(value);
+      if (index < 0) {
+        return value;
+      }
+      const item = plainState === null ? items[index] : plainState.entries[index];
+      return item === void 0 ? value : item.label || value;
+    },
+    /** The label of the item at an item index; empty when there is none. */
+    labelAt(index) {
+      sync();
+      const item = plainState === null ? items[index] : index >= 0 && index < plainState.count ? plainState.entries[index] : void 0;
+      return item === void 0 ? "" : item.label || item.value;
+    },
+    /** Whether an item is disabled; false when it is not in the collection. */
+    isDisabled(value) {
+      const index = indexOf2(value);
+      if (index < 0) {
+        return false;
+      }
+      const item = plainState === null ? items[index] : plainState.entries[index];
+      return item?.disabled === true;
+    },
+    /** Whether the item at an item index is disabled. */
+    isDisabledAt(index) {
+      sync();
+      if (plainState !== null) {
+        return index >= 0 && index < plainState.count && plainState.entries[index]?.disabled === true;
+      }
+      return items[index]?.disabled === true;
+    },
+    /** The first item that is not disabled, or empty when every item is disabled. */
+    firstEnabled() {
+      sync();
+      if (plainState === null) {
+        return firstEnabled;
+      }
+      ensurePlainFirstEnabled(plainState);
+      return plainState.firstEnabled;
+    },
+    /** The visual row of an item in `rows()`, for scrolling it into view, or -1. */
+    rowIndexOf(value) {
+      sync();
+      if (plainState !== null) {
+        return indexOf2(value);
+      }
+      const index = rowIndexByValue.get(value);
+      if (index === void 0 || index < 0 || index >= rowCount) {
+        return -1;
+      }
+      const row = rows[index];
+      return row !== void 0 && row.kind === "item" && row.value === value ? index : -1;
     }
   };
 }
 
-// package/dist/behaviors/scroll.js
-function scrollIntoView(offset, index, rows, total) {
-  const most = Math.max(0, total - rows);
-  let next = offset;
-  if (index < next) {
-    next = index;
-  } else if (index >= next + rows) {
-    next = index - rows + 1;
+// package/dist/behaviors/dismiss.js
+function createDismiss(options) {
+  function refuse(reason, key) {
+    options.onDismissAttempt?.({ reason, key });
+    return false;
   }
-  return Math.max(0, Math.min(most, next));
-}
-
-// package/dist/behaviors/text-editing.js
-function after(text2, index) {
-  return index >= text2.length ? text2.length : clusterEnd(clusterAt(text2, index));
-}
-function before(text2, index) {
-  let at = 0;
-  let previous = 0;
-  while (at < index && at < text2.length) {
-    previous = at;
-    at = clusterEnd(clusterAt(text2, at));
-  }
-  return previous;
-}
-function isWordChar(char) {
-  return char !== "" && !/\s/.test(char) && !/[.,;:!?'"()[\]{}<>/\\|`~@#$%^&*+=-]/.test(char);
-}
-function wordAfter(text2, index) {
-  let at = index;
-  while (at < text2.length && !isWordChar(text2[at] ?? "")) {
-    at = after(text2, at);
-  }
-  while (at < text2.length && isWordChar(text2[at] ?? "")) {
-    at = after(text2, at);
-  }
-  return at;
-}
-function wordBefore(text2, index) {
-  let at = 0;
-  let start = 0;
-  let ended = 0;
-  let word = false;
-  while (at < index && at < text2.length) {
-    const next = isWordChar(text2[at] ?? "");
-    if (next && !word) {
-      start = at;
-    } else if (!next && word) {
-      ended = start;
+  function outside(key) {
+    const closes = options.closeOnOutsidePress?.();
+    if (closes !== true) {
+      return closes === false ? refuse("outside-press", key) : false;
     }
-    word = next;
-    at = clusterEnd(clusterAt(text2, at));
+    return options.close("outside-press", key);
   }
-  return word ? start : ended;
-}
-function editText(state, key2) {
-  const { value } = state;
-  const cursor = Math.max(0, Math.min(value.length, state.cursor));
-  const replace = (start, end, text2, reason) => ({
-    value: value.slice(0, start) + text2 + value.slice(end),
-    cursor: start + text2.length,
-    reason
-  });
-  const move = (to) => ({ value, cursor: to, reason: "cursor" });
-  const ctrl = (letter) => key2.ctrl && !key2.alt && key2.name === "char" && key2.text === letter;
-  const alt = (letter) => key2.alt && !key2.ctrl && key2.name === "char" && key2.text === letter;
-  if (key2.name === "paste") {
-    return replace(cursor, cursor, key2.text.replace(/\r\n|\r|\n|\t/g, " "), "input-change");
+  function escape(key) {
+    if (!options.open() || key.name !== "escape") {
+      return false;
+    }
+    if (options.dismissible?.() === false) {
+      return refuse("escape-key", key);
+    }
+    return options.close("escape-key", key);
   }
-  if (key2.name === "char" && !key2.ctrl && !key2.alt) {
-    return replace(cursor, cursor, key2.text, "input-change");
+  function register(frame, config) {
+    if (!options.open()) {
+      return void 0;
+    }
+    const layer = {
+      id: config.id,
+      owner: config.owner,
+      rect: config.rect,
+      modal: config.modal,
+      contains: config.contains ?? null,
+      keysFirst: options.keysFirst ?? null,
+      keysFirstOwner: config.owner,
+      keys: null,
+      keysOwner: "",
+      onEscape: escape,
+      onEscapeOwner: config.owner,
+      onOutsidePress: outside,
+      onOutsidePressOwner: config.owner,
+      initialFocus: config.initialFocus ?? "",
+      finalFocus: config.finalFocus ?? "",
+      restoreFocus: config.restoreFocus !== false
+    };
+    frame.layers.push(layer);
+    return layer;
   }
-  if (key2.name === "left") {
-    return move(key2.alt || key2.ctrl ? wordBefore(value, cursor) : before(value, cursor));
-  }
-  if (key2.name === "right") {
-    return move(key2.alt || key2.ctrl ? wordAfter(value, cursor) : after(value, cursor));
-  }
-  if (key2.name === "home" || ctrl("a")) {
-    return move(0);
-  }
-  if (key2.name === "end" || ctrl("e")) {
-    return move(value.length);
-  }
-  if (alt("b")) {
-    return move(wordBefore(value, cursor));
-  }
-  if (alt("f")) {
-    return move(wordAfter(value, cursor));
-  }
-  if (key2.name === "backspace") {
-    const start = key2.alt || key2.ctrl ? wordBefore(value, cursor) : before(value, cursor);
-    return start === cursor ? null : replace(start, cursor, "", "input-change");
-  }
-  if (ctrl("w")) {
-    const start = wordBefore(value, cursor);
-    return start === cursor ? null : replace(start, cursor, "", "input-change");
-  }
-  if (key2.name === "delete" || ctrl("d")) {
-    const end = after(value, cursor);
-    return end === cursor ? null : replace(cursor, end, "", "input-change");
-  }
-  if (alt("d")) {
-    const end = wordAfter(value, cursor);
-    return end === cursor ? null : replace(cursor, end, "", "input-change");
-  }
-  if (ctrl("u")) {
-    return cursor === 0 ? null : replace(0, cursor, "", "input-change");
-  }
-  if (ctrl("k")) {
-    return cursor === value.length ? null : replace(cursor, value.length, "", "input-change");
-  }
-  return null;
-}
-function createTextEditing() {
-  return { edit: editText };
+  return { register, escape, outside };
 }
 
-// package/dist/components/input.js
-function createInput() {
+// package/dist/behaviors/drag.js
+function createDrag(options) {
+  const threshold = Math.max(0, options.threshold ?? 0);
+  const button = options.button ?? "left";
+  let sample = null;
+  let active = false;
+  let started = false;
+  let generation = 0;
+  let ownedId = 0;
+  let activeFrame = null;
+  let lastX = 0;
+  let lastY = 0;
+  function sampleFor(key) {
+    if (sample) {
+      return sample;
+    }
+    const created = {
+      x: 0,
+      y: 0,
+      startX: 0,
+      startY: 0,
+      dx: 0,
+      dy: 0,
+      stepX: 0,
+      stepY: 0,
+      key
+    };
+    sample = created;
+    return created;
+  }
+  function finish(target, canceled, seq) {
+    if (!active || !target || seq !== generation) {
+      return;
+    }
+    active = false;
+    const frame = activeFrame;
+    const owned = ownedId;
+    activeFrame = null;
+    ownedId = 0;
+    if (frame && (owned === 0 || frame.captureId === owned)) {
+      frame.releasePointer?.();
+    }
+    if (started) {
+      started = false;
+      options.onEnd?.(target, canceled);
+    }
+  }
+  function update(target, key, x, y) {
+    target.key = key;
+    target.x = x;
+    target.y = y;
+    target.dx = x - target.startX;
+    target.dy = y - target.startY;
+    target.stepX = x - lastX;
+    target.stepY = y - lastY;
+    lastX = x;
+    lastY = y;
+  }
+  function move(target, key, x, y, seq) {
+    if (!active) {
+      return false;
+    }
+    update(target, key, x, y);
+    if (!started) {
+      const distance = Math.max(Math.abs(target.dx), Math.abs(target.dy));
+      if (distance < threshold) {
+        return true;
+      }
+      started = true;
+      if (options.onStart?.(target) === false) {
+        finish(target, true, seq);
+        return true;
+      }
+    }
+    if (started) {
+      options.onMove(target);
+    }
+    return true;
+  }
+  function mouse(key, frame) {
+    const report = key.mouse;
+    if (!report) {
+      return false;
+    }
+    if (!active) {
+      if (report.action !== "press" || report.button !== button) {
+        return false;
+      }
+      const target = sampleFor(key);
+      lastX = report.x;
+      lastY = report.y;
+      target.x = report.x;
+      target.y = report.y;
+      target.startX = report.x;
+      target.startY = report.y;
+      target.dx = 0;
+      target.dy = 0;
+      target.stepX = 0;
+      target.stepY = 0;
+      target.key = key;
+      installPointerCapture(frame);
+      const before = frame.captureId ?? 0;
+      const seq = ++generation;
+      const onKey = (next) => {
+        const now = next.mouse;
+        if (!now) {
+          return false;
+        }
+        if (now.action === "release") {
+          if (now.button !== button) {
+            return true;
+          }
+          update(target, next, now.x, now.y);
+          finish(target, false, seq);
+          return true;
+        }
+        if (now.action === "drag" || now.action === "move") {
+          return move(target, next, now.x, now.y, seq);
+        }
+        return true;
+      };
+      frame.capturePointer?.(onKey, {
+        cancelOnEscape: options.cancelOnEscape === true,
+        button,
+        onCancel: () => finish(target, true, seq)
+      });
+      if (generation !== seq) {
+        return true;
+      }
+      if (frame.captureId !== void 0 && frame.captureId !== before + 1) {
+        return true;
+      }
+      active = true;
+      started = threshold === 0;
+      ownedId = frame.captureId ?? 0;
+      activeFrame = frame;
+      if (started && options.onStart?.(target) === false) {
+        finish(target, true, seq);
+      }
+      return true;
+    }
+    return false;
+  }
+  return {
+    /** Pass to a slot's `mouse` handler. Takes a press and the reports that follow it. */
+    mouse,
+    /** Whether a drag is active. */
+    isDragging: () => active,
+    /** Ends an active drag as canceled. */
+    cancel: () => finish(sample, true, generation)
+  };
+}
+
+// package/dist/behaviors/focus-trap.js
+function createFocusTrap(options = {}) {
+  function config() {
+    return {
+      get modal() {
+        return options.modal?.() !== false;
+      },
+      get initialFocus() {
+        return options.initialFocus?.() ?? "";
+      },
+      get finalFocus() {
+        return options.finalFocus?.() ?? "";
+      },
+      get restoreFocus() {
+        return options.restoreFocus?.() !== false;
+      }
+    };
+  }
+  return {
+    /** The settings now, ready for `slot(..., { trap })` or a layer. */
+    config,
+    /** The part or component id to focus when it opens, or "" for the default. */
+    initialFocus: () => options.initialFocus?.() ?? "",
+    /** The part or component id to focus when it closes, or "" for the default. */
+    finalFocus: () => options.finalFocus?.() ?? ""
+  };
+}
+
+// package/dist/behaviors/grid-navigation.js
+function setting(value) {
+  return typeof value === "function" ? value() : value === true;
+}
+function same(left, right) {
+  return left.row === right.row && left.column === right.column;
+}
+function createGridNavigation(options) {
+  function rows() {
+    return Math.max(0, Math.floor(options.rows()));
+  }
+  function columns() {
+    return Math.max(0, Math.floor(options.columns()));
+  }
+  function disabled(row, column) {
+    return options.isDisabled?.(row, column) === true;
+  }
+  function inside(row, column) {
+    return row >= 0 && column >= 0 && row < rows() && column < columns();
+  }
+  function rowCell(row, column, direction) {
+    let at = column;
+    for (let steps = 0; steps < columns(); steps++) {
+      if (!inside(row, at)) {
+        return null;
+      }
+      if (!disabled(row, at)) {
+        return { row, column: at };
+      }
+      at += direction;
+    }
+    return null;
+  }
+  function vertical(at, delta, wrap2 = true, clamp6 = false) {
+    const height = rows();
+    if (!height) {
+      return null;
+    }
+    const loop = wrap2 && setting(options.loopRows);
+    let row = at.row + delta;
+    for (let steps = 0; steps < height; steps++) {
+      if (row < 0 || row >= height) {
+        if (!loop) {
+          return clamp6 ? { row: row < 0 ? 0 : height - 1, column: at.column } : null;
+        }
+        row = row < 0 ? height - 1 : 0;
+      }
+      if (!disabled(row, at.column)) {
+        return { row, column: at.column };
+      }
+      row += delta;
+    }
+    return null;
+  }
+  function gridEdge2(first) {
+    const height = rows();
+    const width = columns();
+    if (!height || !width) {
+      return null;
+    }
+    for (let step = 0; step < height; step++) {
+      const row = first ? step : height - 1 - step;
+      const cell = rowCell(row, first ? 0 : width - 1, first ? 1 : -1);
+      if (cell) {
+        return cell;
+      }
+    }
+    return null;
+  }
+  function paged(at, delta) {
+    const height = rows();
+    if (!height) {
+      return null;
+    }
+    const target = Math.max(0, Math.min(height - 1, at.row + delta));
+    const direction = target >= at.row ? 1 : -1;
+    for (let row = target; row >= 0 && row < height; row += direction) {
+      if (!disabled(row, at.column)) {
+        return { row, column: at.column };
+      }
+    }
+    for (let row = target - direction; row >= 0 && row < height; row -= direction) {
+      if (!disabled(row, at.column)) {
+        return { row, column: at.column };
+      }
+    }
+    return null;
+  }
+  function horizontal(at, delta) {
+    const width = columns();
+    if (!width) {
+      return null;
+    }
+    const loop = setting(options.loopColumns);
+    const wrap2 = setting(options.wrapRow);
+    const height = rows();
+    let row = at.row;
+    let column = at.column + delta;
+    for (let steps = 0; steps < width * Math.max(1, height); steps++) {
+      if (column < 0 || column >= width) {
+        if (wrap2) {
+          row += delta < 0 ? -1 : 1;
+          if (row < 0 || row >= height) {
+            if (!setting(options.loopRows)) {
+              return null;
+            }
+            row = row < 0 ? height - 1 : 0;
+          }
+          column = delta < 0 ? width - 1 : 0;
+        } else if (loop) {
+          column = column < 0 ? width - 1 : 0;
+        } else {
+          return null;
+        }
+      }
+      if (!disabled(row, column)) {
+        return { row, column };
+      }
+      column += delta;
+    }
+    return null;
+  }
+  function move(at, key) {
+    if (!rows() || !columns() || key.alt) {
+      return null;
+    }
+    if (key.name === "left") {
+      return horizontal(at, -1);
+    }
+    if (key.name === "right") {
+      return horizontal(at, 1);
+    }
+    if (key.name === "up") {
+      return vertical(at, -1);
+    }
+    if (key.name === "down") {
+      return vertical(at, 1);
+    }
+    if (key.name === "pageup" || key.name === "pagedown") {
+      const size = Math.max(1, typeof options.page === "function" ? options.page() : options.page ?? 10);
+      return paged(at, key.name === "pageup" ? -size : size);
+    }
+    if (key.name === "home" || key.name === "end") {
+      if (key.ctrl) {
+        return gridEdge2(key.name === "home");
+      }
+      const row = at.row;
+      const start = key.name === "home" ? 0 : columns() - 1;
+      const next = rowCell(row, start, key.name === "home" ? 1 : -1);
+      return next === null || same(next, at) ? null : next;
+    }
+    return null;
+  }
+  return { move };
+}
+
+// package/dist/behaviors/input-history.js
+function createInputHistory(options) {
+  let index = -1;
+  let draft = "";
+  function reset() {
+    index = -1;
+    draft = "";
+  }
+  function keys(key) {
+    if (key.name !== "up" && key.name !== "down" || key.ctrl || key.alt || key.shift || !key.alone) {
+      return false;
+    }
+    const direction = key.name;
+    if (options.atEdge?.(direction) === false) {
+      return false;
+    }
+    const entries = options.entries();
+    if (!entries.length) {
+      return false;
+    }
+    if (index >= entries.length) {
+      index = entries.length - 1;
+    }
+    if (direction === "up") {
+      let next = index;
+      if (index < 0) {
+        draft = options.read();
+        next = entries.length - 1;
+      } else if (index > 0) {
+        next = index - 1;
+      } else {
+        return false;
+      }
+      if (options.write(entries[next] ?? "", key) === false) {
+        return false;
+      }
+      index = next;
+      return true;
+    }
+    if (index < 0) {
+      return false;
+    }
+    if (index < entries.length - 1) {
+      const next = index + 1;
+      if (options.write(entries[next] ?? "", key) === false) {
+        return false;
+      }
+      index = next;
+      return true;
+    }
+    if (options.write(draft, key) === false) {
+      return false;
+    }
+    index = -1;
+    return true;
+  }
+  return {
+    /** Handles a plain Up or Down when the field is at that edge. */
+    keys,
+    /** Forgets the position and the draft, as a submit does. */
+    reset
+  };
+}
+
+// package/dist/behaviors/list.js
+var NO_VALUES = [];
+function rowsOf(source) {
+  return source.rowCount === void 0 ? source.values().length : source.rowCount();
+}
+function listKeys(navigation, typeahead, source, current, key, spaceSelects, spaceCtrl, hooks) {
+  if (hooks !== null && hooks.disabled !== void 0 && hooks.disabled() === true) {
+    return false;
+  }
+  if (hooks !== null && hooks.onKey !== void 0 && hooks.onKey(key, current) === true) {
+    return true;
+  }
+  const values = source.values();
+  const moved = navigationMove(navigation, values, current, key, source.isDisabled);
+  if (moved !== null) {
+    if (hooks !== null && hooks.onMove !== void 0) {
+      hooks.onMove(moved, key);
+    }
+    return true;
+  }
+  if (typeahead !== null) {
+    const found = typeaheadFind(typeahead, values, source.labelOf, current, key, source.isDisabled);
+    if (found !== null) {
+      if (hooks !== null && hooks.onMove !== void 0) {
+        hooks.onMove(found, key);
+      }
+      return true;
+    }
+  }
+  const space = spaceSelects && key.name === "char" && key.text === " " && !key.alt && (!key.ctrl || spaceCtrl);
+  const picks = key.name === "enter" || space;
+  if (!picks || !key.alone || !current) {
+    return false;
+  }
+  if (key.name === "enter" && hooks !== null && hooks.onEnter !== void 0) {
+    if (hooks.onEnter(current, key) === true) {
+      return true;
+    }
+  }
+  return hooks !== null && hooks.onPick !== void 0 && hooks.onPick(current, key);
+}
+function listResolved(source, highlighted) {
+  const at = highlighted.get();
+  if (!at) {
+    return "";
+  }
+  const resolved = source.resolve === void 0 ? at : source.resolve(at);
+  return resolved && source.has(resolved) && !source.isDisabled(resolved) ? resolved : "";
+}
+function listCurrent(source, highlighted, selected = null) {
+  const at = listResolved(source, highlighted);
+  if (at) {
+    return at;
+  }
+  if (selected !== null) {
+    const chosen = selected();
+    for (let index = 0; index < chosen.length; index++) {
+      const value = chosen[index];
+      if (source.has(value) && !source.isDisabled(value)) {
+        return value;
+      }
+    }
+  }
+  const values = source.values();
+  for (let index = 0; index < values.length; index++) {
+    const value = values[index];
+    if (!source.isDisabled(value)) {
+      return value;
+    }
+  }
+  return "";
+}
+function listHighlight(source, highlighted, value, key = null) {
+  if (!source.has(value) || source.isDisabled(value)) {
+    return false;
+  }
+  return highlighted.set(value, key ? "item-press" : "imperative", key);
+}
+function createListViewState() {
+  return { offset: 0, shownTotal: -1, shownRows: -1, shownIndex: -1, reveal: false };
+}
+function listSettle(state, source, current, anchor, viewportRows) {
+  const rows = Math.max(0, Math.floor(viewportRows));
+  const total = rowsOf(source);
+  const index = source.rowIndexOf(current);
+  let next = anchoredOffset(state.offset, state.shownTotal, total, rows, anchor);
+  next = Math.min(next, Math.max(0, total - rows));
+  if (state.reveal || index !== state.shownIndex || rows !== state.shownRows) {
+    if (index >= 0) {
+      next = scrollIntoView(next, index, rows, total);
+    }
+    state.reveal = false;
+    state.shownIndex = index;
+    state.shownRows = rows;
+  }
+  state.offset = next;
+  state.shownTotal = total;
+  return state.offset;
+}
+function listWheel(state, source, key, viewportRows, fallbackStep, wheelAsArrows, keys) {
+  if (wheelAsArrows) {
+    const arrow = wheelKey(key);
+    return arrow === null || keys === null ? false : keys(arrow);
+  }
+  const ticks = wheelSteps(key);
+  if (ticks === 0 || viewportRows === 0) {
+    return false;
+  }
+  const next = wheelOffset(state.offset, ticks, viewportRows, rowsOf(source), fallbackStep);
+  if (next === state.offset) {
+    return false;
+  }
+  state.offset = next;
+  return true;
+}
+function createList(options) {
+  const { source } = options;
+  const highlighted = options.highlighted;
+  const navigation = createNavigationState({
+    loop: options.loop ?? (() => false),
+    orientation: () => options.orientation?.() ?? "vertical"
+  });
+  const typeahead = options.typeahead === void 0 ? null : options.typeahead();
+  const view = createListViewState();
+  function selectedValues() {
+    return options.selected === void 0 ? NO_VALUES : options.selected();
+  }
+  function setSelected(values, reason, key) {
+    return options.setSelected === void 0 ? false : options.setSelected(values, reason, key);
+  }
+  function mode() {
+    return options.selectionMode?.() ?? "single";
+  }
+  function automatic() {
+    return (options.activation?.() ?? "manual") === "automatic";
+  }
+  function disabled() {
+    return options.disabled?.() === true;
+  }
+  function current() {
+    return listCurrent(source, highlighted, options.selected ?? null);
+  }
+  const selection = options.selection?.({
+    mode,
+    values: () => source.values(),
+    selected: selectedValues,
+    has: options.hasSelected,
+    set: setSelected,
+    current,
+    selectable: (value) => !source.isDisabled(value)
+  }) ?? null;
+  function selectsAll(key) {
+    return key.ctrl && !key.alt && !key.shift && key.name === "char" && key.text.toLowerCase() === "a" && mode() === "multiple" && options.selectAll?.() !== false;
+  }
+  function select(value, key = null) {
+    if (selection === null || disabled() || source.isDisabled(value)) {
+      return false;
+    }
+    highlighted.set(value, "item-press", key);
+    return selection.selectOnly(value, key);
+  }
+  function toggle(value, key = null) {
+    if (selection === null || disabled() || source.isDisabled(value)) {
+      return false;
+    }
+    highlighted.set(value, "item-press", key);
+    return selection.toggle(value, key);
+  }
+  function pick(value, key = null) {
+    if (selection === null || disabled() || source.isDisabled(value)) {
+      return false;
+    }
+    if (mode() === "multiple" && key?.shift) {
+      selection.extendTo(value, key);
+      highlighted.set(value, "item-press", key);
+      return true;
+    }
+    highlighted.set(value, "item-press", key);
+    if (mode() === "multiple" && key?.ctrl) {
+      return selection.toggle(value, key);
+    }
+    if (mode() === "multiple" && (options.multipleClick?.() ?? "replace") === "toggle") {
+      return selection.toggle(value, key);
+    }
+    return selection.selectOnly(value, key);
+  }
+  const hooks = {
+    disabled: options.disabled,
+    onKey: (key, at) => {
+      if (selection !== null && selectsAll(key)) {
+        return selection.toggleAll(key);
+      }
+      return options.onKey?.(key, at) === true;
+    },
+    onEnter: options.onEnter,
+    onPick: (value, key) => {
+      if (options.onItemPress?.(value, key) === true) {
+        return true;
+      }
+      if (selection === null) {
+        return false;
+      }
+      if (mode() === "multiple") {
+        toggle(value, key);
+      } else {
+        select(value, key);
+      }
+      return true;
+    },
+    onMove: (value, key) => {
+      if (selection !== null && key.shift && mode() === "multiple") {
+        selection.extendTo(value, key);
+      }
+      const moved = highlighted.set(value, "list-navigation", key);
+      if (selection !== null && moved && automatic() && mode() === "single") {
+        setSelected([value], "list-navigation", key);
+      }
+      view.reveal = true;
+    }
+  };
+  function keys(key) {
+    return listKeys(navigation, typeahead, source, current(), key, options.spaceSelects?.() !== false, mode() === "multiple", hooks);
+  }
+  function highlight(value, key = null) {
+    return disabled() ? false : listHighlight(source, highlighted, value, key);
+  }
+  function settle(viewportRows) {
+    return listSettle(view, source, current(), options.anchor?.() ?? "top", viewportRows);
+  }
+  function wheel(key, viewportRows, fallbackStep) {
+    if (disabled()) {
+      return false;
+    }
+    return listWheel(view, source, key, viewportRows, fallbackStep, options.wheelAsArrows?.() === true, keys);
+  }
+  return {
+    source,
+    selection,
+    /** The first row in view. */
+    offset: () => view.offset,
+    /** Scrolls the highlight into view at the next settle. */
+    reveal: () => {
+      view.reveal = true;
+    },
+    current,
+    highlight,
+    select,
+    toggle,
+    pick,
+    keys,
+    wheel,
+    settle
+  };
+}
+
+// package/dist/behaviors/position.js
+var OPPOSITE = {
+  bottom: "top",
+  top: "bottom",
+  left: "right",
+  right: "left"
+};
+function clamp2(value, low, high) {
+  return Math.max(low, Math.min(high, value));
+}
+function fitAxis(anchorStart, anchorSize, size, boundsStart, boundsSize, padding, align2, offset, shift, shrink) {
+  const low = boundsStart + padding;
+  const high = Math.max(low, boundsStart + boundsSize - padding);
+  const room = Math.max(0, high - low);
+  const clippedSize = shrink ? Math.min(size, room) : size;
+  const start = align2 === "center" ? anchorStart + Math.floor((anchorSize - clippedSize) / 2) : align2 === "end" ? anchorStart + anchorSize - clippedSize : anchorStart;
+  const wanted = start + offset;
+  const placed = shift ? clamp2(wanted, low, high - clippedSize) : wanted;
+  return { start: placed, size: clippedSize, clipped: clippedSize < size };
+}
+function fits(anchor, size, bounds2, side, padding, gap) {
+  if (side === "bottom") {
+    return anchor.y + anchor.rows + gap + size.rows <= bounds2.y + bounds2.rows - padding;
+  }
+  if (side === "top") {
+    return anchor.y - gap - size.rows >= bounds2.y + padding;
+  }
+  if (side === "right") {
+    return anchor.x + anchor.columns + gap + size.columns <= bounds2.x + bounds2.columns - padding;
+  }
+  return anchor.x - gap - size.columns >= bounds2.x + padding;
+}
+function positionRect(anchor, size, bounds2, options = {}) {
+  const anchorRect = {
+    x: anchor.x,
+    y: anchor.y,
+    columns: "columns" in anchor ? Math.max(0, anchor.columns) : 0,
+    rows: "rows" in anchor ? Math.max(0, anchor.rows) : 0
+  };
+  const wanted = options.side ?? "bottom";
+  const align2 = options.align ?? "start";
+  const gap = Math.max(0, options.sideOffset ?? 0);
+  const offset = options.alignOffset ?? 0;
+  const padding = Math.max(0, options.padding ?? 0);
+  const columns = Math.max(0, size.columns);
+  const rows = Math.max(0, size.rows);
+  let side = wanted;
+  if (options.flip !== false && !fits(anchorRect, { columns, rows }, bounds2, wanted, padding, gap)) {
+    const other = OPPOSITE[wanted];
+    if (fits(anchorRect, { columns, rows }, bounds2, other, padding, gap)) {
+      side = other;
+    }
+  }
+  const horizontal = side === "bottom" || side === "top";
+  const alongAnchor = horizontal ? anchorRect.columns : anchorRect.rows;
+  const alongSize = horizontal ? columns : rows;
+  const crossSize = horizontal ? rows : columns;
+  const along = fitAxis(horizontal ? anchorRect.x : anchorRect.y, alongAnchor, alongSize, horizontal ? bounds2.x : bounds2.y, horizontal ? bounds2.columns : bounds2.rows, padding, align2, offset, options.shift !== false, options.shrink !== false);
+  let crossStart;
+  let crossRoom;
+  if (horizontal) {
+    const low = bounds2.y + padding;
+    const high = Math.max(low, bounds2.y + bounds2.rows - padding);
+    const start = side === "bottom" ? anchorRect.y + anchorRect.rows + gap : anchorRect.y - gap;
+    const room = side === "bottom" ? high - Math.max(start, low) : Math.min(start, high) - low;
+    crossRoom = Math.max(0, room);
+    const placed = options.shrink === false ? crossSize : Math.min(crossSize, crossRoom);
+    crossStart = side === "bottom" ? start : start - placed;
+  } else {
+    const low = bounds2.x + padding;
+    const high = Math.max(low, bounds2.x + bounds2.columns - padding);
+    const start = side === "right" ? anchorRect.x + anchorRect.columns + gap : anchorRect.x - gap;
+    const room = side === "right" ? high - Math.max(start, low) : Math.min(start, high) - low;
+    crossRoom = Math.max(0, room);
+    const placed = options.shrink === false ? crossSize : Math.min(crossSize, crossRoom);
+    crossStart = side === "right" ? start : start - placed;
+  }
+  const crossSizePlaced = options.shrink === false ? crossSize : Math.min(crossSize, crossRoom);
+  const crossPlaced = options.shift === false ? crossStart : clamp2(crossStart, horizontal ? bounds2.y + padding : bounds2.x + padding, horizontal ? bounds2.y + bounds2.rows - padding - crossSizePlaced : bounds2.x + bounds2.columns - padding - crossSizePlaced);
+  const rect = horizontal ? { x: along.start, y: crossPlaced, columns: along.size, rows: crossSizePlaced } : { x: crossPlaced, y: along.start, columns: crossSizePlaced, rows: along.size };
+  return {
+    rect,
+    side,
+    align: align2,
+    clipped: along.clipped || crossSizePlaced < crossSize
+  };
+}
+
+// package/dist/behaviors/popup.js
+function createPopup(options) {
+  const dismiss = createDismiss({
+    open: () => options.open.get(),
+    close: (reason, key) => options.open.set(false, reason, key),
+    dismissible: () => options.dismissible?.() ?? true,
+    closeOnOutsidePress: () => options.closeOnOutsidePress?.() === true,
+    onDismissAttempt: (details) => options.onDismissAttempt?.(details),
+    keysFirst: (key) => options.keysFirst?.(key) === true
+  });
+  const trap = createFocusTrap({
+    initialFocus: () => options.initialFocus?.() ?? "",
+    finalFocus: () => options.finalFocus?.() ?? "",
+    restoreFocus: () => options.restoreFocus?.() !== false,
+    modal: () => options.modal?.() !== false
+  });
+  function isOpen() {
+    return options.open.get();
+  }
+  function open(reason = "imperative", key = null) {
+    return options.open.set(true, reason, key);
+  }
+  function close(reason = "imperative", key = null) {
+    return options.open.set(false, reason, key);
+  }
+  function toggle(reason = "imperative", key = null) {
+    return isOpen() ? close(reason, key) : open(reason, key);
+  }
+  function place(anchor, size, bounds2) {
+    return positionRect(anchor, size, bounds2, options.placement?.());
+  }
+  function trapOptions() {
+    return {
+      modalRule: () => options.modal?.() !== false,
+      initialFocusRule: () => options.initialFocus?.() ?? "",
+      finalFocusRule: () => options.finalFocus?.() ?? "",
+      restoreFocusRule: () => options.restoreFocus?.() !== false,
+      keysFirst: (key) => options.keysFirst?.(key) === true,
+      escape: (key) => dismiss.escape(key),
+      outsidePress: (key) => dismiss.outside(key)
+    };
+  }
+  function register(frame, config) {
+    const settings = trap.config();
+    const modal = settings.modal;
+    const initialFocus = settings.initialFocus;
+    const finalFocus = settings.finalFocus;
+    const restoreFocus = settings.restoreFocus;
+    return dismiss.register(frame, {
+      id: config.id,
+      owner: config.owner,
+      rect: config.rect,
+      modal,
+      contains: config.contains,
+      initialFocus,
+      finalFocus,
+      restoreFocus
+    });
+  }
+  return { isOpen, open, close, toggle, place, trap: trapOptions, register };
+}
+
+// package/dist/behaviors/press.js
+function createPress(options) {
+  function disabled() {
+    return options.disabled?.() === true;
+  }
+  function press(key = null) {
+    if (disabled()) {
+      return false;
+    }
+    const result = options.onPress(key);
+    return !(typeof result === "boolean" && result === false);
+  }
+  function keys(key) {
+    if (disabled() || !key.alone) {
+      return false;
+    }
+    const space = options.space?.() !== false && key.name === "char" && key.text === " " && !key.ctrl && !key.alt;
+    const enter = key.name === "enter" && !key.ctrl && !key.alt && !key.shift;
+    if (!space && !enter) {
+      return false;
+    }
+    return press(key);
+  }
+  function mousePress(key) {
+    const mouse = key.mouse;
+    if (disabled() || mouse?.action !== "press" || mouse.button !== "left") {
+      return false;
+    }
+    press(key);
+    return true;
+  }
+  return {
+    /** Whether it can be pressed now. */
+    disabled,
+    /** Enter or Space, on its own. False when the key is not a press. */
+    keys,
+    /** A left click. False when the key is not a press. */
+    mouse: mousePress,
+    /** Presses it from a program or an agent. False when it is disabled. */
+    press
+  };
+}
+
+// package/dist/behaviors/range.js
+function precisionOf(step) {
+  if (!Number.isFinite(step) || step === 0) {
+    return 0;
+  }
+  const text2 = String(step);
+  const cut2 = text2.indexOf("e-");
+  const mantissa = cut2 < 0 ? text2 : text2.slice(0, cut2);
+  const exponent = cut2 < 0 ? 0 : Number(text2.slice(cut2 + 2));
+  const dot = mantissa.indexOf(".");
+  const decimals = (dot < 0 ? 0 : mantissa.length - dot - 1) + exponent;
+  return Math.max(0, decimals);
+}
+function round(value, precision) {
+  const scale = 10 ** precision;
+  if (!Number.isFinite(scale) || Math.abs(value) > Number.MAX_SAFE_INTEGER / scale) {
+    return value;
+  }
+  return Math.round(value * scale) / scale;
+}
+function denoise(neighbor, offset, precision) {
+  const value = neighbor + offset;
+  const rounded = round(value, precision);
+  const slack = 4 * Number.EPSILON * Math.max(Math.abs(neighbor), Math.abs(offset));
+  return Math.abs(rounded - value) <= slack ? rounded : value;
+}
+function clamp3(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+function lowOf(min) {
+  return Number.isFinite(min) ? min : 0;
+}
+function highOf(max, low) {
+  return Number.isFinite(max) && max > low ? max : low;
+}
+function stepOf(step) {
+  return Number.isFinite(step) && step > 0 ? step : 1;
+}
+function clampValue(value, low, high) {
+  return Number.isNaN(value) ? low : clamp3(value, low, high);
+}
+var gridMin = Number.NaN;
+var gridStep = Number.NaN;
+var gridPrecision = 0;
+function gridPrecisionOf(min, step) {
+  if (min !== gridMin || step !== gridStep) {
+    gridMin = min;
+    gridStep = step;
+    gridPrecision = Math.max(precisionOf(min), precisionOf(step));
+  }
+  return gridPrecision;
+}
+function stepsFrom(low, size, value) {
+  const delta = value - low;
+  return Number.isFinite(delta) ? delta / size : value / size - low / size;
+}
+function atStep(low, size, count) {
+  const reach = count * size;
+  return Number.isFinite(reach) ? low + reach : (low * 0.5 + count * (size * 0.5)) * 2;
+}
+function snapToGrid(value, low, high, size, precision) {
+  if (!(value > low && value < high)) {
+    return clampValue(value, low, high);
+  }
+  const steps = stepsFrom(low, size, value);
+  if (!Number.isFinite(steps)) {
+    return value;
+  }
+  return clamp3(round(atStep(low, size, Math.round(steps)), precision), low, high);
+}
+function gridEdge(low, size, value, precision, up, slack = 0) {
+  const steps = stepsFrom(low, size, value);
+  if (!Number.isFinite(steps)) {
+    return value;
+  }
+  const count = up ? Math.ceil(steps - 1e-9) : Math.floor(steps + 1e-9);
+  let candidate = round(atStep(low, size, count), precision);
+  if (up && candidate + slack < value) {
+    const next = round(atStep(low, size, count + 1), precision);
+    if (next > candidate) {
+      candidate = next;
+    }
+  }
+  if (!up && candidate - slack > value) {
+    const next = round(atStep(low, size, count - 1), precision);
+    if (next < candidate) {
+      candidate = next;
+    }
+  }
+  return candidate;
+}
+function snapToStep(value, min, max, step) {
+  const low = lowOf(min);
+  const high = highOf(max, low);
+  const size = stepOf(step);
+  return snapToGrid(value, low, high, size, gridPrecisionOf(low, size));
+}
+function stepValue(value, delta, min, max, step) {
+  return snapToStep(value + delta, min, max, step);
+}
+function fractionOfValue(value, min, max) {
+  const low = lowOf(min);
+  const high = highOf(max, low);
+  if (!(high > low) || Number.isNaN(value)) {
+    return 0;
+  }
+  const span = high - low;
+  if (Number.isFinite(span)) {
+    return clamp3((value - low) / span, 0, 1);
+  }
+  return clamp3((value * 0.5 - low * 0.5) / (high * 0.5 - low * 0.5), 0, 1);
+}
+function cellOfValue(value, min, max, length, vertical = false) {
+  if (!Number.isFinite(length) || length <= 1) {
+    return 0;
+  }
+  const fraction = fractionOfValue(value, min, max);
+  return Math.round((vertical ? 1 - fraction : fraction) * (length - 1));
+}
+function valueAtCellValue(x, y, track, min, max, step, vertical = false) {
+  const length = vertical ? track.rows : track.columns;
+  const at = vertical ? y - track.y : x - track.x;
+  const low = lowOf(min);
+  const high = highOf(max, low);
+  const room = length - 1;
+  const fraction = Number.isFinite(room) && room > 0 ? clamp3(at / room, 0, 1) : 0;
+  const along = vertical ? 1 - fraction : fraction;
+  const span = high - low;
+  const value = Number.isFinite(span) ? low + along * span : (1 - along) * low + along * high;
+  return snapToStep(value, low, high, step);
+}
+function createRange(options) {
+  let pending = null;
+  let cachedMin = Number.NaN;
+  let cachedStep = Number.NaN;
+  let cachedPrecision = 0;
+  function snapPrecision(low, size) {
+    if (low !== cachedMin || size !== cachedStep) {
+      cachedMin = low;
+      cachedStep = size;
+      cachedPrecision = Math.max(precisionOf(low), precisionOf(size));
+    }
+    return cachedPrecision;
+  }
+  function snap(value, low, high, size) {
+    return snapToGrid(value, low, high, size, snapPrecision(low, size));
+  }
+  function min() {
+    return lowOf(options.min());
+  }
+  function max() {
+    return highOf(options.max(), min());
+  }
+  function step() {
+    return stepOf(options.step?.() ?? 1);
+  }
+  function largeStep() {
+    const size = options.largeStep?.();
+    return size !== void 0 && Number.isFinite(size) && size > 0 ? size : step() * 10;
+  }
+  function smallStep() {
+    const size = options.smallStep?.();
+    return size !== void 0 && Number.isFinite(size) && size > 0 ? size : step();
+  }
+  function gap() {
+    const between = options.minStepsBetween?.() ?? 0;
+    return Number.isFinite(between) && between > 0 ? between * step() : 0;
+  }
+  function disabled() {
+    return options.disabled?.() === true;
+  }
+  function values() {
+    const given = options.values();
+    const low = min();
+    const high = max();
+    const sorted = [];
+    for (let index = 0; index < given.length; index++) {
+      sorted.push(clampValue(given[index] ?? low, low, high));
+    }
+    sorted.sort((left, right) => left - right);
+    return sorted;
+  }
+  function fractionOf(value) {
+    return fractionOfValue(value, min(), max());
+  }
+  function cellOf(value, length) {
+    return cellOfValue(value, min(), max(), length, (options.orientation?.() ?? "horizontal") === "vertical");
+  }
+  function valueAtCell(x, y, track) {
+    const vertical = (options.orientation?.() ?? "horizontal") === "vertical";
+    const low = min();
+    const high = max();
+    return valueAtCellValue(x, y, track, low, high, step(), vertical);
+  }
+  function nearestThumb(value) {
+    const all = values();
+    let nearest = 0;
+    for (let index = 1; index < all.length; index++) {
+      const here = all[index] ?? 0;
+      const best = all[nearest] ?? 0;
+      const distance = Math.abs(here - value);
+      const closest = Math.abs(best - value);
+      const stacked = here === best && value > best;
+      if (distance < closest || stacked && distance === closest) {
+        nearest = index;
+      }
+    }
+    return nearest;
+  }
+  function setThumb(thumb, value, reason, key) {
+    if (disabled()) {
+      return false;
+    }
+    const given = options.values();
+    const low = min();
+    const high = max();
+    const size = step();
+    if (given.length === 1) {
+      const current = clampValue(given[0] ?? low, low, high);
+      const next2 = snap(value, low, high, size);
+      if (next2 === current) {
+        return false;
+      }
+      const changed2 = options.set([next2], reason, key, 0);
+      if (changed2 && !pending) {
+        pending = { start: [current], thumb: 0 };
+      }
+      return changed2;
+    }
+    const all = values();
+    const index = Math.max(0, Math.min(all.length - 1, thumb));
+    const before = all[index] ?? low;
+    const gapSize = gap();
+    const hasPrev = index > 0;
+    const hasNext = index < all.length - 1;
+    const precision = snapPrecision(low, size);
+    const previous = hasPrev ? all[index - 1] ?? low : low;
+    const following = hasNext ? all[index + 1] ?? high : high;
+    const lower = hasPrev && gapSize > 0 ? denoise(previous, gapSize, precision) : previous;
+    const upper = hasNext && gapSize > 0 ? denoise(following, -gapSize, precision) : following;
+    const lowerSlack = hasPrev && gapSize > 0 ? 8 * Number.EPSILON * Math.max(Math.abs(low), Math.abs(previous), gapSize, Math.abs(lower)) : 0;
+    const upperSlack = hasNext && gapSize > 0 ? 8 * Number.EPSILON * Math.max(Math.abs(low), Math.abs(following), gapSize, Math.abs(upper)) : 0;
+    const firstEdge = gridEdge(low, size, lower, precision, true, lowerSlack);
+    const lastEdge = gridEdge(low, size, upper, precision, false, upperSlack);
+    let first = firstEdge + lowerSlack < lower ? lower : Math.max(firstEdge, previous);
+    let last = lastEdge - upperSlack > upper ? upper : Math.min(lastEdge, following);
+    if (lower <= low) {
+      first = low;
+    }
+    if (upper >= high) {
+      last = high;
+    }
+    if (first > last) {
+      if (upper >= high && lower <= high) {
+        first = last = high;
+      } else if (lower <= low && upper >= low) {
+        first = last = low;
+      } else {
+        return false;
+      }
+    }
+    const next = clamp3(snap(value, low, high, size), first, last);
+    if (next === before) {
+      return false;
+    }
+    const copy = all.slice();
+    copy[index] = next;
+    copy.sort((left, right) => left - right);
+    const changed = options.set(copy, reason, key, index);
+    if (changed && !pending) {
+      pending = { start: all, thumb: index };
+    }
+    return changed;
+  }
+  function keys(key, thumb = 0) {
+    if (disabled() || key.ctrl) {
+      return false;
+    }
+    const all = values();
+    const index = Math.max(0, Math.min(all.length - 1, thumb));
+    const current = all[index] ?? min();
+    let target = current;
+    if (key.name === "home") {
+      target = min();
+    } else if (key.name === "end") {
+      target = max();
+    } else if (key.name === "pageup") {
+      target = current + largeStep();
+    } else if (key.name === "pagedown") {
+      target = current - largeStep();
+    } else if (key.name === "left" || key.name === "down") {
+      target = current - (key.shift ? largeStep() : key.alt ? smallStep() : step());
+    } else if (key.name === "right" || key.name === "up") {
+      target = current + (key.shift ? largeStep() : key.alt ? smallStep() : step());
+    } else {
+      return false;
+    }
+    setThumb(index, target, "step-key", key);
+    return true;
+  }
+  function commit(reason, key, thumb) {
+    const run = pending;
+    pending = null;
+    if (!run) {
+      return;
+    }
+    const index = thumb === void 0 ? run.thumb : thumb;
+    const next = values();
+    let changed = next.length !== run.start.length;
+    for (let at = 0; !changed && at < next.length; at++) {
+      changed = next[at] !== run.start[at];
+    }
+    if (!changed) {
+      return;
+    }
+    const source = key === null ? "programmatic" : key.name === "mouse" ? "mouse" : "keyboard";
+    options.onCommit?.(next, { reason, source, key }, index);
+  }
+  return {
+    /** The values, clamped and sorted. */
+    values,
+    /** Where a value sits between the bounds, 0 to 1. */
+    fractionOf,
+    /** The cell a value sits on along a track of `length` cells. */
+    cellOf,
+    /** The snapped value at a cell on a track. */
+    valueAtCell,
+    /** The thumb closest to a value. */
+    nearestThumb,
+    /** Sets one thumb, clamped between its neighbors. */
+    setThumb,
+    /** Handles the arrows, Shift and Alt, the page keys, Home and End. */
+    keys,
+    /** Fires `onCommit` if a change since the interaction began is pending. */
+    commit
+  };
+}
+
+// package/dist/behaviors/resize.js
+function clamp4(value, low, high) {
+  return Math.max(low, Math.min(high, value));
+}
+function same2(left, right) {
+  return left.x === right.x && left.y === right.y && left.columns === right.columns && left.rows === right.rows;
+}
+function createResize(options) {
+  let start = null;
+  let draft = null;
+  let changed = false;
+  let lastFrame = null;
+  function limits() {
+    const bounds2 = options.bounds?.() ?? lastFrame?.rect;
+    const min = options.min?.() ?? { columns: 1, rows: 1 };
+    const max = options.max?.() ?? {
+      columns: bounds2?.columns ?? Number.MAX_SAFE_INTEGER,
+      rows: bounds2?.rows ?? Number.MAX_SAFE_INTEGER
+    };
+    return {
+      bounds: bounds2,
+      minColumns: Math.max(1, min.columns),
+      minRows: Math.max(1, min.rows),
+      maxColumns: Math.max(1, max.columns),
+      maxRows: Math.max(1, max.rows)
+    };
+  }
+  function resized(origin, dx, dy) {
+    const { bounds: bounds2, minColumns, minRows, maxColumns, maxRows } = limits();
+    const next = {
+      x: origin.x,
+      y: origin.y,
+      columns: origin.columns,
+      rows: origin.rows
+    };
+    const east = options.edge === "e" || options.edge === "se" || options.edge === "ne" || options.edge === "divider-x";
+    const west = options.edge === "w" || options.edge === "sw" || options.edge === "nw";
+    const south = options.edge === "s" || options.edge === "se" || options.edge === "sw" || options.edge === "divider-y";
+    const north = options.edge === "n" || options.edge === "ne" || options.edge === "nw";
+    if (east) {
+      next.columns = clamp4(origin.columns + dx, minColumns, maxColumns);
+    }
+    if (west) {
+      next.columns = clamp4(origin.columns - dx, minColumns, maxColumns);
+      next.x = origin.x + origin.columns - next.columns;
+    }
+    if (south) {
+      next.rows = clamp4(origin.rows + dy, minRows, maxRows);
+    }
+    if (north) {
+      next.rows = clamp4(origin.rows - dy, minRows, maxRows);
+      next.y = origin.y + origin.rows - next.rows;
+    }
+    if (bounds2) {
+      const right = Math.min(bounds2.x + bounds2.columns, next.x + next.columns);
+      const bottom = Math.min(bounds2.y + bounds2.rows, next.y + next.rows);
+      next.x = Math.max(bounds2.x, next.x);
+      next.y = Math.max(bounds2.y, next.y);
+      next.columns = Math.max(minColumns, right - next.x);
+      next.rows = Math.max(minRows, bottom - next.y);
+    }
+    return next;
+  }
+  function change(next, reason, key, source) {
+    if (draft && same2(draft, next)) {
+      return false;
+    }
+    const previous = draft;
+    draft = next;
+    const details = {
+      reason,
+      source,
+      key,
+      canceled: false,
+      cancel: () => {
+        details.canceled = true;
+      }
+    };
+    options.onChange(next, details);
+    if (details.canceled) {
+      draft = previous;
+      return false;
+    }
+    changed = true;
+    return true;
+  }
+  const drag = createDrag({
+    cancelOnEscape: options.cancelOnEscape === true,
+    onStart: () => {
+      start = { ...options.rect() };
+      draft = start;
+      changed = false;
+      return true;
+    },
+    onMove: (sample) => {
+      if (!start) {
+        return;
+      }
+      change(resized(start, sample.dx, sample.dy), "drag", sample.key, "mouse");
+    },
+    onEnd: (_sample, canceled) => {
+      if (!start) {
+        return;
+      }
+      if (canceled) {
+        if (draft && !same2(draft, start)) {
+          change({ ...start }, "cancel", null, "programmatic");
+        }
+        start = null;
+        draft = null;
+        changed = false;
+        return;
+      }
+      if (changed && draft) {
+        options.onCommit?.(draft, {
+          reason: "pointer-release",
+          source: "mouse",
+          key: null
+        });
+      }
+      start = null;
+      draft = null;
+      changed = false;
+    }
+  });
+  function keys(key, frame) {
+    if (key.alt || key.ctrl) {
+      return false;
+    }
+    if (frame) {
+      lastFrame = frame;
+    }
+    const { minColumns, minRows, maxColumns, maxRows } = limits();
+    const current = options.rect();
+    let dx = 0;
+    let dy = 0;
+    const step = key.shift ? options.largeStep?.() ?? (options.step?.() ?? 1) * 5 : options.step?.() ?? 1;
+    if (key.name === "left") {
+      dx = -step;
+    } else if (key.name === "right") {
+      dx = step;
+    } else if (key.name === "up") {
+      dy = -step;
+    } else if (key.name === "down") {
+      dy = step;
+    } else if (key.name === "home" || key.name === "end") {
+      const first = key.name === "home";
+      const west = options.edge === "w" || options.edge === "sw" || options.edge === "nw";
+      const north = options.edge === "n";
+      if (options.edge === "e" || options.edge === "w" || options.edge === "divider-x" || options.edge.endsWith("e") || options.edge.endsWith("w")) {
+        const sign = west ? -1 : 1;
+        dx = (first ? minColumns - current.columns : maxColumns - current.columns) * sign;
+      } else {
+        const sign = north ? -1 : 1;
+        dy = (first ? minRows - current.rows : maxRows - current.rows) * sign;
+      }
+    } else {
+      return false;
+    }
+    const horizontal = options.edge === "e" || options.edge === "w" || options.edge === "divider-x" || options.edge === "ne" || options.edge === "nw" || options.edge === "se" || options.edge === "sw";
+    const vertical = options.edge === "n" || options.edge === "s" || options.edge === "divider-y" || options.edge === "ne" || options.edge === "nw" || options.edge === "se" || options.edge === "sw";
+    if (dx !== 0 && !horizontal || dy !== 0 && !vertical) {
+      return false;
+    }
+    const next = resized(current, dx, dy);
+    if (same2(next, current)) {
+      return true;
+    }
+    if (!change(next, "list-navigation", key, "keyboard")) {
+      return true;
+    }
+    options.onCommit?.(next, { reason: "keyboard-step", source: "keyboard", key });
+    draft = null;
+    return true;
+  }
+  return {
+    /** Pass to a slot's mouse handler. */
+    mouse: (key, frame) => {
+      lastFrame = frame;
+      return drag.mouse(key, frame);
+    },
+    /** Arrows, Shift with them, Home and End. Ctrl or Alt with them is the app's. True when the edge takes the key. */
+    keys,
+    /** Whether a drag is active. */
+    isResizing: () => drag.isDragging(),
+    /** The rect while dragging, or the rect now when idle. */
+    draft: () => draft ?? options.rect()
+  };
+}
+
+// package/dist/behaviors/tree-collection.js
+var NO_ITEMS = [];
+var NO_VALUES2 = [];
+function walkTree(items, open, rows, found, limit) {
+  const lists = [items];
+  const next = [0];
+  const owners = [void 0];
+  const ancestors = /* @__PURE__ */ new Set();
+  while (lists.length > 0) {
+    const at = lists.length - 1;
+    const list = lists[at];
+    const index = next[at];
+    if (index >= list.length) {
+      const owner = owners[at];
+      if (owner) {
+        ancestors.delete(owner);
+      }
+      lists.pop();
+      next.pop();
+      owners.pop();
+      continue;
+    }
+    next[at] = index + 1;
+    const item = list[index];
+    if (!item || ancestors.has(item)) {
+      continue;
+    }
+    const children = item.children ?? NO_ITEMS;
+    let descend = false;
+    if (rows) {
+      const hasChildren = children.length > 0;
+      const isOpen = hasChildren && open !== null && open.has(item.value);
+      rows.push({
+        value: item.value,
+        label: item.label || item.value,
+        depth: at,
+        parent: owners[at]?.value ?? "",
+        hasChildren,
+        expanded: isOpen,
+        disabled: item.disabled === true
+      });
+      descend = isOpen;
+    } else if (found && at < limit) {
+      found.push(item.value);
+      descend = true;
+    }
+    if (descend && children.length > 0) {
+      ancestors.add(item);
+      lists.push(children);
+      next.push(0);
+      owners.push(item);
+    }
+  }
+}
+function flattenTree(items, expanded) {
+  const rows = [];
+  walkTree(items, new Set(expanded), rows, null, 0);
+  return rows;
+}
+function treeFromPaths(paths) {
+  const roots = /* @__PURE__ */ new Map();
+  for (let index = 0; index < paths.length; index++) {
+    const path = paths[index] ?? "";
+    if (path === "" || path === "/") {
+      continue;
+    }
+    const parts = path.split("/").filter((part) => part !== "");
+    const folderPath = path.endsWith("/");
+    let level = roots;
+    let value = "";
+    for (let part = 0; part < parts.length; part++) {
+      const name = parts[part] ?? "";
+      value = value === "" ? name : `${value}/${name}`;
+      const last = part === parts.length - 1;
+      let entry = level.get(value);
+      if (!entry) {
+        entry = { value, name, children: /* @__PURE__ */ new Map(), folder: false };
+        level.set(value, entry);
+      }
+      if (last) {
+        entry.folder = folderPath;
+      }
+      level = entry.children;
+    }
+  }
+  function sortLevel(level) {
+    const byName = (left, right) => Number(right.folder || right.children.size > 0) - Number(left.folder || left.children.size > 0) || left.name.localeCompare(right.name);
+    return [...level.values()].toSorted(byName);
+  }
+  const top = { value: "", label: "", children: [] };
+  const stack = sortLevel(roots).toReversed();
+  while (stack.length > 0) {
+    const entry = stack.pop();
+    const item = {
+      value: entry.value,
+      label: entry.children.size > 0 || entry.folder ? `${entry.name}/` : entry.name
+    };
+    if (entry.children.size > 0) {
+      item.children = [];
+    }
+    entry.item = item;
+    (entry.owner?.item ?? top).children.push(item);
+    const children = sortLevel(entry.children);
+    for (let index = children.length - 1; index >= 0; index--) {
+      const child = children[index];
+      if (child) {
+        child.owner = entry;
+        stack.push(child);
+      }
+    }
+  }
+  return top.children;
+}
+function createTreeCollection(options) {
+  const rows = [];
+  const values = [];
+  const rowIndexByValue = /* @__PURE__ */ new Map();
+  const nodeByValue = /* @__PURE__ */ new Map();
+  const parentByValue = /* @__PURE__ */ new Map();
+  const childrenByValue = /* @__PURE__ */ new Map();
+  let cachedItems = null;
+  let cachedExpanded = null;
+  let cachedGeneration = -1;
+  let cached = false;
+  function sync() {
+    const items = options.items();
+    const expanded = options.expanded();
+    const generation = options.generation?.() ?? -1;
+    if (cached && items === cachedItems && expanded === cachedExpanded && generation === cachedGeneration) {
+      return;
+    }
+    cached = true;
+    cachedItems = items;
+    cachedExpanded = expanded;
+    cachedGeneration = generation;
+    rows.length = 0;
+    values.length = 0;
+    rowIndexByValue.clear();
+    nodeByValue.clear();
+    parentByValue.clear();
+    childrenByValue.clear();
+    const stack = [];
+    for (let index = items.length - 1; index >= 0; index--) {
+      const item = items[index];
+      if (item) {
+        stack.push({ item, parent: "" });
+      }
+    }
+    const seen = /* @__PURE__ */ new Set();
+    while (stack.length) {
+      const entry = stack.pop();
+      if (!entry || seen.has(entry.item)) {
+        continue;
+      }
+      seen.add(entry.item);
+      nodeByValue.set(entry.item.value, entry.item);
+      parentByValue.set(entry.item.value, entry.parent);
+      const children = entry.item.children ?? NO_ITEMS;
+      const childValues = [];
+      for (let index = 0; index < children.length; index++) {
+        const child = children[index];
+        if (child) {
+          childValues.push(child.value);
+        }
+      }
+      childrenByValue.set(entry.item.value, childValues);
+      for (let index = children.length - 1; index >= 0; index--) {
+        const child = children[index];
+        if (child) {
+          stack.push({ item: child, parent: entry.item.value });
+        }
+      }
+    }
+    const walked = flattenTree(items, expanded);
+    for (let index = 0; index < walked.length; index++) {
+      const walkedRow = walked[index];
+      if (!walkedRow) {
+        continue;
+      }
+      rowIndexByValue.set(walkedRow.value, index);
+      values.push(walkedRow.value);
+      rows.push(walkedRow);
+    }
+  }
+  function row(value) {
+    sync();
+    const index = rowIndexByValue.get(value);
+    return index === void 0 ? void 0 : rows[index];
+  }
+  function node(value) {
+    sync();
+    return nodeByValue.get(value);
+  }
+  function parentOf(value) {
+    sync();
+    return parentByValue.get(value) ?? "";
+  }
+  function childrenOf(value) {
+    sync();
+    return childrenByValue.get(value) ?? NO_VALUES2;
+  }
+  function ancestorsOf(value) {
+    sync();
+    const found = [];
+    let parent = parentByValue.get(value) ?? "";
+    while (parent !== "" && found.length < nodeByValue.size) {
+      found.push(parent);
+      parent = parentByValue.get(parent) ?? "";
+    }
+    found.reverse();
+    return found;
+  }
+  function descendantsOf(value) {
+    sync();
+    const found = [];
+    const root = nodeByValue.get(value);
+    if (root?.children) {
+      walkTree(root.children, null, null, found, nodeByValue.size);
+    }
+    return found;
+  }
+  function visibleAbove(value) {
+    sync();
+    let parent = parentByValue.get(value) ?? "";
+    for (let steps = 0; parent !== "" && steps <= nodeByValue.size; steps++) {
+      if (rowIndexByValue.has(parent)) {
+        return parent;
+      }
+      parent = parentByValue.get(parent) ?? "";
+    }
+    return "";
+  }
+  function branchValues(parent) {
+    sync();
+    if (parent === void 0) {
+      const found2 = [];
+      for (const entry of nodeByValue.values()) {
+        if ((entry.children?.length ?? 0) > 0) {
+          found2.push(entry.value);
+        }
+      }
+      return found2;
+    }
+    const siblings = parent === "" ? options.items() : node(parent)?.children ?? NO_ITEMS;
+    const found = [];
+    for (let index = 0; index < siblings.length; index++) {
+      const item = siblings[index];
+      if (item && (item.children?.length ?? 0) > 0) {
+        found.push(item.value);
+      }
+    }
+    return found;
+  }
+  function subtreeBranches(value) {
+    sync();
+    const found = [];
+    const root = nodeByValue.get(value);
+    if (!root) {
+      return found;
+    }
+    const pending = [root];
+    const seen = /* @__PURE__ */ new Set();
+    while (pending.length) {
+      const item = pending.pop();
+      if (!item || seen.has(item)) {
+        continue;
+      }
+      seen.add(item);
+      if ((item.children?.length ?? 0) > 0) {
+        found.push(item.value);
+        const children = item.children ?? NO_ITEMS;
+        for (let index = 0; index < children.length; index++) {
+          const child = children[index];
+          if (child) {
+            pending.push(child);
+          }
+        }
+      }
+    }
+    return found;
+  }
+  return {
+    /** Visible rows in draw order. */
+    rows() {
+      sync();
+      return rows;
+    },
+    /** Visible values in draw order. */
+    values() {
+      sync();
+      return values;
+    },
+    /** A visible row, or undefined. */
+    row,
+    /** A visible value's index, or -1. */
+    indexOf(value) {
+      sync();
+      return rowIndexByValue.get(value) ?? -1;
+    },
+    /** A node anywhere in the tree, visible or not. */
+    node,
+    /** A node's parent, or "". */
+    parentOf,
+    /** A node's children's values, visible or not. */
+    childrenOf,
+    /** A node's ancestors, root first. */
+    ancestorsOf,
+    /** Every value under a node, depth first. */
+    descendantsOf,
+    /** Whether a node is disabled. */
+    isDisabled(value) {
+      return node(value)?.disabled === true;
+    },
+    /** The nearest visible ancestor of a value inside a folded branch, or "". */
+    visibleAbove,
+    /** Every branch, or the branches among a parent's children. */
+    branchValues,
+    /** Every branch at or under a node. */
+    subtreeBranches
+  };
+}
+
+// package/dist/components/dialog.js
+function createDialog() {
   return definePrimitive({
-    name: "input",
+    name: "dialog",
+    raised: true,
+    state: (context) => ({
+      open: controllable(context, "open", (props) => props.open, context.props().defaultOpen ?? false, (props, open, details) => props.onOpenChange?.(open, details))
+    }),
+    api: (context, state) => {
+      const dismiss = createDismiss({
+        open: () => state.open.get(),
+        close: (reason, key) => state.open.set(false, reason, key),
+        dismissible: () => context.props().dismissible !== false
+      });
+      return {
+        open: () => state.open.set(true, "imperative", null),
+        close: () => state.open.set(false, "imperative", null),
+        /** What Escape does while it's open, through the shared dismissal. */
+        escape: (key) => dismiss.escape(key)
+      };
+    },
+    agent: (root) => ({
+      state: { open: root.state.open.get(), title: root.props.title ?? "" },
+      items: [],
+      actions: {
+        open: () => {
+          root.api.open();
+          return "";
+        },
+        close: () => {
+          root.api.close();
+          return "";
+        }
+      }
+    }),
+    slots: (slot, Root) => {
+      const Content = slot("content", {
+        trap: true,
+        present: (content) => content.state.open.get(),
+        keysFirst: (key, content) => content.props.keys?.(key) === true,
+        keys: (key, content) => content.api.escape(key),
+        decorate: (content) => {
+          const theme = content.theme;
+          paint(content.frame, content.rect, content.style);
+          const border = content.glyphs.border;
+          if (border === "none") {
+            return content.rect;
+          }
+          return drawBox(content.frame.cells, content.rect, {
+            title: content.props.title ?? "",
+            border,
+            style: content.frame.styles.style(content.props.style ? instanceStyle(theme.border, content.props.style) : theme.border),
+            titleStyle: content.frame.styles.style(content.props.style ? instanceStyle(theme.heading, content.props.style) : theme.heading)
+          });
+        }
+      });
+      return { Root, Content };
+    }
+  });
+}
+var dialogInstance;
+function dialogComponent() {
+  return dialogInstance ??= createDialog();
+}
+var Dialog = {
+  Root(...args) {
+    return dialogComponent().Root(...args);
+  },
+  Content(...args) {
+    return dialogComponent().Content(...args);
+  }
+};
+
+// package/dist/components/textarea.js
+function cachedLayout(cache, value, columns) {
+  if (cache.valid && cache.columns === columns && cache.value === value) {
+    return cache.rows;
+  }
+  const rows = wrapTextRows(value, columns, cache.rows);
+  cache.value = value;
+  cache.columns = columns;
+  cache.rows = rows;
+  cache.valid = true;
+  return rows;
+}
+function createTextarea() {
+  return definePrimitive({
+    name: "textarea",
     raised: true,
     state: (context) => {
       const initial = context.props().value ?? context.props().defaultValue ?? "";
@@ -6119,58 +4391,67 @@ function createInput() {
         value: controllable(context, "value", (props) => props.value, context.props().defaultValue ?? "", (props, value, details) => props.onValueChange?.(value, details)),
         /** Where the cursor is: a UTF-16 index into the value. */
         cursor: initial.length,
-        /** The first column in view. */
-        offset: 0
+        /** The first row in view. */
+        offset: 0,
+        /** How wide the text was last drawn, for Up and Down. */
+        columns: 80,
+        /** The column Up and Down keep to, or -1 until one of them is pressed. */
+        goal: -1,
+        /** The rows the value wrapped to last, for the width it wrapped at. */
+        layout: { value: "", columns: 0, rows: [], valid: false }
       };
     },
     api: (context, state) => {
-      const editing = createTextEditing();
+      const editing = createMultilineEditing();
       function locked() {
         const props = context.props();
         return props.disabled === true || props.readOnly === true;
       }
-      function limited(value) {
+      function limit() {
         const max = context.props().maxLength;
-        return max === void 0 ? value : value.slice(0, max);
+        return max === void 0 ? void 0 : wholeLimit(max);
       }
-      function edit(key2) {
+      function change(value, cursor, start, reason, key) {
+        const before = state.value.get();
+        const max = limit();
+        let edited = value;
+        let at = Math.min(cursor, value.length);
+        if (max !== void 0 && value.length > max && value.length > before.length) {
+          const added = value.length - before.length;
+          const room = max - before.length;
+          if (room <= 0) {
+            return true;
+          }
+          const keep = insertPrefixEnd(value, start, start + room);
+          edited = value.slice(0, start) + value.slice(start, start + keep) + value.slice(start + added);
+          at = clusterBoundary(edited, start + keep);
+        }
+        if (edited === before || reason === "cursor" || state.value.set(edited, reason, key)) {
+          state.cursor = at;
+          context.redraw();
+        }
+        return true;
+      }
+      function edit(key) {
         if (locked()) {
           return false;
         }
         const value = state.value.get();
-        if (key2.name === "enter" && !key2.ctrl && !key2.alt && !key2.shift) {
-          const submit = context.props().onSubmit;
-          if (!submit || !key2.alone) {
-            return false;
-          }
-          submit(value, key2);
+        const cursor = Math.max(0, Math.min(value.length, state.cursor));
+        const plain = !key.ctrl && !key.alt && !key.shift;
+        const submit = context.props().onSubmit;
+        const shortcut = context.props().submitShortcut ?? "enter";
+        const submits = shortcut === "mod+enter" ? key.name === "enter" && key.ctrl && !key.alt && !key.shift && key.alone : key.name === "enter" && plain && key.alone;
+        if (submits && submit) {
+          submit(value, key);
           return true;
         }
-        const next = editing.edit({ value, cursor: state.cursor }, key2);
+        const next = editing.edit({ value, cursor, goal: state.goal }, state.columns, key);
         if (next === null) {
           return false;
         }
-        const max = context.props().maxLength;
-        let edited = next;
-        if (max !== void 0 && next.value.length > max && next.value.length > value.length) {
-          const added = next.value.length - value.length;
-          const room2 = max - value.length;
-          const start = next.cursor - added;
-          if (room2 <= 0 || start < 0) {
-            return true;
-          }
-          const keep = Math.min(added, room2);
-          edited = {
-            ...next,
-            value: next.value.slice(0, start) + next.value.slice(start, start + keep) + next.value.slice(start + added),
-            cursor: start + keep
-          };
-        }
-        if (edited.value === value || state.value.set(edited.value, edited.reason, key2)) {
-          state.cursor = edited.cursor;
-          context.redraw();
-        }
-        return true;
+        state.goal = next.goal;
+        return change(next.value, next.cursor, cursor, next.reason, key);
       }
       return {
         /** Replaces the text and puts the cursor at its end. */
@@ -6178,7 +4459,8 @@ function createInput() {
           if (locked()) {
             return;
           }
-          const next = limited(value);
+          const max = limit();
+          const next = max !== void 0 ? value.slice(0, prefixEnd(value, max)) : value;
           if (state.value.set(next, "imperative", null)) {
             state.cursor = next.length;
           }
@@ -6204,7 +4486,9 @@ function createInput() {
           return true;
         },
         /** What a key does to the text, as `Field` does with it. True when it did something. */
-        edit
+        edit,
+        /** How many rows the text takes `columns` wide. */
+        rows: (columns) => cachedLayout(state.layout, state.value.get(), columns).length
       };
     },
     agent: (root) => ({
@@ -6222,26 +4506,20 @@ function createInput() {
       const Field = slot("field", {
         fill: true,
         focusable: (field) => field.props.disabled !== true && field.props.readOnly !== true,
-        keys: (key2, field) => field.api.edit(key2) || (field.props.onKey?.(key2) ?? false),
-        mouse: (key2, field) => {
-          const mouse = key2.mouse;
+        keys: (key, field) => field.api.edit(key) || (field.props.onKey?.(key) ?? false),
+        mouse: (key, field) => {
+          const mouse = key.mouse;
           if (mouse?.action !== "press" || mouse.button !== "left" || field.props.disabled || field.props.readOnly) {
             return false;
           }
           const value = field.state.value.get();
-          const target = field.state.offset + mouse.x - field.rect.x;
-          let column = 0;
-          let at = 0;
-          while (at < value.length) {
-            const packed = clusterAt(value, at);
-            const width = clusterWidth(packed);
-            if (column + width > target) {
-              break;
-            }
-            column += width;
-            at = clusterEnd(packed);
+          const rows = cachedLayout(field.state.layout, value, Math.max(1, field.rect.columns));
+          const row = rows[Math.min(rows.length - 1, field.state.offset + mouse.y - field.rect.y)];
+          if (!row) {
+            return false;
           }
-          field.state.cursor = at;
+          field.state.cursor = textIndexAt(value, row, mouse.x - field.rect.x);
+          field.state.goal = -1;
           return true;
         },
         draw: (field) => {
@@ -6249,40 +4527,25 @@ function createInput() {
           const value = field.state.value.get();
           const cursor = Math.max(0, Math.min(value.length, field.state.cursor));
           field.state.cursor = cursor;
+          field.state.columns = Math.max(1, columns);
           const placeholder = field.props.placeholder ?? "";
           if (!value && placeholder) {
             const muted = field.props.disabled === true ? field.theme.disabled : field.theme.muted;
             text(field.frame, x, y, placeholder, field.props.style ? instanceStyle(muted, field.props.style) : muted, field.rect);
           }
-          const column = widthOf(value.slice(0, cursor));
-          const scrolled = scrollIntoView(field.state.offset, column, columns, widthOf(value) + 1);
-          let at = 0;
-          let shown = 0;
-          while (at < value.length && shown < scrolled) {
-            const packed = clusterAt(value, at);
-            shown += clusterWidth(packed);
-            at = clusterEnd(packed);
-          }
-          const from = at;
-          const offset = Math.min(column, shown);
-          const end = offset + columns;
-          let to = value.length;
-          while (at < value.length) {
-            const packed = clusterAt(value, at);
-            const width = clusterWidth(packed);
-            if (shown + width > end) {
-              to = at;
-              break;
-            }
-            shown += width;
-            at = clusterEnd(packed);
-          }
+          const rows = cachedLayout(field.state.layout, value, columns);
+          const at = textRowOf(rows, cursor);
+          const offset = scrollIntoView(field.state.offset, at, field.rect.rows, rows.length);
           field.state.offset = offset;
           const theme = field.theme;
           const style = field.props.disabled === true ? instanceStyle(theme.disabled, field.props.style ?? {}) : field.props.error ? theme.destructive : field.style;
-          text(field.frame, x, y, value.slice(from, to), style, field.rect);
-          if (field.focused) {
-            field.frame.cursor = { x: x + column - offset, y };
+          for (let row = 0; row < field.rect.rows && offset + row < rows.length; row++) {
+            const { start, end } = rows[offset + row];
+            text(field.frame, x, y + row, value.slice(start, end), style, field.rect);
+          }
+          if (field.focused && at >= offset && at < offset + field.rect.rows) {
+            const column = Math.min(Math.max(0, columns - 1), widthOf(value.slice(rows[at].start, cursor)));
+            field.frame.cursor = { x: x + column, y: y + at - offset };
           }
         }
       });
@@ -6301,19 +4564,570 @@ function createInput() {
     }
   });
 }
-var inputInstance;
-function inputComponent() {
-  return inputInstance ??= createInput();
+var textareaInstance;
+function textareaComponent() {
+  return textareaInstance ??= createTextarea();
 }
-var Input = {
+var Textarea = {
   Root(...args) {
-    return inputComponent().Root(...args);
+    return textareaComponent().Root(...args);
   },
   Field(...args) {
-    return inputComponent().Field(...args);
+    return textareaComponent().Field(...args);
   },
   Message(...args) {
-    return inputComponent().Message(...args);
+    return textareaComponent().Message(...args);
+  }
+};
+
+// package/dist/components/form.js
+var NO_FIELDS = [];
+var REQUIRED = "Required";
+var PRIVACY = ["", "secret", "hidden"];
+function privacyLevel(agent) {
+  return agent === "hidden" ? 2 : agent === "secret" ? 1 : 0;
+}
+function privacyOf(form, field) {
+  return PRIVACY[Math.max(privacyLevel(form), privacyLevel(field))] || void 0;
+}
+function check(field, given, value) {
+  if (field.disabled) {
+    return null;
+  }
+  if (field.required && value.trim() === "") {
+    return REQUIRED;
+  }
+  return field.validate ? field.validate(value, given) : null;
+}
+function createForm() {
+  return definePrimitive({
+    name: "form",
+    state: () => ({
+      /** The value of each field, stored while `values` isn't given. */
+      values: /* @__PURE__ */ new Map(),
+      /** Each field's error, by name. */
+      errors: /* @__PURE__ */ new Map(),
+      /** The part to focus as the next frame is drawn. */
+      pendingFocus: ""
+    }),
+    api: (context, state) => {
+      function fields() {
+        return context.props().fields ?? NO_FIELDS;
+      }
+      function fieldOf(name) {
+        return fields().find((field) => field.name === name);
+      }
+      function initialOf(name) {
+        const props = context.props();
+        return props.values?.[name] ?? props.defaultValues?.[name] ?? fieldOf(name)?.defaultValue ?? "";
+      }
+      function controlOf(name) {
+        let control = state.values.get(name);
+        if (!control) {
+          control = controllable(context, name, (props) => props.values?.[name], initialOf(name), (props, value, details) => {
+            const next = values();
+            next[name] = value;
+            props.onValuesChange?.(order(next), details);
+          }, () => privacyOf(context.props().agent, fieldOf(name)?.agent));
+          state.values.set(name, control);
+        }
+        return control;
+      }
+      function valueOf(name) {
+        return controlOf(name).get();
+      }
+      function values() {
+        const out = {};
+        for (const field of fields()) {
+          out[field.name] = valueOf(field.name);
+        }
+        return out;
+      }
+      function order(given) {
+        const out = {};
+        for (const field of fields()) {
+          out[field.name] = given[field.name] ?? "";
+        }
+        return out;
+      }
+      function recheck(name, value) {
+        if (!state.errors.has(name)) {
+          return;
+        }
+        const field = fieldOf(name);
+        const given = values();
+        given[name] = value;
+        const message = field ? check(field, given, value) : null;
+        if (message) {
+          state.errors.set(name, message);
+        } else {
+          state.errors.delete(name);
+        }
+        context.redraw();
+      }
+      function focusOf(name) {
+        return `${context.id}:${name}/field`;
+      }
+      function cancel(key) {
+        const done = context.props().onCancel;
+        if (!done) {
+          return false;
+        }
+        done(key);
+        return true;
+      }
+      function submit(key) {
+        if (context.props().disabled === true) {
+          return false;
+        }
+        const given = values();
+        const errors = /* @__PURE__ */ new Map();
+        for (const field of fields()) {
+          const message = check(field, given, given[field.name] ?? "");
+          if (message) {
+            errors.set(field.name, message);
+          }
+        }
+        state.errors = errors;
+        if (errors.size > 0) {
+          const first = fields().find((field) => errors.has(field.name) && !field.disabled && !field.readOnly);
+          if (first) {
+            state.pendingFocus = focusOf(first.name);
+          }
+          context.redraw();
+          return true;
+        }
+        const done = context.props().onSubmit;
+        if (!done) {
+          return false;
+        }
+        done(given, key);
+        return true;
+      }
+      return {
+        fields,
+        /** Every value, in field order. */
+        values,
+        /** The value of a field. */
+        value: valueOf,
+        /** A field's error, or null. */
+        error: (name) => state.errors.get(name) ?? null,
+        /** Every error, in field order. */
+        errors: () => {
+          const out = {};
+          for (const field of fields()) {
+            const message = state.errors.get(field.name);
+            if (message) {
+              out[field.name] = message;
+            }
+          }
+          return out;
+        },
+        /** Sets a field's value. False when there's no such field, the form is disabled, or the change was canceled. */
+        setValue: (name, value) => {
+          if (context.props().disabled === true) {
+            return false;
+          }
+          const field = fieldOf(name);
+          if (!field || field.disabled || field.readOnly) {
+            return false;
+          }
+          const max = field.maxLength;
+          const next = max !== void 0 ? value.slice(0, prefixEnd(value, max)) : value;
+          if (!controlOf(name).set(next, "imperative", null)) {
+            return false;
+          }
+          recheck(name, next);
+          return true;
+        },
+        /** Runs the change a field reported, and clears its error once the value is valid again. */
+        change: (name, value, details) => {
+          if (context.props().disabled === true) {
+            details.cancel();
+            return false;
+          }
+          if (!controlOf(name).set(value, details.reason, details.key)) {
+            details.cancel();
+            return false;
+          }
+          recheck(name, value);
+          return true;
+        },
+        /** Submits the form, as Enter does. True when it handled it, valid or not. */
+        submit: (key) => submit(key),
+        /** Calls `onCancel`, as Escape does. False when there's no `onCancel`. */
+        cancel,
+        /** Whether any field takes keys, so the form itself stays out of the Tab order. */
+        hasEditable: () => context.props().disabled !== true && fields().some((field) => field.disabled !== true && field.readOnly !== true)
+      };
+    },
+    keys: (key, part) => {
+      if (part.props.disabled === true) {
+        return false;
+      }
+      if (key.name === "escape" && !key.ctrl && !key.alt && part.props.onCancel) {
+        return part.api.cancel(key);
+      }
+      if (key.name === "enter" && !key.ctrl && !key.alt && !key.shift && key.alone) {
+        return part.api.submit(key);
+      }
+      return false;
+    },
+    agent: (root) => {
+      const state = {};
+      const listed = [];
+      for (const field of root.api.fields()) {
+        const privacy = privacyOf(root.props.agent, field.agent);
+        if (privacy === "hidden") {
+          continue;
+        }
+        state[field.name] = privacy === "secret" ? REDACTED : root.api.value(field.name);
+        listed.push({ value: field.name, label: field.label ?? field.name });
+      }
+      return {
+        state,
+        items: listed,
+        actions: {
+          setValue: (args) => {
+            if (root.props.disabled === true) {
+              return "it is disabled";
+            }
+            const name = args[0] ?? "";
+            const field = root.api.fields().find((candidate) => candidate.name === name);
+            if (!field) {
+              return `no field "${name}"`;
+            }
+            if (field.disabled || field.readOnly) {
+              return `"${name}" can't be edited`;
+            }
+            root.api.setValue(name, args[1] ?? "");
+            return "";
+          },
+          submit: () => {
+            if (root.props.disabled === true) {
+              return "it is disabled";
+            }
+            return root.api.submit(null) ? "" : "it has no onSubmit";
+          },
+          cancel: () => root.api.cancel(null) ? "" : "it has no onCancel"
+        }
+      };
+    },
+    slots: (slot, Root) => {
+      const Content = slot("content", {
+        focusable: (content) => content.props.disabled !== true && !content.api.hasEditable(),
+        draw: (content) => {
+          const frame = content.frame;
+          const theme = frame.theme;
+          const { x, columns } = content.rect;
+          const bottom = content.rect.y + content.rect.rows;
+          if (content.state.pendingFocus) {
+            frame.focused = content.state.pendingFocus;
+            content.state.pendingFocus = "";
+          }
+          let y = content.rect.y;
+          for (const field of content.api.fields()) {
+            if (y >= bottom) {
+              break;
+            }
+            const top = y;
+            const error = content.api.error(field.name);
+            const agent = privacyOf(content.props.agent, field.agent);
+            const disabled = content.props.disabled === true || field.disabled === true;
+            if (field.label !== void 0) {
+              const at = text(frame, x, y, field.label, error ? theme.destructive : theme.muted, content.rect);
+              if (field.required) {
+                text(frame, at, y, " *", theme.destructive, content.rect);
+              }
+              y++;
+            }
+            const rows = field.type === "textarea" ? Math.max(1, field.rows ?? 3) : 1;
+            const rect = {
+              x,
+              y,
+              columns,
+              rows: Math.max(0, Math.min(rows, bottom - y))
+            };
+            const message = error ?? field.description;
+            const status = {
+              x,
+              y: y + rows,
+              columns,
+              rows: Math.max(0, Math.min(1, bottom - y - rows))
+            };
+            const shown = message !== void 0 && status.rows > 0;
+            const props = {
+              id: `${content.core.id}:${field.name}`,
+              label: field.label ?? field.name,
+              agent,
+              value: content.api.value(field.name),
+              placeholder: field.placeholder,
+              description: field.description,
+              error: error ?? void 0,
+              required: field.required,
+              maxLength: field.maxLength,
+              disabled,
+              readOnly: field.readOnly,
+              focusable: content.props.focusable === false ? false : void 0,
+              onValueChange: (value, details) => content.api.change(field.name, value, details),
+              onSubmit: (_value, key) => content.api.submit(key),
+              onKey: (key) => key.name === "escape" && !key.ctrl && !key.alt ? content.api.cancel(key) : false
+            };
+            if (field.type === "textarea") {
+              const textarea = {
+                ...props,
+                defaultValue: field.defaultValue,
+                submitShortcut: "mod+enter"
+              };
+              Textarea.Root(frame, textarea, (root) => {
+                Textarea.Field(root, rect);
+                if (shown) {
+                  Textarea.Message(root, status);
+                }
+              });
+            } else {
+              const input = { ...props, defaultValue: field.defaultValue };
+              Input.Root(frame, input, (root) => {
+                Input.Field(root, rect);
+                if (shown) {
+                  Input.Message(root, status);
+                }
+              });
+            }
+            y += rows + (shown ? 1 : 0);
+            if (agent === "hidden") {
+              frame.privateParts.push({
+                rect: { x, y: top, columns, rows: Math.min(bottom, y) - top },
+                privacy: "hidden"
+              });
+            }
+          }
+        }
+      });
+      return { Root, Content };
+    }
+  });
+}
+var formInstance;
+function formComponent() {
+  return formInstance ??= createForm();
+}
+var Form = {
+  Root(...args) {
+    return formComponent().Root(...args);
+  },
+  Content(...args) {
+    return formComponent().Content(...args);
+  }
+};
+
+// package/dist/components/scroll-area.js
+function createScrollArea() {
+  return definePrimitive({
+    name: "scroll-area",
+    state: (context) => ({
+      offset: controllable(context, "offset", (props) => props.offset, context.props().defaultOffset ?? 0, (props, offset, details) => props.onOffsetChange?.(offset, details)),
+      /** How many rows were in view when it was last drawn. */
+      rows: 0,
+      /** At the end, with `stickToEnd`: the offset is the end's, however many rows there are. */
+      sticking: true,
+      /** The first row drawn last, kept across content changes by the anchor. */
+      shown: 0,
+      /** The content's row count when the first row was last derived. */
+      shownTotal: -1,
+      /** The controlled offset last seen, to follow it when its owner changes it. */
+      given: context.props().offset,
+      /** The last offset reported as `follow`, so a clamp isn't reported again each frame. */
+      reported: -1
+    }),
+    api: (context, state) => {
+      function total() {
+        const props = context.props();
+        return props.total ?? props.lines?.length ?? 0;
+      }
+      function most() {
+        return Math.max(0, total() - state.rows);
+      }
+      function settle() {
+        const props = context.props();
+        const count = total();
+        const rows = state.rows;
+        const limit = Math.max(0, count - rows);
+        const given = props.offset;
+        if (given !== void 0 && given !== state.given) {
+          state.given = given;
+          const wanted = Math.max(0, Math.min(given, limit));
+          state.shown = wanted;
+          state.reported = wanted;
+          if (wanted !== given) {
+            state.offset.set(wanted, "follow", null);
+          }
+          state.shownTotal = count;
+          state.sticking = wanted >= limit;
+          return;
+        }
+        state.given = given;
+        if (props.stickToEnd && state.sticking) {
+          state.shown = limit;
+          state.shownTotal = count;
+          return;
+        }
+        if (state.shownTotal < 0) {
+          const raw = state.offset.get();
+          const wanted = Math.max(0, Math.min(raw, limit));
+          state.shown = wanted;
+          state.reported = wanted;
+          if (wanted !== raw) {
+            state.offset.set(wanted, "follow", null);
+          }
+          state.shownTotal = count;
+          state.sticking = wanted >= limit;
+          return;
+        }
+        const next = anchoredOffset(state.shown, state.shownTotal, count, rows, props.anchor ?? "top");
+        if (next !== state.shown) {
+          const accepted = state.offset.set(next, "follow", null);
+          state.reported = next;
+          if (accepted && state.offset.get() === next) {
+            state.shown = next;
+          }
+        }
+        state.shownTotal = count;
+        state.sticking = state.shown >= limit;
+        const clamped = Math.max(0, Math.min(state.shown, limit));
+        if (clamped !== state.shown) {
+          state.shown = clamped;
+          state.sticking = clamped >= limit;
+          if (state.reported !== clamped) {
+            state.offset.set(clamped, "follow", null);
+            state.reported = clamped;
+          }
+        }
+      }
+      function current() {
+        settle();
+        return state.shown;
+      }
+      function scrollTo(offset, key, reason = key ? "keyboard" : "imperative") {
+        const before = current();
+        const limit = most();
+        const next = Math.max(0, Math.min(limit, offset));
+        if (next !== before) {
+          if (!state.offset.set(next, reason, key)) {
+            return false;
+          }
+          if (state.offset.get() !== next) {
+            return true;
+          }
+        }
+        state.shown = next;
+        state.reported = next;
+        state.shownTotal = total();
+        state.sticking = next >= limit;
+        return current() !== before;
+      }
+      return {
+        total,
+        offset: current,
+        /** Scrolls so `offset` is the first row in view. */
+        scrollTo: (offset) => scrollTo(offset, null),
+        /** Scrolls to the end: the newest line of a log. */
+        scrollToEnd: () => scrollTo(total(), null),
+        /** Scrolls to the start: the first row. */
+        scrollToStart: () => scrollTo(0, null),
+        /** Whether the first row is in view. */
+        isAtStart: () => current() === 0,
+        /** Whether the last row is in view. */
+        isAtEnd: () => current() >= most(),
+        /** What a key does to the view, as `Viewport` does with it. True when it scrolled. */
+        scroll: (key) => {
+          const next = scrollByKey(current(), key, state.rows, total());
+          return next !== null && scrollTo(next, key);
+        },
+        /** What a wheel report does: `step` rows, or nothing at an end. True when it scrolled. */
+        wheel: (key, step) => {
+          const ticks = wheelSteps(key);
+          if (ticks === 0) {
+            return false;
+          }
+          return scrollTo(wheelOffset(current(), ticks, state.rows, total(), step), key, "wheel");
+        }
+      };
+    },
+    agent: (root) => ({
+      state: { offset: root.api.offset(), rows: root.state.rows, total: root.api.total() },
+      items: [],
+      actions: {
+        scrollTo: (args) => {
+          const offset = Number(args[0]);
+          if (!Number.isFinite(offset)) {
+            return `"${args[0] ?? ""}" isn't a row`;
+          }
+          root.api.scrollTo(offset);
+          return "";
+        },
+        scrollToEnd: () => {
+          root.api.scrollToEnd();
+          return "";
+        }
+      }
+    }),
+    slots: (slot, Root) => {
+      const Viewport = slot("viewport", {
+        focusable: true,
+        keys: (key, viewport) => viewport.api.scroll(key),
+        wheel: (key, viewport) => {
+          const arrow = viewport.props.wheelAsArrows ? wheelKey(key) : null;
+          if (arrow) {
+            return viewport.api.scroll(arrow);
+          }
+          return viewport.api.wheel(key, viewport.props.wheelRows ?? viewport.frame.wheelRows);
+        },
+        decorate: (viewport) => {
+          const { rect } = viewport;
+          const total = viewport.api.total();
+          viewport.state.rows = rect.rows;
+          if (total <= rect.rows || rect.columns < 2 || viewport.props.scrollbar === false) {
+            return rect;
+          }
+          const most = total - rect.rows;
+          const offset = viewport.api.offset();
+          const thumb = Math.max(1, Math.round(rect.rows * rect.rows / total));
+          const top = Math.round((rect.rows - thumb) * offset / most);
+          const x = rect.x + rect.columns - 1;
+          const instance = viewport.props.style;
+          const muted = viewport.theme.muted;
+          const track = viewport.frame.styles.style(instance ? instanceStyle(muted, instance) : muted);
+          const bar = instance ? viewport.frame.styles.style(instance) : 0;
+          for (let row = 0; row < rect.rows; row++) {
+            const inThumb = row >= top && row < top + thumb;
+            text(viewport.frame, x, rect.y + row, inThumb ? viewport.glyphs.scrollThumb : viewport.glyphs.scrollTrack, inThumb ? bar : track, rect);
+          }
+          return { x: rect.x, y: rect.y, columns: rect.columns - 1, rows: rect.rows };
+        },
+        draw: (viewport) => {
+          const lines = viewport.props.lines ?? [];
+          const offset = viewport.api.offset();
+          const { x, y, rows } = viewport.rect;
+          for (let row = 0; row < rows && offset + row < lines.length; row++) {
+            text(viewport.frame, x, y + row, lines[offset + row], viewport.style, viewport.rect);
+          }
+        }
+      });
+      return { Root, Viewport };
+    }
+  });
+}
+var scrollAreaInstance;
+function scrollAreaComponent() {
+  return scrollAreaInstance ??= createScrollArea();
+}
+var ScrollArea = {
+  Root(...args) {
+    return scrollAreaComponent().Root(...args);
+  },
+  Viewport(...args) {
+    return scrollAreaComponent().Viewport(...args);
   }
 };
 
@@ -6328,13 +5142,14 @@ var MUTED = 64;
 var ACCENT = 128;
 var HTML_RAW = null;
 var HTML_BLOCK = null;
+var MAX_INLINE_DEPTH = 32;
 var MAX_NESTING = 16;
 function append(list, items) {
   for (const item of items) {
     list.push(item);
   }
 }
-function kindOf2(marker) {
+function kindOf(marker) {
   return /\d/.test(marker) ? marker.slice(-1) : marker;
 }
 function cellsOf(line) {
@@ -6345,7 +5160,7 @@ function cellsOf(line) {
   if (row.endsWith("|") && !row.endsWith("\\|")) {
     row = row.slice(0, -1);
   }
-  const cells2 = [];
+  const cells = [];
   let cell = "";
   for (let index = 0; index < row.length; index++) {
     const char = row[index];
@@ -6353,14 +5168,14 @@ function cellsOf(line) {
       cell += "|";
       index++;
     } else if (char === "|") {
-      cells2.push(cell.trim());
+      cells.push(cell.trim());
       cell = "";
     } else {
       cell += char;
     }
   }
-  cells2.push(cell.trim());
-  return cells2;
+  cells.push(cell.trim());
+  return cells;
 }
 function completeTag(line) {
   let at = 0;
@@ -6382,7 +5197,7 @@ function completeTag(line) {
     return false;
   }
   while (true) {
-    const before2 = at;
+    const before = at;
     while (at < line.length && (line[at] === " " || line[at] === "	" || line[at] === "\n")) {
       at++;
     }
@@ -6394,7 +5209,7 @@ function completeTag(line) {
       at += 2;
       break;
     }
-    if (at === before2) {
+    if (at === before) {
       return false;
     }
     const attrAt = at;
@@ -6469,6 +5284,16 @@ function htmlKind(line) {
     return { end: "", insensitive: false, interrupt: false };
   }
   return null;
+}
+function fencesFrom(source) {
+  const widest = new Int32Array(source.length + 1);
+  let run = 0;
+  for (let at = source.length - 1; at >= 0; at--) {
+    run = source[at] === "`" ? run + 1 : 0;
+    const next = widest[at + 1] ?? 0;
+    widest[at] = run > next ? run : next;
+  }
+  return widest;
 }
 function scanTableOf(source) {
   const length = source.length;
@@ -6617,16 +5442,30 @@ function isLineSpace(char) {
 function unescaped(raw) {
   return raw.includes("\\") ? raw.replace(/\\([!-/:-@[-`{-~])/g, "$1") : raw;
 }
+function untitled(raw) {
+  if (!raw.endsWith('"')) {
+    return raw;
+  }
+  const open = raw.lastIndexOf('"', raw.length - 2);
+  if (open < 1) {
+    return raw;
+  }
+  let cut2 = open;
+  while (cut2 > 0 && /\s/.test(raw[cut2 - 1] ?? "")) {
+    cut2--;
+  }
+  return cut2 < open ? raw.slice(0, cut2) : raw;
+}
 function escapedAt(source, at, floor) {
   let slashes = 0;
-  let before2 = at - 1;
-  while (before2 > floor && source[before2] === "\\") {
+  let before = at - 1;
+  while (before > floor && source[before] === "\\") {
     slashes++;
-    before2--;
+    before--;
   }
   return slashes % 2 === 1;
 }
-function titleEndAt(source, at) {
+function titleEndAt(source, at, ahead) {
   let open = at;
   while (isLineSpace(source[open] ?? "")) {
     open++;
@@ -6635,18 +5474,22 @@ function titleEndAt(source, at) {
   if (kind !== '"' && kind !== "'" && kind !== "(") {
     return -1;
   }
-  const close = kind === "(" ? ")" : kind;
+  const spot = titleSpot(ahead, kind);
   const limit = open + MAX_TITLE;
-  let end = source.indexOf(close, open + 1);
-  while (end >= 0 && end < limit) {
-    if (!escapedAt(source, end, open)) {
-      let after2 = end + 1;
-      while (isLineSpace(source[after2] ?? "")) {
-        after2++;
-      }
-      return source[after2] === ")" ? after2 : -1;
+  let from = open + 1;
+  while (from < limit) {
+    const end = spotAt(spot, source, from);
+    if (end < 0 || end >= limit) {
+      return -1;
     }
-    end = source.indexOf(close, end + 1);
+    if (!escapedAt(source, end, open)) {
+      let after = end + 1;
+      while (isLineSpace(source[after] ?? "")) {
+        after++;
+      }
+      return source[after] === ")" ? after : -1;
+    }
+    from = end + 1;
   }
   return -1;
 }
@@ -6666,17 +5509,26 @@ function angleCloseAt(source, start) {
   }
   return -1;
 }
-function addressAt(source, start, hasClose) {
+function addressAt(source, start, ahead) {
+  if (start === ahead.failedAddress) {
+    return null;
+  }
+  ahead.paren ??= spotOf(")");
+  const paren = spotAt(ahead.paren, source, start);
+  if (paren < 0) {
+    ahead.failedAddress = start;
+    return null;
+  }
   if (source[start] === "<") {
     const close = angleCloseAt(source, start);
     if (close >= 0) {
-      let after2 = close + 1;
-      while (isLineSpace(source[after2] ?? "")) {
-        after2++;
+      let after = close + 1;
+      while (isLineSpace(source[after] ?? "")) {
+        after++;
       }
-      let end2 = source[after2] === ")" ? after2 : -1;
-      if (end2 < 0 && after2 > close + 1) {
-        end2 = titleEndAt(source, close + 1);
+      let end2 = source[after] === ")" ? after : -1;
+      if (end2 < 0 && after > close + 1) {
+        end2 = titleEndAt(source, close + 1, ahead);
       }
       if (end2 >= 0) {
         return { url: unescaped(source.slice(start + 1, close).trim()), end: end2 };
@@ -6708,7 +5560,7 @@ function addressAt(source, start, hasClose) {
       continue;
     }
     if (depth === 0 && isLineSpace(char) && (at === start || !isLineSpace(source[at - 1] ?? ""))) {
-      const titled = titleEndAt(source, at);
+      const titled = titleEndAt(source, at, ahead);
       if (titled >= 0) {
         title = at;
         end = titled;
@@ -6718,34 +5570,70 @@ function addressAt(source, start, hasClose) {
   }
   let value;
   if (end < 0) {
-    end = hasClose ? source.indexOf(")", start) : -1;
-    if (end < 0) {
-      return null;
-    }
-    value = source.slice(start, end).trim().replace(/\s+"[^"]*"$/, "");
+    end = paren;
+    value = untitled(source.slice(start, end).trim());
   } else {
     value = source.slice(start, title < 0 ? end : title).trim();
   }
   return { url: unescaped(value), end };
 }
-function labelIn(scan2, source, open) {
-  const from = open + 1;
-  if (from > scan2.from) {
-    const found = source.indexOf("]", from);
-    scan2.from = found < 0 ? source.length : found;
-    scan2.label = found;
-  }
-  return scan2.label >= from ? scan2.label : -1;
+function spotOf(char) {
+  return { char, from: -1, at: -1 };
 }
-function linkAt(source, open, hasClose, scan2) {
-  const label = labelIn(scan2, source, open);
-  if (label < 0 || source[label + 1] !== "(") {
+function aheads() {
+  const ahead = {
+    label: spotOf("]"),
+    paren: null,
+    quote: null,
+    apostrophe: null,
+    failedAddress: -1
+  };
+  return ahead;
+}
+function titleSpot(ahead, kind) {
+  if (kind === "(") {
+    ahead.paren ??= spotOf(")");
+    return ahead.paren;
+  }
+  if (kind === '"') {
+    ahead.quote ??= spotOf('"');
+    return ahead.quote;
+  }
+  ahead.apostrophe ??= spotOf("'");
+  return ahead.apostrophe;
+}
+function spotAt(spot, source, at) {
+  if (spot.from >= 0 && at >= spot.from && at <= spot.at) {
+    return spot.at < source.length ? spot.at : -1;
+  }
+  if (spot.from >= 0 && at < spot.from) {
+    const floor = spot.from;
+    let found = at;
+    while (found < floor && source[found] !== spot.char) {
+      found++;
+    }
+    spot.from = at;
+    if (found < floor) {
+      spot.at = found;
+    }
+    return spot.at < source.length ? spot.at : -1;
+  }
+  spot.from = at;
+  spot.at = source.indexOf(spot.char, at);
+  if (spot.at >= 0) {
+    return spot.at;
+  }
+  spot.at = source.length;
+  return -1;
+}
+function linkAt(source, open, label, ahead) {
+  if (source[label + 1] !== "(") {
     return null;
   }
-  const address = addressAt(source, label + 2, hasClose);
+  const address = addressAt(source, label + 2, ahead);
   return address ? { text: source.slice(open + 1, label), url: address.url, end: address.end } : null;
 }
-function emitLink(link, flags, out) {
+function emitLink(link, flags, out, depth) {
   const { text: label, url } = link;
   const linked = url !== "" && !url.startsWith("#");
   if (label === "") {
@@ -6755,7 +5643,7 @@ function emitLink(link, flags, out) {
     return;
   }
   const first = out.length;
-  inline(label, flags | LINK, out);
+  inline(label, flags | LINK, out, depth + 1);
   if (!linked) {
     return;
   }
@@ -6769,11 +5657,18 @@ function emitLink(link, flags, out) {
     out.push({ text: ` (${url})`, flags: flags | MUTED });
   }
 }
-function inline(source, flags, out) {
-  const closers = closingNames(source);
-  const hasClose = source.includes(")");
+function inline(source, flags, out, depth = 0) {
+  if (depth >= MAX_INLINE_DEPTH) {
+    if (source) {
+      out.push({ text: source, flags });
+    }
+    return;
+  }
+  const ahead = aheads();
+  let closers = null;
   let table = null;
   let plain = "";
+  let fences = null;
   const flush = () => {
     if (plain) {
       out.push({ text: plain, flags });
@@ -6787,7 +5682,6 @@ function inline(source, flags, out) {
   let underTwo = 0;
   let underThree = 0;
   let tildeTwo = 0;
-  const labels = { from: 0, label: -1 };
   function closerOf(char, run, from) {
     let found = 0;
     if (char === "*") {
@@ -6850,11 +5744,25 @@ function inline(source, flags, out) {
       while (source[index + run] === "`") {
         run++;
       }
-      const fence = "`".repeat(run);
-      const close = source.indexOf(fence, index + run);
+      const from = index + run;
+      let close = -1;
+      if (fences === null || (fences[from] ?? 0) >= run) {
+        let at = source.indexOf("`", from);
+        while (at >= 0) {
+          let length = 1;
+          while (source[at + length] === "`") {
+            length++;
+          }
+          if (length >= run) {
+            close = at;
+            break;
+          }
+          at = source.indexOf("`", at + length);
+        }
+      }
       if (close > 0) {
         flush();
-        let code = source.slice(index + run, close);
+        let code = source.slice(from, close);
         if (code.length > 2 && code.startsWith(" ") && code.endsWith(" ")) {
           code = code.slice(1, -1);
         }
@@ -6862,7 +5770,8 @@ function inline(source, flags, out) {
         index = close + run;
         continue;
       }
-      plain += fence;
+      fences ??= fencesFrom(source);
+      plain += source.slice(index, from);
       index += run;
       continue;
     }
@@ -6871,15 +5780,15 @@ function inline(source, flags, out) {
       while (source[index + run] === char && run < 3) {
         run++;
       }
-      const before2 = index > 0 ? source[index - 1] : " ";
-      const after2 = source[index + run] ?? " ";
-      const opens = after2.trim() !== "" && !(char === "_" && isAlphanumeric(before2)) && !(char === "~" && run !== 2);
+      const before = index > 0 ? source[index - 1] : " ";
+      const after = source[index + run] ?? " ";
+      const opens = after.trim() !== "" && !(char === "_" && isAlphanumeric(before)) && !(char === "~" && run !== 2);
       if (opens) {
         const close = closerOf(char, run, index + run);
         if (close > 0) {
           flush();
           const added = char === "~" ? STRIKE : run === 1 ? EMPHASIS : run === 2 ? STRONG : STRONG | EMPHASIS;
-          inline(source.slice(index + run, close), flags | added, out);
+          inline(source.slice(index + run, close), flags | added, out, depth + 1);
           index = close + run;
           continue;
         }
@@ -6889,10 +5798,12 @@ function inline(source, flags, out) {
       continue;
     }
     if (char === "[" || char === "!" && source[index + 1] === "[") {
-      const link = linkAt(source, char === "[" ? index : index + 1, hasClose, labels);
+      const open = char === "[" ? index : index + 1;
+      const label = spotAt(ahead.label, source, open + 1);
+      const link = label >= 0 ? linkAt(source, open, label, ahead) : null;
       if (link) {
         flush();
-        emitLink(link, flags, out);
+        emitLink(link, flags, out, depth);
         index = link.end + 1;
         continue;
       }
@@ -6924,6 +5835,7 @@ function inline(source, flags, out) {
         const inner = source.slice(index + 1, end);
         if (isTag(inner)) {
           const name = tagName(inner);
+          closers ??= closingNames(source);
           if (name === "br" && !isClosingTag(inner)) {
             flush();
             out.push({ text: "\n", flags });
@@ -6943,22 +5855,24 @@ function inline(source, flags, out) {
 }
 function paragraphs(lines) {
   const parts = [];
-  let current = "";
+  let current = [];
   for (const line of lines) {
     const hard = line.endsWith("  ") || line.endsWith("\\");
     const content = line.trim().replace(/\\$/, "");
-    current = current ? `${current} ${content}` : content;
+    if (current.length > 0 || content !== "") {
+      current.push(content);
+    }
     if (hard) {
-      parts.push(current);
-      current = "";
+      parts.push(current.join(" "));
+      current = [];
     }
   }
-  if (current) {
-    parts.push(current);
+  if (current.length > 0) {
+    parts.push(current.join(" "));
   }
   return parts;
 }
-function fitWidths(widths, floors, room2) {
+function fitWidths(widths, floors, room) {
   const totalAt = (cap2) => {
     let total = 0;
     for (let column = 0; column < widths.length; column++) {
@@ -6973,12 +5887,12 @@ function fitWidths(widths, floors, room2) {
     }
   }
   let cap = widest;
-  if (totalAt(widest) > room2) {
+  if (totalAt(widest) > room) {
     let low = 0;
     let high = widest;
     while (low < high) {
       const middle = Math.ceil((low + high) / 2);
-      if (totalAt(middle) <= room2) {
+      if (totalAt(middle) <= room) {
         low = middle;
       } else {
         high = middle - 1;
@@ -6987,7 +5901,7 @@ function fitWidths(widths, floors, room2) {
     cap = low;
   }
   const out = widths.map((width, column) => Math.max(floors[column], Math.min(width, cap)));
-  let raised = Math.max(0, room2 - totalAt(cap));
+  let raised = Math.max(0, room - totalAt(cap));
   for (let column = out.length - 1; column >= 0 && raised > 0; column--) {
     if (widths[column] >= cap + 1 && floors[column] <= cap) {
       out[column] = cap + 1;
@@ -7003,7 +5917,7 @@ function createMarkdown(styles, theme = defaultTheme, options = {}) {
   const RULE = /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/;
   const QUOTE_LINE = /^ {0,3}> ?(.*)$/;
   const ITEM = /^( {0,12})([-*+]|\d{1,9}[.)])(\s+(.*))?$/;
-  const TABLE_DIVIDER = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+  const TABLE_DIVIDER = /^\s*(?:\|\s*)?:?-+:?(?:\s*\|\s*:?-+:?)*(?:\s*\|\s*|\s*)$/;
   const BULLETS = ["\u2022", "\u25E6", "\u25AA"];
   const ids = [];
   const inputs = [];
@@ -7052,7 +5966,7 @@ function createMarkdown(styles, theme = defaultTheme, options = {}) {
     return url ? styles.style(mergeStyles(style, { link: url })) : id;
   }
   function flow(pieces, columns) {
-    const room2 = Math.max(1, columns);
+    const room = Math.max(1, columns);
     const lines = [];
     let line = [];
     let used = 0;
@@ -7076,10 +5990,10 @@ function createMarkdown(styles, theme = defaultTheme, options = {}) {
     };
     const place = (value, flags, url) => {
       const width = widthOf(value);
-      if (used + width > room2 && used > 0) {
+      if (used + width > room && used > 0) {
         next();
       }
-      if (width <= room2) {
+      if (width <= room) {
         add(value, flags, url);
         used += width;
         return;
@@ -7091,7 +6005,7 @@ function createMarkdown(styles, theme = defaultTheme, options = {}) {
         const packed = clusterAt(value, at);
         const end = clusterEnd(packed);
         const cluster = clusterWidth(packed);
-        if (used + cluster > room2 && used > 0) {
+        if (used + cluster > room && used > 0) {
           if (at > chunk) {
             line.push({ text: value.slice(chunk, at), style });
           }
@@ -7116,7 +6030,7 @@ function createMarkdown(styles, theme = defaultTheme, options = {}) {
             continue;
           }
           if (isBreakingSpace(word[0] ?? "")) {
-            if (used > 0 && used + 1 <= room2) {
+            if (used > 0 && used + 1 <= room) {
               add(" ", piece.flags, piece.url);
               used += 1;
             }
@@ -7184,10 +6098,10 @@ function createMarkdown(styles, theme = defaultTheme, options = {}) {
     const minimums = Array.from({ length: count }, (_, column) => {
       let minimum = 1;
       for (const row of pieces) {
-        const cellText2 = row[column].map((piece) => piece.text).join("");
+        const cellText = row[column].map((piece) => piece.text).join("");
         let at = 0;
-        while (at < cellText2.length) {
-          const packed = clusterAt(cellText2, at);
+        while (at < cellText.length) {
+          const packed = clusterAt(cellText, at);
           minimum = Math.max(minimum, clusterWidth(packed));
           at = clusterEnd(packed);
         }
@@ -7195,14 +6109,14 @@ function createMarkdown(styles, theme = defaultTheme, options = {}) {
       return minimum;
     });
     let padding = boxed && columns >= 4 * count + 1 ? 1 : 0;
-    let room2 = boxed ? columns - (count + 1 + 2 * count * padding) : columns - 3 * (count - 1);
+    let room = boxed ? columns - (count + 1 + 2 * count * padding) : columns - 3 * (count - 1);
     const minimumTotal = minimums.reduce((sum, width) => sum + width, 0);
-    if (boxed && padding > 0 && minimumTotal > room2) {
+    if (boxed && padding > 0 && minimumTotal > room) {
       padding = 0;
-      room2 = columns - (count + 1);
+      room = columns - (count + 1);
     }
     const floors = boxed ? minimums : widths.map((width) => Math.min(3, width));
-    const fitted = fitWidths(widths, floors, room2);
+    const fitted = fitWidths(widths, floors, room);
     for (let column = 0; column < count; column++) {
       widths[column] = fitted[column] ?? widths[column];
     }
@@ -7319,18 +6233,18 @@ function createMarkdown(styles, theme = defaultTheme, options = {}) {
       }
       return out;
     }
-    let blank2 = false;
+    let blank = false;
     const gap = () => {
-      if (out.length && (depth === 0 || blank2)) {
+      if (out.length && (depth === 0 || blank)) {
         out.push([]);
       }
-      blank2 = false;
+      blank = false;
     };
     let index = 0;
     while (index < source.length) {
       const line = source[index] ?? "";
       if (!line.trim()) {
-        blank2 = true;
+        blank = true;
         index++;
         continue;
       }
@@ -7410,11 +6324,11 @@ function createMarkdown(styles, theme = defaultTheme, options = {}) {
       if (item) {
         gap();
         const indent = (item[1] ?? "").length;
-        const kind = kindOf2(item[2] ?? "");
-        const same = (found) => found !== null && (found[1] ?? "").length === indent && kindOf2(found[2] ?? "") === kind;
+        const kind = kindOf(item[2] ?? "");
+        const same3 = (found) => found !== null && (found[1] ?? "").length === indent && kindOf(found[2] ?? "") === kind;
         while (index < source.length) {
           const current = ITEM.exec(source[index] ?? "");
-          if (!current || !same(current)) {
+          if (!current || !same3(current)) {
             break;
           }
           const ordered = /\d/.test(current[2] ?? "");
@@ -7435,8 +6349,8 @@ function createMarkdown(styles, theme = defaultTheme, options = {}) {
               break;
             }
             if (!next.trim()) {
-              const after2 = source[index + 1] ?? "";
-              if (!after2.trim() || after2.length - after2.trimStart().length < under) {
+              const after = source[index + 1] ?? "";
+              if (!after.trim() || after.length - after.trimStart().length < under) {
                 break;
               }
             }
@@ -7447,7 +6361,7 @@ function createMarkdown(styles, theme = defaultTheme, options = {}) {
           const inner = blocks(body2, columns - width, depth + 1, nesting + 1);
           append(out, prefixed(inner, { text: `${marker} `, style: styleOf(MUTED) }, { text: " ".repeat(width), style: 0 }));
           while (index < source.length && !(source[index] ?? "").trim()) {
-            if (!same(ITEM.exec(source[index + 1] ?? ""))) {
+            if (!same3(ITEM.exec(source[index + 1] ?? ""))) {
               break;
             }
             index++;
@@ -7492,9 +6406,9 @@ function createMarkdown(styles, theme = defaultTheme, options = {}) {
     /** The rows `source` takes `columns` wide. Laid out once for each source and width. */
     lines: (source, columns) => {
       readStyles();
-      const key2 = `${columns}
+      const key = `${columns}
 ${source}`;
-      const known = cache.get(key2);
+      const known = cache.get(key);
       if (known) {
         return known;
       }
@@ -7507,25 +6421,2003 @@ ${source}`;
       if (cache.size >= 2e3) {
         cache.clear();
       }
-      cache.set(key2, lines);
+      cache.set(key, lines);
       return lines;
     }
   };
 }
+function drawLines(frame, rect, lines, offset = 0) {
+  for (let row = 0; row < rect.rows && offset + row < lines.length; row++) {
+    let x = rect.x;
+    for (const span of lines[offset + row]) {
+      x = text(frame, x, rect.y + row, span.text, span.style, rect);
+    }
+  }
+}
+
+// package/dist/components/tabs.js
+var NO_ITEMS2 = [];
+function createTabs() {
+  return definePrimitive({
+    name: "tabs",
+    state: (context) => ({
+      value: controllable(context, "value", (props) => props.value, context.props().defaultValue ?? "", (props, value, details) => props.onValueChange?.(value, details)),
+      /**
+       * Where the open tab was found last: each read checks that the tab there is still the
+       * open one.
+       */
+      highlightIndex: -1
+    }),
+    api: (context, state) => {
+      const navigation = createNavigationState({
+        orientation: "horizontal",
+        loop: () => context.props().loop ?? true
+      });
+      function items() {
+        return context.props().items ?? NO_ITEMS2;
+      }
+      function openIndex() {
+        const all = items();
+        if (!all.length) {
+          return -1;
+        }
+        const found = hintedIndex(all, state.value.get(), state.highlightIndex);
+        state.highlightIndex = found;
+        return found < 0 ? 0 : found;
+      }
+      function value() {
+        const all = items();
+        const index = openIndex();
+        return index < 0 ? "" : all[index]?.value ?? "";
+      }
+      function open(next, key) {
+        const reason = key?.mouse ? "item-press" : key ? "list-navigation" : "imperative";
+        return next !== value() && state.value.set(next, reason, key);
+      }
+      function move(key) {
+        const all = items();
+        if (!all.length || key.ctrl || key.alt || key.name === "pageup" || key.name === "pagedown") {
+          return false;
+        }
+        const index = navigationMoveIndex(navigation, all.length, openIndex(), key);
+        if (index === null) {
+          return false;
+        }
+        const next = all[index]?.value;
+        if (next === void 0) {
+          return false;
+        }
+        open(next, key);
+        if (state.value.get() === next) {
+          state.highlightIndex = index;
+        }
+        return true;
+      }
+      return {
+        items,
+        value,
+        /** Opens a tab. */
+        open: (next, key = null) => open(next, key),
+        /** What a key does to the tabs, as `List` does with it. True when it took the key. */
+        move
+      };
+    },
+    agent: (root) => ({
+      state: { value: root.api.value() },
+      items: root.api.items(),
+      actions: {
+        open: (args) => {
+          const next = args[0] ?? "";
+          if (!root.api.items().some((item) => item.value === next)) {
+            return `no tab "${next}"`;
+          }
+          root.api.open(next);
+          return "";
+        }
+      }
+    }),
+    slots: (slot, Root) => {
+      const Item = slot("item", {
+        style: (item) => {
+          const theme = item.theme;
+          const open = item.api.value() === item.value;
+          const chosen = open ? theme.active : theme.muted;
+          if (item.props.disabled === true) {
+            return mergeStyles(chosen, theme.disabled);
+          }
+          return open && item.focusWithin ? mergeStyles(chosen, theme.highlight) : chosen;
+        },
+        press: (item, key) => {
+          if (item.props.disabled !== true) {
+            item.api.open(item.value, key);
+          }
+        },
+        draw: (item) => {
+          const pad = " ".repeat(item.spacing.padding);
+          text(item.frame, item.rect.x, item.rect.y, pad + item.label + pad, item.style, item.rect);
+        }
+      });
+      const List = slot("list", {
+        focusable: true,
+        keys: (key, list) => list.api.move(key),
+        mouse: (key, list) => {
+          const mouse = key.mouse;
+          if (mouse?.action !== "press" || mouse.button !== "left" || list.props.disabled === true || list.drew.indexOf("item") >= 0) {
+            return false;
+          }
+          const right = list.rect.x + list.rect.columns;
+          let column = list.rect.x;
+          for (const item of list.api.items()) {
+            const width = widthOf(item.label || item.value) + list.spacing.padding * 2;
+            if (column + width > right) {
+              break;
+            }
+            if (mouse.x >= column && mouse.x < column + width) {
+              list.api.open(item.value, key);
+              return true;
+            }
+            column += width;
+          }
+          return false;
+        },
+        draw: (list) => {
+          const { x, y, columns } = list.rect;
+          const right = x + columns;
+          let column = x;
+          const items = list.rect.rows > 0 ? list.api.items() : [];
+          for (const item of items) {
+            const width = widthOf(item.label || item.value) + list.spacing.padding * 2;
+            if (column + width > right) {
+              break;
+            }
+            Item(list, { x: column, y, columns: width, rows: 1 }, null, item);
+            column += width;
+          }
+        }
+      });
+      return { Root, List, Item };
+    }
+  });
+}
+var tabsInstance;
+function tabsComponent() {
+  return tabsInstance ??= createTabs();
+}
+var Tabs = {
+  Root(...args) {
+    return tabsComponent().Root(...args);
+  },
+  List(...args) {
+    return tabsComponent().List(...args);
+  },
+  Item(...args) {
+    return tabsComponent().Item(...args);
+  }
+};
+
+// package/dist/components/table.js
+var NONE = {};
+var NO_COLUMNS = [];
+var NO_ROWS = [];
+var NO_ROW = { value: "", cells: [] };
+var NO_STYLE = {};
+var NO_VALUES3 = [];
+function widthsOf(given, columns, gap) {
+  const gaps = Math.max(0, given.length - 1) * gap;
+  let fixed = 0;
+  let shared = 0;
+  for (const column of given) {
+    if (column.width !== void 0) {
+      fixed += Math.max(0, column.width);
+    } else {
+      shared++;
+    }
+  }
+  const left = Math.max(0, columns - gaps - fixed);
+  let handed = 0;
+  let seen = 0;
+  return given.map((column) => {
+    if (column.width !== void 0) {
+      return Math.max(0, column.width);
+    }
+    seen++;
+    const share = seen === shared ? left - handed : Math.floor(left / Math.max(1, shared));
+    handed += share;
+    return share;
+  });
+}
+function fit2(value, width, align2) {
+  const cut2 = truncate(value, width);
+  const pad = " ".repeat(Math.max(0, width - widthOf(cut2)));
+  return align2 === "right" ? pad + cut2 : cut2 + pad;
+}
+function createTable() {
+  return definePrimitive({
+    name: "table",
+    state: (context) => ({
+      value: controllable(context, "value", (props) => props.value, context.props().defaultValue ?? "", (props, value, details) => props.onValueChange?.(value, details)),
+      selectedValues: controllable(context, "selectedValues", (props) => props.selectedValues, context.props().defaultSelectedValues ?? NO_VALUES3, (props, values, details) => props.onSelectedValuesChange?.(values, details)),
+      highlighted: controllable(context, "highlighted", (props) => props.highlighted, context.props().defaultHighlighted ?? context.props().defaultValue ?? context.props().defaultSelectedValues?.[0] ?? "", (props, value, details) => props.onHighlight?.(value, details)),
+      /** The first row in view. */
+      offset: 0,
+      /** The number of rows settled last, to anchor the view as they change. */
+      shownTotal: -1,
+      /** The highlighted row's index at the last settle: the view scrolls to it when it changes. */
+      shownIndex: -1,
+      /** The height settled last: a resize scrolls back to the highlight. */
+      shownRows: -1,
+      /** Whether the next settle scrolls the highlight into view, even when it didn't move. */
+      reveal: false,
+      /** The row `Content` is drawing, so its `Item` finds its cells without a search. */
+      drawing: NO_ROW
+    }),
+    api: (context, state) => {
+      function rows() {
+        return context.props().rows ?? NO_ROWS;
+      }
+      let known = -1;
+      function indexOf2(value) {
+        const list = rows();
+        if (list[known]?.value !== value) {
+          known = list.findIndex((row) => row.value === value);
+        }
+        return known;
+      }
+      const valueList = [];
+      const valueLabels = /* @__PURE__ */ new Map();
+      let labelsReady = true;
+      function rowValues() {
+        const list = rows();
+        if (valueList.length !== list.length) {
+          valueList.length = list.length;
+        }
+        for (let index = 0; index < list.length; index++) {
+          const row = list[index];
+          valueList[index] = row === void 0 ? "" : row.value;
+        }
+        labelsReady = false;
+        return valueList;
+      }
+      function labelOf2(value) {
+        if (!labelsReady) {
+          labelsReady = true;
+          valueLabels.clear();
+          const list = rows();
+          for (let index = 0; index < list.length; index++) {
+            const row = list[index];
+            if (row !== void 0) {
+              valueLabels.set(row.value, row.cells[0] ?? row.value);
+            }
+          }
+        }
+        return valueLabels.get(value) ?? value;
+      }
+      const source = {
+        rowCount: () => rows().length,
+        values: rowValues,
+        has: (value) => indexOf2(value) >= 0,
+        isDisabled: () => false,
+        labelOf: labelOf2,
+        rowIndexOf: (value) => indexOf2(value)
+      };
+      const navigation = createNavigationState({ loop: () => context.props().loop ?? true });
+      const typed = createTypeaheadState();
+      function current() {
+        return listResolved(source, state.highlighted) || (rows()[0]?.value ?? "");
+      }
+      function settle(viewportRows) {
+        return listSettle(state, source, current(), context.props().anchor ?? "top", viewportRows);
+      }
+      function wheel(key, viewportRows, fallbackStep) {
+        return listWheel(state, source, key, viewportRows, fallbackStep, context.props().wheelAsArrows === true, navigate);
+      }
+      function selectionMode() {
+        return context.props().selectionMode ?? "single";
+      }
+      function selectedValues() {
+        const given = context.props().selectedValues;
+        if (given !== void 0) {
+          return selectionMode() === "single" ? given.slice(given.length - 1) : given;
+        }
+        if (selectionMode() === "multiple") {
+          return state.selectedValues.get();
+        }
+        const value = state.value.get();
+        return value ? [value] : NO_VALUES3;
+      }
+      function isSelected(value) {
+        const given = context.props().selectedValues;
+        if (given !== void 0) {
+          return selectionMode() === "single" ? given[given.length - 1] === value : given.includes(value);
+        }
+        if (selectionMode() === "multiple") {
+          return state.selectedValues.get().includes(value);
+        }
+        return state.value.get() === value;
+      }
+      function setSelectedValues(values, reason, key) {
+        if (selectionMode() === "multiple") {
+          return state.selectedValues.set(values, reason, key);
+        }
+        const single = values.length ? values[values.length - 1] : "";
+        if (context.props().selectedValues !== void 0) {
+          return state.selectedValues.set(single ? [single] : NO_VALUES3, reason, key);
+        }
+        return state.value.set(single, reason, key);
+      }
+      const selectionOptions = {
+        mode: selectionMode,
+        values: () => rows().map((row) => row.value),
+        selected: selectedValues,
+        has: isSelected,
+        set: setSelectedValues,
+        current
+      };
+      const selection = createSelectionState();
+      function moveTo(value, reason, key) {
+        const changed = state.highlighted.set(value, reason, key);
+        state.reveal = true;
+        return changed;
+      }
+      function select(value, key) {
+        moveTo(value, "item-press", key);
+        return selectionSelectOnly(selection, selectionOptions, value, key);
+      }
+      function toggle(value, key) {
+        moveTo(value, "item-press", key);
+        return selectionToggle(selection, selectionOptions, value, key);
+      }
+      function pick(value, key) {
+        if (context.props().disabled === true) {
+          return false;
+        }
+        const extending = selectionMode() === "multiple" && key?.shift === true;
+        if (!extending) {
+          moveTo(value, "item-press", key);
+        }
+        const changed = selectionPick(selection, selectionOptions, value, key);
+        if (extending) {
+          moveTo(value, "item-press", key);
+        }
+        return changed;
+      }
+      const hooks = {
+        disabled: () => context.props().disabled === true,
+        onMove: (value, key) => {
+          const typing = key.name === "char" && !key.ctrl && !key.alt;
+          if (key.shift && !typing && selectionMode() === "multiple") {
+            selectionExtendTo(selection, selectionOptions, value, key);
+          }
+          moveTo(value, "list-navigation", key);
+        },
+        onPick: (value, key) => {
+          if (selectionMode() === "multiple") {
+            toggle(value, key);
+          } else {
+            select(value, key);
+          }
+          return true;
+        }
+      };
+      function navigate(key) {
+        return listKeys(navigation, context.props().typeahead === false ? null : typed, source, current(), key, context.props().spaceSelects !== false, selectionMode() === "multiple", hooks);
+      }
+      return {
+        rows,
+        columns: () => context.props().columns ?? NO_COLUMNS,
+        current,
+        selectionMode,
+        /** The selected values: `[value]` in single mode, `selectedValues` in multiple mode. */
+        selectedValues,
+        /** Whether a row is selected. */
+        isSelected,
+        /** The highlighted row's index in `rows`, or -1. */
+        index: () => indexOf2(current()),
+        /** Settles the view for a height and returns the first row in view, below the header. */
+        settle,
+        /** What a wheel report does: scrolls the rows, or moves the highlight with `wheelAsArrows`. */
+        wheel,
+        /** Moves the highlight to a row, and scrolls it into view. */
+        highlight: (value) => moveTo(value, "imperative", null),
+        /** Picks a row, dropping the rest of the selection. */
+        select,
+        /** Toggles a row in multiple mode; in single mode it picks or clears it. */
+        toggle,
+        /** Picks a row as a click or Enter does, with its modifiers. */
+        pick,
+        /** What a key does in the table, as `Content` does with it. True when it did something. */
+        navigate
+      };
+    },
+    agent: (root) => ({
+      state: {
+        value: root.api.selectedValues()[0] ?? "",
+        highlighted: root.api.current(),
+        selectedValues: root.api.selectedValues(),
+        selectionMode: root.api.selectionMode(),
+        disabled: root.props.disabled === true
+      },
+      items: root.api.rows().map((row) => ({ value: row.value, label: row.cells.join(" \xB7 ") })),
+      actions: {
+        select: (args) => {
+          const value = args[0] ?? "";
+          if (root.props.disabled === true) {
+            return "it is disabled";
+          }
+          if (!root.api.rows().some((row) => row.value === value)) {
+            return `no row "${value}"`;
+          }
+          root.api.select(value, null);
+          return "";
+        },
+        toggle: (args) => {
+          const value = args[0] ?? "";
+          if (root.props.disabled === true) {
+            return "it is disabled";
+          }
+          if (!root.api.rows().some((row) => row.value === value)) {
+            return `no row "${value}"`;
+          }
+          root.api.toggle(value, null);
+          return "";
+        },
+        highlight: (args) => {
+          const value = args[0] ?? "";
+          if (!root.api.rows().some((row) => row.value === value)) {
+            return `no row "${value}"`;
+          }
+          root.api.highlight(value);
+          return "";
+        }
+      }
+    }),
+    slots: (slot, Root) => {
+      function lineOf(part, cells, room) {
+        const columns = part.api.columns();
+        const widths = widthsOf(columns, room, part.spacing.columnGap);
+        return columns.map((column, index) => fit2(cells[index] ?? "", widths[index] ?? 0, column.align ?? "left")).join(" ".repeat(part.spacing.columnGap));
+      }
+      function rowStyle(part, value) {
+        const theme = part.theme;
+        const selected = part.api.isSelected(value) ? theme.selected : NONE;
+        if (part.props.disabled === true) {
+          return mergeStyles(selected, theme.disabled);
+        }
+        if (part.api.current() !== value) {
+          return selected;
+        }
+        return part.focusWithin ? mergeStyles(selected, theme.highlight) : resting(part.frame, theme, selected, part.props.style);
+      }
+      const Item = slot("item", {
+        style: (item) => rowStyle(item, item.value),
+        press: (item, key) => {
+          if (item.props.disabled !== true) {
+            item.api.pick(item.value, key);
+          }
+        },
+        draw: (item) => {
+          const drawing = item.state.drawing;
+          const row = drawing.value === item.value ? drawing : item.api.rows().find((candidate) => candidate.value === item.value);
+          const { x, y, columns } = item.rect;
+          const drawn = lineOf(item, row?.cells ?? [], columns);
+          const padding = " ".repeat(Math.max(0, columns - widthOf(drawn)));
+          text(item.frame, x, y, drawn + padding, item.style, item.rect);
+        }
+      });
+      const Content = slot("content", {
+        focusable: true,
+        keys: (key, content) => content.api.navigate(key),
+        mouse: (key, content) => {
+          const mouse = key.mouse;
+          if (mouse?.action !== "press" || mouse.button !== "left" || content.props.disabled === true || content.drew.indexOf("item") >= 0 || mouse.y <= content.rect.y) {
+            return false;
+          }
+          const row = content.api.rows()[content.state.offset + mouse.y - content.rect.y - 1];
+          if (!row) {
+            return false;
+          }
+          content.api.pick(row.value, key);
+          return true;
+        },
+        wheel: (key, content) => content.api.wheel(key, Math.max(0, content.rect.rows - 1), content.frame.wheelRows),
+        draw: (content) => {
+          const theme = content.theme;
+          const instance = content.props.style ?? NONE;
+          const columns = content.api.columns();
+          const rows = content.api.rows();
+          const { x, y, columns: room, rows: height } = content.rect;
+          text(content.frame, x, y, lineOf(content, columns.map((column) => column.label), room), instanceStyle(mergeStyles(theme.heading, theme.muted), instance), content.rect);
+          const visible = Math.max(0, height - 1);
+          const offset = content.api.settle(visible);
+          for (let row = 0; row < visible && offset + row < rows.length; row++) {
+            const item = rows[offset + row];
+            if (!item) {
+              continue;
+            }
+            const style = content.frame.styles.style(instanceStyle(rowStyle(content, item.value), content.props.style ?? NO_STYLE));
+            const drawn = lineOf(content, item.cells, room);
+            const padding = " ".repeat(Math.max(0, room - widthOf(drawn)));
+            text(content.frame, x, y + 1 + row, drawn + padding, style, content.rect);
+          }
+        }
+      });
+      return { Root, Content, Item };
+    }
+  });
+}
+var tableInstance;
+function tableComponent() {
+  return tableInstance ??= createTable();
+}
+var Table = {
+  Root(...args) {
+    return tableComponent().Root(...args);
+  },
+  Content(...args) {
+    return tableComponent().Content(...args);
+  },
+  Item(...args) {
+    return tableComponent().Item(...args);
+  }
+};
+
+// package/dist/components/tree.js
+var NONE2 = {};
+var NO_ITEMS3 = [];
+var NO_VALUES4 = [];
+function find(list, value) {
+  const pending = [...list];
+  const seen = /* @__PURE__ */ new Set();
+  while (pending.length) {
+    const item = pending.pop();
+    if (!item || seen.has(item)) {
+      continue;
+    }
+    seen.add(item);
+    if (item.value === value) {
+      return item;
+    }
+    if (item.children) {
+      const children = item.children;
+      for (let index = 0; index < children.length; index++) {
+        const child = children[index];
+        if (child) {
+          pending.push(child);
+        }
+      }
+    }
+  }
+  return void 0;
+}
+function createTree() {
+  return definePrimitive({
+    name: "tree",
+    state: (context) => ({
+      expanded: controllable(context, "expanded", (props) => props.expanded, context.props().defaultExpanded ?? NO_VALUES4, (props, expanded, details) => props.onExpandedChange?.(expanded, details)),
+      value: controllable(context, "value", (props) => props.value, context.props().defaultValue ?? "", (props, value, details) => props.onValueChange?.(value, details)),
+      highlighted: controllable(context, "highlighted", (props) => props.highlighted, context.props().defaultHighlighted ?? context.props().defaultValue ?? "", (props, value, details) => props.onHighlight?.(value, details)),
+      /** The first row in view. */
+      offset: 0,
+      /** The row count when the first row was last derived. */
+      shownTotal: -1,
+      /** The height settled last: a resize scrolls back to the highlight. */
+      shownRows: -1,
+      /** The highlighted row's row at the last settle: the view scrolls to it when it changes. */
+      shownIndex: -1,
+      /** Whether the next settle scrolls the highlight into view, even when it didn't move. */
+      reveal: false,
+      /**
+       * The index the highlight was found at last among the visible rows: each read checks that
+       * the row there is still the highlighted one.
+       */
+      highlightIndex: -1
+    }),
+    api: (context, state) => {
+      let cachedGeneration = -1;
+      let cachedItems;
+      let cachedExpanded;
+      let cachedRows = [];
+      let cachedValues = [];
+      let cachedByValue = /* @__PURE__ */ new Map();
+      let cachedParentGeneration = -1;
+      let cachedParents = /* @__PURE__ */ new Map();
+      function items() {
+        return context.props().items ?? NO_ITEMS3;
+      }
+      function rows() {
+        const generation = context.generation();
+        const next = items();
+        const expanded = state.expanded.get();
+        if (generation !== cachedGeneration || next !== cachedItems || expanded !== cachedExpanded) {
+          cachedGeneration = generation;
+          cachedItems = next;
+          cachedExpanded = expanded;
+          cachedRows = flattenTree(next, expanded);
+          cachedValues = cachedRows.map((entry) => entry.value);
+          cachedByValue = new Map(cachedRows.map((entry) => [entry.value, entry]));
+        }
+        return cachedRows;
+      }
+      function values() {
+        rows();
+        return cachedValues;
+      }
+      function row(value) {
+        rows();
+        return cachedByValue.get(value);
+      }
+      function node(value) {
+        return find(items(), value);
+      }
+      function parents() {
+        const generation = context.generation();
+        if (generation !== cachedParentGeneration) {
+          cachedParentGeneration = generation;
+          const map = /* @__PURE__ */ new Map();
+          const pending = [...items()];
+          const seen = /* @__PURE__ */ new Set();
+          while (pending.length) {
+            const item = pending.pop();
+            if (!item || seen.has(item)) {
+              continue;
+            }
+            seen.add(item);
+            for (const child of item.children ?? NO_ITEMS3) {
+              if (!map.has(child.value)) {
+                map.set(child.value, item.value);
+              }
+              pending.push(child);
+            }
+          }
+          cachedParents = map;
+        }
+        return cachedParents;
+      }
+      function visibleAbove(value) {
+        const up = parents();
+        let above = up.get(value);
+        for (let steps = 0; above !== void 0 && steps < up.size; steps++) {
+          if (row(above)) {
+            return above;
+          }
+          above = up.get(above);
+        }
+        return "";
+      }
+      function resolve(value) {
+        return row(value) ? value : visibleAbove(value);
+      }
+      const source = {
+        values,
+        has: (value) => cachedByValue.has(value),
+        isDisabled: (value) => row(value)?.disabled === true,
+        labelOf: (value) => cachedByValue.get(value)?.label ?? value,
+        rowIndexOf: (value) => {
+          const index = hintedIndex(rows(), value, state.highlightIndex);
+          state.highlightIndex = index;
+          return index;
+        },
+        resolve
+      };
+      const typed = createTypeaheadState();
+      const navigation = createNavigationState({ loop: () => context.props().loop ?? true });
+      const hooks = {
+        onKey: branches,
+        onPick: (value, key) => {
+          select(value, key);
+          return true;
+        },
+        onMove: (value, key) => {
+          state.highlighted.set(value, "list-navigation", key);
+          state.reveal = true;
+          const at = current();
+          if (at) {
+            state.highlightIndex = hintedIndex(rows(), at, state.highlightIndex);
+          }
+        }
+      };
+      function current() {
+        const at = listResolved(source, state.highlighted);
+        return at || (values()[0] ?? "");
+      }
+      function settle(viewportRows) {
+        return listSettle(state, source, current(), context.props().anchor ?? "top", viewportRows);
+      }
+      function wheel(key, viewportRows, fallbackStep) {
+        return listWheel(state, source, key, viewportRows, fallbackStep, context.props().wheelAsArrows === true, navigate);
+      }
+      function navigate(key) {
+        return listKeys(navigation, context.props().typeahead === false ? null : typed, source, current(), key, context.props().spaceSelects !== false, false, hooks);
+      }
+      function isExpanded(value) {
+        return state.expanded.get().includes(value);
+      }
+      function setExpanded(value, nextOpen, reason, key) {
+        const was = state.expanded.get();
+        if (was.includes(value) === nextOpen) {
+          return false;
+        }
+        const next = nextOpen ? [...was, value] : was.filter((candidate) => candidate !== value);
+        const changed = state.expanded.set(next, reason, key);
+        const at = state.highlighted.get();
+        if (!nextOpen && at !== "" && !row(at)) {
+          state.highlighted.set(resolve(at) || (values()[0] ?? ""), reason, key);
+        }
+        return changed;
+      }
+      function moveTo(value, reason, key) {
+        const changed = state.highlighted.set(value, reason, key);
+        state.reveal = true;
+        return changed;
+      }
+      function select(value, key) {
+        moveTo(value, "item-press", key);
+        return state.value.set(value, key ? "item-press" : "imperative", key);
+      }
+      function open(value, key = null) {
+        return setExpanded(value, true, key ? "item-press" : "imperative", key);
+      }
+      function close(value, key = null) {
+        return setExpanded(value, false, key ? "item-press" : "imperative", key);
+      }
+      function toggle(value, key = null) {
+        return setExpanded(value, !isExpanded(value), key ? "item-press" : "imperative", key);
+      }
+      function branches(key, at) {
+        const right = key.name === "right";
+        if (!right && key.name !== "left" || key.ctrl || key.alt) {
+          return false;
+        }
+        const all = rows();
+        const index = hintedIndex(all, at, state.highlightIndex);
+        const onRow = all[index];
+        if (!onRow) {
+          return false;
+        }
+        if (right) {
+          if (!onRow.hasChildren) {
+            return false;
+          }
+          if (!onRow.expanded) {
+            setExpanded(onRow.value, true, "list-navigation", key);
+            return true;
+          }
+          const child = all[index + 1];
+          if (child && child.parent === onRow.value) {
+            moveTo(child.value, "list-navigation", key);
+            state.highlightIndex = current() === child.value ? index + 1 : index;
+            return true;
+          }
+          return false;
+        }
+        if (onRow.hasChildren && onRow.expanded) {
+          setExpanded(onRow.value, false, "list-navigation", key);
+          return true;
+        }
+        if (onRow.parent) {
+          moveTo(onRow.parent, "list-navigation", key);
+          return true;
+        }
+        return false;
+      }
+      return {
+        items,
+        /** The visible rows, in drawing order. */
+        rows,
+        /** The visible nodes' values, in drawing order. */
+        values,
+        /** A visible row, or undefined. */
+        row,
+        /** A node anywhere in the tree, or undefined. */
+        node,
+        current,
+        /** The first row in view, as `Content` last drew it. */
+        offset: () => state.offset,
+        /** Settles the view for a height and returns the first row in view. */
+        settle,
+        /** What a wheel report does: scrolls the view, or moves the highlight with `wheelAsArrows`. */
+        wheel,
+        /** Whether a node is expanded. */
+        isExpanded,
+        /** Selects a node. */
+        select,
+        /** Moves the highlight to a visible node, and scrolls it into view. */
+        highlight: (value) => moveTo(value, "imperative", null),
+        /** Expands a node. */
+        expand: (value) => open(value),
+        /** Collapses a node. */
+        collapse: (value) => close(value),
+        /** Expands a collapsed node and collapses an expanded one. */
+        toggle: (value, key = null) => toggle(value, key),
+        navigate
+      };
+    },
+    agent: (root) => ({
+      state: {
+        value: root.state.value.get(),
+        highlighted: root.api.current(),
+        expanded: root.state.expanded.get()
+      },
+      items: root.api.rows().map((row) => ({ value: row.value, label: row.label })),
+      actions: {
+        select: (args) => {
+          const value = args[0] ?? "";
+          if (!root.api.node(value)) {
+            return `no node "${value}"`;
+          }
+          root.api.select(value, null);
+          return "";
+        },
+        highlight: (args) => {
+          const value = args[0] ?? "";
+          if (!root.api.row(value)) {
+            return `no visible node "${value}"`;
+          }
+          root.api.highlight(value);
+          return "";
+        },
+        expand: (args) => {
+          const value = args[0] ?? "";
+          if (!root.api.node(value)) {
+            return `no node "${value}"`;
+          }
+          root.api.expand(value);
+          return "";
+        },
+        collapse: (args) => {
+          const value = args[0] ?? "";
+          if (!root.api.node(value)) {
+            return `no node "${value}"`;
+          }
+          root.api.collapse(value);
+          return "";
+        },
+        toggle: (args) => {
+          const value = args[0] ?? "";
+          if (!root.api.node(value)) {
+            return `no node "${value}"`;
+          }
+          root.api.toggle(value);
+          return "";
+        }
+      }
+    }),
+    slots: (slot, Root) => {
+      const Item = slot("item", {
+        style: (item) => {
+          const theme = item.theme;
+          const selected = item.state.value.get() === item.value ? theme.selected : NONE2;
+          if (item.props.disabled === true) {
+            return mergeStyles(selected, theme.disabled);
+          }
+          if (item.api.current() !== item.value) {
+            return selected;
+          }
+          return item.focusWithin ? mergeStyles(selected, theme.highlight) : resting(item.frame, theme, selected, item.props.style);
+        },
+        press: (item, key) => {
+          const onRow = item.api.row(item.value);
+          if (!onRow) {
+            return;
+          }
+          const marker = item.rect.x + onRow.depth * item.spacing.indent;
+          const across = Math.max(1, widthOf(onRow.expanded ? item.glyphs.expanded : item.glyphs.collapsed));
+          const mouse = key?.mouse;
+          if (onRow.hasChildren && mouse?.action === "press" && mouse.button === "left" && mouse.x >= marker && mouse.x < marker + across) {
+            item.api.toggle(item.value, key);
+            return;
+          }
+          item.api.select(item.value, key);
+        },
+        draw: (item) => {
+          const onRow = item.api.row(item.value);
+          if (!onRow) {
+            return;
+          }
+          const { expanded, collapsed } = item.glyphs;
+          const marker = onRow.hasChildren ? (onRow.expanded ? expanded : collapsed) + " ".repeat(item.spacing.gap) : " ".repeat(Math.max(widthOf(expanded), widthOf(collapsed)) + item.spacing.gap);
+          const prefix = " ".repeat(onRow.depth * item.spacing.indent) + marker;
+          const { x, y, columns } = item.rect;
+          const room = Math.max(0, columns - widthOf(prefix));
+          const label = truncate(onRow.label, room);
+          const padding = " ".repeat(Math.max(0, columns - widthOf(prefix) - widthOf(label)));
+          text(item.frame, x, y, prefix + label + padding, item.style, item.rect);
+        }
+      });
+      const Content = slot("content", {
+        focusable: true,
+        keys: (key, content) => content.api.navigate(key),
+        mouse: (key, content) => {
+          const mouse = key.mouse;
+          if (mouse?.action !== "press" || mouse.button !== "left" || content.props.disabled === true || content.drew.indexOf("item") >= 0) {
+            return false;
+          }
+          const top = content.api.settle(content.rect.rows);
+          const row = content.api.rows()[top + mouse.y - content.rect.y];
+          if (!row) {
+            return false;
+          }
+          const marker = content.rect.x + row.depth * content.spacing.indent;
+          const across = Math.max(1, widthOf(row.expanded ? content.glyphs.expanded : content.glyphs.collapsed));
+          if (row.hasChildren && mouse.x >= marker && mouse.x < marker + across) {
+            content.api.toggle(row.value, key);
+          } else {
+            content.api.select(row.value, key);
+          }
+          return true;
+        },
+        wheel: (key, content) => content.api.wheel(key, content.rect.rows, content.frame.wheelRows),
+        draw: (content) => {
+          const all = content.api.rows();
+          const { x, y, columns, rows } = content.rect;
+          const offset = content.api.settle(rows);
+          for (let row = 0; row < rows && offset + row < all.length; row++) {
+            Item(content, { x, y: y + row, columns, rows: 1 }, null, all[offset + row]);
+          }
+        }
+      });
+      return { Root, Content, Item };
+    }
+  });
+}
+var treeInstance;
+function treeComponent() {
+  return treeInstance ??= createTree();
+}
+var Tree = {
+  Root(...args) {
+    return treeComponent().Root(...args);
+  },
+  Content(...args) {
+    return treeComponent().Content(...args);
+  },
+  Item(...args) {
+    return treeComponent().Item(...args);
+  }
+};
+
+// package/dist/components/control.js
+function skippable(enabled, disabled) {
+  return ((part, rect, body, item) => {
+    const draw = part.props.disabled === true ? disabled : enabled;
+    draw(part, rect, body, item);
+  });
+}
+
+// package/dist/components/button.js
+function createButton() {
+  return definePrimitive({
+    name: "button",
+    raised: true,
+    state: (context) => ({
+      activation: createPress({
+        disabled: () => context.props().disabled === true,
+        onPress: (key) => {
+          context.props().onPress?.(key);
+        }
+      })
+    }),
+    api: (context, state) => ({
+      /** Presses it, as Enter does. False when it's disabled or has no `onPress`. */
+      press: () => context.props().onPress ? state.activation.press(null) : false
+    }),
+    agent: (root) => ({
+      state: { disabled: root.props.disabled === true, label: root.props.label ?? "" },
+      items: [],
+      actions: {
+        press: () => {
+          if (root.props.disabled === true) {
+            return "it is disabled";
+          }
+          return root.api.press() ? "" : "it has no onPress";
+        }
+      }
+    }),
+    slots: (slot, Root) => {
+      const live = slot("content", {
+        focusable: true,
+        keys: (key, part) => part.state.activation.keys(key),
+        mouse: (key, part) => part.state.activation.mouse(key),
+        draw: (part) => drawButton(part)
+      });
+      const off = slot("content", { draw: (part) => drawButton(part) });
+      function drawButton(part) {
+        const theme = part.theme;
+        const { buttonStart, buttonEnd } = part.glyphs;
+        const pad = " ".repeat(part.spacing.padding);
+        const label = truncate(part.props.label ?? "", Math.max(0, part.rect.columns - widthOf(buttonStart) - widthOf(buttonEnd) - part.spacing.padding * 2));
+        const base = part.props.disabled === true ? theme.disabled : part.focused ? mergeStyles(theme.primary, theme.highlight) : theme.primary;
+        const style = part.props.style ? instanceStyle(base, part.props.style) : base;
+        text(
+          part.frame,
+          part.rect.x,
+          part.rect.y,
+          // On a surface the fill says it's a button: the brackets leave their room empty.
+          (part.raised ? " ".repeat(widthOf(buttonStart)) : buttonStart) + pad + label + pad + (part.raised ? " ".repeat(widthOf(buttonEnd)) : buttonEnd),
+          style,
+          part.rect
+        );
+      }
+      return { Root, Content: skippable(live, off) };
+    }
+  });
+}
+var buttonInstance;
+function buttonComponent() {
+  return buttonInstance ??= createButton();
+}
+var Button = {
+  Root(...args) {
+    return buttonComponent().Root(...args);
+  },
+  Content(...args) {
+    return buttonComponent().Content(...args);
+  }
+};
+
+// package/dist/components/radio-group.js
+var NONE3 = {};
+var NO_ITEMS4 = [];
+function createRadioGroup() {
+  return definePrimitive({
+    name: "radio-group",
+    state: (context) => ({
+      value: controllable(context, "value", (props) => props.value, context.props().defaultValue ?? "", (props, value, details) => props.onValueChange?.(value, details)),
+      highlighted: controllable(context, "highlighted", (props) => props.highlighted, context.props().defaultHighlighted ?? context.props().defaultValue ?? "", (props, value, details) => props.onHighlight?.(value, details)),
+      /** The first row in view. */
+      offset: 0
+    }),
+    api: (context, state) => {
+      const navigation = createNavigationState({
+        orientation: "both",
+        loop: () => context.props().loop ?? true
+      });
+      const typeahead = createTypeaheadState();
+      function items() {
+        return context.props().items ?? NO_ITEMS4;
+      }
+      function values() {
+        return items().map((item) => item.value);
+      }
+      function labelOf2(value) {
+        const item = items().find((candidate) => candidate.value === value);
+        return item ? item.label || item.value : value;
+      }
+      function current() {
+        return state.highlighted.get() || state.value.get() || items()[0]?.value || "";
+      }
+      function choose(value, key) {
+        if (context.props().disabled === true) {
+          return false;
+        }
+        const reason = key ? "item-press" : "imperative";
+        state.highlighted.set(value, reason, key);
+        return state.value.set(value, reason, key);
+      }
+      function moveTo(value, key) {
+        if (!state.highlighted.set(value, "list-navigation", key)) {
+          return;
+        }
+        state.value.set(value, "list-navigation", key);
+      }
+      function navigate(key) {
+        if (context.props().disabled === true) {
+          return false;
+        }
+        if (key.ctrl && (key.name === "left" || key.name === "right")) {
+          return false;
+        }
+        const all = items();
+        const at = current();
+        const index = navigationMoveIndex(navigation, all.length, all.findIndex((item) => item.value === at), key);
+        if (index !== null) {
+          const moved = all[index]?.value;
+          if (moved !== void 0) {
+            moveTo(moved, key);
+            return true;
+          }
+        }
+        if (context.props().typeahead !== false) {
+          const found = typeaheadFind(typeahead, values(), labelOf2, at, key);
+          if (found !== null) {
+            moveTo(found, key);
+            return true;
+          }
+        }
+        const plain = !key.ctrl && !key.alt && !key.shift;
+        const space = context.props().spaceSelects !== false && key.name === "char" && key.text === " " && plain;
+        if ((space || key.name === "enter" && plain) && key.alone && at) {
+          choose(at, key);
+          return true;
+        }
+        return false;
+      }
+      return {
+        items,
+        values,
+        current,
+        /** Chooses an item. */
+        select: (value, key = null) => choose(value, key),
+        /** Moves the highlight to an item. */
+        highlight: (value) => state.highlighted.set(value, "imperative", null),
+        /** What a key does in the group, as `Content` does with it. True when it did something. */
+        navigate
+      };
+    },
+    agent: (root) => ({
+      state: {
+        value: root.state.value.get(),
+        highlighted: root.api.current(),
+        disabled: root.props.disabled === true
+      },
+      items: root.api.items(),
+      actions: {
+        select: (args) => {
+          const value = args[0] ?? "";
+          if (root.props.disabled === true) {
+            return "it is disabled";
+          }
+          if (!root.api.values().includes(value)) {
+            return `no item "${value}"`;
+          }
+          root.api.select(value);
+          return "";
+        },
+        highlight: (args) => {
+          const value = args[0] ?? "";
+          if (!root.api.values().includes(value)) {
+            return `no item "${value}"`;
+          }
+          root.api.highlight(value);
+          return "";
+        }
+      }
+    }),
+    slots: (slot, Root) => {
+      const Item = slot("item", {
+        style: (item) => {
+          const theme = item.theme;
+          const chosen = item.state.value.get() === item.value ? theme.selected : NONE3;
+          if (item.props.disabled === true) {
+            return mergeStyles(chosen, theme.disabled);
+          }
+          return item.api.current() === item.value && item.focusWithin ? focusStyle(chosen, theme.highlight) : chosen;
+        },
+        press: (item, key) => {
+          item.api.select(item.value, key);
+        },
+        draw: (item) => {
+          const theme = item.theme;
+          const { x, y, columns } = item.rect;
+          const on = item.state.value.get() === item.value;
+          const role = item.props.disabled === true ? theme.disabled : on ? theme.primary : theme.muted;
+          const markRole = item.api.current() === item.value && item.focusWithin ? focusStyle(role, theme.highlight) : role;
+          const mark = text(item.frame, x, y, (on ? item.glyphs.radioOn : item.glyphs.radioOff) + " ".repeat(item.spacing.gap), item.props.style ? instanceStyle(markRole, item.props.style) : markRole, item.rect);
+          text(item.frame, mark, y, truncate(item.label, Math.max(0, x + columns - mark)), item.style, item.rect);
+        }
+      });
+      const live = slot("content", {
+        focusable: true,
+        keys: (key, part) => part.api.navigate(key),
+        mouse: (key, part) => {
+          const mouse = key.mouse;
+          if (mouse?.action !== "press" || mouse.button !== "left" || part.props.disabled === true || part.drew.indexOf("item") >= 0) {
+            return false;
+          }
+          const item = part.api.items()[part.state.offset + mouse.y - part.rect.y];
+          if (!item) {
+            return false;
+          }
+          part.api.select(item.value, key);
+          return true;
+        },
+        draw: (part) => drawRadioGroup(part)
+      });
+      const off = slot("content", { draw: (part) => drawRadioGroup(part) });
+      function drawRadioGroup(part) {
+        const items = part.api.items();
+        const at = part.api.current();
+        const index = Math.max(0, items.findIndex((item) => item.value === at));
+        const { x, y, columns, rows } = part.rect;
+        const offset = scrollIntoView(part.state.offset, index, rows, items.length);
+        part.state.offset = offset;
+        for (let row = 0; row < rows && offset + row < items.length; row++) {
+          Item(part, { x, y: y + row, columns, rows: 1 }, null, items[offset + row]);
+        }
+      }
+      return { Root, Content: skippable(live, off), Item };
+    }
+  });
+}
+var radioGroupInstance;
+function radioGroupComponent() {
+  return radioGroupInstance ??= createRadioGroup();
+}
+var RadioGroup = {
+  Root(...args) {
+    return radioGroupComponent().Root(...args);
+  },
+  Content(...args) {
+    return radioGroupComponent().Content(...args);
+  },
+  Item(...args) {
+    return radioGroupComponent().Item(...args);
+  }
+};
+
+// package/dist/components/select.js
+var NONE4 = {};
+var NO_ITEMS5 = [];
+function itemsOf(props) {
+  return props.items ?? NO_ITEMS5;
+}
+function positionOf(items, value) {
+  for (let index = 0; index < items.length; index++) {
+    if (items[index]?.value === value) {
+      return index;
+    }
+  }
+  return -1;
+}
+function firstOf(items) {
+  for (let index = 0; index < items.length; index++) {
+    const item = items[index];
+    if (item) {
+      return item.value;
+    }
+  }
+  return "";
+}
+function indexOf(state, items, value, frame) {
+  if (state.frame !== frame || state.items !== items) {
+    state.frame = frame;
+    state.items = items;
+    state.places.clear();
+  }
+  const known = state.places.get(value);
+  if (known !== void 0) {
+    return known;
+  }
+  const at = positionOf(items, value);
+  state.places.set(value, at);
+  return at;
+}
+function isValid(state, items, value, frame) {
+  return indexOf(state, items, value, frame) >= 0;
+}
+function labelOf(state, items, value, frame) {
+  const at = indexOf(state, items, value, frame);
+  const item = at < 0 ? void 0 : items[at];
+  return item ? item.label || item.value : "";
+}
+function currentOf(state, props, frame) {
+  const items = itemsOf(props);
+  const highlighted = state.highlighted.get();
+  if (isValid(state, items, highlighted, frame)) {
+    return highlighted;
+  }
+  const chosen = state.value.get();
+  if (isValid(state, items, chosen, frame)) {
+    return chosen;
+  }
+  return firstOf(items);
+}
+function currentNow(state, items) {
+  const highlighted = state.highlighted.get();
+  if (positionOf(items, highlighted) >= 0) {
+    return highlighted;
+  }
+  const chosen = state.value.get();
+  if (positionOf(items, chosen) >= 0) {
+    return chosen;
+  }
+  return firstOf(items);
+}
+function createSelect() {
+  return definePrimitive({
+    name: "select",
+    raised: true,
+    state: (context) => ({
+      value: controllable(context, "value", (props) => props.value, context.props().defaultValue ?? "", (props, value, details) => props.onValueChange?.(value, details)),
+      open: controllable(context, "open", (props) => props.open, context.props().defaultOpen ?? false, (props, open, details) => props.onOpenChange?.(open, details)),
+      highlighted: controllable(context, "highlighted", (props) => props.highlighted, context.props().defaultHighlighted ?? context.props().defaultValue ?? "", (props, value, details) => props.onHighlight?.(value, details)),
+      /** The first row in view while the list is open. */
+      offset: 0,
+      frame: -1,
+      items: void 0,
+      places: /* @__PURE__ */ new Map()
+    }),
+    api: (context, state) => {
+      let navigating = NO_ITEMS5;
+      const isMissing = (position) => !navigating[position];
+      const navigation = createNavigationState({
+        loop: () => context.props().loop ?? true
+      });
+      const typeahead = createTypeaheadState();
+      function items() {
+        return itemsOf(context.props());
+      }
+      function current() {
+        return currentNow(state, items());
+      }
+      function value() {
+        const chosen = state.value.get();
+        return positionOf(items(), chosen) >= 0 ? chosen : "";
+      }
+      function drawnValue() {
+        const chosen = state.value.get();
+        return isValid(state, items(), chosen, context.generation()) ? chosen : "";
+      }
+      function drawnCurrent() {
+        return currentOf(state, context.props(), context.generation());
+      }
+      function openList(key = null) {
+        if (context.props().disabled === true) {
+          return false;
+        }
+        return state.open.set(true, key ? "item-press" : "imperative", key);
+      }
+      function closeList(reason, key = null) {
+        return state.open.set(false, reason, key);
+      }
+      function select(next, key = null) {
+        if (context.props().disabled === true) {
+          return false;
+        }
+        const reason = key ? "item-press" : "imperative";
+        state.highlighted.set(next, reason, key);
+        state.value.set(next, reason, key);
+        if (state.open.get()) {
+          state.open.set(false, reason, key);
+        }
+        return true;
+      }
+      function navigate(key) {
+        if (context.props().disabled === true) {
+          return false;
+        }
+        const plain = !key.ctrl && !key.alt && !key.shift;
+        if (!state.open.get()) {
+          const space2 = context.props().spaceSelects !== false && key.name === "char" && key.text === " ";
+          const opens = key.alone && plain && (key.name === "enter" || key.name === "down" || space2);
+          return opens ? openList(key) : false;
+        }
+        const all = items();
+        const at = current();
+        const from = positionOf(all, at);
+        navigating = all;
+        const index = navigationMoveIndex(navigation, all.length, from, key, isMissing);
+        navigating = NO_ITEMS5;
+        const moved = index === null ? null : all[index]?.value ?? null;
+        if (moved !== null) {
+          state.highlighted.set(moved, "list-navigation", key);
+          return true;
+        }
+        if (context.props().typeahead !== false) {
+          const found = typeaheadFindIndex(typeahead, all.length, (position) => {
+            const item = all[position];
+            return item ? item.label || item.value : "";
+          }, from, key);
+          if (found !== null) {
+            const next = all[found]?.value;
+            if (next !== void 0) {
+              state.highlighted.set(next, "list-navigation", key);
+              return true;
+            }
+          }
+        }
+        if (key.name === "escape") {
+          return closeList("escape-key", key);
+        }
+        const space = context.props().spaceSelects !== false && key.name === "char" && key.text === " ";
+        if ((key.name === "enter" || space) && key.alone && plain && at) {
+          return select(at, key);
+        }
+        return false;
+      }
+      return {
+        items,
+        /** The chosen value, or "" when there is none. */
+        value,
+        /** The item the keys are on. */
+        current,
+        /** The chosen value and the current item as the frame drew them, one lookup a frame. */
+        drawnValue,
+        drawnCurrent,
+        /** Opens the list. */
+        open: (key = null) => openList(key),
+        /** Closes the list. */
+        close: (key = null) => closeList(key ? "item-press" : "imperative", key),
+        /** Chooses an item and closes the list. */
+        select,
+        /** Moves the highlight to an item. */
+        highlight: (next) => state.highlighted.set(next, "imperative", null),
+        /** What a key does to the select, as `Content` does with it. True when it did something. */
+        navigate
+      };
+    },
+    agent: (root) => ({
+      state: {
+        value: root.api.value(),
+        open: root.state.open.get(),
+        highlighted: root.api.current(),
+        disabled: root.props.disabled === true
+      },
+      items: root.api.items(),
+      actions: {
+        open: () => {
+          if (root.props.disabled === true) {
+            return "it is disabled";
+          }
+          root.api.open();
+          return "";
+        },
+        close: () => {
+          root.api.close();
+          return "";
+        },
+        select: (args) => {
+          const value = args[0] ?? "";
+          if (root.props.disabled === true) {
+            return "it is disabled";
+          }
+          if (positionOf(root.api.items(), value) < 0) {
+            return `no item "${value}"`;
+          }
+          root.api.select(value);
+          return "";
+        },
+        highlight: (args) => {
+          const value = args[0] ?? "";
+          if (positionOf(root.api.items(), value) < 0) {
+            return `no item "${value}"`;
+          }
+          root.api.highlight(value);
+          return "";
+        }
+      }
+    }),
+    slots: (slot, Root) => {
+      const Item = slot("item", {
+        style: (item) => {
+          const theme = item.theme;
+          const chosen = item.api.drawnValue() === item.value ? theme.selected : NONE4;
+          if (item.props.disabled === true) {
+            return mergeStyles(chosen, theme.disabled);
+          }
+          return item.api.drawnCurrent() === item.value && item.focusWithin ? focusStyle(chosen, theme.highlight) : chosen;
+        },
+        press: (item, key) => {
+          if (item.props.disabled !== true) {
+            item.api.select(item.value, key);
+          }
+        },
+        draw: (item) => {
+          const { selected } = item.glyphs;
+          const mark = item.api.drawnValue() === item.value ? selected : " ".repeat(widthOf(selected));
+          const { columns } = item.rect;
+          const row = truncate(mark + " ".repeat(item.spacing.gap) + item.label, columns);
+          const line = item.raised ? row.padEnd(row.length + columns - widthOf(row)) : row;
+          text(item.frame, item.rect.x, item.rect.y, line, item.style, item.rect);
+        }
+      });
+      const live = slot("content", {
+        focusable: true,
+        keys: (key, part) => part.api.navigate(key),
+        mouse: (key, part) => {
+          const mouse = key.mouse;
+          if (mouse?.action !== "press" || mouse.button !== "left") {
+            return false;
+          }
+          if (mouse.y === part.rect.y) {
+            if (part.state.open.get()) {
+              part.api.close(key);
+            } else {
+              part.api.open(key);
+            }
+            return true;
+          }
+          if (!part.state.open.get() || part.drew.indexOf("item") >= 0) {
+            return false;
+          }
+          const items = itemsOf(part.props);
+          const item = items[part.state.offset + mouse.y - part.rect.y - 1];
+          if (!item) {
+            return false;
+          }
+          part.api.select(item.value, key);
+          return true;
+        },
+        draw: (part) => drawSelect(part)
+      });
+      const off = slot("content", { draw: (part) => drawSelect(part) });
+      function drawSelect(part) {
+        const theme = part.theme;
+        const disabled = part.props.disabled === true;
+        const items = itemsOf(part.props);
+        const frame = part.frame.generation;
+        const chosen = part.api.drawnValue();
+        const open = !disabled && part.state.open.get();
+        const shown = chosen ? labelOf(part.state, items, chosen, frame) : part.props.placeholder ?? "";
+        const label = part.props.label ? `${part.props.label}: ` : "";
+        const columns = Math.max(0, part.rect.columns);
+        const arrow = open ? part.glyphs.selectOpen : part.glyphs.selectClosed;
+        const gap = " ".repeat(part.spacing.gap);
+        const room = Math.max(0, columns - part.spacing.gap - widthOf(arrow));
+        const field = truncate(label + shown, room) + gap + arrow;
+        const line = part.raised ? field.padEnd(field.length + columns - widthOf(field)) : field;
+        const base = disabled ? theme.disabled : part.focused ? focusStyle(chosen ? theme.selected : theme.muted, theme.highlight) : chosen ? theme.selected : theme.muted;
+        const style = part.props.style ? instanceStyle(base, part.props.style) : base;
+        text(part.frame, part.rect.x, part.rect.y, line, style, part.rect);
+        if (!open) {
+          return;
+        }
+        const rows = Math.max(0, part.rect.rows - 1);
+        const at = part.api.drawnCurrent();
+        const index = Math.max(0, indexOf(part.state, items, at, frame));
+        const offset = scrollIntoView(part.state.offset, index, rows, items.length);
+        part.state.offset = offset;
+        for (let row = 0; row < rows && offset + row < items.length; row++) {
+          const item = items[offset + row];
+          if (!item) {
+            continue;
+          }
+          Item(part, { x: part.rect.x, y: part.rect.y + 1 + row, columns, rows: 1 }, null, item);
+        }
+      }
+      return { Root, Content: skippable(live, off), Item };
+    }
+  });
+}
+var selectInstance;
+function selectComponent() {
+  return selectInstance ??= createSelect();
+}
+var Select = {
+  Root(...args) {
+    return selectComponent().Root(...args);
+  },
+  Content(...args) {
+    return selectComponent().Content(...args);
+  },
+  Item(...args) {
+    return selectComponent().Item(...args);
+  }
+};
+
+// package/dist/components/slider.js
+var NONE5 = {};
+function bounds(props) {
+  const min = Number.isFinite(props.min) ? props.min : 0;
+  const high = Number.isFinite(props.max) ? props.max : 100;
+  const max = high > min ? high : min + 1;
+  const step = typeof props.step === "number" && props.step > 0 ? props.step : 1;
+  return { min, max, step };
+}
+function clamp5(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+function createSlider() {
+  return definePrimitive({
+    name: "slider",
+    state: (context) => ({
+      value: controllable(context, "value", (props) => props.value, context.props().defaultValue ?? bounds(context.props()).min, (props, value, details) => props.onValueChange?.(value, details))
+    }),
+    api: (context, state) => {
+      function setValue(value, reason, key) {
+        if (context.props().disabled === true || !Number.isFinite(value)) {
+          return false;
+        }
+        const { min, max, step } = bounds(context.props());
+        return state.value.set(snapToStep(value, min, max, step), reason, key);
+      }
+      function navigate(key) {
+        if (context.props().disabled === true || key.ctrl || key.alt) {
+          return false;
+        }
+        const { min, max, step } = bounds(context.props());
+        const current = clamp5(state.value.get(), min, max);
+        const page = step * 10;
+        let next = current;
+        if (key.name === "left" || key.name === "down") {
+          next = current - step;
+        } else if (key.name === "right" || key.name === "up") {
+          next = current + step;
+        } else if (key.name === "home") {
+          next = min;
+        } else if (key.name === "end") {
+          next = max;
+        } else if (key.name === "pageup") {
+          next = current - page;
+        } else if (key.name === "pagedown") {
+          next = current + page;
+        } else {
+          return false;
+        }
+        const value = snapToStep(next, min, max, step);
+        if (value !== current) {
+          setValue(value, "list-navigation", key);
+        }
+        return true;
+      }
+      return {
+        /** The value now. */
+        value: () => state.value.get(),
+        /** Sets the value, moved to the nearest step and kept in the range. */
+        setValue: (value, key = null) => setValue(value, key ? "item-press" : "imperative", key),
+        /** Moves by `amount` steps. */
+        stepBy: (amount) => setValue(state.value.get() + amount * bounds(context.props()).step, "imperative", null),
+        /** What a key does to the slider, as `Content` does with it. True when it did something. */
+        navigate
+      };
+    },
+    agent: (root) => ({
+      state: {
+        value: root.state.value.get(),
+        min: bounds(root.props).min,
+        max: bounds(root.props).max,
+        disabled: root.props.disabled === true
+      },
+      items: [],
+      actions: {
+        setValue: (args) => {
+          const value = Number(args[0] ?? "");
+          if (!Number.isFinite(value)) {
+            return `not a number "${args[0] ?? ""}"`;
+          }
+          if (root.props.disabled === true) {
+            return "it is disabled";
+          }
+          root.api.setValue(value);
+          return "";
+        },
+        stepBy: (args) => {
+          const amount = Number(args[0] ?? "1");
+          if (!Number.isFinite(amount)) {
+            return `not a number "${args[0] ?? ""}"`;
+          }
+          if (root.props.disabled === true) {
+            return "it is disabled";
+          }
+          root.api.stepBy(amount);
+          return "";
+        }
+      }
+    }),
+    slots: (slot, Root) => {
+      const Track = slot("track", {
+        // The knob's style, and the one a body draws with: the highlight is on it with the focus.
+        style: (track) => {
+          const theme = track.theme;
+          if (track.props.disabled === true) {
+            return theme.disabled;
+          }
+          return track.focusWithin ? mergeStyles(theme.primary, theme.highlight) : theme.primary;
+        },
+        mouse: (key, track) => {
+          const mouse = key.mouse;
+          const drags = mouse?.action === "press" || mouse?.action === "drag";
+          const { columns } = track.rect;
+          if (!drags || mouse.button !== "left" || track.props.disabled === true || columns <= 0) {
+            return false;
+          }
+          const { min, max, step } = bounds(track.props);
+          track.state.value.set(valueAtCellValue(mouse.x, mouse.y, track.rect, min, max, step), "item-press", key);
+          return true;
+        },
+        draw: (track) => {
+          const theme = track.theme;
+          const styleOf = (role) => track.props.style ? instanceStyle(role, track.props.style) : role;
+          const disabled = track.props.disabled === true;
+          const { min, max } = bounds(track.props);
+          const { x, y, columns: width } = track.rect;
+          if (width <= 0) {
+            return;
+          }
+          const knob = Math.min(width - 1, Math.max(0, cellOfValue(track.state.value.get(), min, max, width)));
+          const filledStyle = styleOf(disabled ? theme.disabled : theme.primary);
+          let at = x;
+          if (knob > 0) {
+            at = text(track.frame, at, y, track.glyphs.sliderFilled.repeat(knob), filledStyle, track.rect);
+          }
+          at = text(track.frame, at, y, track.glyphs.sliderKnob, track.style, track.rect);
+          text(track.frame, at, y, track.glyphs.sliderEmpty.repeat(Math.max(0, width - knob - 1)), styleOf(disabled ? theme.disabled : theme.muted), track.rect);
+        }
+      });
+      const live = slot("content", {
+        focusable: true,
+        keys: (key, part) => part.api.navigate(key),
+        mouse: (key, part) => {
+          const mouse = key.mouse;
+          const drags = mouse?.action === "press" || mouse?.action === "drag";
+          if (!drags || mouse.button !== "left" || part.props.disabled === true || part.drew.indexOf("track") >= 0) {
+            return false;
+          }
+          const { columns } = part.rect;
+          if (columns <= 0) {
+            return false;
+          }
+          const { min, max, step } = bounds(part.props);
+          part.state.value.set(valueAtCellValue(mouse.x, mouse.y, part.rect, min, max, step), "item-press", key);
+          return true;
+        },
+        draw: (part) => drawSlider(part)
+      });
+      const off = slot("content", { draw: (part) => drawSlider(part) });
+      function drawSlider(part) {
+        const theme = part.theme;
+        const styleOf = (role) => part.props.style ? instanceStyle(role, part.props.style) : role;
+        const disabled = part.props.disabled === true;
+        const gap = " ".repeat(part.spacing.gap);
+        const value = part.state.value.get();
+        const shown = part.props.format ? part.props.format(value) : String(value);
+        const label = part.props.label ? part.props.label + gap : "";
+        const { x, y } = part.rect;
+        const columns = Math.max(0, part.rect.columns);
+        const labelWidth = Math.min(widthOf(label), columns);
+        const valueRoom = Math.max(0, columns - labelWidth);
+        let valueText = "";
+        let valueWidth = 0;
+        if (part.props.showValue !== false) {
+          const shownWidth = widthOf(shown);
+          const wholeWidth = gap.length + shownWidth;
+          if (wholeWidth <= valueRoom) {
+            valueText = gap + shown;
+            valueWidth = wholeWidth;
+          } else {
+            valueText = truncate(shown, valueRoom);
+            valueWidth = widthOf(valueText);
+          }
+        }
+        text(part.frame, x, y, label, styleOf(disabled ? theme.disabled : theme.muted), part.rect);
+        if (part.rect.rows > 0) {
+          Track(part, { x: x + labelWidth, y, columns: columns - labelWidth - valueWidth, rows: 1 });
+        }
+        const valueStyle = styleOf(disabled ? theme.disabled : part.focused ? mergeStyles(NONE5, theme.highlight) : NONE5);
+        text(part.frame, x + columns - valueWidth, y, valueText, valueStyle, part.rect);
+      }
+      return { Root, Content: skippable(live, off), Track };
+    }
+  });
+}
+var sliderInstance;
+function sliderComponent() {
+  return sliderInstance ??= createSlider();
+}
+var Slider = {
+  Root(...args) {
+    return sliderComponent().Root(...args);
+  },
+  Content(...args) {
+    return sliderComponent().Content(...args);
+  },
+  Track(...args) {
+    return sliderComponent().Track(...args);
+  }
+};
+
+// package/dist/components/switch.js
+function createSwitch() {
+  return definePrimitive({
+    name: "switch",
+    state: (context) => {
+      const checked = controllable(context, "checked", (props) => props.checked, context.props().defaultChecked ?? false, (props, value, details) => props.onCheckedChange?.(value, details));
+      return {
+        checked,
+        activation: createPress({
+          disabled: () => context.props().disabled === true,
+          onPress: (key) => checked.set(!checked.get(), key ? "item-press" : "imperative", key)
+        })
+      };
+    },
+    api: (context, state) => {
+      const set = (checked) => context.props().disabled === true ? false : state.checked.set(checked, "imperative", null);
+      return {
+        /** Whether it is on. */
+        checked: () => state.checked.get(),
+        /** Turns it on or off. False when it is disabled or the change was canceled. */
+        setChecked: set,
+        /** Turns it on when it is off, and off when it is on. */
+        toggle: () => set(!state.checked.get())
+      };
+    },
+    agent: (root) => ({
+      state: { checked: root.state.checked.get(), disabled: root.props.disabled === true },
+      items: [],
+      actions: {
+        toggle: () => {
+          if (root.props.disabled === true) {
+            return "it is disabled";
+          }
+          root.api.toggle();
+          return "";
+        },
+        setChecked: (args) => {
+          const value = args[0] ?? "";
+          if (root.props.disabled === true) {
+            return "it is disabled";
+          }
+          if (value !== "true" && value !== "false") {
+            return 'expected "true" or "false"';
+          }
+          root.api.setChecked(value === "true");
+          return "";
+        }
+      }
+    }),
+    slots: (slot, Root) => {
+      const live = slot("content", {
+        focusable: true,
+        keys: (key, part) => part.state.activation.keys(key),
+        mouse: (key, part) => part.state.activation.mouse(key),
+        draw: (part) => drawSwitch(part)
+      });
+      const off = slot("content", { draw: (part) => drawSwitch(part) });
+      function drawSwitch(part) {
+        const theme = part.theme;
+        const on = part.state.checked.get();
+        const role = on ? theme.primary : theme.muted;
+        const base = part.props.disabled === true ? theme.disabled : part.focused ? focusStyle(role, theme.highlight) : role;
+        const style = part.props.style ? instanceStyle(base, part.props.style) : base;
+        const mark = on ? part.glyphs.switchOn : part.glyphs.switchOff;
+        const label = part.props.label ? " ".repeat(part.spacing.gap) + part.props.label : "";
+        text(part.frame, part.rect.x, part.rect.y, truncate(mark + label, part.rect.columns), style, part.rect);
+      }
+      return { Root, Content: skippable(live, off) };
+    }
+  });
+}
+var switchInstance;
+function switchComponent() {
+  return switchInstance ??= createSwitch();
+}
+var Switch = {
+  Root(...args) {
+    return switchComponent().Root(...args);
+  },
+  Content(...args) {
+    return switchComponent().Content(...args);
+  }
+};
 export {
+  Button,
+  CheckboxGroup,
+  Dialog,
+  Form,
+  Hit,
   Input,
+  Listbox,
+  RadioGroup,
+  ScrollArea,
+  Select,
+  Slider,
+  Switch,
+  Table,
+  Tabs,
+  Textarea,
+  Tree,
+  align,
+  anchoredOffset,
+  asciiGlyphs,
+  bindTerminal,
+  capturePointer,
+  cellOfValue,
+  center,
+  classic,
+  classicGlyphs,
+  classicTheme,
+  clear,
+  clusterAt,
+  clusterEnd,
+  clusterWidth,
+  codePointWidth,
+  colorDepthOf,
+  controllable,
+  createCamera,
+  createCanvas,
+  createCells,
+  createChart,
+  createCollection,
+  createDismiss,
+  createDrag,
+  createFilter,
+  createFixedStep,
+  createFocusTrap,
+  createGridNavigation,
+  createImage,
+  createInputHistory,
+  createKeyReader,
+  createKeymap,
+  createList,
+  createListNavigation,
+  createListViewState,
   createMarkdown,
+  createMultilineEditing,
+  createPopup,
+  createPress,
+  createRange,
+  createRenderer,
+  createResize,
+  createScroll,
+  createSelection,
+  createSpring,
+  createSprite,
+  createStyles,
   createTestApp,
+  createTextEditing,
+  createTilemap,
+  createTransition,
+  createTreeCollection,
+  createTypeahead,
+  createTypeaheadState,
+  defaultGlyphs,
+  defaultSpacing,
   defaultTheme,
+  definePrimitive,
   drawBox,
+  drawCanvas,
+  drawHelp,
+  drawImage,
+  drawLines,
+  drawMatches,
+  drawMeter,
+  drawShader,
+  drawSparkline,
+  drawSprite,
+  drawTilemap,
+  easeIn,
+  easeInOut,
+  easeOut,
+  fill,
+  findMatch,
+  flattenTree,
+  fractionOfValue,
+  freeImage,
   inset,
+  installPointerCapture,
+  isPictographic,
+  lerp,
+  linear,
+  listCurrent,
+  listHighlight,
+  listKeys,
+  listResolved,
+  listSettle,
+  listWheel,
   matchesShortcut,
+  mergeGlyphs,
+  mergeSpacing,
   mergeStyles,
+  mergeThemes,
+  moveBody,
+  overlaps,
   paint,
+  positionRect,
+  releasePointer,
+  rgb,
+  rowText,
   runApp,
+  scrollByKey,
+  scrollIntoView,
+  setCell,
+  setCluster,
+  snapToStep,
   split,
+  stepValue,
+  surfaceFor,
+  surfaceOf,
   text,
+  textIndexAt,
+  textRowOf,
+  touches,
+  treeFromPaths,
   truncate,
+  unicodeVersion,
+  updateImage,
+  valueAtCellValue,
+  wheelOffset,
   widthOf,
-  wrap
+  wrap,
+  wrapTextRows,
+  write
 };

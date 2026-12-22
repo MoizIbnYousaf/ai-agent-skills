@@ -1,3 +1,5 @@
+import { widthOf } from '../../vendor/tui/index.js';
+
 /*
  * Where every book of the library stands. This file only measures: views/bookcase.js draws.
  * A shelf is a work area. A shelf that is too long for the screen goes on in the line below, so a book is
@@ -5,13 +7,16 @@
  */
 
 const THICKEST = 4;
+/** On a shelf that is pulled out a book is this wide: a letter, and the gap to the next one. */
+const TITLED = 3;
 
-/** A number that is always the same for a name. It varies the look of the books. */
-export function hashOf(name) {
-  let hash = 2166136261;
-  for (const letter of name) hash = Math.imul(hash ^ letter.codePointAt(0), 16777619);
-  return (hash ^ (hash >>> 13)) >>> 0;
-}
+const TRUST = ['verified', 'reviewed', 'listed'];
+
+/** How far a skill was checked, 0 for the most. */
+export const trustOf = (skill) => {
+  const level = TRUST.indexOf(skill.trust);
+  return level === -1 ? TRUST.length - 1 : level;
+};
 
 /** The shelves with books on them. Books of one branch stand together, as in the list of that shelf. */
 export function getBookshelves(catalog) {
@@ -32,20 +37,23 @@ export function getBookshelves(catalog) {
 const isNewBranch = (books, index) => index > 0 && books[index].branch !== books[index - 1].branch;
 
 /** Stand the books of one shelf next to each other, on as many lines as they need. */
-function placeBooks(shelf, columns, thicknessOf) {
+function placeBooks(shelf, columns, thickness) {
   const lines = [[]];
   let x = 0;
-  const cells = shelf.books.reduce((sum, skill) => sum + thicknessOf(skill), 0);
+  let branch = 0;
+  const cells = shelf.books.length * thickness;
   // The gaps between branches make way when that saves a line.
   const hasGaps = cells > columns || cells + shelf.branches.length - 1 <= columns;
   shelf.books.forEach((skill, index) => {
-    const thickness = thicknessOf(skill);
-    if (hasGaps && x > 0 && isNewBranch(shelf.books, index)) x += 1;
+    if (isNewBranch(shelf.books, index)) {
+      branch += 1;
+      if (hasGaps && x > 0) x += 1;
+    }
     if (x + thickness > columns && x > 0) {
       lines.push([]);
       x = 0;
     }
-    lines.at(-1).push({ skill, x, columns: Math.min(thickness, columns) });
+    lines.at(-1).push({ skill, x, columns: Math.min(thickness, columns), shade: branch });
     x += thickness;
   });
   return lines.map((books, index) => ({
@@ -56,22 +64,31 @@ function placeBooks(shelf, columns, thicknessOf) {
   }));
 }
 
-/**
- * Every line of the bookcase at a width. Books are as thick as the longest shelf allows, and some are a cell
- * thicker than others.
- */
+/** Every line of the bookcase at a width. All books are as thick as the longest shelf allows. */
 export function arrangeBooks(shelves, columns) {
-  const cellsPerBook = Math.min(
-    THICKEST,
-    ...shelves.map((shelf) => (columns - shelf.branches.length + 1) / shelf.books.length),
-  );
-  for (let size = cellsPerBook; size > 1; size -= 0.08) {
-    const thin = Math.floor(size);
-    const thicknessOf = (skill) => thin + (hashOf(skill.name) % 100 < (size - thin) * 100 ? 1 : 0);
-    const lines = shelves.flatMap((shelf) => placeBooks(shelf, columns, thicknessOf));
-    if (lines.length === shelves.length) return lines;
-  }
-  return shelves.flatMap((shelf) => placeBooks(shelf, columns, () => 1));
+  const room = shelves.map((shelf) => (columns - shelf.branches.length + 1) / shelf.books.length);
+  const thickness = Math.max(1, Math.floor(Math.min(THICKEST, ...room)));
+  return shelves.flatMap((shelf) => placeBooks(shelf, columns, thickness));
+}
+
+/** Move the branches apart as far as their names need, when there is room for all of that. */
+function spreadBranches(books, shelf, columns) {
+  const groups = [...Map.groupBy(books, ({ skill }) => skill.branch)];
+  const widths = groups.map(([id, members]) => {
+    const { title = '' } = shelf.branches.find((branch) => branch.id === id) ?? {};
+    return Math.max(members.length * TITLED + 1, widthOf(title) + 2);
+  });
+  if (widths.reduce((sum, width) => sum + width, 0) > columns) return books;
+  return groups.flatMap(([, members], group) => {
+    const start = widths.slice(0, group).reduce((sum, width) => sum + width, 0);
+    return members.map((book, index) => ({ ...book, x: start + index * TITLED }));
+  });
+}
+
+/** The pages of one shelf that is pulled out, with room for a name on every book. */
+export function arrangePages(shelf, columns) {
+  const pages = placeBooks(shelf, columns, TITLED);
+  return pages.map((page) => ({ ...page, books: spreadBranches(page.books, shelf, columns) }));
 }
 
 const middleOf = ({ x, columns }) => x + columns / 2;
@@ -94,4 +111,11 @@ export function findBook(lines, from, direction, isLit) {
   const rows = direction === 'down' ? lit.slice(row + 1) : lit.slice(0, row).reverse();
   const next = rows.find((books) => books.length > 0);
   return next?.toSorted((a, b) => Math.abs(middleOf(a) - here) - Math.abs(middleOf(b) - here))[0].skill;
+}
+
+/** The first or the last lit book on the shelf of `from`. */
+export function findEnd(lines, from, isAtEnd, isLit) {
+  const shelf = lines.find((line) => line.books.some(({ skill }) => skill === from))?.shelf;
+  const lit = shelf?.books.filter(isLit) ?? [];
+  return lit.at(isAtEnd ? -1 : 0);
 }
