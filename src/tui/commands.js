@@ -76,7 +76,6 @@ export function createCommands(app) {
       app.show(
         setDialog(getSets(app.catalog), state.set, (set) => {
           app.filter({ set });
-          if (state.mode === 'skill' && app.stepBack()) return;
           if (state.mode === 'skill') state.mode = 'list';
         }),
       );
@@ -112,6 +111,7 @@ export function createCommands(app) {
     libraryMenu: () => app.show(libraryDialog(app.library)),
     back() {
       const isEmpty = app.catalog.skills.length === 0;
+      if (state.mode === 'skill' && app.stepBack()) return;
       if (state.mode === 'skill') state.mode = 'list';
       else if (state.mode === 'list' && !isEmpty) goHome();
       else if (state.query) app.filter({ query: '' });

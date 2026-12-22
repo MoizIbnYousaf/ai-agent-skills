@@ -220,6 +220,7 @@ export function buildCardLines({ theme: { raised: theme }, ...rest }, width) {
     options.path === MAIN_FILE
       ? [
           ...evidenceLines(options, width),
+          ...(options.canFold ? [] : [[]]),
           ...buttonLines(options, width),
           [],
           ...aboutLines(options, width),

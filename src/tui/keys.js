@@ -62,7 +62,7 @@ export const SHORTCUTS = [
     action: 'openLink',
     scopes: ['skill'],
     keys: ['enter'],
-    help: 'Open the chosen link',
+    help: 'Open the chosen link or file',
     hint: 'open',
     when: ({ link }) => link,
   },

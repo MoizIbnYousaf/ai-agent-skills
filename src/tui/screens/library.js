@@ -139,7 +139,7 @@ export function createScreensLibrary(app) {
     for (let row = 0; row < list.rows; row++) {
       const isHandle = Math.abs(row - Math.floor(list.rows / 2)) <= 1;
       if (isHeld || isHandle)
-        text(frame, x, list.y + row, isHeld ? '┃' : '╎', isHeld ? theme.accent : theme.faint);
+        text(frame, x + 1, list.y + row, isHeld ? '┃' : '╎', isHeld ? theme.accent : theme.faint);
     }
     app.hits.push({
       ...list,
@@ -193,7 +193,8 @@ export function createScreensLibrary(app) {
       text(frame, rect.x, tree.y + tree.rows + 1, truncate(note, rect.columns), theme.raised.muted, rect);
     if (tree.rows < 1) return;
     drawFiles(frame, tree, {
-      id: `files-${skill.name}`,
+      // Another list of files is another tree, with its folders open from the start.
+      id: `files-${skill.name}-${files.length}`,
       files,
       path: at.path,
       isFocused: at.isInFiles && !state.dialog && !state.help,

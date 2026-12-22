@@ -4,7 +4,7 @@ import { drawSpans, rightOf } from './draw.js';
 
 const CONTEXT_ROWS = 2;
 const NAME_ROOM = 16;
-const REASON_ROOM = 14;
+const REASON_ROOM = 12;
 
 /** Scroll just enough to show the selected row with some rows around it. */
 export function scrollTo(offset, line, { rows, total }) {

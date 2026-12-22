@@ -190,7 +190,7 @@ export function createReader(app) {
   const readerContext = () => {
     const skill = app.currentSkill();
     return {
-      link: state.mode === 'skill' && reader().link !== null,
+      link: state.mode === 'skill' && (reader().link !== null || reader().isInFiles),
       hasFiles: hasFiles(),
       isFailed: Boolean(skill) && fileOf(skill, reader().path)?.state === 'failed',
       isNarrowed: Boolean(getNarrowing()),
