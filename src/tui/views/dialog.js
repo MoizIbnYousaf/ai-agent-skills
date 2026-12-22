@@ -19,6 +19,8 @@ import { scrollTo } from './skill-list.js';
 
 const MAX_COLUMNS = 72;
 const FORM_COLUMNS = 84;
+/** The most rows of a menu with tabs, which keeps its size. */
+const TAB_ROWS = 12;
 /** The title, the hints and the empty rows around what a panel holds. */
 const FRAME_ROWS = 5;
 
@@ -98,25 +100,27 @@ function drawMenuRow(frame, row, { item, number, labelColumns, isSelected }, the
   const room = end - noteAt - 3;
   if (item.meter !== undefined && room > 8) {
     text(frame, noteAt, row.y, item.note.padStart(4), noteStyle);
-    const bar = { ...row, x: noteAt + 6, columns: room - 6 };
-    drawMeter(frame, bar, item.meter, { style: isSelected ? chosen.mark : overlay.accent, track: noteStyle });
+    // Only as wide as the bar itself: next to each other, the rest of them would be noise.
+    const cells = item.meter * (room - 6);
+    const bar = { ...row, x: noteAt + 6, columns: Math.max(1, Math.ceil(cells)) };
+    drawMeter(frame, bar, cells / bar.columns, { style: isSelected ? chosen.mark : overlay.accent });
   } else if (item.note && room > 3) {
     text(frame, noteAt, row.y, truncate(item.note, room), noteStyle);
   }
 }
 
-const widestLabel = (items, columns) =>
-  Math.min(
-    Math.max(...items.map((item) => widthOf(item.label))),
-    items.some((item) => item.note) ? Math.floor(columns / 2) : columns - 4,
-  );
+/** Labels go first: they get the columns that the notes do not need, and at least half of them. */
+function getLabelColumns(items, columns) {
+  const widest = (part) => Math.max(...items.map((item) => widthOf(item[part] || '')));
+  return Math.min(widest('label'), Math.max(Math.floor(columns / 2), columns - widest('note') - 8));
+}
 
 function drawMenu(frame, area, app, theme) {
   const { dialog } = app.state;
   const { items, index } = dialog;
   const values = items.map((item, position) => ({ value: `item-${position}`, label: item.label }));
   const top = scrollTo(0, index, { rows: area.rows, total: items.length });
-  const labelColumns = widestLabel(items, area.columns);
+  const labelColumns = getLabelColumns(items, area.columns);
   Listbox.Root(
     frame,
     {
@@ -157,7 +161,7 @@ function drawChecks(frame, area, app, theme) {
   const chosen = theme.row(0, true);
   const { checks, value, index } = dialog;
   const top = scrollTo(0, index, { rows: area.rows, total: checks.length });
-  const labelColumns = widestLabel(checks, area.columns);
+  const labelColumns = getLabelColumns(checks, area.columns);
   CheckboxGroup.Root(
     frame,
     {
@@ -273,7 +277,9 @@ export function drawDialog(frame, app, theme) {
   if (lines.length > noteSpace) note[noteSpace - 1] = truncate(`${note.at(-1)} …`, columns - 6);
   const headRows = tabRows + (note.length > 0 ? note.length + 1 : 0);
   // A panel with tabs keeps its size, so that they stay where they are.
-  const tallest = dialog.tabs ? Math.max(...dialog.tabs.map((tab) => tab.items.length)) : wanted;
+  const tallest = dialog.tabs
+    ? Math.min(TAB_ROWS, Math.max(...dialog.tabs.map((tab) => tab.items.length)))
+    : wanted;
   const bodyRows = Math.max(1, Math.min(tallest, rows - headRows));
 
   const options = {

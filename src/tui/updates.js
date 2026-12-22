@@ -43,6 +43,8 @@ export function createUpdates(app) {
   }
 
   async function check() {
+    clearTimeout(timer);
+    timer = null;
     if (state.check) return;
     controller = new AbortController();
     const { signal } = controller;
@@ -53,6 +55,7 @@ export function createUpdates(app) {
     };
     app.redraw();
     const spinner = setInterval(app.redraw, 90);
+    spinner.unref?.();
     const { ok, results: output, message } = await app.services.runCli(['check'], { signal });
     clearInterval(spinner);
     state.check = null;

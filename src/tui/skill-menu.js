@@ -36,7 +36,8 @@ export function createSkillMenu(app) {
         choose: () => actions.uninstall(skill),
       },
       {
-        label: isPicked ? 'Take it out of the chosen ones' : 'Choose it, to install several together',
+        label: isPicked ? 'Take it out of the chosen ones' : 'Choose it',
+        note: isPicked ? '' : 'To install several together',
         choose: () => app.togglePick(skill),
       },
       skill.sourceUrl && {

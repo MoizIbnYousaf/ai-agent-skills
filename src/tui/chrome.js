@@ -16,9 +16,9 @@ const widthOfHint = ({ keys, label }) => widthOf(`${keys.map(({ key }) => key).j
  * The hints that fit on one line. The way back, help and quit stay as long as they can, and what does not fit
  * is behind "More", which is always there.
  */
-export function fitHints(hints, columns) {
+export function fitHints(hints, columns, important = []) {
   const widthOfAll = (list) => list.reduce((sum, hint) => sum + widthOfHint(hint), -3);
-  const staying = ['more', 'back', 'quit', 'help'];
+  const staying = [...important, 'more', 'back', 'quit', 'help'];
   const shown = [...hints];
   while (shown.length > 1 && widthOfAll(shown) > columns) {
     const spare = shown.findLastIndex(({ action }) => !staying.includes(action));
@@ -198,15 +198,17 @@ export function createChrome(app) {
         ? [{ text: `${state.picked.size} chosen   `, style: theme.strong }]
         : [];
     const used = picked.reduce((sum, span) => sum + widthOf(span.text), 0);
-    const spans = fitHints(hints, rect.columns - used).flatMap(({ keys, label }) => [
-      ...keys.map(({ key, action }, index) => ({
-        text: index === 0 ? key : ` ${key}`,
-        style: theme.accent,
-        run: app.actions[action],
-      })),
-      { text: ` ${label}`, style: theme.muted, run: app.actions[keys[0].action] },
-      { text: '   ', style: theme.muted },
-    ]);
+    const spans = fitHints(hints, rect.columns - used, picked.length > 0 ? ['install'] : []).flatMap(
+      ({ keys, label }) => [
+        ...keys.map(({ key, action }, index) => ({
+          text: index === 0 ? key : ` ${key}`,
+          style: theme.accent,
+          run: app.actions[action],
+        })),
+        { text: ` ${label}`, style: theme.muted, run: app.actions[keys[0].action] },
+        { text: '   ', style: theme.muted },
+      ],
+    );
     drawSpans(frame, rect, rect.y, [...picked, ...spans], app.hits);
   }
 

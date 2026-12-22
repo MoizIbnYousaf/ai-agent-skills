@@ -152,5 +152,8 @@ export function createBrowser({
     settle: () => app.pending,
     busy: () => state.busy,
     finished: app.finished,
+    /** For tests: everything a key can do, and the skills on the screen. */
+    actions: app.actions,
+    shown: () => app.rowsNow().skills,
   };
 }

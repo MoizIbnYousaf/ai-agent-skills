@@ -79,14 +79,17 @@ export function removeCopyDialog(name, copies, remove) {
       items: [{ label: 'Close' }],
     };
   }
+  // Every folder in full: this is the last look before it is gone.
+  const folders = managed.map(({ folder, isLink }) => (isLink ? `${folder} (a link)` : folder));
+  const what = managed.length === 1 ? 'This deletes' : 'This deletes the one you choose of';
   return {
     title: `Remove ${name}?`,
-    note: 'The folder is deleted, with any changes made in it. You can put it back from its source.',
+    note: `${what} ${joinNames(folders)}, with any changes made there. Undo installs it again from its source.`,
     items: [
       { label: 'Keep it' },
       ...managed.map((copy) => ({
         label: `Remove it ${copy.from}`,
-        note: copy.isLink ? `the link ${copy.folder}` : copy.folder,
+        note: managed.length > 1 ? copy.folder : '',
         choose: () => remove(copy),
       })),
     ],
@@ -132,7 +135,7 @@ const FIELDS = {
   why: {
     label: 'Why it is here',
     type: 'textarea',
-    rows: 2,
+    rows: 3,
     flag: '--why',
     validate: hasReason,
     note: 'What people read before they install it.',
@@ -140,7 +143,7 @@ const FIELDS = {
   description: {
     label: 'Description',
     type: 'textarea',
-    rows: 2,
+    rows: 3,
     flag: '--description',
     required: true,
     note: 'What it does, in a sentence.',
@@ -341,12 +344,10 @@ export function numbersDialog(catalog, open) {
       choose: () => open({ query: '', shelf: ALL, set: ALL, ...filters }),
     }));
   };
-  const isInstalled = (skill) => Boolean(skill.installStateLabel);
   const trust = [...Map.groupBy(catalog.skills, (skill) => skill.trust)]
     .map(([level, skills]) => ({ level, count: skills.length }))
     .sort(byCount)
     .map(({ level, count }) => `${count} ${level}`);
-  const installed = catalog.skills.filter(isInstalled).length;
   const tabs = [
     {
       title: 'Shelves',
@@ -361,7 +362,8 @@ export function numbersDialog(catalog, open) {
       title: 'Sources',
       items: toItems(
         catalog.sources.map(({ slug, title, skillCount }) => ({
-          label: title,
+          // One author can have several repositories.
+          label: catalog.sources.filter((source) => source.title === title).length > 1 ? slug : title,
           count: skillCount,
           filters: { query: slug },
         })),
@@ -379,7 +381,7 @@ export function numbersDialog(catalog, open) {
   ].filter(({ items }) => items.length > 0);
   return {
     title: 'The library in numbers',
-    note: `${countSkills(catalog.skills.length)}: ${joinNames(trust)}. ${installed} installed.`,
+    note: `${countSkills(catalog.skills.length)}: ${joinNames(trust)}.`,
     tabs,
     tab: 0,
     items: tabs[0]?.items ?? [{ label: 'Close' }],

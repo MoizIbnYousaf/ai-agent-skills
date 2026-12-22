@@ -14,7 +14,7 @@ import {
 import { formParts } from '../dialog-control.js';
 import { drawScrollbar } from './draw.js';
 
-const LABEL_COLUMNS = 14;
+const LABEL_COLUMNS = 16;
 const WIDE = 50;
 const LIST_ROWS = 9;
 
@@ -71,14 +71,14 @@ function scrollForm(dialog, { places, rows: total }, rows) {
 
 const DRAW = {
   text(frame, rect, { props, field, app, submit }) {
-    const { name, placeholder } = field;
+    const { name } = field;
     const { values } = app.state.dialog;
     Input.Root(
       frame,
       {
         ...props,
         value: values[name],
-        placeholder,
+        placeholder: 'empty',
         onValueChange: (value) => props.change(value),
         onSubmit: submit,
         onKey: moveByArrow(app),
@@ -87,14 +87,14 @@ const DRAW = {
     );
   },
   textarea(frame, rect, { props, field, app, submit }) {
-    const { name, placeholder } = field;
+    const { name } = field;
     const { values } = app.state.dialog;
     Textarea.Root(
       frame,
       {
         ...props,
         value: values[name],
-        placeholder,
+        placeholder: 'empty',
         onValueChange: (value) => props.change(value),
         onSubmit: submit,
         onKey: moveByArrow(app),
@@ -166,16 +166,18 @@ const moveByArrow = (app) => (key) => {
   return Boolean(step);
 };
 
-/** Colors for the native parts, on the surface of a dialog. */
-function stylesFor(theme) {
-  const { overlay } = theme;
+const withoutBackground = (style) => ({ ...style, bg: undefined });
+
+/** Colors for the native parts, on the surface of a dialog. Its background is the `style` of each. */
+function stylesFor({ overlay, buttonOn }) {
   return {
     surface: overlay.button,
-    primary: overlay.accent,
-    selected: {},
-    muted: overlay.muted,
-    destructive: overlay.bad,
-    highlight: theme.buttonOn,
+    primary: withoutBackground(overlay.accent),
+    selected: withoutBackground(overlay.strong),
+    muted: withoutBackground(overlay.muted),
+    destructive: withoutBackground(overlay.bad),
+    // The default highlight swaps the colors, which these already are.
+    highlight: { ...buttonOn, inverse: Boolean(buttonOn.inverse) },
   };
 }
 
@@ -202,12 +204,13 @@ function drawFields(frame, area, plan, { app, theme, submit, form }) {
       id: idOf(dialog, field.name),
       label: field.label,
       theme: stylesFor(theme),
-      style: ['choice', 'switch'].includes(field.type) ? overlay.text : overlay.button,
+      style: { bg: (['choice', 'switch'].includes(field.type) ? overlay.surface : overlay.button).bg },
       change(value) {
         if (isText(field)) form.api.setValue(field.name, value);
         else dialog.values = { ...dialog.values, [field.name]: value };
       },
     };
+    if (isText(field)) paint(frame, rect, overlay.button);
     DRAW[field.type](frame, rect, { props, field, app, submit, bottom: bottom + 2 });
   };
 
@@ -230,7 +233,7 @@ function drawButtons(frame, rect, { app, theme, submit }) {
       {
         id: idOf(dialog, name),
         label,
-        theme: { primary: theme.overlay.button, highlight: theme.buttonOn },
+        theme: { primary: theme.overlay.button, highlight: stylesFor(theme).highlight },
         onPress: run ? () => app.leaveForm(run) : submit,
       },
       (root) => Button.Content(root, { ...rect, x, columns }),

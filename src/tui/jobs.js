@@ -70,6 +70,7 @@ export function createJobs(app) {
       state.job = { label, names, startedAt: app.now(), done: 0, total, canCancel };
       state.busy = label;
       const spinner = setInterval(app.redraw, SPINNER_MS);
+      spinner.unref?.();
       app.redraw();
       const step = () => {
         state.job.done += 1;
