@@ -1,3 +1,4 @@
+import { createAgentAccess } from './agent-access.js';
 import { createChrome } from './chrome.js';
 import { createCommands } from './commands.js';
 import { createDialogControl } from './dialog-control.js';
@@ -29,6 +30,7 @@ const PARTS = [
   createSkillMenu,
   createCommands,
   createInput,
+  createAgentAccess,
   createChrome,
   createScreensLibrary,
   createScreensHome,
@@ -147,6 +149,7 @@ export function createBrowser({
     view,
     keys: app.keys,
     focusChanged: app.focusChanged,
+    mayAgent: app.mayAgent,
     state,
     /** Jobs that are still running, and what the finished ones did. */
     settle: () => app.pending,

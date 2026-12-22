@@ -52,7 +52,14 @@ export function createInput(app) {
       dragging?.(mouse);
       hit?.run?.();
     } else if (mouse.action === 'press' && mouse.button === 'right') {
-      hitAt(mouse, () => true)?.menu?.();
+      // Without a menu of its own, a place shows everything that can be done on this screen.
+      const hit = hitAt(mouse, () => true);
+      const { card } = app.layout;
+      if (hit?.menu) hit.menu();
+      else if (state.dialog) return true;
+      else if (typeof hit?.hover === 'object') app.openMenu(hit.hover);
+      else if (card && contains(card, mouse)) app.openMenu();
+      else app.openMore();
     }
     return true;
   }

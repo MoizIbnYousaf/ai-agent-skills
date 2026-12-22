@@ -89,6 +89,11 @@ const FLAG_DEFINITIONS = {
     default: false,
     description: 'Attempt heuristic work area assignment during import.',
   },
+  agentAccess: {
+    type: 'boolean',
+    default: false,
+    description: 'Let an agent on this machine look around in the browser, through `mcp`.',
+  },
 };
 
 export const COMMAND_REGISTRY = {
@@ -96,7 +101,13 @@ export const COMMAND_REGISTRY = {
     aliases: ['b'],
     summary: 'Browse the library in the terminal.',
     args: [],
-    flags: ['project', 'global', 'agent', 'format'],
+    flags: ['project', 'global', 'agent', 'agentAccess', 'format'],
+  },
+  mcp: {
+    aliases: [],
+    summary: 'MCP server for a browser that was opened with --agent-access. It can look, and change nothing.',
+    args: [],
+    flags: [],
   },
   [SWIFT_SHORTCUT]: {
     aliases: [],

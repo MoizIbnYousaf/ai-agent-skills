@@ -108,7 +108,7 @@ export function createUpdates(app) {
     state.updates.delete(name);
   }
 
-  async function updateAll() {
+  function updateAll() {
     const names = changedNames().map(([name]) => name);
     if (names.length === 0) {
       if (results) describe();
@@ -116,15 +116,14 @@ export function createUpdates(app) {
       return;
     }
     const isBehind = ({ name, status }) => names.includes(name) && status === 'warning';
-    const worked = await app.runEach({
+    app.runEach({
       label: `Updating ${countSkills(names.length)}`,
       verb: 'Updated',
       parts: results
         .filter(isBehind)
         .map(({ name, scope }) => ({ name, args: ['sync', name, `--${scope}`] })),
+      after: markCurrent,
     });
-    markCurrent(worked);
-    app.redraw();
   }
 
   return { checkSoon, stopCheck, showInstalled, markCurrent, forget, updateAll };

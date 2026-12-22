@@ -56,17 +56,18 @@ export function createPicks(app) {
   function installPicked() {
     const names = [...state.picked];
     app.show(
-      installManyDialog(app.library, names, async ({ args, done }) => {
+      installManyDialog(app.library, names, ({ args, done }) => {
         app.close();
-        const worked = await app.runEach({
+        app.runEach({
           label: `Installing ${countSkills(names.length)}`,
           verb: 'Installed',
           where: done,
           parts: names.map((name) => ({ name, args: ['install', name, ...args] })),
+          after(worked) {
+            state.picked = new Set([...state.picked].filter((name) => !worked.includes(name)));
+            app.markCurrent(worked);
+          },
         });
-        state.picked = new Set([...state.picked].filter((name) => !worked.includes(name)));
-        app.markCurrent(worked);
-        app.redraw();
       }),
     );
   }

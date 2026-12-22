@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { ROOT, createWorkspaceFixture, seedWorkspaceCatalog } from './helpers.js';
+import { CLI, ROOT, createTempDir, createWorkspaceFixture, seedWorkspaceCatalog } from './helpers.js';
 import { createLibraryContext } from '../src/library/context.js';
 import { cleanUpAfter, copyText, runProgram } from '../src/tui/actions.js';
 import { createBrowser } from '../src/tui/app.js';
@@ -13,6 +14,7 @@ import { buildCatalog } from '../src/tui/catalog.js';
 import { fitHints } from '../src/tui/chrome.js';
 import { toPlainReason } from '../src/tui/jobs.js';
 import { MOVES, SHORTCUTS, getAllActions, getHints } from '../src/tui/keys.js';
+import { createAgent } from '../vendor/tui/agent.js';
 import { createTestApp } from '../vendor/tui/index.js';
 
 const INSTALLED = { installStateLabel: 'Installed for every project', installedGlobally: true };
@@ -442,6 +444,33 @@ test('a job is canceled by a key, and can be tried again', async () => {
   assert.equal(state.dialog, null);
 });
 
+test('of several, what was canceled is named and can be tried again', async () => {
+  const slow = createSlowCli();
+  const { press, sees, settle, state, browser } = openList({ services: { runCli: slow.runCli } });
+  press('space', 'shift+down', 'shift+down', 'i', 'enter');
+  const [first, ...rest] = state.picked;
+  await sleep(5);
+  slow.answer();
+  await sleep(5);
+  press('ctrl+x');
+  await settle();
+  sees(/1 installed, then canceled\. Not done:/);
+  assert.deepEqual([...state.picked], rest);
+  assert.equal(slow.calls.length, 2);
+  press('r');
+  await sleep(5);
+  slow.answer();
+  await sleep(5);
+  slow.answer();
+  await settle();
+  assert.deepEqual(
+    slow.calls.map(([, name]) => name),
+    [first, rest[0], ...rest],
+  );
+  assert.equal(state.picked.size, 0);
+  assert.equal(browser.finished.length, 2);
+});
+
 test('many at once show how far they are', async () => {
   const slow = createSlowCli();
   const { press, sees, settle, app } = openList({ services: { runCli: slow.runCli } });
@@ -507,9 +536,15 @@ test('a skill has one menu, by a right click, a key and the footer', () => {
   sees(/Update it/);
   sees(/Install elsewhere/);
   press('escape');
-  const at = app.find('webapp-testing');
-  app.input(`\x1b[<2;${at.x + 1};${at.y + 1}M`);
-  if (state.dialog) assert.equal(state.dialog.title, 'webapp-testing');
+  const rightClick = (text) => {
+    const at = app.find(text);
+    app.input(`\x1b[<2;${at.x + 1};${at.y + 1}M`);
+  };
+  rightClick('Why it is here');
+  assert.equal(state.dialog.title, 'frontend-design');
+  press('escape');
+  rightClick('Test library');
+  assert.equal(state.dialog.title, 'Everything you can do here');
   press('escape');
   clickOn('⋯');
   assert.equal(state.dialog.title, 'Everything you can do here');
@@ -646,4 +681,116 @@ test('the numbers of the library lead to its skills', () => {
   const source = state.dialog.items[0];
   press('enter');
   assert.ok(browser.shown().length >= Number(source.note));
+});
+
+// Agents
+
+/** What the agent server of tui does with a step, without its socket. */
+function openForAgent(options) {
+  const opened = openBrowser(options);
+  const agent = createAgent(opened.app, { allow: opened.browser.mayAgent });
+  const act = (action, ...args) => agent.act({ steps: [{ ref: '', action, args }] });
+  return { ...opened, agent, act };
+}
+
+test('an agent can look around', () => {
+  const { act, agent, state } = openForAgent();
+  assert.equal(act('type', 'webapp').ok, true);
+  assert.equal(state.query, 'webapp');
+  assert.equal(act('press', 'enter').ok, true);
+  assert.equal(state.mode, 'skill');
+  assert.match(agent.snapshot().screen.join('\n'), /webapp-testing/);
+  assert.equal(act('press', 'down').ok, true);
+  assert.equal(act('press', 'escape').ok, true);
+  assert.equal(state.mode, 'list');
+});
+
+test('an agent can start nothing that installs, removes, updates, edits, opens or quits', () => {
+  const looks = new Set(
+    'left right up down toList pageUp pageDown first last open search nextShelf previousShelf back help'.split(
+      ' ',
+    ),
+  );
+  const modes = {
+    home: () => {},
+    search: ({ press }) => press('tab', 'enter', '/'),
+    list: ({ press }) => press('tab', 'enter'),
+    skill: ({ press }) => press('tab', 'enter', 'enter'),
+  };
+  const refused = new Set();
+  for (const [mode, enter] of Object.entries(modes)) {
+    const keys = new Set(SHORTCUTS.filter(({ scopes }) => scopes.includes(mode)).flatMap(({ keys }) => keys));
+    for (const key of [...keys, 'ctrl+c', 'q']) {
+      const opened = openForAgent({ canEdit: true, installed: ['frontend-design'] });
+      enter(opened);
+      assert.equal(opened.state.mode, mode);
+      const { state, calls, act } = opened;
+      const shortcut = key === ' ' ? 'space' : key;
+      const { ok, error } = act('press', shortcut);
+      const context = `${mode} ${shortcut}`;
+      assert.equal(state.dialog, null, context);
+      assert.deepEqual([calls.cli, calls.opened, calls.closed, state.picked.size], [[], [], 0, 0], context);
+      if (!ok) {
+        assert.match(error, /refused/, context);
+        refused.add(shortcut);
+      }
+      const { action } =
+        SHORTCUTS.find(({ scopes, keys: own }) => scopes.includes(mode) && own.includes(key)) || {};
+      if (!looks.has(action)) assert.equal(ok, false, context);
+    }
+  }
+  for (const key of ['i', 'x', 'u', 'U', 'c', 'o', ':', 'q', 'ctrl+c', 'space'])
+    assert.ok(refused.has(key), key);
+});
+
+test('an agent cannot answer a question, or do two things in one step', () => {
+  const { act, press, state, calls } = openForAgent({ installed: ['frontend-design'] });
+  press('tab', 'enter', 'i');
+  assert.ok(state.dialog);
+  for (const key of ['enter', '1', 'down', 'escape', 'tab', 'space'])
+    assert.equal(act('press', key).ok, false);
+  assert.equal(act('type', '1').ok, false);
+  assert.ok(state.dialog);
+  press('escape');
+  assert.equal(act('press', 'down', 'i').ok, false);
+  assert.equal(act('type', 'i').ok, false);
+  assert.equal(state.dialog, null);
+  assert.deepEqual(calls.cli, []);
+});
+
+test('an agent cannot reach a button by its name', () => {
+  const { agent, press, state, calls } = openForAgent({ installed: ['frontend-design'] });
+  press('tab', 'enter', 'i');
+  const { components } = agent.snapshot();
+  assert.ok(components.length > 0);
+  for (const { ref, actions } of components) {
+    for (const action of [...actions, 'focus', 'press', 'type']) {
+      assert.equal(agent.act({ steps: [{ ref, action, args: ['enter'] }] }).ok, false, `${ref} ${action}`);
+    }
+  }
+  assert.ok(state.dialog);
+  assert.deepEqual(calls.cli, []);
+});
+
+test('mcp prints nothing but the protocol, and needs a browser that was opened for it', (t) => {
+  const dir = createTempDir(t);
+  const ask = (id, method, params) => JSON.stringify({ jsonrpc: '2.0', id, method, params });
+  const client = {
+    protocolVersion: '2025-06-18',
+    capabilities: {},
+    clientInfo: { name: 'test', version: '1' },
+  };
+  const { stdout } = spawnSync(process.execPath, [CLI, 'mcp'], {
+    cwd: dir,
+    env: { ...process.env, HOME: dir, TMPDIR: dir },
+    input: `${ask(1, 'initialize', client)}\n${ask(2, 'tools/call', { name: 'snapshot', arguments: {} })}\n`,
+    encoding: 'utf8',
+    timeout: 20000,
+  });
+  const answers = stdout
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line));
+  assert.deepEqual(answers.map(({ id }) => id).sort(), [1, 2]);
+  assert.equal(answers.find(({ id }) => id === 2).result.isError, true);
 });

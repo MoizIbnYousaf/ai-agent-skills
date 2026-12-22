@@ -12,13 +12,22 @@ import { buildCatalog } from './catalog.js';
 import { findCopies, getInstalledStamp } from './install-targets.js';
 import { loadSkillFile } from './skill-file.js';
 
+/** The name under which `mcp` finds a browser that was opened with --agent-access. */
+export const AGENT_SERVER = 'ai-agent-skills';
+
 /** The library that ships with the package can only be edited in a checkout of its repository. */
 function canEditLibrary(context) {
   return context.mode === 'workspace' || fs.existsSync(path.join(context.rootDir, '.git'));
 }
 
+/** Changes with the library's file, or when a skill is installed or removed somewhere else. */
+function getStamp({ skillsJsonPath }) {
+  const { mtimeMs } = fs.statSync(skillsJsonPath, { throwIfNoEntry: false }) || {};
+  return `${mtimeMs} ${getInstalledStamp()}`;
+}
+
 /** Open the browser and wait until it is closed and its last install has finished. */
-export async function launchTui({ agent = null, scope = 'global' } = {}) {
+export async function launchTui({ agent = null, scope = 'global', agentAccess = false } = {}) {
   const context = resolveLibraryContext();
   let app = null;
   const browser = createBrowser({
@@ -37,7 +46,7 @@ export async function launchTui({ agent = null, scope = 'global' } = {}) {
       runCli,
       findCopies,
       copyText,
-      installedStamp: getInstalledStamp,
+      installedStamp: () => getStamp(context),
       openUrl: openInBrowser,
       reviewQueue: () => buildReviewQueue(loadCatalogData(context)),
       close: () => app.stop(),
@@ -48,11 +57,15 @@ export async function launchTui({ agent = null, scope = 'global' } = {}) {
   const quit = () => process.exit(129);
   process.stdout.on('error', quit);
 
+  const server = agentAccess
+    ? (await import('../../vendor/tui/agent.js')).agentServer({ name: AGENT_SERVER, allow: browser.mayAgent })
+    : undefined;
   app = runApp({
     view: browser.view,
     keys: browser.keys,
     mouse: true,
     onFocusChange: browser.focusChanged,
+    agent: server,
   });
   await app.done();
   process.stdout.off('error', quit);

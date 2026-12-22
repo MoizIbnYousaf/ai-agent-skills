@@ -1,6 +1,8 @@
 const STATUS_MS = 6000;
 const SPINNER_MS = 90;
 
+const RETRY = { action: 'retry', key: 'r', label: 'try again' };
+
 /** What git and Node say when something outside this tool is wrong, in plain words. */
 const PLAIN_REASONS = [
   [
@@ -41,7 +43,7 @@ export function createJobs(app) {
     state.retry = retry;
     const isTyping = state.mode === 'search' || (state.mode === 'home' && app.isSearching());
     if (state.dialog || (isTyping && !form)) {
-      say('bad', reason, retry && { action: 'retry', key: 'r', label: 'try again' });
+      say('bad', reason, retry && RETRY);
       return;
     }
     app.show({
@@ -54,6 +56,11 @@ export function createJobs(app) {
       ],
     });
     app.redraw();
+  }
+
+  function sayCanceled(label, retry = null) {
+    state.retry = retry;
+    say('bad', `Canceled: ${label}.`, retry && RETRY);
   }
 
   /**
@@ -78,11 +85,12 @@ export function createJobs(app) {
       };
       try {
         const value = await job({ signal, step });
-        if (!signal.aborted) return value;
-        say('bad', `Canceled: ${label}.`);
+        // It can have finished just before it was canceled.
+        if (!signal.aborted || value?.ok) return value;
+        sayCanceled(label, onError.retry);
         return null;
       } catch (error) {
-        if (signal.aborted) say('bad', `Canceled: ${label}.`);
+        if (signal.aborted) sayCanceled(label, onError.retry);
         else fail(error.message, onError);
         return null;
       } finally {
@@ -134,14 +142,16 @@ export function createJobs(app) {
 
   /**
    * Run one command for each skill, and say at the end how it went. `parts` are `{ name, args }`, and
-   * `verb` is what happened to them, like "Installed". Returns the names that worked.
+   * `verb` is what happened to them, like "Installed". `after` gets the names that worked, each time.
    */
-  async function runEach({ label, parts, verb, where = '' }) {
+  async function runEach({ label, parts, verb, where = '', after = () => {} }) {
     const worked = [];
     const failed = [];
+    let isCanceled = false;
     await work(
       label,
       async ({ signal, step }) => {
+        signal.addEventListener('abort', () => (isCanceled = true));
         for (const { name, args } of parts) {
           if (signal.aborted) break;
           state.job.names = [name];
@@ -154,16 +164,16 @@ export function createJobs(app) {
       { total: parts.length },
     );
     if (worked.length > 0) app.finished.push(`${verb} ${worked.join(', ')} ${where}`.trim());
+    after(worked);
     app.refresh();
-    if (failed.length > 0) {
+    const rest = parts.filter(({ name }) => !worked.includes(name));
+    const retry = () => runEach({ label, verb, where, after, parts: rest });
+    if (isCanceled && rest.length > 0) {
+      state.retry = retry;
+      const start = worked.length > 0 ? `${worked.length} ${verb.toLowerCase()}, then canceled` : 'Canceled';
+      say('bad', `${start}. Not done: ${rest.map(({ name }) => name).join(', ')}.`, RETRY);
+    } else if (failed.length > 0) {
       const names = failed.map(({ name }) => name).join(', ');
-      const retry = () =>
-        runEach({
-          label,
-          verb,
-          where,
-          parts: parts.filter(({ name }) => failed.some((part) => part.name === name)),
-        });
       const summary = `${worked.length} ${verb.toLowerCase()}, ${failed.length} failed: ${names}.`;
       fail(`${summary} ${toPlainReason(failed[0].message)}`, { retry });
     } else if (worked.length === parts.length) {
@@ -171,7 +181,6 @@ export function createJobs(app) {
       say('ok', `${verb} ${worked.length === 1 ? worked[0] : `${worked.length} skills`} ${where}`);
     }
     app.redraw();
-    return worked;
   }
 
   return { say, fail, work, cancel, cancelAll, runAndRefresh, runEach };
