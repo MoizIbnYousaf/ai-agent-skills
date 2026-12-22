@@ -3,25 +3,33 @@ import { searchSkills } from './search.js';
 export const ALL = 'all';
 export const INSTALLED = 'installed';
 
-/** The shelf filters above the list. */
-export function getShelves(catalog) {
-  const installed = catalog.skills.filter((skill) => skill.installStateLabel).length;
+/** The skills that a search and a set leave, on every shelf. */
+export function findSkills(catalog, { query, set }) {
+  const members = set === ALL ? catalog.skills : catalog.collections.find(({ id }) => id === set).skills;
+  return query.trim() ? searchSkills(members, query) : members;
+}
+
+/** The shelf filters above the list, each with how many of `skills` it has. */
+export function getShelves(catalog, skills = catalog.skills) {
+  const countOn = (shelf) => skills.filter((skill) => isOnShelf(skill, shelf)).length;
   return [
-    { id: ALL, title: 'All', count: catalog.skills.length },
+    { id: ALL, title: 'All', count: skills.length },
     ...catalog.areas
       .filter((area) => area.skillCount > 0)
-      .map((area) => ({ id: area.id, title: area.title, count: area.skillCount })),
-    ...(installed > 0 ? [{ id: INSTALLED, title: 'Installed', count: installed }] : []),
+      .map(({ id, title }) => ({ id, title, count: countOn(id) })),
+    ...(catalog.skills.some((skill) => skill.installStateLabel)
+      ? [{ id: INSTALLED, title: 'Installed', count: countOn(INSTALLED) }]
+      : []),
   ];
 }
 
-/** The set filters above the list. */
+/** The sets to choose from. */
 export function getSets(catalog) {
   const sets = catalog.collections.filter((collection) => collection.skills.length > 0);
   if (sets.length === 0) return [];
   return [
-    { id: ALL, title: 'Any set' },
-    ...sets.map(({ id, title, skills }) => ({ id, title, count: skills.length })),
+    { id: ALL, title: 'Every skill', description: 'The whole library' },
+    ...sets.map(({ id, title, description, skills }) => ({ id, title, description, count: skills.length })),
   ];
 }
 
@@ -48,13 +56,15 @@ function groupUnderHeadings(catalog, skills, shelf) {
 
 /**
  * The list for the current filters: skills in order, with a heading and a gap around each group.
- * A search is ranked and a set keeps its own order, so neither has headings.
+ * A search is ranked and a set keeps its own order, so neither is split up.
  */
 export function buildRows(catalog, { query, shelf, set }) {
-  const members = set === ALL ? catalog.skills : catalog.collections.find(({ id }) => id === set).skills;
-  const skills = members.filter((skill) => isOnShelf(skill, shelf));
+  const skills = findSkills(catalog, { query, set }).filter((skill) => isOnShelf(skill, shelf));
 
-  if (query.trim()) return searchSkills(skills, query).map((skill) => ({ skill }));
-  if (set !== ALL) return skills.map((skill) => ({ skill }));
+  if (query.trim()) return skills.map((skill) => ({ skill }));
+  if (set !== ALL && skills.length > 0) {
+    const { title } = catalog.collections.find(({ id }) => id === set);
+    return [{ heading: title, count: skills.length }, ...skills.map((skill) => ({ skill }))];
+  }
   return groupUnderHeadings(catalog, skills, shelf);
 }

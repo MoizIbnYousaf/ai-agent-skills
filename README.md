@@ -19,12 +19,12 @@
 npx ai-agent-skills
 ```
 
-That opens the library in your terminal. Search it or pick a shelf, read any skill's `SKILL.md`, and install it without leaving. Press `?` to see every key. Node 22 or newer is required.
+That opens the library in your terminal as a bookcase, with a shelf for each kind of work and a book for each skill. Type to light up the books that match, open one to read its `SKILL.md`, and install it without leaving. Press `?` to see every key. Node 22 or newer is required.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/MoizIbnYousaf/Ai-Agent-Skills/main/docs/images/browser-light.png">
-    <img alt="The library in a terminal: a search box, shelves, a list of skills, and one skill open beside it" src="https://raw.githubusercontent.com/MoizIbnYousaf/Ai-Agent-Skills/main/docs/images/browser-dark.png" width="860">
+    <img alt="The library in a terminal, drawn as a bookcase: six shelves of colored book spines, a search box above them, and the chosen skill described below" src="https://raw.githubusercontent.com/MoizIbnYousaf/Ai-Agent-Skills/main/docs/images/browser-dark.png" width="860">
   </picture>
 </p>
 

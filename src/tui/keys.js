@@ -1,11 +1,58 @@
 import { matchesShortcut } from '../../vendor/tui/index.js';
 
+const isSearching = ({ query }) => Boolean(query.trim());
+const isBrowsing = (context) => !isSearching(context);
+
 /**
  * Every shortcut in the browser. This one table drives the keys, the hints in the footer and the help.
- * Scopes: `search` while the search box has the cursor, `list`, and `skill` while one is open.
- * `when` hides a shortcut that has nothing to act on. Its action has the same name in app.js.
+ * Scopes: `home` on the bookcase, where typing searches; `search` while the search box above the list has the
+ * cursor; `list`; and `skill` while one is open.
+ * `when` hides a shortcut that has nothing to act on. `label` is for a hint that stands for several keys. Its action has the same name in app.js.
  */
 export const SHORTCUTS = [
+  {
+    action: 'open',
+    scopes: ['home'],
+    keys: ['enter'],
+    help: 'Open the book, shelf or set',
+    hint: 'open',
+  },
+  {
+    action: 'left',
+    scopes: ['home'],
+    keys: ['left'],
+    label: '← →',
+    help: 'The book before, then its shelf',
+    hint: 'books',
+    when: isBrowsing,
+  },
+  { action: 'right', scopes: ['home'], keys: ['right'], help: 'The next book', when: isBrowsing },
+  {
+    action: 'up',
+    scopes: ['home'],
+    keys: ['up'],
+    label: '↑ ↓',
+    help: 'The shelf above',
+    hint: 'shelves',
+    when: isBrowsing,
+  },
+  {
+    action: 'down',
+    scopes: ['home'],
+    keys: ['down'],
+    help: 'The shelf below, and the sets',
+    when: isBrowsing,
+  },
+  {
+    action: 'up',
+    scopes: ['home'],
+    keys: ['up'],
+    label: '↑ ↓',
+    help: 'The result above',
+    hint: 'results',
+    when: isSearching,
+  },
+  { action: 'down', scopes: ['home'], keys: ['down'], help: 'The result below', when: isSearching },
   { action: 'toList', scopes: ['search'], keys: ['down'], help: 'Move to the list', hint: 'list' },
   { action: 'up', scopes: ['list', 'skill'], keys: ['up', 'k'], help: 'Up' },
   { action: 'down', scopes: ['list', 'skill'], keys: ['down', 'j'], help: 'Down' },
@@ -52,23 +99,35 @@ export const SHORTCUTS = [
     help: 'Copy the install command',
     hint: 'copy',
   },
-  { action: 'nextShelf', scopes: ['search', 'list'], keys: ['tab'], help: 'Next shelf', hint: 'shelf' },
+  {
+    action: 'nextShelf',
+    scopes: ['home', 'search', 'list'],
+    keys: ['tab'],
+    help: 'Next shelf',
+    hint: 'shelf',
+  },
   { action: 'nextShelf', scopes: ['list'], keys: [']'], help: 'Next shelf' },
-  { action: 'previousShelf', scopes: ['search', 'list'], keys: ['shift+tab'], help: 'Previous shelf' },
+  {
+    action: 'previousShelf',
+    scopes: ['home', 'search', 'list'],
+    keys: ['shift+tab'],
+    help: 'Previous shelf',
+  },
   { action: 'previousShelf', scopes: ['list'], keys: ['['], help: 'Previous shelf' },
   {
-    action: 'nextSet',
+    action: 'pickSet',
     scopes: ['list'],
-    keys: ['f'],
-    help: 'Next set',
-    hint: 'set',
+    keys: ['f', 'ctrl+s'],
+    help: 'Choose a set',
+    hint: 'sets',
     when: ({ hasSets }) => hasSets,
   },
   {
-    action: 'previousSet',
-    scopes: ['list'],
-    keys: ['F'],
-    help: 'Previous set',
+    action: 'pickSet',
+    scopes: ['home', 'search'],
+    keys: ['ctrl+s'],
+    help: 'Choose a set',
+    hint: 'sets',
     when: ({ hasSets }) => hasSets,
   },
   {
@@ -96,10 +155,28 @@ export const SHORTCUTS = [
     hint: 'library',
     when: ({ canEdit }) => canEdit,
   },
-  { action: 'back', scopes: ['search', 'list'], keys: ['escape'], help: 'Clear, then leave' },
+  { action: 'back', scopes: ['search'], keys: ['escape'], help: 'Clear the search, then back to the list' },
+  { action: 'back', scopes: ['list'], keys: ['escape'], help: 'Back to the bookcase', hint: 'bookcase' },
+  { action: 'back', scopes: ['home'], keys: ['escape'], help: 'Clear the search and the set, then leave' },
+  {
+    action: 'libraryMenu',
+    scopes: ['home'],
+    keys: [':'],
+    help: 'Add skills and other library tools',
+    hint: 'library',
+    when: ({ canEdit, query }) => canEdit && !query,
+  },
+  {
+    action: 'help',
+    scopes: ['home'],
+    keys: ['?'],
+    help: 'Show every key',
+    hint: 'keys',
+    when: ({ query }) => !query,
+  },
   { action: 'help', scopes: ['list', 'skill'], keys: ['?'], help: 'Show every key', hint: 'keys' },
   { action: 'quit', scopes: ['list', 'skill'], keys: ['q'], help: 'Quit', hint: 'quit' },
-  { action: 'quit', scopes: ['search'], keys: ['ctrl+c'], help: 'Quit', hint: 'quit' },
+  { action: 'quit', scopes: ['home', 'search'], keys: ['ctrl+c'], help: 'Quit', hint: 'quit' },
 ];
 
 const KEY_LABELS = {
@@ -132,7 +209,7 @@ export function findAction(key, scope, context) {
 
 export function getHints(scope, context) {
   return SHORTCUTS.filter((shortcut) => shortcut.hint && isActive(shortcut, scope, context)).map(
-    ({ keys, hint, action }) => ({ key: labelOf(keys[0]), label: hint, action }),
+    ({ keys, label, hint, action }) => ({ key: label || labelOf(keys[0]), label: hint, action }),
   );
 }
 

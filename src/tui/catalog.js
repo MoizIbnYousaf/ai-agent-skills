@@ -75,9 +75,10 @@ function buildSkills(data, context) {
 
 function buildCollections(data, skills) {
   const skillsByName = new Map(skills.map((skill) => [skill.name, skill]));
-  return getCollections(data).map(({ id, title, skills: names = [] }) => ({
+  return getCollections(data).map(({ id, title, description = '', skills: names = [] }) => ({
     id,
     title,
+    description,
     skills: names.map((name) => skillsByName.get(name)).filter(Boolean),
     installCommand: `npx ai-agent-skills install --collection ${id} -p`,
   }));
@@ -100,13 +101,27 @@ function buildAreaBranch(data, id, skills) {
   };
 }
 
+/** Shelves that skills name but the library does not list, as after an edit by hand. */
+function getUnlistedAreas(data, skills) {
+  const listed = new Set(getWorkAreas(data).map(({ id }) => id));
+  const missing = skills.filter((skill) => !listed.has(skill.workArea));
+  return [...new Map(missing.map((skill) => [skill.workArea, skill.workAreaTitle]))].map(([id, title]) => ({
+    id,
+    title,
+    description: '',
+    isUnlisted: true,
+  }));
+}
+
 function buildAreas(data, skills) {
-  return getWorkAreas(data).map(({ id, title, description }) => {
+  return [...getWorkAreas(data), ...getUnlistedAreas(data, skills)].map((area) => {
+    const { id, title, description, isUnlisted = false } = area;
     const areaSkills = skills.filter((skill) => skill.workArea === id);
     return {
       id,
       title,
       description,
+      isUnlisted,
       skillCount: areaSkills.length,
       repoCount: countDistinct(areaSkills, 'source'),
       branches: [...Map.groupBy(areaSkills, (skill) => skill.branch)]

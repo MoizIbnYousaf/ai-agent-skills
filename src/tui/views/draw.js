@@ -29,42 +29,42 @@ export function drawScrollbar(frame, area, { offset, total }, style) {
 
 const pillText = ({ title, count }) => ` ${title}${count === undefined ? '' : ` ${count}`} `;
 
-/** The first pill to show so that the active one fits in `columns`. */
-function firstPill(widths, active, columns) {
-  let first = active;
-  let used = widths[active];
-  while (first > 0 && used + widths[first - 1] + 1 <= columns) {
-    first -= 1;
-    used += widths[first] + 1;
-  }
-  return first;
+/** The pills to show in `columns` so that the active one is among them, from the first one where possible. */
+function pickPills(widths, active, columns) {
+  const total = (from, to) => widths.slice(from, to).reduce((sum, width) => sum + width, 0);
+  let first = 0;
+  while (first < active && total(first, active + 1) > columns) first += 1;
+  let end = active + 1;
+  while (end < widths.length && total(first, end + 1) <= columns) end += 1;
+  return { first, end };
 }
 
-/** One line of filters. When they do not all fit, it scrolls to keep the active one in view. */
-export function drawPills(frame, rect, pills, { active, choose, activeStyle, theme, hits }) {
+/**
+ * One line of choices. When they do not all fit it says how many more there are, and `more` shows them all.
+ * Without `more` a click there goes on to the next one.
+ */
+export function drawPills(frame, rect, pills, { active, choose, more, isFocused, theme, hits }) {
   const labels = pills.map(pillText);
-  const widths = labels.map((label) => widthOf(label));
-  const everything = widths.reduce((sum, width) => sum + width + 1, -1);
-  const isCut = everything > rect.columns;
-  const first = isCut ? firstPill(widths, active, rect.columns - 4) : 0;
-  const end = rightOf(rect) - (isCut ? 2 : 0);
+  const cells = labels.reduce((sum, label) => sum + widthOf(label), 0);
+  // Pills stand apart when there is room for that.
+  const gap = cells + labels.length - 1 > rect.columns ? 0 : 1;
+  const widths = labels.map((label) => widthOf(label) + gap);
+  const isCut = cells + gap * (labels.length - 1) > rect.columns;
+  const { first, end } = pickPills(widths, active, rect.columns - (isCut ? 10 : -gap));
+  const push = (x, columns, run) => hits.push({ x, y: rect.y, columns, rows: 1, run });
 
-  let x = rect.x;
-  if (first > 0) {
-    text(frame, x, rect.y, '‹', theme.muted);
-    hits.push({ x, y: rect.y, columns: 2, rows: 1, run: () => choose(first - 1) });
-    x += 2;
+  let { x } = rect;
+  for (let index = first; index < end; index++) {
+    const label = truncate(labels[index], rightOf(rect) - x);
+    const on = isFocused ? theme.buttonOn : theme.pillOn;
+    text(frame, x, rect.y, label, index === active ? on : theme.pill);
+    push(x, widthOf(label), () => choose(index));
+    x += widths[index];
   }
-
-  for (let index = first; index < pills.length; index++) {
-    if (x + widths[index] > end && index > first) {
-      text(frame, end + 1, rect.y, '›', theme.muted);
-      hits.push({ x: end, y: rect.y, columns: 2, rows: 1, run: () => choose(index) });
-      return;
-    }
-    const label = truncate(labels[index], end - x);
-    text(frame, x, rect.y, label, index === active ? activeStyle : theme.pill);
-    hits.push({ x, y: rect.y, columns: widthOf(label), rows: 1, run: () => choose(index) });
-    x += widths[index] + 1;
+  const hidden = pills.length - (end - first);
+  if (hidden > 0) {
+    const label = `+${hidden} more`;
+    text(frame, x + 1, rect.y, label, theme.accent, rect);
+    push(x + 1, widthOf(label), more || (() => choose(end % pills.length)));
   }
 }

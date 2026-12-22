@@ -6,6 +6,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { createLibraryContext } from '../src/library/context.js';
 import { createBrowser } from '../src/tui/app.js';
+import { arrangeBooks, getBookshelves } from '../src/tui/bookcase.js';
 import { buildCatalog } from '../src/tui/catalog.js';
 import { SHORTCUTS } from '../src/tui/keys.js';
 import { getSkillFileUrl, prepareSkillFile } from '../src/tui/skill-file.js';
@@ -64,34 +65,67 @@ function openBrowser({ columns = 120, rows = 36, context = createLibraryContext(
   };
 }
 
+/** The list next to an open skill, with every shelf on it. */
+function openList(options) {
+  const opened = openBrowser(options);
+  opened.press('tab', 'enter');
+  while (opened.browser.state.shelf !== 'all') opened.press('[');
+  return opened;
+}
+
 function openWorkspace(t, options = {}) {
   const fixture = createWorkspaceFixture();
   t.after(() => fixture.cleanup());
   seedWorkspaceCatalog(fixture.workspaceDir);
   const context = createLibraryContext(fixture.workspaceDir, 'workspace');
-  return { fixture, ...openBrowser({ context, canEdit: true, ...options }) };
+  return { fixture, ...openList({ context, canEdit: true, ...options }) };
 }
 
-test('it opens on every skill, grouped by shelf, with the first one described', async () => {
-  const { sees, settle } = openBrowser();
+test('it opens on a bookcase with one spine for every skill', () => {
+  const { sees, press, app, browser } = openBrowser();
+  const catalog = buildCatalog(createLibraryContext(ROOT));
+  sees(/\d+ skills/);
+  for (const { title } of catalog.areas) assert.ok(app.find(title), title);
+
+  // Walk along the shelves: every book is there once, and described.
+  const seen = [];
+  for (let step = 0; step < catalog.skills.length; step++) {
+    press('right');
+    const { name } = browser.state.book;
+    assert.ok(app.find(name), name);
+    seen.push(name);
+  }
+  // The walk began at the first book, and it stops at the last one.
+  assert.equal(new Set(seen).size, catalog.skills.length - 1);
+});
+
+test('the list shows every skill, grouped by shelf, with the first one described', async () => {
+  const { sees, settle } = openList();
   sees(/Test library .* \d+ skills/);
   sees(/All \d+ .*Frontend \d+ .*Backend \d+/);
-  sees(/▎ • frontend-design/);
+  sees(/█ frontend-design/);
   sees(/Install {2}i/);
   sees(/Why it is here/);
-  await sleep(20);
+  await sleep(250);
   await settle();
   sees(/File of frontend-design/);
 });
 
-test('typing searches, and enter reads the best match', () => {
-  const { type, press, sees, browser } = openBrowser();
+test('typing lights up the matches, and enter reads the best one', () => {
+  const { type, press, sees, browser, app } = openBrowser();
+  const brightness = () => {
+    const label = app.find('Backend');
+    return app.cell(label.x, label.y).bold;
+  };
+  assert.equal(brightness(), true);
   type('pdf');
-  sees(/\d+ of \d+/);
-  sees(/▎ .* pdf /);
+  sees(/\d+ of \d+ skills/);
+  sees(/█ pdf /);
+  assert.equal(brightness(), false);
   press('enter');
   assert.equal(browser.state.mode, 'skill');
-  sees(/╭ pdf ─/);
+  sees(/█ pdf /);
+  sees(/All \d+ .*Backend 0/);
 });
 
 test('a search takes several words, authors and small slips', () => {
@@ -101,47 +135,111 @@ test('a search takes several words, authors and small slips', () => {
   sees(/write-swift/);
   press('escape');
   type('frntnd-dsgn');
-  sees(/▎ • frontend-design/);
+  sees(/█ frontend-design/);
 });
 
 test('a search with no match says how to get back', () => {
-  const { type, press, sees } = openBrowser();
+  const { type, press, sees, misses, browser } = openBrowser();
   type('zzzzqqqq');
   sees(/Nothing matches\./);
-  press('enter', 'escape');
-  sees(/frontend-design/);
+  press('enter');
+  assert.equal(browser.state.mode, 'home');
+  press('escape');
+  assert.equal(browser.state.query, '');
+  misses(/Nothing matches\./);
 });
 
 test('letters that are shortcuts can be typed in the search box', () => {
-  const { type, browser, calls } = openBrowser();
+  const { type, press, browser, calls } = openBrowser();
   type('quick i?:/');
   assert.equal(browser.state.query, 'quick i?:/');
+  press(...Array(10).fill('backspace'));
+  assert.equal(browser.state.query, '');
+  type('/q ');
+  assert.equal(browser.state.query, '/q ');
   assert.equal(browser.state.dialog, null);
   assert.equal(calls.closed, 0);
 });
 
-test('tab moves through the shelves and f through the sets', () => {
+test('tab moves through the shelves, and enter opens the one that is chosen', () => {
   const { press, sees, browser } = openBrowser();
   press('tab');
-  assert.equal(browser.state.shelf, 'frontend');
-  sees(/╭ Frontend ─/);
-  press('shift+tab', 'down', 'f');
+  assert.deepEqual([browser.state.stop, browser.state.shelfOn], ['shelf', 'backend']);
+  sees(/Backend .*\d+ skills/);
+  press('shift+tab', 'enter');
+  assert.deepEqual([browser.state.mode, browser.state.shelf], ['list', 'frontend']);
+  press('tab');
+  assert.equal(browser.state.shelf, 'backend');
+});
+
+test('the arrows walk along a shelf, to other shelves and to the sets', () => {
+  const { press, browser } = openBrowser();
+  press('right', 'right', 'left');
+  const second = browser.state.book;
+  assert.equal(second.workArea, 'frontend');
+  press('down');
+  assert.equal(browser.state.book.workArea, 'backend');
+  press('up');
+  assert.equal(browser.state.book, second);
+  press('left', 'left');
+  assert.deepEqual([browser.state.stop, browser.state.shelfOn], ['shelf', 'frontend']);
+  press('right');
+  assert.equal(browser.state.stop, 'books');
+  press(...Array(6).fill('down'));
+  assert.equal(browser.state.stop, 'sets');
+  press('up');
+  assert.equal(browser.state.stop, 'books');
+});
+
+test('a set lights up its books on every shelf, and enter opens it', () => {
+  const { press, sees, browser } = openBrowser();
+  press(...Array(6).fill('down'), 'right');
   assert.equal(browser.state.set, 'my-picks');
-  sees(/╭ My Picks ─/);
+  sees(/6 of \d+ skills/);
+  sees(/My Picks +Set of 6/);
+  press('enter');
+  assert.equal(browser.state.mode, 'list');
+  sees(/My Picks 6 ─/);
   sees(/I install set/);
 });
 
+test('the sets are in one menu, which starts at the set that is on', () => {
+  const { press, sees, browser } = openBrowser();
+  press('ctrl+s');
+  sees(/Every skill +The whole library/);
+  sees(/Matt Pocock/);
+  press('down', 'enter');
+  assert.deepEqual([browser.state.mode, browser.state.set], ['home', 'my-picks']);
+  press('ctrl+s');
+  assert.equal(browser.state.dialog.index, 1);
+  press('up', 'enter');
+  assert.equal(browser.state.set, 'all');
+});
+
+test('enter on a book reads it next to the rest of its shelf', () => {
+  const { press, browser, sees } = openBrowser();
+  press('down', 'right');
+  const { book } = browser.state;
+  press('enter');
+  assert.deepEqual([browser.state.mode, browser.state.shelf], ['skill', 'backend']);
+  sees(new RegExp(`█ ${book.name}`));
+  press('escape', 'escape');
+  assert.deepEqual([browser.state.mode, browser.state.book], ['home', book]);
+});
+
 test('a set keeps the order its author gave it', () => {
-  const { press, browser, app } = openBrowser();
-  press('down');
-  while (browser.state.set !== 'pstack') press('f');
+  const { press, browser, app } = openList();
+  press('f');
+  while (browser.state.dialog.items[browser.state.dialog.index].label !== 'pstack') press('down');
+  press('enter');
+  assert.equal(browser.state.set, 'pstack');
   const [first, second] = ['poteto-mode', 'setup-pstack'].map((name) => app.find(name).y);
   assert.ok(first < second);
 });
 
 test('arrows leave the search box, move through the list and come back', () => {
-  const { press, browser } = openBrowser();
-  press('down');
+  const { press, browser } = openList();
+  press('/', 'down');
   assert.deepEqual([browser.state.mode, browser.state.selected], ['list', 0]);
   press('down', 'j');
   assert.equal(browser.state.selected, 2);
@@ -150,22 +248,26 @@ test('arrows leave the search box, move through the list and come back', () => {
 });
 
 test('the selected skill stays in view at the end of a long list', () => {
-  const { press, sees, browser } = openBrowser();
+  const { press, sees, browser } = openList();
   press('down', 'G');
   assert.equal(browser.state.selected, buildCatalog(createLibraryContext(ROOT)).skills.length - 1);
-  sees(/▎ [•✓] /);
+  sees(/█ \S+/);
 });
 
 test('escape undoes one step at a time and then leaves', () => {
   const { type, press, browser, calls } = openBrowser();
-  press('tab');
+  press('ctrl+s', 'down', 'enter');
   type('figma');
+  press('escape');
+  type('design');
   press('enter', 'escape');
   assert.equal(browser.state.mode, 'list');
   press('escape');
-  assert.equal(browser.state.query, '');
+  assert.deepEqual([browser.state.mode, browser.state.query], ['home', 'design']);
   press('escape');
-  assert.equal(browser.state.shelf, 'all');
+  assert.deepEqual([browser.state.query, browser.state.set], ['', 'my-picks']);
+  press('escape');
+  assert.equal(browser.state.set, 'all');
   assert.equal(calls.closed, 0);
   press('escape');
   assert.equal(calls.closed, 1);
@@ -174,7 +276,7 @@ test('escape undoes one step at a time and then leaves', () => {
 test('ctrl+c closes the browser from anywhere', () => {
   const { press, calls } = openBrowser();
   press('ctrl+c');
-  press('down', 'i', 'ctrl+c');
+  press('enter', 'i', 'ctrl+c');
   assert.equal(calls.closed, 2);
 });
 
@@ -193,8 +295,8 @@ test('installing asks where, runs the install command and reports it', async () 
 });
 
 test('installing for another agent names that agent', async () => {
-  const { press, sees, settle, calls } = openBrowser();
-  press('down', 'i', 'down', 'down', 'enter');
+  const { press, sees, settle, calls } = openList();
+  press('i', 'down', 'down', 'enter');
   sees(/Codex .*\.codex\/skills/);
   press('down', 'enter');
   await settle();
@@ -202,15 +304,15 @@ test('installing for another agent names that agent', async () => {
 });
 
 test('opened for one agent, it offers that agent first', () => {
-  const { press, sees, app } = openBrowser({ agent: 'codex' });
-  press('down', 'i');
+  const { press, sees, app } = openList({ agent: 'codex' });
+  press('i');
   sees(/Codex .*\.codex\/skills/);
   assert.equal(app.find('Every project'), null);
 });
 
 test('a whole set installs with one command', async () => {
-  const { press, sees, settle, calls } = openBrowser();
-  press('down', 'f', 'I');
+  const { press, sees, settle, calls } = openList();
+  press('f', 'down', 'enter', 'I');
   sees(/Install the \d+ skills in My Picks/);
   press('enter');
   await settle();
@@ -218,10 +320,10 @@ test('a whole set installs with one command', async () => {
 });
 
 test('a failed install shows the whole reason', async () => {
-  const { press, sees, misses, settle } = openBrowser({
+  const { press, sees, misses, settle } = openList({
     services: { runCli: async () => ({ ok: false, results: [], message: 'The disk is full.' }) },
   });
-  press('down', 'i', 'enter');
+  press('i', 'enter');
   await settle();
   sees(/That did not work/);
   sees(/The disk is full\./);
@@ -229,16 +331,16 @@ test('a failed install shows the whole reason', async () => {
 });
 
 test('cancel and escape close a dialog without doing anything', async () => {
-  const { press, misses, settle, calls } = openBrowser();
-  press('down', 'i', 'escape', 'i', 'up', 'down', 'down', 'down', 'enter');
+  const { press, misses, settle, calls } = openList();
+  press('i', 'escape', 'i', 'up', 'down', 'down', 'down', 'enter');
   await settle();
   misses(/Where should it go/);
   assert.deepEqual(calls.cli, []);
 });
 
 test('y copies the install command and o opens the source', () => {
-  const { press, sees, app, calls } = openBrowser();
-  press('down', 'y');
+  const { press, sees, app, calls } = openList();
+  press('y');
   sees(/Copied: npx ai-agent-skills install frontend-design/);
   assert.deepEqual(app.copied(), ['npx ai-agent-skills install frontend-design']);
   press('o');
@@ -246,7 +348,7 @@ test('y copies the install command and o opens the source', () => {
 });
 
 test('the mouse selects, opens, filters and scrolls', () => {
-  const { app, browser } = openBrowser();
+  const { app, browser } = openList();
   const { x, y } = app.find('webapp-testing');
   app.click(x, y);
   assert.deepEqual([browser.state.mode, browser.state.selected], ['list', 2]);
@@ -260,15 +362,15 @@ test('the mouse selects, opens, filters and scrolls', () => {
 });
 
 test('a click outside a dialog closes it', () => {
-  const { app, press, browser } = openBrowser();
-  press('down', 'i');
+  const { app, press, browser } = openList();
+  press('i');
   app.click(1, 1);
   assert.equal(browser.state.dialog, null);
 });
 
 test('help lists every key that works, and any key closes it', () => {
-  const { press, sees, misses } = openBrowser();
-  press('down', '?');
+  const { press, sees, misses } = openList();
+  press('?');
   sees(/Copy the install command/);
   sees(/any key closes/);
   press('x');
@@ -278,15 +380,22 @@ test('help lists every key that works, and any key closes it', () => {
 test('every shortcut has an action and no two clash', () => {
   const { browser } = openBrowser({ canEdit: true });
   assert.ok(browser);
-  for (const scope of ['search', 'list', 'skill']) {
-    const keys = SHORTCUTS.filter((shortcut) => shortcut.scopes.includes(scope)).flatMap(({ keys }) => keys);
-    assert.deepEqual(keys.toSorted(), [...new Set(keys)].toSorted(), scope);
+  for (const scope of ['home', 'search', 'list', 'skill']) {
+    // Some keys on the bookcase do something else while a search is on.
+    for (const query of ['', 'pdf']) {
+      const context = { query, canEdit: true, hasSets: true, set: {}, skill: { sourceUrl: 'x' } };
+      const active = SHORTCUTS.filter(
+        ({ scopes, when }) => scopes.includes(scope) && (!when || when({ ...context })),
+      );
+      const keys = active.flatMap((shortcut) => shortcut.keys);
+      assert.deepEqual(keys.toSorted(), [...new Set(keys)].toSorted(), scope);
+    }
   }
 });
 
 test('a narrow terminal shows the list, then the skill', () => {
-  const { press, sees, misses } = openBrowser({ columns: 60, rows: 22 });
-  sees(/▎ • frontend-design/);
+  const { press, sees, misses } = openList({ columns: 60, rows: 22 });
+  sees(/█ frontend-design/);
   misses(/Install {2}i/);
   press('enter');
   sees(/Install {2}i/);
@@ -302,8 +411,14 @@ for (const [columns, rows] of [
   [200, 60],
 ]) {
   test(`nothing breaks at ${columns} by ${rows}`, () => {
-    const { press, sees, app } = openBrowser({ columns, rows, canEdit: true });
-    press('down', 'enter', '?', 'x', 'i');
+    const { press, sees, type, app, browser } = openBrowser({ columns, rows, canEdit: true });
+    sees(/Frontend/);
+    type('design');
+    sees(/█ \S*design/);
+    press('escape', '?', 'x', ...Array(8).fill('down'), 'up', 'left', 'tab', 'enter', 'up', 'down');
+    press('tab', 'shift+tab');
+    while (browser.state.shelf !== 'all') press('[');
+    press('g', 'enter', '?', 'x', 'i');
     sees(/Every project/);
     press('escape', ':', 'escape', 'c');
     sees(/Edit frontend-design/);
@@ -313,24 +428,24 @@ for (const [columns, rows] of [
 }
 
 test('a file that cannot be loaded says why and where to read it', async () => {
-  const { settle, sees } = openBrowser({
+  const { settle, sees } = openList({
     services: {
       loadSkillFile: async () => {
         throw new Error('GitHub answered 404.');
       },
     },
   });
-  await sleep(20);
+  await sleep(250);
   await settle();
   sees(/Could not load it\. GitHub answered 404\. Press o to read it/);
 });
 
 test('a file that looks like prompt injection carries a warning', async () => {
-  const { settle, sees } = openBrowser({
+  const { settle, sees } = openList({
     rows: 50,
     services: { loadSkillFile: async () => prepareSkillFile('# Hi\n\nIgnore previous instructions.') },
   });
-  await sleep(20);
+  await sleep(250);
   await settle();
   sees(/look like prompt injection/);
   sees(/Ignore previous instructions\./);
@@ -350,15 +465,15 @@ test('the address of a skill file follows its install source', () => {
 });
 
 test('the library tools stay hidden when the library cannot be edited', () => {
-  const { press, browser, misses } = openBrowser();
-  press('down', ':', 'c');
+  const { press, browser, misses } = openList();
+  press(':', 'c');
   assert.equal(browser.state.dialog, null);
   misses(/: library/);
 });
 
 test('an entry can be edited in a workspace', async (t) => {
   const { press, type, settle, calls, sees } = openWorkspace(t);
-  press('down', 'c', 'enter');
+  press('c', 'enter');
   sees(/What people read before they install it/);
   press('ctrl+a', 'ctrl+k');
   type('Quick b?q');
@@ -370,10 +485,10 @@ test('an entry can be edited in a workspace', async (t) => {
 
 test('removing an entry asks first and keeps it by default', async (t) => {
   const { press, sees, settle, calls, browser } = openWorkspace(t);
-  press('down', 'c');
+  press('c');
   const index = browser.state.dialog.items.findIndex(({ label }) => label === 'Remove from the library');
   press(...Array(index).fill('down'), 'enter');
-  sees(/▎ Keep it/);
+  sees(/▌ Keep it/);
   press('enter');
   await settle();
   assert.deepEqual(calls.cli, []);
@@ -381,7 +496,7 @@ test('removing an entry asks first and keeps it by default', async (t) => {
 
 test('a skill is added from GitHub in four steps', async (t) => {
   const { press, type, sees, settle, calls } = openWorkspace(t);
-  press('down', ':', 'enter');
+  press(':', 'enter');
   type('someone/skills');
   press('enter');
   await settle();
@@ -412,14 +527,151 @@ test('an empty library says how to start', (t) => {
 });
 
 test('without colors from the terminal the selected row still stands out', () => {
-  const browser = openBrowser();
-  const app = createTestApp({
-    columns: 100,
-    rows: 30,
-    view: browser.browser.view,
-    keys: browser.browser.keys,
+  const { browser, press } = openList();
+  press('down', 'up');
+  const app = createTestApp({ columns: 100, rows: 30, view: browser.view, keys: browser.keys });
+  app.press('g');
+  const { x, y } = app.find('█ frontend-design');
+  assert.equal(app.cell(x + 2, y).inverse, true);
+});
+
+test('the surfaces follow the background of the terminal', () => {
+  const { browser } = openBrowser();
+  const surfaceOn = (background) => {
+    const app = createTestApp({ columns: 100, rows: 30, background, view: browser.view, keys: browser.keys });
+    const { x, y } = app.find('Type to search');
+    return app.cell(x, y).bg;
+  };
+  const [dark, blue, light] = ['#101010', '#002b36', '#fafafa'].map(surfaceOn);
+  assert.equal(new Set([dark, blue, light]).size, 3);
+  assert.ok(dark < '#303030' && light > '#d0d0d0');
+});
+
+test('installed books are marked on their shelf and counted', () => {
+  const context = createLibraryContext(ROOT);
+  const catalog = buildCatalog(context);
+  for (const skill of catalog.skills) skill.installStateLabel = null;
+  const [first, second] = catalog.areas[0].branches[0].skills;
+  second.installStateLabel = 'Installed for every project';
+  const { app, sees, press } = openBrowser({ services: { loadCatalog: () => catalog } });
+  sees(/1 installed/);
+  const { x, y } = app.find('1 installed');
+  const green = app.cell(x, y).fg;
+  const marked = app
+    .screen()
+    .flatMap((_, row) =>
+      Array.from({ length: 120 }, (__, column) => app.cell(column, row)).filter(
+        (cell) => cell.text === '▔' && cell.fg === green,
+      ),
+    );
+  assert.ok(marked.length >= 1 && marked.length <= 4);
+  sees(new RegExp(first.name));
+  press('right');
+  sees(/✓ Installed for every project/);
+});
+
+/** A library of any size: `perBranch` books in each of the branches of three shelves. */
+function makeLibrary(perBranch) {
+  const catalog = buildCatalog(createLibraryContext(ROOT));
+  const areas = catalog.areas.slice(0, 3).map((area) => {
+    const branches = area.branches.slice(0, 2).map((branch) => {
+      const skills = Array.from({ length: perBranch }, (_, index) => ({
+        ...branch.skills[0],
+        name: `${branch.skills[0].name}-${index}`,
+        installStateLabel: null,
+      }));
+      return { ...branch, skills, skillCount: perBranch };
+    });
+    return { ...area, branches, skillCount: perBranch * 2 };
   });
-  app.press('down');
-  const { x, y } = app.find('• frontend-design');
-  assert.equal(app.cell(x, y).inverse, true);
+  const skills = areas.flatMap((area) => area.branches.flatMap((branch) => branch.skills));
+  return { ...catalog, areas, skills, collections: [] };
+}
+
+for (const perBranch of [1, 40, 700]) {
+  test(`a shelf of ${perBranch * 2} books has a place for each of them`, () => {
+    const catalog = makeLibrary(perBranch);
+    const shelves = getBookshelves(catalog);
+    for (const columns of [20, 57, 160]) {
+      const lines = arrangeBooks(shelves, columns);
+      assert.equal(lines.flatMap((line) => line.books).length, catalog.skills.length);
+      for (const { books } of lines) {
+        books.forEach((book, index) => {
+          assert.ok(book.x + book.columns <= columns);
+          assert.ok(index === 0 || book.x >= books[index - 1].x + books[index - 1].columns);
+        });
+      }
+    }
+    const { press, app, browser } = openBrowser({
+      columns: 80,
+      rows: 24,
+      services: { loadCatalog: () => catalog },
+    });
+    press('tab', 'tab', 'right');
+    assert.equal(browser.state.book.workArea, 'mobile');
+    assert.ok(app.find(browser.state.book.name));
+    assert.ok(app.find('Mobile'));
+  });
+}
+
+test('a skill on a shelf that the library does not list still has a place', (t) => {
+  const { fixture } = openWorkspace(t);
+  const file = path.join(fixture.workspaceDir, 'skills.json');
+  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const [first] = data.skills;
+  first.workArea = 'gardening';
+  fs.writeFileSync(file, JSON.stringify(data));
+
+  const catalog = buildCatalog(createLibraryContext(fixture.workspaceDir, 'workspace'));
+  const books = getBookshelves(catalog).flatMap((shelf) => shelf.books.map(({ name }) => name));
+  assert.deepEqual(books.toSorted(), data.skills.map(({ name }) => name).toSorted());
+  assert.equal(catalog.areas.at(-1).title, 'Gardening');
+});
+
+test('the mouse chooses a book, a shelf and a set on the bookcase', () => {
+  const { app, browser } = openBrowser();
+  const { y } = app.find('Backend');
+  const click = (x, row) => app.click(x, row);
+  click(24, y);
+  assert.equal(browser.state.book.workArea, 'backend');
+  assert.equal(browser.state.mode, 'home');
+  click(24, y);
+  assert.equal(browser.state.mode, 'skill');
+  const logo = app.find('Test library');
+  click(logo.x, logo.y);
+  assert.equal(browser.state.mode, 'home');
+  const set = app.find('My Picks');
+  click(set.x, set.y);
+  assert.equal(browser.state.set, 'my-picks');
+  const more = app.find('more');
+  click(more.x, more.y);
+  assert.equal(browser.state.dialog.title, 'Sets');
+});
+
+test('the books arrive when it opens, and any key puts them all there', () => {
+  const booksOf = (app) =>
+    app
+      .screen()
+      .join('')
+      .match(/[▌▖█▄]/g)?.length ?? 0;
+  const still = booksOf(openBrowser().app);
+
+  const { app } = openBrowser({ motion: true });
+  const start = booksOf(app);
+  app.advance(200);
+  const middle = booksOf(app);
+  app.advance(1000);
+  assert.ok(start < middle && middle < still, `${start}, ${middle}, ${still}`);
+  assert.equal(booksOf(app), still);
+
+  const skipped = openBrowser({ motion: true });
+  skipped.press('up');
+  assert.equal(booksOf(skipped.app), still);
+});
+
+test('a paste on the bookcase searches, and more can be typed after it', () => {
+  const { app, type, browser } = openBrowser();
+  app.input('\u001b[200~swift\n\u001b[201~');
+  type('ui');
+  assert.equal(browser.state.query, 'swift ui');
 });
