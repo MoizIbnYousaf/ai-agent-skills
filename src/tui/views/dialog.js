@@ -22,6 +22,7 @@ const FORM_COLUMNS = 84;
 /** The most rows of a menu with tabs, which keeps its size. */
 const TAB_ROWS = 12;
 /** The title, the hints and the empty rows around what a panel holds. */
+const MIN_NOTE_COLUMNS = 12;
 const FRAME_ROWS = 5;
 
 /** A place for the pointer. `mouse` sees what happens there, and returns true when that was all. */
@@ -104,15 +105,20 @@ function drawMenuRow(frame, row, { item, number, labelColumns, isSelected }, the
     const cells = item.meter * (room - 6);
     const bar = { ...row, x: noteAt + 6, columns: Math.max(1, Math.ceil(cells)) };
     drawMeter(frame, bar, cells / bar.columns, { style: isSelected ? chosen.mark : overlay.accent });
-  } else if (item.note && room > 3) {
+  } else if (item.note && room >= Math.min(MIN_NOTE_COLUMNS, widthOf(item.note))) {
     text(frame, noteAt, row.y, truncate(item.note, room), noteStyle);
   }
 }
 
-/** Labels go first: they get the columns that the notes do not need, and at least half of them. */
+/**
+ * Labels go first: they get the columns that the notes do not need, and at least half of them. They get
+ * all of them when the notes would be cut to a few letters.
+ */
 function getLabelColumns(items, columns) {
   const widest = (part) => Math.max(...items.map((item) => widthOf(item[part] || '')));
-  return Math.min(widest('label'), Math.max(Math.floor(columns / 2), columns - widest('note') - 8));
+  const shared = Math.max(Math.floor(columns / 2), columns - widest('note') - 8);
+  const isTight = columns - shared - 8 < Math.min(MIN_NOTE_COLUMNS, widest('note'));
+  return Math.min(widest('label'), isTight ? columns - 3 : shared);
 }
 
 function drawMenu(frame, area, app, theme) {
@@ -253,7 +259,11 @@ function getDialogHints(dialog, app) {
 
 function drawDialogHints(frame, area, y, hints, app, theme) {
   const { overlay } = theme;
-  const spans = hints.flatMap(([key, label, run]) => [
+  // The last one leads out, so it stays when there is no room for all of them.
+  const widthFrom = (start) =>
+    hints.slice(start).reduce((sum, [key, label]) => sum + widthOf(key) + widthOf(label) + 4, -3);
+  const start = hints.findIndex((_, index) => widthFrom(index) <= area.columns);
+  const spans = hints.slice(start).flatMap(([key, label, run]) => [
     { text: key, style: overlay.accent, run },
     { text: ` ${label}`, style: overlay.muted, run },
     { text: '   ', style: overlay.muted },

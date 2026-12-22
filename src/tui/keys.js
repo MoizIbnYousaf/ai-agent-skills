@@ -1,9 +1,12 @@
 import { matchesShortcut } from '../../vendor/tui/index.js';
+import { INSTALLED } from './rows.js';
 
 const isSearching = ({ query }) => Boolean(query.trim());
 const isBrowsing = (context) => !isSearching(context);
 const hasSkill = ({ skill }) => Boolean(skill);
 const isInstalled = ({ skill }) => Boolean(skill?.installStateLabel);
+/** A copy from somewhere else is never changed, so only the keys explain that and no hint offers it. */
+const ifOwn = (label) => (context) => (context.isOwn ? label : '');
 const hasPicked = ({ picked }) => picked > 0;
 /** On the bookcase Enter reads, so installing is said there only once something is chosen. */
 const installHint = (context) =>
@@ -135,7 +138,7 @@ export const SHORTCUTS = [
     scopes: ['list', 'skill'],
     keys: ['u'],
     help: 'Update the installed copy',
-    hint: 'update',
+    hint: ifOwn('update'),
     when: isInstalled,
   },
   {
@@ -143,7 +146,7 @@ export const SHORTCUTS = [
     scopes: ['list', 'skill'],
     keys: ['U'],
     help: 'Update every installed skill that differs from its source',
-    hint: 'update all',
+    hint: ({ shelf }) => (shelf === INSTALLED ? 'update all' : ''),
     when: ({ changed }) => changed > 0,
   },
   {
@@ -151,7 +154,7 @@ export const SHORTCUTS = [
     scopes: ['list', 'skill'],
     keys: ['x'],
     help: 'Remove the installed copy',
-    hint: 'remove',
+    hint: ifOwn('remove'),
     when: isInstalled,
   },
   {

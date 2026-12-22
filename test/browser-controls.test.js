@@ -527,6 +527,39 @@ test('a stopped copy leaves the skill that was there', (t) => {
   assert.deepEqual(fs.readdirSync(root).toSorted(), ['.other.new-78', 'two']);
 });
 
+test('nothing offers to update or remove a copy that this tool did not install', () => {
+  const findCopies = (name) => [copyOf(name, { isManaged: false })];
+  const { press, sees, misses, state } = openList({
+    installed: ['frontend-design'],
+    services: { findCopies },
+  });
+  sees(/i install elsewhere/);
+  misses(/u update|x remove/);
+  press('.');
+  assert.equal(state.dialog.title, 'frontend-design');
+  misses(/Update it|Remove the installed copy/);
+});
+
+test('update all stays in the footer of the installed skills while something differs', async () => {
+  const results = [
+    { scope: 'global', name: 'frontend-design', status: 'warning', detail: '', sourceType: 'github' },
+  ];
+  for (const columns of [60, 80, 120]) {
+    const { press, settle, state, sees, app } = openBrowser({
+      columns,
+      installed: ['frontend-design'],
+      results,
+    });
+    press('tab', 'enter', '=');
+    await settle();
+    assert.equal(state.updates.get('frontend-design'), 'changed');
+    state.status = null;
+    app.resize(columns, 30);
+    sees(/U update all/);
+    sees(/⋯ More/);
+  }
+});
+
 // Menus and hints
 
 test('a skill has one menu, by a right click, a key and the footer', () => {
@@ -549,6 +582,15 @@ test('a skill has one menu, by a right click, a key and the footer', () => {
   clickOn('⋯');
   assert.equal(state.dialog.title, 'Everything you can do here');
   assert.deepEqual(calls.cli, []);
+});
+
+test('in the smallest window a menu keeps its words and loses its notes', () => {
+  const { press, sees, misses } = openList({ columns: 40, rows: 12, canEdit: true });
+  press('.');
+  sees(/Copy the install command/);
+  misses(/To insta/);
+  press('escape', 'c');
+  sees(/esc cancel/);
 });
 
 test('every action has a place to click at every size', () => {

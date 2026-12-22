@@ -10,6 +10,7 @@ export function createStore(app) {
   let loadTimer;
   let focusTimer;
   let stamp = app.services.installedStamp?.();
+  const ownNames = new Map();
 
   const redraw = () => app.frameNow?.redraw();
 
@@ -53,8 +54,20 @@ export function createStore(app) {
     if (state.query || state.picked.size > 0 || state.set !== ALL) return 'clear';
     return state.stop === 'books' ? 'quit' : 'back';
   }
+  /** Whether this tool installed a copy of the skill. Other copies are never updated or removed. */
+  function isOwn(skill) {
+    if (!skill?.installStateLabel) return false;
+    if (!ownNames.has(skill.name)) {
+      const copies = app.services.findCopies?.(skill.name);
+      ownNames.set(skill.name, !copies || copies.some(({ isManaged }) => isManaged));
+    }
+    return ownNames.get(skill.name);
+  }
+
   const context = () => ({
     skill: currentSkill(),
+    isOwn: isOwn(currentSkill()),
+    shelf: state.shelf,
     set: currentSet(),
     hasSets: getSets(app.catalog).length > 0,
     canEdit: app.canEdit,
@@ -116,6 +129,7 @@ export function createStore(app) {
     app.bookshelves = getBookshelves(app.catalog);
     state.book = app.catalog.skills.find((skill) => skill.name === state.book?.name) || null;
     if (state.mode === 'home' && app.catalog.skills.length === 0) state.mode = 'list';
+    ownNames.clear();
     app.rowsCache = null;
     app.cardCache = null;
     if (!getShelves(app.catalog).some(({ id }) => id === state.shelf)) state.shelf = ALL;
@@ -157,6 +171,7 @@ export function createStore(app) {
     currentShelf,
     currentSet,
     context,
+    isOwn,
     loadFile,
     select,
     filter,

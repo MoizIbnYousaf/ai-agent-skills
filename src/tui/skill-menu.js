@@ -12,6 +12,7 @@ export function createSkillMenu(app) {
     const isPicked = state.picked.has(skill.name);
     const count = state.picked.size;
     const isHome = state.mode === 'home';
+    const isOwn = app.isOwn(skill);
     const items = [
       count > 0 && {
         label: `Install the ${count} chosen`,
@@ -22,22 +23,22 @@ export function createSkillMenu(app) {
         label: 'Read it',
         choose: () => (isHome ? app.openBook(skill) : app.readSkill(skill)),
       },
-      skill.installStateLabel && {
+      isOwn && {
         label: 'Update it',
-        note: 'Replace the copy with the one at its source',
+        note: 'Take it from its source',
         choose: () => actions.update(skill),
       },
       {
         label: skill.installStateLabel ? 'Install elsewhere' : 'Install it',
         choose: () => actions.install(skill),
       },
-      skill.installStateLabel && {
+      isOwn && {
         label: 'Remove the installed copy',
         choose: () => actions.uninstall(skill),
       },
       {
         label: isPicked ? 'Take it out of the chosen ones' : 'Choose it',
-        note: isPicked ? '' : 'To install several together',
+        note: isPicked ? '' : 'To install several',
         choose: () => app.togglePick(skill),
       },
       skill.sourceUrl && {
@@ -48,10 +49,10 @@ export function createSkillMenu(app) {
       { label: 'Copy the install command', choose: () => actions.copyCommand(skill) },
       app.canEdit && {
         label: 'Edit the entry',
-        note: 'Its shelf, why it is here, tags and trust',
+        note: 'Shelf, why, trust',
         choose: () => actions.edit(skill),
       },
-      { label: 'Everything else', note: 'Sets, numbers, help and more', choose: openMore },
+      { label: 'Everything else', note: 'Sets, numbers, help', choose: openMore },
     ];
     app.show({ title: skill.name, items: items.filter(Boolean) });
     return undefined;

@@ -18,7 +18,7 @@ const widthOfHint = ({ keys, label }) => widthOf(`${keys.map(({ key }) => key).j
  */
 export function fitHints(hints, columns, important = []) {
   const widthOfAll = (list) => list.reduce((sum, hint) => sum + widthOfHint(hint), -3);
-  const staying = [...important, 'more', 'back', 'quit', 'help'];
+  const staying = [...important, 'updateAll', 'more', 'back', 'quit', 'help'];
   const shown = [...hints];
   while (shown.length > 1 && widthOfAll(shown) > columns) {
     const spare = shown.findLastIndex(({ action }) => !staying.includes(action));
