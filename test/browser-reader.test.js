@@ -11,7 +11,7 @@ import { buildCatalog } from '../src/tui/catalog.js';
 import { explainMatch, matchedLetters, searchSkills } from '../src/tui/search.js';
 import { listSkillFiles, loadSkillFile, prepareSkillFile } from '../src/tui/skill-file.js';
 import { pickTheme } from '../src/tui/theme.js';
-import { stackTables } from '../src/tui/views/markdown.js';
+import { renderCode, stackTables } from '../src/tui/views/markdown.js';
 import { drawSkillList } from '../src/tui/views/skill-list.js';
 import { createTestApp } from '../vendor/tui/index.js';
 import { ROOT } from './helpers.js';
@@ -483,6 +483,23 @@ test('without motion a book opens at once', async () => {
 
 // Files
 
+test('a long line of code goes on under its own indent, between words', () => {
+  const theme = { text: {}, markdown: { code: { fg: 'cyan' } } };
+  const lines = renderCode(theme, '    one two three four\n\nend', 16, false);
+  assert.deepEqual(
+    lines.map((spans) => spans.map((span) => span.text).join('')),
+    ['    one two', '    three four', '', 'end'],
+  );
+});
+
+test('a match that does not fit is cut before the word that matched', () => {
+  const { app, press } = openBrowser({ columns: 80, rows: 24 });
+  app.type('pdf');
+  press('enter', 'escape');
+  const line = app.screen().find((row) => row.includes('verification-ag'));
+  assert.match(line, /…PDF/);
+});
+
 test('tables that do not fit become lists', () => {
   const table = '| Name | What it does |\n|---|---|\n| one | A long text that needs many columns |';
   assert.equal(stackTables(table, 80), table);
@@ -494,8 +511,8 @@ test('tables that do not fit become lists', () => {
 });
 
 test('code is shown as it is, even with fences in it', () => {
-  const { markdown } = prepareSkillFile('print("""```""")\n', 'run.py');
-  assert.match(markdown, /^````py\nprint/);
+  const { markdown, code } = prepareSkillFile('if a:\n\tprint("```")\n', 'run.py');
+  assert.deepEqual([markdown, code], [undefined, 'if a:\n  print("```")']);
   assert.throws(() => prepareSkillFile('PNG\0', 'logo.png'), /not a text file/);
 });
 
@@ -513,7 +530,7 @@ test('files are read from the folder of a skill, and never from outside it', asy
   fs.symlinkSync(path.join(folder, 'secret.txt'), path.join(skill.folder, 'link.txt'));
 
   assert.deepEqual(await listSkillFiles(skill), ['SKILL.md', 'scripts/run.py']);
-  assert.match((await loadSkillFile(skill, 'scripts/run.py')).markdown, /print\(1\)/);
+  assert.match((await loadSkillFile(skill, 'scripts/run.py')).code, /print\(1\)/);
   await assert.rejects(loadSkillFile(skill, 'link.txt'), /outside the skill/);
   await assert.rejects(loadSkillFile(skill, '../secret.txt'), /outside the skill/);
 });

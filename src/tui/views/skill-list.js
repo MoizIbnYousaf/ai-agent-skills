@@ -1,4 +1,4 @@
-import { drawMatches, inset, paint, text, truncate, widthOf } from '../../../vendor/tui/index.js';
+import { drawMatches, findMatch, inset, paint, text, truncate, widthOf } from '../../../vendor/tui/index.js';
 import { explainMatch, matchedLetters } from '../search.js';
 import { drawSpans, rightOf } from './draw.js';
 
@@ -24,8 +24,15 @@ function drawHeading(frame, rect, y, { heading, count, workArea }, { theme, hueO
 /** At the right of a row: who made the skill or, in a search that its name does not answer, what does. */
 function drawNote(frame, { x, y, columns }, note, style, match) {
   const at = { x, y, columns, rows: 1 };
-  if (note.word) drawMatches(frame, x, y, truncate(note.text, columns), note.word, style, at, match);
-  else text(frame, x, y, truncate(note.text, columns), style, at);
+  if (!note.word) {
+    text(frame, x, y, truncate(note.text, columns), style, at);
+    return;
+  }
+  // What stands before the word goes first when there is no room: the word itself is the reason.
+  const start = Math.max(0, findMatch(note.text, note.word));
+  const isCut = widthOf(note.text.slice(0, start) + note.word) + 1 > columns;
+  const shown = isCut ? `…${note.text.slice(start)}` : note.text;
+  drawMatches(frame, x, y, truncate(shown, columns), note.word, style, at, match);
 }
 
 /** The box of a row that can be chosen takes the place of its edge, so that no name moves. */

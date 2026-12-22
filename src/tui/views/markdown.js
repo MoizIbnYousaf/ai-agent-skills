@@ -1,4 +1,4 @@
-import { createMarkdown, mergeStyles, widthOf } from '../../../vendor/tui/index.js';
+import { createMarkdown, mergeStyles, widthOf, wrap } from '../../../vendor/tui/index.js';
 
 /** Below this many columns a table that does not fit would break its words. */
 const STACK_COLUMNS = 70;
@@ -67,4 +67,14 @@ export function renderMarkdown(frame, theme, markdown, width) {
     style: (input) => frame.styles.style(mergeStyles(theme.text, input)),
   };
   return createMarkdown(styles, theme.markdown).lines(stackTables(markdown, width), width);
+}
+
+/** Lines of spans for code and plain text. A line that is too long goes on under its own indent. */
+export function renderCode(theme, code, width, isProse) {
+  const style = isProse ? theme.text : mergeStyles(theme.text, theme.markdown.code);
+  return code.split(/\r?\n/).flatMap((line) => {
+    const indent = Math.min(line.search(/\S|$/), Math.floor(width / 4));
+    const parts = wrap(line.trimStart(), width - indent);
+    return parts.length === 0 ? [[]] : parts.map((part) => [{ text: ' '.repeat(indent) + part, style }]);
+  });
 }

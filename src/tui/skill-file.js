@@ -36,24 +36,21 @@ export function getSkillFileUrl(skill, file = MAIN_FILE) {
   return `https://raw.githubusercontent.com/${parts.join('/')}/${name}`;
 }
 
-/** A file ready to draw. `suspicious` is true when a line looks like prompt injection, `isCut` when it goes on. */
+/**
+ * A file ready to draw, as `markdown` or, for any other text, as `code`.
+ * `suspicious` is true when a line looks like prompt injection, `isCut` when it goes on.
+ */
 export function prepareSkillFile(content, file = MAIN_FILE) {
   if (content.includes('\0')) throw new Error('This is not a text file.');
   const text = content.slice(0, MAX_LENGTH);
   const clean = text.replace(UNSAFE_CHARACTERS, '');
   return {
-    markdown: isMarkdown(file) ? clean.replace(FRONT_MATTER, '').trim() : toCodeBlock(clean, file),
+    ...(isMarkdown(file)
+      ? { markdown: clean.replace(FRONT_MATTER, '').trim() }
+      : { code: clean.replaceAll('\t', '  ').trimEnd() }),
     suspicious: sanitizeSkillContent(text).sanitized,
     isCut: content.length > MAX_LENGTH,
   };
-}
-
-/** Code as Markdown, in a fence that is longer than any in the code itself. */
-function toCodeBlock(code, file) {
-  const longest = Math.max(2, ...(code.match(/`+/g) || []).map((ticks) => ticks.length));
-  const fence = '`'.repeat(longest + 1);
-  const language = path.extname(file).slice(1);
-  return `${fence}${language}\n${code.replaceAll('\t', '  ').trimEnd()}\n${fence}`;
 }
 
 function assertSize(bytes) {

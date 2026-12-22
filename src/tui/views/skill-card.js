@@ -1,7 +1,7 @@
 import { inset, paint, text, truncate, widthOf, wrap } from '../../../vendor/tui/index.js';
 import { MAIN_FILE } from '../skill-file.js';
 import { drawRight, drawSpans, rightOf } from './draw.js';
-import { renderMarkdown } from './markdown.js';
+import { renderCode, renderMarkdown } from './markdown.js';
 
 const FACT_COLUMNS = 10;
 const FOLDED_ROWS = 3;
@@ -184,7 +184,10 @@ function headingOf({ file, path, fileCount, theme, actions }, width) {
   ];
 }
 
-function bodyLines({ skill, file, frame, theme, actions }, width) {
+/** Files like LICENSE and notes.txt are for people to read, and are not code. */
+const isPlainText = (path) => /(^|\/)[^./]+$|\.txt$/i.test(path);
+
+function bodyLines({ skill, file, path, frame, theme, actions }, width) {
   const note = (value, style = theme.muted) => paragraph(value, width, style);
   if (file?.state === 'ready') {
     return [
@@ -197,7 +200,9 @@ function bodyLines({ skill, file, frame, theme, actions }, width) {
             [],
           ]
         : []),
-      ...renderMarkdown(frame, theme, file.markdown, width),
+      ...(file.code === undefined
+        ? renderMarkdown(frame, theme, file.markdown, width)
+        : renderCode(theme, file.code, width, isPlainText(path))),
       ...(file.isCut ? [[], ...note('It goes on, but only its start is shown here.')] : []),
     ];
   }
