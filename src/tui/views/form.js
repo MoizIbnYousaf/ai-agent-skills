@@ -102,15 +102,18 @@ const DRAW = {
       (root) => Textarea.Field(root, rect),
     );
   },
-  select(frame, rect, { props, field, app, bottom }) {
+  select(frame, rect, { props, field, app, theme, bottom }) {
     const { dialog } = app.state;
     const isOpen = dialog.openSelect === field.name;
     const rows = isOpen ? Math.min(field.options.length + 1, LIST_ROWS, bottom - rect.y) : 1;
-    if (isOpen) paint(frame, { ...rect, rows }, props.style);
+    // The open list lies on other fields. Its own color and an empty row keep it apart from them.
+    const style = isOpen ? theme.raised.surface : props.style;
+    if (isOpen) paint(frame, { ...rect, rows: Math.min(rows + 1, bottom - rect.y) }, style);
     Select.Root(
       frame,
       {
         ...props,
+        style,
         label: undefined,
         items: field.options,
         value: dialog.values[field.name],
@@ -211,7 +214,7 @@ function drawFields(frame, area, plan, { app, theme, submit, form }) {
       },
     };
     if (isText(field)) paint(frame, rect, overlay.button);
-    DRAW[field.type](frame, rect, { props, field, app, submit, bottom: bottom + 2 });
+    DRAW[field.type](frame, rect, { props, field, app, theme, submit, bottom: bottom + 2 });
   };
 
   // The open list lies over the fields below it.
