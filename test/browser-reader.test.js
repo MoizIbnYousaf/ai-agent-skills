@@ -228,7 +228,7 @@ test('it says when an installed skill differs from its source', async () => {
 test('similar skills and sets are links, by key and by click', async () => {
   const opened = await openSkill('animate');
   const { state, press, click, browser, place, app } = opened;
-  press('enter', 'escape');
+  press('tab', 'enter');
   await opened.settle();
   const linked = state.reader.name;
   assert.notEqual(linked, 'animate');
