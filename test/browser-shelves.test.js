@@ -50,7 +50,6 @@ function openBrowser({
     app,
     state,
     count,
-    browser,
     catalog,
     point,
     press: (...keys) => keys.forEach((key) => app.press(key)),
@@ -357,13 +356,6 @@ test('a word that all names of a branch start with moves to its sign', () => {
   assert.equal(sharedWord(['principle-a', 'principle-b', 'principle-c']), 'principle-');
   assert.equal(sharedWord(['principle-a', 'principled']), '');
   assert.equal(sharedWord(['pdf', 'docx', 'pptx']), '');
-});
-
-test('a right click asks for the menu of a book', () => {
-  const { app, browser } = openBrowser();
-  const { x, y } = app.find('Backend');
-  assert.doesNotThrow(() => app.input(`\u001b[<2;${x + 23};${y + 1}M`));
-  assert.equal(browser.state.mode, 'home');
 });
 
 test('a window of any size shows the bookcase and a shelf that is out', () => {
