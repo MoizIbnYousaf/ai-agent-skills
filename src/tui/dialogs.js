@@ -196,7 +196,7 @@ const addFromGitHub = (library) => ({
   submit: async (source) => {
     const skills = await library.find(source);
     if (!skills) return;
-    library.show({
+    library.showNext({
       title: `Skills in ${source}`,
       items: skills.map(({ name, description }) => ({
         label: name,

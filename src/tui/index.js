@@ -40,8 +40,13 @@ export async function launchTui({ agent = null, scope = 'global' } = {}) {
     },
   });
 
+  // Once the terminal is gone, writing to it fails, and tui would wait for it forever.
+  const quit = () => process.exit(129);
+  process.stdout.on('error', quit);
+
   app = runApp({ view: browser.view, keys: browser.keys, mouse: { motion: false } });
   await app.done();
+  process.stdout.off('error', quit);
 
   if (browser.busy()) console.log(`${browser.busy()}…`);
   await browser.settle();

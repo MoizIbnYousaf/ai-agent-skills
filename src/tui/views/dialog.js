@@ -5,7 +5,7 @@ import { scrollTo } from './skill-list.js';
 const MAX_COLUMNS = 72;
 
 /** A panel in the middle of the screen. Its title stands on a band of color, or in a border without colors. */
-function openPanel(frame, { title, columns, rows }, theme) {
+function openPanel(frame, { title, columns, rows }, theme, hits = []) {
   const rect = {
     x: Math.floor((frame.rect.columns - columns) / 2),
     y: Math.max(0, Math.floor((frame.rect.rows - rows) / 2)),
@@ -13,6 +13,8 @@ function openPanel(frame, { title, columns, rows }, theme) {
     rows,
   };
   paint(frame, rect, theme.overlay.surface);
+  // A click on the panel itself does nothing. Only one next to it closes it.
+  hits.push({ ...rect, run: () => {} });
   if (theme.raisedEdge) {
     paint(frame, { ...rect, rows: 1 }, theme.buttonOn);
     text(frame, rect.x + 3, rect.y, truncate(title, columns - 6), theme.buttonOn);
@@ -68,7 +70,12 @@ export function drawDialog(frame, dialog, options) {
   const bodyRows = isMenu ? Math.max(1, Math.min(dialog.items.length, space)) : 1;
   const noteRows = note.length > 0 ? note.length + 1 : 0;
 
-  const area = openPanel(frame, { title: dialog.title, columns, rows: noteRows + bodyRows + 5 }, theme);
+  const area = openPanel(
+    frame,
+    { title: dialog.title, columns, rows: noteRows + bodyRows + 5 },
+    theme,
+    options.hits,
+  );
   note.forEach((line, index) => text(frame, area.x, area.y + index, line, overlay.muted, area));
 
   const body = { ...area, y: area.y + noteRows, rows: bodyRows };
@@ -95,7 +102,7 @@ export function drawDialog(frame, dialog, options) {
     { text: '⏎', style: overlay.accent },
     { text: isMenu ? ' choose   ' : ' save   ', style: overlay.muted },
     { text: 'esc', style: overlay.accent },
-    { text: ' cancel', style: overlay.muted },
+    { text: dialog.back ? ' back' : ' cancel', style: overlay.muted },
   ];
   drawSpans(frame, area, body.y + bodyRows + 1, hints);
 }

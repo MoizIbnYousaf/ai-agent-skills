@@ -158,7 +158,9 @@ export function drawSkillCard(frame, rect, options) {
     { skill, hue, position: positionLabel(top, last), isFocused, theme },
   );
   lines.slice(top, top + area.rows).forEach((spans, index) => {
-    drawSpans(frame, area, area.y + index, spans, hits);
+    // Indents and table cells come without a style, which would show the terminal through the page.
+    const filled = spans.map((span) => ({ ...span, style: span.style || theme.raised.text }));
+    drawSpans(frame, area, area.y + index, filled, hits);
   });
   const track = { ...page, x: rect.x, columns: rightOf(rect) - rect.x - 1 };
   drawScrollbar(frame, track, { offset: top, total: lines.length }, theme.raised.faint);

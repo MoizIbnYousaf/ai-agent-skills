@@ -36,7 +36,10 @@ function openBrowser({ columns = 120, rows = 36, context = createLibraryContext(
     },
     ...options.services,
   };
-  const browser = createBrowser({ title: 'Test library', ...options, services });
+  // Every look at the clock is a second later, so that no key counts as a double-click.
+  let time = 0;
+  const now = () => (time += 1000);
+  const browser = createBrowser({ title: 'Test library', now, ...options, services });
   const app = createTestApp({
     columns,
     rows,
@@ -674,4 +677,108 @@ test('a paste on the bookcase searches, and more can be typed after it', () => {
   app.input('\u001b[200~swift\n\u001b[201~');
   type('ui');
   assert.equal(browser.state.query, 'swift ui');
+});
+
+test('a double-click or a repeated Enter does not choose from the dialog it opened', async () => {
+  const clock = { time: 0 };
+  const { app, press, calls, browser, settle } = openBrowser({ now: () => clock.time });
+  press('enter', 'enter', 'enter');
+  assert.match(browser.state.dialog.title, /^Install/);
+  assert.deepEqual(calls.cli, []);
+
+  const agent = app.find('Another agent');
+  clock.time += 1000;
+  app.click(agent.x, agent.y);
+  app.click(agent.x, agent.y);
+  assert.equal(browser.state.dialog.note, 'Which agent is it for?');
+  assert.deepEqual(calls.cli, []);
+
+  clock.time += 1000;
+  press('enter');
+  await settle();
+  assert.equal(calls.cli.length, 1);
+});
+
+test('a window that is too small does nothing but quit', () => {
+  const { app, press, calls, browser, sees } = openBrowser();
+  press('enter', 'i');
+  app.resize(36, 10);
+  sees(/bigger/);
+  press('enter', 'down', 'enter');
+  assert.deepEqual(calls.cli, []);
+  assert.ok(browser.state.dialog);
+  press('q');
+  assert.equal(calls.closed, 1);
+});
+
+test('a click on a dialog, or next to one with new text, does not close it', () => {
+  const { app, type, press, browser } = openBrowser({ canEdit: true });
+  press('enter', 'c', 'enter');
+  type(' more');
+  const { note } = browser.state.dialog;
+  const at = app.find(note);
+  app.click(at.x, at.y);
+  app.click(0, 0);
+  assert.match(browser.state.dialog.value, / more$/);
+  press('escape');
+  assert.match(browser.state.dialog.title, /^Edit /);
+  app.click(0, 0);
+  assert.equal(browser.state.dialog, null);
+});
+
+test('a failed install waits in the footer while a search is typed', async () => {
+  let answer;
+  const runCli = () => new Promise((resolve) => (answer = resolve));
+  const { press, type, browser, settle } = openBrowser({ services: { runCli } });
+  press('enter', 'enter', 'enter', '/');
+  await sleep(5);
+  type('mo');
+  answer({ ok: false, message: 'No network.' });
+  await settle();
+  type('tion');
+  assert.equal(browser.state.dialog, null);
+  assert.equal(browser.state.query, 'motion');
+  assert.equal(browser.state.status.message, 'No network.');
+});
+
+test('a finished install leaves the page where it was read', async () => {
+  const markdown = 'A line.\n\n'.repeat(80);
+  const loadSkillFile = async () => ({ markdown, suspicious: false });
+  const { press, browser, settle } = openBrowser({ services: { loadSkillFile } });
+  press('enter');
+  await sleep(10);
+  await settle();
+  press('pagedown', 'pagedown');
+  const { cardOffset } = browser.state;
+  assert.ok(cardOffset > 0);
+  press('u', 'i', 'enter');
+  await settle();
+  assert.equal(browser.state.cardOffset, cardOffset);
+});
+
+test('the open skill has no holes in its page', async () => {
+  const markdown =
+    '- One item that is long enough to go on over the end of its first line, and then some more.\n\n| A | B |\n| - | - |\n| c | d |\n';
+  const loadSkillFile = async () => ({ markdown, suspicious: false });
+  const { app, press, settle } = openBrowser({ columns: 80, services: { loadSkillFile } });
+  press('enter');
+  await sleep(10);
+  await settle();
+  press('end');
+  const at = app.find('One item');
+  const { bg } = app.cell(at.x, at.y);
+  for (let y = at.y; y < at.y + 7; y++) {
+    for (let x = at.x - 1; x < 74; x++) assert.equal(app.cell(x, y).bg, bg, `${x}, ${y}`);
+  }
+});
+
+test('it asks the terminal for its background, which its colors are mixed from', () => {
+  const { browser } = openBrowser();
+  let isAsking = false;
+  const view = (frame) => {
+    browser.view(frame);
+    isAsking = frame.surfaceUsed;
+  };
+  createTestApp({ columns: 100, rows: 30, view }).settle();
+  assert.equal(isAsking, true);
 });

@@ -14,6 +14,8 @@ import { buildCardLines, cardTextWidth, drawSkillCard } from './views/skill-card
 import { drawSkillList } from './views/skill-list.js';
 import { drawLogo, toWordmark } from './views/wordmark.js';
 
+/** A second click or Enter this soon after a dialog opened belongs to the one that opened it. */
+const ECHO_MS = 350;
 const SMALLEST = { columns: 40, rows: 12 };
 const TWO_CARDS_COLUMNS = 76;
 const LIST_COLUMNS = { min: 34, max: 58 };
@@ -34,6 +36,7 @@ function fitHints(hints, columns) {
  * The skill browser: plain state, a `view` that draws all of it, and `keys` that change it.
  * `services` does everything outside the screen, so tests can run the browser without a terminal or a network:
  * `loadCatalog`, `loadSkillFile`, `listRepoSkills`, `runCli`, `openUrl`, `reviewQueue` and `close`.
+ * `now` is the clock in milliseconds.
  * With `motion` the books are put on their shelves when it opens, until the first key.
  */
 export function createBrowser({
@@ -42,6 +45,7 @@ export function createBrowser({
   scope = 'global',
   canEdit = false,
   motion = false,
+  now = () => performance.now(),
   services,
 }) {
   let catalog = services.loadCatalog();
@@ -73,6 +77,10 @@ export function createBrowser({
   let cardCache = null;
   let pending = Promise.resolve();
   let statusTimer;
+  let opener = null;
+  let waiting = null;
+  let isTooSmall = false;
+  const updating = new Set();
   let loadTimer;
 
   const redraw = () => frameNow?.redraw();
@@ -170,8 +178,11 @@ export function createBrowser({
     cardCache = null;
     if (!getShelves(catalog).some(({ id }) => id === state.shelf)) state.shelf = ALL;
     if (!getSets(catalog).some(({ id }) => id === state.set)) state.set = ALL;
+    const { cardOffset } = state;
+    const isSame = currentSkill()?.name === name;
     const index = rowsNow().skills.findIndex((skill) => skill.name === name);
     select(index === -1 ? state.selected : index);
+    if (isSame) state.cardOffset = cardOffset;
   }
 
   // What dialogs can do
@@ -188,7 +199,8 @@ export function createBrowser({
   }
 
   function fail(message) {
-    if (state.dialog) say('bad', message);
+    const isTyping = state.mode === 'search' || (state.mode === 'home' && isSearching());
+    if (state.dialog || isTyping) say('bad', message);
     else show({ title: 'That did not work', note: message.trim(), items: [{ label: 'Close' }] });
     redraw();
   }
@@ -228,18 +240,42 @@ export function createBrowser({
     return result.ok;
   }
 
+  /** A dialog that another one opened remembers it, so that Esc can go back to it. */
   const show = (dialog) => {
-    state.dialog = { index: 0, ...dialog };
+    state.dialog = { index: 0, initial: dialog.value, back: opener, ...dialog };
+  };
+  /** Show what a job in the background came back with, after the dialog that is open now. */
+  const showNext = (dialog) => {
+    if (state.dialog) waiting = dialog;
+    else show(dialog);
   };
   const close = () => {
     state.dialog = null;
   };
+  const goBack = () => {
+    state.dialog = state.dialog.back;
+  };
+  /** A click next to a dialog closes it, unless that would lose what was typed. */
+  const clickOutside = () => {
+    if (state.dialog.items || state.dialog.value === state.dialog.initial) close();
+  };
+  /** Run what a dialog leads to. What it shows can go back to that dialog. */
+  function follow(run) {
+    opener = state.dialog;
+    close();
+    try {
+      run?.();
+    } finally {
+      opener = null;
+    }
+  }
 
   const library = {
     agent,
     scope,
     isWorkspace: catalog.mode === 'workspace',
     show,
+    showNext,
     close,
     shelves: () => catalog.areas.filter((area) => !area.isUnlisted),
     reviewQueue: services.reviewQueue,
@@ -408,7 +444,9 @@ export function createBrowser({
       const { name, installedGlobally, installedInProject } = currentSkill();
       const scopes = [installedGlobally && '--global', installedInProject && '--project'].filter(Boolean);
       const args = ['sync', name, scopes.length === 2 ? '--all' : scopes[0]];
-      runAndRefresh(`Updating ${name}`, args, `Updated ${name}`);
+      if (updating.has(name)) return;
+      updating.add(name);
+      runAndRefresh(`Updating ${name}`, args, `Updated ${name}`).finally(() => updating.delete(name));
     },
     openSource: () => services.openUrl(currentSkill().sourceUrl),
     copyCommand() {
@@ -446,22 +484,19 @@ export function createBrowser({
   // Keys and mouse
 
   function chooseFromDialog(index) {
-    const { choose } = state.dialog.items[index];
-    close();
-    choose?.();
+    follow(state.dialog.items[index].choose);
   }
 
   function submitDialog() {
     const { value, optional, submit } = state.dialog;
     const answer = value.trim();
     if (!answer && !optional) return;
-    close();
-    submit(answer);
+    follow(() => submit(answer));
   }
 
   function handleDialogKey(key) {
     const { dialog } = state;
-    if (isKey(key, 'escape')) return close();
+    if (isKey(key, 'escape')) return goBack();
     if (!dialog.items) return undefined;
 
     const last = dialog.items.length - 1;
@@ -498,10 +533,43 @@ export function createBrowser({
     return Boolean(query);
   }
 
+  /**
+   * The second click of a double-click, or Enter held down, lands on the dialog that the first one opened.
+   * It must not choose there: that installed skills nobody asked for.
+   */
+  function isEcho(key) {
+    const kind = isKey(key, 'enter') ? 'enter' : key.mouse?.action === 'press' ? 'click' : null;
+    return Boolean(
+      kind && state.dialog?.openedBy === kind && now() - state.dialog.openedAt < ECHO_MS && !state.help,
+    );
+  }
+
   function keys(key) {
+    const before = state.dialog;
+    if (isEcho(key)) return true;
+    const isHandled = handleKey(key);
+    if (state.dialog && state.dialog !== before) {
+      const openedBy = isKey(key, 'enter') ? 'enter' : key.name === 'mouse' ? 'click' : null;
+      Object.assign(state.dialog, { openedBy, openedAt: now() });
+    }
+    if (!state.dialog && waiting) {
+      show(waiting);
+      waiting = null;
+    }
+    return isHandled;
+  }
+
+  function handleKey(key) {
+    // The terminal's answer about its background arrives as a key too.
+    if (key.name === 'reply') return false;
     isMoving = false;
     if (isKey(key, 'ctrl+c')) {
       services.close();
+      return true;
+    }
+    // Nothing can be seen, so nothing may happen.
+    if (isTooSmall) {
+      if (isKey(key, 'q') || isKey(key, 'escape')) services.close();
       return true;
     }
     if (state.help) {
@@ -785,11 +853,14 @@ export function createBrowser({
   }
 
   function view(frame) {
+    // Only then does tui ask the terminal for its background, which our colors are mixed from.
+    frame.surfaceUsed = true;
     frameNow = frame;
     hits = [];
     const theme = pickTheme(frame.background);
     const { columns, rows } = frame.rect;
-    if (columns < SMALLEST.columns || rows < SMALLEST.rows) {
+    isTooSmall = columns < SMALLEST.columns || rows < SMALLEST.rows;
+    if (isTooSmall) {
       text(frame, 0, 0, truncate('Make this window a little bigger.', columns), theme.strong);
       text(frame, 0, 1, truncate(`It needs ${SMALLEST.columns} by ${SMALLEST.rows}.`, columns), theme.muted);
       return;
@@ -800,7 +871,7 @@ export function createBrowser({
     else drawLibrary(frame, screen, theme);
 
     if (state.dialog) {
-      hits = [{ ...frame.rect, run: close }];
+      hits = [{ ...frame.rect, run: clickOutside }];
       drawDialog(frame, state.dialog, {
         theme,
         hits,
