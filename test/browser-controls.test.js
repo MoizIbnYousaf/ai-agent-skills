@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -835,4 +836,41 @@ test('mcp prints nothing but the protocol, and needs a browser that was opened f
     .map((line) => JSON.parse(line));
   assert.deepEqual(answers.map(({ id }) => id).sort(), [1, 2]);
   assert.equal(answers.find(({ id }) => id === 2).result.isError, true);
+});
+
+test('the program ends when the browser closes, also when an agent may look', async (t) => {
+  const home = createTempDir(t);
+  // Pipes that say they are a terminal, so that the program starts the way it does for a person.
+  const start = `
+    for (const stream of [process.stdin, process.stdout]) stream.isTTY = true;
+    Object.assign(process.stdout, { columns: 100, rows: 30 });
+    process.stdin.setRawMode = () => process.stdin;
+    const { launchTui } = await import(${JSON.stringify(path.join(ROOT, 'src/tui/index.js'))});
+    await launchTui({ agentAccess: process.env.AGENT_ACCESS === 'yes' });
+    // A terminal lets go by itself, and a pipe does not.
+    process.stdin.destroy();
+  `;
+  const quit = async (agentAccess) => {
+    const child = spawn(process.execPath, ['--input-type=module', '-e', start], {
+      env: { ...process.env, HOME: home, AGENT_ACCESS: agentAccess },
+    });
+    let warnings = '';
+    child.stderr.on('data', (chunk) => (warnings += chunk));
+    const ended = once(child, 'exit');
+    const late = setTimeout(() => child.kill('SIGKILL'), 10_000);
+    let screen = '';
+    for await (const chunk of child.stdout) {
+      // The first picture is there, so the keys are being read.
+      if (!screen) setTimeout(() => child.stdin.write('\x03'), 200);
+      screen += chunk;
+    }
+    const [code, signal] = await ended;
+    clearTimeout(late);
+    assert.ok(screen, 'something was drawn');
+    return { code, signal, warnings };
+  };
+  assert.deepEqual(await Promise.all([quit('no'), quit('yes')]), [
+    { code: 0, signal: null, warnings: '' },
+    { code: 0, signal: null, warnings: '' },
+  ]);
 });

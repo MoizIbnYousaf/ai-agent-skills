@@ -81,4 +81,6 @@ export async function launchTui({ agent = null, scope = 'global', agentAccess = 
   if (browser.busy()) console.log(`${browser.busy()}…`);
   await browser.settle();
   for (const line of browser.finished) console.log(`${colors.green}✓${colors.reset} ${line}`);
+  // tui keeps its door for agents open until the program ends, so the program has to end itself.
+  if (server) process.stdout.write('', () => process.exit());
 }
