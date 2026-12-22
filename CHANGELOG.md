@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [5.1.0] - 2026-12-21
 
 ### Changed
 - The terminal browser opens on a bookcase: a shelf for each work area and a book for each skill. Books light up as you type or choose a set, and the ones you have installed are marked.

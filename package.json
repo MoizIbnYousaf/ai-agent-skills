@@ -1,6 +1,6 @@
 {
   "name": "ai-agent-skills",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "A package manager for agent skills, with a library to browse and install from, or to build for your team.",
   "bin": {
     "ai-agent-skills": "bin/cli.js"
