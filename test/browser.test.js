@@ -363,8 +363,11 @@ test('the mouse selects, opens, filters and scrolls', () => {
   const shelf = app.find('Backend');
   app.click(shelf.x, shelf.y);
   assert.equal(browser.state.shelf, 'backend');
+  const all = app.find('All 2');
+  app.click(all.x, all.y);
+  // The wheel moves the page under the pointer, and leaves the chosen skill alone.
   app.wheel(x, y, 'down');
-  assert.equal(browser.state.selected, 1);
+  assert.deepEqual([browser.state.selected, browser.state.listOffset > 0], [0, true]);
 });
 
 test('a click outside a dialog closes it', () => {

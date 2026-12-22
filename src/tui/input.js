@@ -108,6 +108,10 @@ export function createInput(app) {
       if (key.name !== 'mouse' || key.mouse.action === 'press') state.help = null;
       return true;
     }
+    if (state.isSelecting) {
+      state.isSelecting = false;
+      return true;
+    }
     if (key.name === 'mouse') return handleMouse(key.mouse);
     if (state.dialog) {
       app.handleDialogKey(key);

@@ -115,6 +115,7 @@ export function createCommands(app) {
     back() {
       if (app.putShelfBack()) return;
       const isEmpty = app.catalog.skills.length === 0;
+      if (state.mode === 'skill' && app.stepBack()) return;
       if (state.mode === 'skill') state.mode = 'list';
       else if (state.mode === 'list' && !isEmpty) goHome();
       else if (state.query) app.filter({ query: '' });

@@ -52,6 +52,7 @@ export function createStore(app) {
     canEdit: app.canEdit,
     query: state.query,
     isShelfOut: Boolean(app.shelfOut()),
+    ...app.readerContext(),
   });
 
   function loadFile(delay) {

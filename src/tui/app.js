@@ -4,6 +4,7 @@ import { createDialogControl } from './dialog-control.js';
 import { createHomeActions } from './home-actions.js';
 import { createInput } from './input.js';
 import { createJobs } from './jobs.js';
+import { createReader } from './reader.js';
 import { createScreensHome } from './screens/home.js';
 import { createScreensLibrary } from './screens/library.js';
 import { createStore } from './store.js';
@@ -22,6 +23,7 @@ const PARTS = [
   createDialogControl,
   createHomeActions,
   createCommands,
+  createReader,
   createInput,
   createChrome,
   createScreensLibrary,
@@ -31,7 +33,7 @@ const PARTS = [
 /**
  * The skill browser: plain state, a `view` that draws all of it, and `keys` that change it.
  * `services` does everything outside the screen, so tests can run the browser without a terminal or a network:
- * `loadCatalog`, `loadSkillFile`, `listRepoSkills`, `runCli`, `openUrl`, `reviewQueue` and `close`.
+ * `loadCatalog`, `loadSkillFile`, `listSkillFiles`, `listRepoSkills`, `runCli`, `openUrl`, `reviewQueue` and `close`.
  * `now` is the clock in milliseconds.
  * With `motion` the books are put on their shelves when it opens, until the first key.
  */
@@ -56,6 +58,14 @@ export function createBrowser({
     selected: 0,
     listOffset: 0,
     cardOffset: 0,
+    /** The columns of the list once someone moved the line next to it. */
+    listColumns: null,
+    /** Whether the page about a skill is folded: null for as the size of the window asks. */
+    isFolded: null,
+    /** Where the reader is inside the open skill: see reader.js. */
+    reader: null,
+    /** Whether the terminal has the mouse, to select text with. */
+    isSelecting: false,
     /** Names of the skills chosen to be installed together. */
     picked: new Set(),
     /** By name, how an installed skill compares with its source: `current`, `changed` or `unknown`. */
@@ -104,6 +114,9 @@ export function createBrowser({
     // Only then does tui ask the terminal for its background, which our colors are mixed from.
     frame.surfaceUsed = true;
     app.frameNow = frame;
+    app.hasMouse ??= frame.mouse;
+    frame.mouse = app.hasMouse && !state.isSelecting;
+    app.noteMode();
     app.hits = [];
     const theme = pickTheme(frame.background);
     const { columns, rows } = frame.rect;

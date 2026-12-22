@@ -9,7 +9,7 @@ import { colors } from '../ui/colors.js';
 import { listRepoSkills, openInBrowser, runCli } from './actions.js';
 import { createBrowser } from './app.js';
 import { buildCatalog } from './catalog.js';
-import { loadSkillFile } from './skill-file.js';
+import { listSkillFiles, loadSkillFile } from './skill-file.js';
 
 /** The library that ships with the package can only be edited in a checkout of its repository. */
 function canEditLibrary(context) {
@@ -39,6 +39,7 @@ export async function launchTui({ agent = null, scope = 'global' } = {}) {
     services: {
       loadCatalog: () => buildCatalog(context),
       loadSkillFile,
+      listSkillFiles,
       listRepoSkills,
       runCli,
       openUrl: openInBrowser,

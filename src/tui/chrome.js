@@ -37,8 +37,44 @@ export function createChrome(app) {
     const label = ` ${truncate(set ? set.title : 'Sets', Math.floor(row.columns / 3))} ▾ `;
     const columns = widthOf(label);
     const x = row.x + row.columns - columns;
-    text(frame, x, row.y, label, set ? theme.pillOn : theme.raised.button);
-    app.hits.push({ x, y: row.y, columns, rows: 1, run: app.actions.pickSet });
+    const style = set ? theme.pillOn : theme.raised.button;
+    const button = { text: label, style, run: app.actions.pickSet, hover: 'sets' };
+    drawSpans(frame, { ...row, x, columns }, row.y, [button], app.hits, state.hover);
+    return columns + 1;
+  }
+
+  /** What to say of a search in one set or shelf, from the most words to the fewest, with a way out of it. */
+  function describeNarrowing() {
+    const narrowing = app.getNarrowing();
+    if (!narrowing) return [];
+    const all = narrowing.hidden > 0 ? `search all ${narrowing.total}` : 'search all';
+    return [
+      [`in ${narrowing.name} · `, `${all} ^l`],
+      [`in ${narrowing.name} · `, 'search all'],
+      ['', `${all} ^l`],
+      ['', 'all ^l'],
+    ];
+  }
+
+  /** At the right end of the text field: where the search looks, and a cross that clears it. Returns their columns. */
+  function drawSearchEnd(frame, field, theme) {
+    if (!state.query) return 0;
+    const { raised } = theme;
+    const cross = { text: ' ✕ ', style: raised.muted, run: () => app.filter({ query: '' }), hover: 'clear' };
+    const room = field.columns - 3 - Math.min(widthOf(state.query) + 2, Math.floor(field.columns / 2));
+    const [place, all] = describeNarrowing().find(([left, right]) => widthOf(left + right) <= room) || [];
+    const spans = [
+      ...(all
+        ? [
+            { text: place, style: raised.muted },
+            { text: all, style: raised.accent, run: app.actions.searchAll, hover: 'search-all' },
+          ]
+        : []),
+      cross,
+    ];
+    const columns = spans.reduce((sum, span) => sum + widthOf(span.text), 0);
+    const end = { ...field, x: field.x + field.columns - columns, columns };
+    drawSpans(frame, end, field.y, spans, app.hits, state.hover);
     return columns + 1;
   }
 
@@ -56,6 +92,7 @@ export function createChrome(app) {
     text(frame, middle.x + 1, middle.y, '⌕', isActive ? raised.accent : raised.muted);
     const used = drawSetButton(frame, { ...middle, columns: middle.columns - 1 }, theme);
     const field = { ...middle, x: middle.x + 3, columns: middle.columns - 5 - used };
+    field.columns -= drawSearchEnd(frame, field, theme);
     const placeholder = truncate(
       state.mode === 'home' ? 'Type to search by name, topic or author' : 'Search by name, topic or author',
       field.columns,

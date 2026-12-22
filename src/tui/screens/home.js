@@ -148,8 +148,10 @@ export function createScreensHome(app) {
       pickSet: app.actions.pickSet,
       menuOf: (skill) => () => app.openMenu?.(skill),
       chooseSet(set) {
+        if (state.stop === 'sets' && state.set === set) return app.home.open();
         app.filter({ query: '', set });
         state.stop = 'sets';
+        return undefined;
       },
       chooseShelf: app.pullShelf,
       chooseBook(skill) {

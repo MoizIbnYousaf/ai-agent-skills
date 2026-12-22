@@ -20,6 +20,13 @@ function readSkillMarkdown(skill, context) {
   }
 }
 
+/** The folder with a skill's files: this library's copy, or else the installed one. Null when there is none. */
+function findSkillFolder(skill, { vendored, installState, targets, context }) {
+  if (vendored) return resolveCatalogSkillSourcePath(skill.name, { sourceContext: context, skill });
+  const target = targets.find(({ scope }) => installState[scope]);
+  return target ? path.join(target.path, skill.name) : null;
+}
+
 /** Add what the screens show to each catalog entry: titles, install state, markdown and search text. */
 function buildSkills(data, context) {
   const installStateIndex = buildInstallStateIndex();
@@ -51,6 +58,7 @@ function buildSkills(data, context) {
       requiresTitles: requiresMap.get(skill.name).map(humanizeSlug),
       requiredByTitles: requiredByMap.get(skill.name).map(humanizeSlug),
       curationScore: score(skill),
+      folder: findSkillFolder(skill, { vendored, installState, targets: installStateIndex.targets, context }),
       markdown: vendored ? readSkillMarkdown(skill, context) : null,
       searchText: [
         skill.name,
