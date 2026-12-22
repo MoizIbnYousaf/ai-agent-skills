@@ -26,7 +26,7 @@ npm run vendor:tui        # rebuild vendor/tui/ after changing its version in sc
 | `src/sources/` | Understanding sources such as `owner/repo` and downloading them |
 | `src/security/` | Checks on names, paths and content from outside |
 | `src/tui/` | The terminal browser. `app.js` holds its state, `bookcase.js` places the books, `views/` draws it, `keys.js` lists the shortcuts, and `dialogs.js` the menus. |
-| `vendor/tui/` | [tui](https://github.com/vercel-labs/tui) by Vercel, which draws the browser, bundled into one file. Its npm package installs a compiler of about 230 MB that we never run. |
+| `vendor/tui/` | [tui](https://github.com/vercel-labs/tui) by Vercel, which draws the browser, with every native part: `index.js`, the agent server `agent.js` and the prompts `prompt.js`. Its npm package installs a compiler of about 230 MB that we never run. |
 | `skills.json` | The catalog |
 | `skills/` | Skills copied into this repository |
 | `test/` | Tests by topic. `test/network/` holds the ones that download. |
