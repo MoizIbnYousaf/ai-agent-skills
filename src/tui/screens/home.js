@@ -131,6 +131,7 @@ export function createScreensHome(app) {
       marksOf: (skill) => marksOf(skill, known),
       picked: state.picked,
       updates: state.updates,
+      pick: app.togglePick,
       stop: state.stop,
       shelf: app.currentShelf(),
       shelfOn: state.stop === 'shelf' ? state.shelfOn : null,

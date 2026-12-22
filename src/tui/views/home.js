@@ -133,7 +133,7 @@ function drawCaption(frame, area, { name, hue, fact, body, last }, theme) {
   }
 }
 
-function describe({ stop, shelf, set, selected, theme, hueOf, updates, picked }) {
+function describe({ stop, shelf, set, selected, theme, hueOf, updates }) {
   const { raised } = theme;
   if (stop === 'sets') {
     if (!set) {
@@ -176,7 +176,6 @@ function describe({ stop, shelf, set, selected, theme, hueOf, updates, picked })
       ...(updates?.get(selected.name) === 'changed'
         ? [{ text: '↑ Changed since it was installed   ', style: raised.warn }]
         : []),
-      ...(picked?.has(selected.name) ? [{ text: '● Picked   ', style: raised.accent }] : []),
       ...(selected.installStateLabel
         ? [{ text: `✓ ${selected.installStateLabel}   `, style: raised.ok }]
         : []),
@@ -194,6 +193,15 @@ function describe({ stop, shelf, set, selected, theme, hueOf, updates, picked })
   };
 }
 
+/** The button that adds the skill to those that are installed together, at the end of the last line. */
+function drawPick(frame, area, skill, { picked, pick, theme, hits }) {
+  if (!pick) return;
+  const label = picked.has(skill.name) ? ' ● chosen ' : ' ○ choose ';
+  const at = { x: rightOf(area) - widthOf(label) - 1, y: area.y + area.rows - 1 };
+  text(frame, at.x, at.y, label, theme.raised.button);
+  hits.push({ ...at, columns: widthOf(label), rows: 1, run: () => pick(skill) });
+}
+
 function drawPreview(frame, rect, options) {
   const { theme, query, skills, selected, stop, hits, open } = options;
   paint(frame, rect, theme.raised.surface);
@@ -208,6 +216,7 @@ function drawPreview(frame, rect, options) {
   hits.push({ ...rect, run: open, menu: shown ? options.menuOf(shown) : undefined });
   const about = options.hovered ? { ...options, selected: shown, stop: 'books' } : options;
   if (shown || stop !== 'books') drawCaption(frame, area, describe(about), theme);
+  if (shown && about.stop === 'books' && area.rows >= 4) drawPick(frame, area, shown, options);
   return undefined;
 }
 

@@ -312,7 +312,7 @@ export function describeMarks({ look, skills, picked, updates, theme }) {
     ...(has(({ featured }) => featured) ? [{ glyph: '▘', name: 'featured', style: theme.featured }] : []),
     ...(has(isInstalled) ? [{ glyph: '▀', name: 'installed', style: theme.installed }] : []),
     ...(has(isChanged) ? [{ glyph: '↑', name: 'changed', style: theme.changed }] : []),
-    ...(picked?.size ? [{ glyph: '●', name: 'picked', style: theme.picked }] : []),
+    ...(picked?.size ? [{ glyph: '●', name: 'chosen', style: theme.picked }] : []),
   ];
 }
 
