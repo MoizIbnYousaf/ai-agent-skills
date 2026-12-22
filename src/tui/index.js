@@ -28,7 +28,7 @@ export async function launchTui({ agent = null, scope = 'global' } = {}) {
     agent,
     scope,
     canEdit: canEditLibrary(context),
-    motion: Boolean(process.stdout.isTTY),
+    motion: Boolean(process.stdout.isTTY) && !process.env.NO_COLOR && !process.env.AI_AGENT_SKILLS_NO_MOTION,
     services: {
       loadCatalog: () => buildCatalog(context),
       loadSkillFile,
@@ -44,7 +44,7 @@ export async function launchTui({ agent = null, scope = 'global' } = {}) {
   const quit = () => process.exit(129);
   process.stdout.on('error', quit);
 
-  app = runApp({ view: browser.view, keys: browser.keys, mouse: { motion: false } });
+  app = runApp({ view: browser.view, keys: browser.keys, mouse: true });
   await app.done();
   process.stdout.off('error', quit);
 

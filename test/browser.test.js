@@ -782,3 +782,12 @@ test('it asks the terminal for its background, which its colors are mixed from',
   createTestApp({ columns: 100, rows: 30, view }).settle();
   assert.equal(isAsking, true);
 });
+
+test('the pointer only draws a frame when what is under it changes', () => {
+  const { browser, press } = openBrowser();
+  const move = (x, y) => browser.keys({ name: 'mouse', mouse: { action: 'move', button: 'none', x, y } });
+  press('enter');
+  assert.equal(move(0, 0), false);
+  assert.equal(move(1, 0), false);
+  assert.equal(browser.state.hover, null);
+});
