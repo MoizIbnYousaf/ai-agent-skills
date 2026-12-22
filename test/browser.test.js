@@ -71,7 +71,7 @@ function openBrowser({ columns = 120, rows = 36, context = createLibraryContext(
 /** The list next to an open skill, with every shelf on it. */
 function openList(options) {
   const opened = openBrowser(options);
-  opened.press('tab', 'enter');
+  opened.press('enter', 'escape');
   while (opened.browser.state.shelf !== 'all') opened.press('[');
   return opened;
 }
@@ -90,7 +90,8 @@ test('it opens on a bookcase with one spine for every skill', () => {
   sees(/\d+ skills/);
   for (const { title } of catalog.areas) assert.ok(app.find(title), title);
 
-  // Walk along the shelves: every book is there once, and described.
+  // Walk along the shelves from the first book: every one is there once, and described.
+  press('pageup', 'home');
   const seen = [];
   for (let step = 0; step < catalog.skills.length; step++) {
     press('right');
@@ -98,7 +99,7 @@ test('it opens on a bookcase with one spine for every skill', () => {
     assert.ok(app.find(name), name);
     seen.push(name);
   }
-  // The walk began at the first book, and it stops at the last one.
+  // The walk stops at the last one.
   assert.equal(new Set(seen).size, catalog.skills.length - 1);
 });
 
@@ -170,6 +171,8 @@ test('tab moves through the shelves, and enter opens the one that is chosen', ()
   assert.deepEqual([browser.state.stop, browser.state.shelfOn], ['shelf', 'backend']);
   sees(/Backend .*\d+ skills/);
   press('shift+tab', 'enter');
+  assert.deepEqual([browser.state.mode, browser.state.isShelfOut], ['home', true]);
+  press('enter', 'escape');
   assert.deepEqual([browser.state.mode, browser.state.shelf], ['list', 'frontend']);
   press('tab');
   assert.equal(browser.state.shelf, 'backend');
@@ -177,7 +180,7 @@ test('tab moves through the shelves, and enter opens the one that is chosen', ()
 
 test('the arrows walk along a shelf, to other shelves and to the sets', () => {
   const { press, browser } = openBrowser();
-  press('right', 'right', 'left');
+  press('home', 'right', 'right', 'left');
   const second = browser.state.book;
   assert.equal(second.workArea, 'frontend');
   press('down');
@@ -221,7 +224,7 @@ test('the sets are in one menu, which starts at the set that is on', () => {
 
 test('enter on a book reads it next to the rest of its shelf', () => {
   const { press, browser, sees } = openBrowser();
-  press('down', 'right');
+  press('home', 'down', 'right');
   const { book } = browser.state;
   press('enter');
   assert.deepEqual([browser.state.mode, browser.state.shelf], ['skill', 'backend']);
@@ -418,7 +421,20 @@ for (const [columns, rows] of [
     sees(/Frontend/);
     type('design');
     sees(/█ \S*design/);
-    press('escape', '?', 'x', ...Array(8).fill('down'), 'up', 'left', 'tab', 'enter', 'up', 'down');
+    press(
+      'escape',
+      '?',
+      'x',
+      ...Array(8).fill('down'),
+      'up',
+      'left',
+      'tab',
+      'enter',
+      'enter',
+      'escape',
+      'up',
+      'down',
+    );
     press('tab', 'shift+tab');
     while (browser.state.shelf !== 'all') press('[');
     press('g', 'enter', '?', 'x', 'i');
@@ -564,10 +580,12 @@ test('installed books are marked on their shelf and counted', () => {
     .screen()
     .flatMap((_, row) =>
       Array.from({ length: 120 }, (__, column) => app.cell(column, row)).filter(
-        (cell) => cell.text === '▔' && cell.fg === green,
+        (cell) => ['▀', '▘'].includes(cell.text) && cell.fg === green,
       ),
     );
-  assert.ok(marked.length >= 1 && marked.length <= 4);
+  // One on the shelf, and one that says what it means.
+  assert.ok(marked.length >= 2 && marked.length <= 5);
+  press('home');
   sees(new RegExp(first.name));
   press('right');
   sees(/✓ Installed for every project/);

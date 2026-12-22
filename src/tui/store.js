@@ -51,6 +51,7 @@ export function createStore(app) {
     hasSets: getSets(app.catalog).length > 0,
     canEdit: app.canEdit,
     query: state.query,
+    isShelfOut: Boolean(app.shelfOut()),
   });
 
   function loadFile(delay) {

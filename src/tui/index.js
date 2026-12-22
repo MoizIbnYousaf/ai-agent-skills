@@ -16,6 +16,9 @@ function canEditLibrary(context) {
   return context.mode === 'workspace' || fs.existsSync(path.join(context.rootDir, '.git'));
 }
 
+/** Over SSH every frame has to travel, so nothing moves there. */
+const isRemote = () => Boolean(process.env.SSH_TTY || process.env.SSH_CONNECTION);
+
 /** Open the browser and wait until it is closed and its last install has finished. */
 export async function launchTui({ agent = null, scope = 'global' } = {}) {
   const context = resolveLibraryContext();
@@ -28,7 +31,11 @@ export async function launchTui({ agent = null, scope = 'global' } = {}) {
     agent,
     scope,
     canEdit: canEditLibrary(context),
-    motion: Boolean(process.stdout.isTTY) && !process.env.NO_COLOR && !process.env.AI_AGENT_SKILLS_NO_MOTION,
+    motion:
+      Boolean(process.stdout.isTTY) &&
+      !process.env.NO_COLOR &&
+      !process.env.AI_AGENT_SKILLS_NO_MOTION &&
+      !isRemote(),
     services: {
       loadCatalog: () => buildCatalog(context),
       loadSkillFile,

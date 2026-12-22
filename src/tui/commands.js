@@ -41,6 +41,9 @@ export function createCommands(app) {
     Object.assign(state, { mode: 'home', stop: 'books', book: skill });
   }
 
+  /** On the bookcase, outside a search, these keys belong to the shelves. */
+  const onShelves = () => state.mode === 'home' && !app.isSearching();
+
   const actions = {
     left: app.home.left,
     right: app.home.right,
@@ -56,10 +59,10 @@ export function createCommands(app) {
       if (state.mode === 'home' && !app.isSearching()) app.home.down();
       else move(1);
     },
-    pageUp: () => move(-app.layout.page),
-    pageDown: () => move(app.layout.page),
-    first: () => move(-Infinity),
-    last: () => move(Infinity),
+    pageUp: () => (onShelves() ? app.home.pageUp() : move(-app.layout.page)),
+    pageDown: () => (onShelves() ? app.home.pageDown() : move(app.layout.page)),
+    first: () => (onShelves() ? app.home.first() : move(-Infinity)),
+    last: () => (onShelves() ? app.home.last() : move(Infinity)),
     open() {
       if (state.mode === 'home') return app.home.open();
       if (!app.currentSkill()) return undefined;
@@ -110,6 +113,7 @@ export function createCommands(app) {
     edit: () => app.show(editDialog(app.library, app.currentSkill())),
     libraryMenu: () => app.show(libraryDialog(app.library)),
     back() {
+      if (app.putShelfBack()) return;
       const isEmpty = app.catalog.skills.length === 0;
       if (state.mode === 'skill') state.mode = 'list';
       else if (state.mode === 'list' && !isEmpty) goHome();
