@@ -1,56 +1,66 @@
 {
   "name": "ai-agent-skills",
-  "version": "4.3.2",
-  "description": "Curated agent skills library and library manager for building your own.",
-  "main": "cli.js",
+  "version": "5.0.0",
+  "description": "A package manager for agent skills, with a library to browse and install from, or to build for your team.",
   "bin": {
-    "ai-agent-skills": "cli.js"
+    "ai-agent-skills": "bin/cli.js"
   },
   "engines": {
-    "node": ">=14.16.0"
+    "node": ">=22"
   },
   "scripts": {
-    "test": "node test.js",
-    "test:live": "node scripts/test-live.js",
-    "test:live:quick": "node scripts/test-live.js --quick",
-    "render:docs": "node scripts/render-docs.js",
+    "test": "node --test \"test/*.test.js\" \"test/network/*.test.js\"",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
     "validate": "node scripts/validate.js",
-    "vendor": "node scripts/vendor.js"
+    "docs": "node scripts/render-docs.js",
+    "check:upstreams": "node scripts/check-upstreams.js",
+    "test:live": "node scripts/test-live.js",
+    "test:offline": "node --test \"test/*.test.js\"",
+    "vendor:tui": "node scripts/vendor-tui.js"
   },
   "dependencies": {
-    "htm": "^3.1.1",
-    "ink": "^4.4.1",
-    "ink-text-input": "^5.0.1",
-    "react": "^18.3.1",
-    "yaml": "^2.8.3"
+    "yaml": "^2.9.1"
   },
   "files": [
-    "cli.js",
-    "FOR_YOUR_AGENT.md",
-    "docs/workflows/",
-    "lib/",
+    "bin/",
+    "src/",
+    "vendor/",
     "skills/",
     "skills.json",
-    "tui/"
+    "docs/workflows/",
+    "FOR_YOUR_AGENT.md",
+    "THIRD_PARTY_LICENSES.md"
   ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/MoizIbnYousaf/Ai-Agent-Skills.git"
   },
   "keywords": [
+    "agent-skills",
+    "skills",
     "ai",
     "agent",
-    "skills",
     "claude",
-    "mcp",
-    "curated",
-    "library",
-    "provenance"
+    "claude-code",
+    "codex",
+    "cursor",
+    "cli",
+    "package-manager",
+    "mcp"
   ],
   "author": "Moiz Ibn Yousaf",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/MoizIbnYousaf/Ai-Agent-Skills/issues"
   },
-  "homepage": "https://github.com/MoizIbnYousaf/Ai-Agent-Skills#readme"
+  "homepage": "https://github.com/MoizIbnYousaf/Ai-Agent-Skills#readme",
+  "type": "module",
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.3"
+  }
 }

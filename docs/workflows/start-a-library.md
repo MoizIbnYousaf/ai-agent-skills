@@ -29,7 +29,7 @@ Ask only what you need to choose shelves, starting sources, and default install 
 ```bash
 npx ai-agent-skills init-library my-library
 cd my-library
-npx ai-agent-skills add frontend-design --area frontend --branch Implementation --why "I want this on my shelf."
+npx ai-agent-skills add frontend-design --area frontend --branch Implementation --why "Our default for new screens."
 npx ai-agent-skills add anthropics/skills --skill webapp-testing --area workflow --branch Testing --why "I want browser-level checks in this library."
 npx ai-agent-skills install frontend-design -p
 npx ai-agent-skills sync frontend-design -p
@@ -59,4 +59,4 @@ The default workspace starts with five shelves:
 - `workflow`
 - `agent-engineering`
 
-Run `list`, `search`, `collections`, and `browse` from inside the workspace when you want the CLI and TUI to read your library instead of the bundled one.
+Run `list`, `search`, `collections`, and `browse` from inside the workspace to read your library instead of the bundled one. In `browse`, press `:` to add skills and `c` to edit one.

@@ -1,6 +1,6 @@
 # Curation Guide
 
-This is my keep pile.
+This is a set of skills I like. It is a personal list, not a ranking or an endorsement.
 
 I am not trying to mirror every agent skill on the internet. I want a strong set of skills I would actually keep on a machine, recommend, and keep improving.
 Most of them come from other repos, so curation here is as much about provenance and trust as it is about the skill text.
@@ -91,14 +91,3 @@ When I add or update a skill, I try to answer these questions:
 5. Is it good enough to feature?
 6. Have I checked enough to verify it?
 7. Is the attribution clean?
-
-## If This Turns Into A Website
-
-The structure is already here.
-
-- home page: library first, with work areas and source repos both visible
-- browse page: collections, tags, source repos, and search
-- skill page: source, tags, collections when relevant, install command
-- trust layer: featured, verified, and catalog trust state
-
-The repo should stay where the data lives. A site can present it better.

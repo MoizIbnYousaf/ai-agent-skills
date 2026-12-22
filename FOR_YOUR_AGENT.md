@@ -33,7 +33,7 @@ Follow this curator decision protocol:
 1. Create a new workspace with `npx ai-agent-skills init-library <name>`, unless I already gave you a library name.
    - If I already have a flat repo of local skills, run `npx ai-agent-skills init-library . --import` from that repo root instead of creating a new directory.
    - Invalid private-only names such as colon or underscore variants should be skipped and reported, not allowed to kill the whole batch.
-2. Move into that workspace and keep working there.
+2. Look through the public library before you move into the new folder. `list`, `search` and `collections` read the library you are in, and a new one is empty. Then move into the workspace and keep working there.
 3. Ask me at most 3 short questions before acting:
    - what kinds of work the library needs to support
    - whether the first pass should stay small and opinionated or aim broader
@@ -49,7 +49,7 @@ Follow this curator decision protocol:
    - Add `workflow` only when testing, release, docs, or research are clearly part of the job.
    - Add `agent-engineering` only when the user is building AI features, agents, prompts, evals, or toolchains.
    - Make sure the first pass covers every primary shelf the user explicitly named. Do not let `mobile` crowd out `backend` if they asked for both.
-6. Run a discovery loop before curating:
+6. Run the discovery loop from step 2 before curating, outside the new workspace:
    - use `npx ai-agent-skills list --area <work-area>` to browse a shelf
    - use `npx ai-agent-skills search <query>` when the user names a stack, tool, or capability
    - use `npx ai-agent-skills collections` to inspect starter packs that may already exist
@@ -68,11 +68,11 @@ Follow this curator decision protocol:
 11. Write `whyHere` notes as concrete curation reasoning, not placeholders.
    - good: "Covers React Native testing so the mobile shelf has a real device-validation option."
    - bad: "I want this on my shelf."
-12. Use `--featured` sparingly.
+12. Use `--feature` sparingly.
    - keep it to about 2 to 3 featured skills per shelf
    - reserve it for skills you would tell a new teammate to install first
 13. After the library has about 5 to 8 solid picks, create a `starter-pack` collection.
-   - add new entries with `--collection starter-pack`
+   - add new entries with `--collection starter-pack`, which creates the collection the first time
    - or use `npx ai-agent-skills curate <skill> --collection starter-pack` for existing entries
 14. Sanity-check the library before finishing.
    - run `npx ai-agent-skills list --area <work-area>` for each primary shelf you touched
@@ -111,7 +111,7 @@ The first pass should include at least one strong anchor skill for each primary 
 
 ### Discovery Loop
 
-Before curating, inspect what already exists.
+Before curating, inspect what already exists. Do it outside your new workspace: these commands read the library you are in, and a new one is empty.
 
 - Browse shelves with `npx ai-agent-skills list --area <work-area>`.
 - Search by tools or capabilities with `npx ai-agent-skills search <query>`.
@@ -198,16 +198,16 @@ npx ai-agent-skills install <owner>/<repo> -p
 ## Direct Shell Fallback
 
 ```bash
-npx ai-agent-skills init-library my-library
-cd my-library
-
 npx ai-agent-skills list --area mobile
 npx ai-agent-skills search react-native
 npx ai-agent-skills search testing
 
+npx ai-agent-skills init-library my-library
+cd my-library
+
 npx ai-agent-skills add frontend-design --area frontend --branch Implementation --why "Anchors the frontend shelf with stronger UI craft and production-ready interface direction."
 npx ai-agent-skills add anthropics/skills --skill webapp-testing --area workflow --branch Testing --why "Adds browser-level validation so the workflow shelf covers end-to-end checks." --collection starter-pack
-npx ai-agent-skills catalog conorluddy/ios-simulator-skill --skill ios-simulator-skill --area mobile --branch "React Native / QA" --why "Gives the mobile shelf a concrete simulator workflow for app-level testing." --collection starter-pack --featured
+npx ai-agent-skills catalog conorluddy/ios-simulator-skill --skill ios-simulator-skill --area mobile --branch "React Native / QA" --why "Gives the mobile shelf a concrete simulator workflow for app-level testing." --collection starter-pack --feature
 
 npx ai-agent-skills build-docs
 
@@ -215,7 +215,7 @@ npx ai-agent-skills build-docs
 cd ~/projects/my-skills
 npx ai-agent-skills init-library . --areas "mobile,workflow,agent-engineering" --import --auto-classify
 npx ai-agent-skills list --area workflow
-npx ai-agent-skills curate my-skill --area mobile --branch "Mobile / Imported" --why "Why it belongs."
+npx ai-agent-skills curate my-skill --area mobile --branch "Mobile / Imported" --why "Runs our device checks before each release."
 
 git init
 git add .

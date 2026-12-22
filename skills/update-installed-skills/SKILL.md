@@ -26,7 +26,7 @@ Keep installed skills current without breaking the agent's workflow or silently 
 npx ai-agent-skills list --installed --format json --fields name
 ```
 
-2. Check for available updates.
+2. See which skills differ from their source.
 
 ```bash
 npx ai-agent-skills check
@@ -53,5 +53,5 @@ npx ai-agent-skills sync --all --dry-run
 ## Gotchas
 
 - Skills installed from GitHub will attempt a fresh clone during sync. If the upstream repo is gone, the update will fail gracefully.
-- Manually edited SKILL.md files will be overwritten by sync. Back up customizations before syncing.
-- The `check` command makes network requests to verify upstream sources. It may be slow or fail if sources are unreachable.
+- Changes you made to an installed skill are overwritten by sync. Back them up first. Folders that this CLI did not install are left alone.
+- `check` downloads each source to compare it, so it can take a while.

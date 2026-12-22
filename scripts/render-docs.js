@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-const { loadCatalogData } = require('../lib/catalog-data.cjs');
-const { writeGeneratedDocs } = require('../lib/render-docs.cjs');
+import { loadCatalogData } from '../src/catalog/data.js';
+import { writeGeneratedDocs } from '../src/catalog/docs.js';
 
 const data = loadCatalogData();
 writeGeneratedDocs(data);

@@ -1,7 +1,7 @@
 name: Skill Request
 description: Suggest a skill to add
-title: "[Curation] "
-labels: ["skill-request"]
+title: '[Curation] '
+labels: ['skill-request']
 body:
   - type: markdown
     attributes:

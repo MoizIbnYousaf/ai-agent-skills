@@ -2,6 +2,64 @@
 
 All notable changes to this project will be documented in this file.
 
+## [5.0.0] - 2026-12-21
+
+### Changed
+- The code moved from two large files into small ES modules under `src/`, with one file per command.
+- Node 22 or newer is required.
+- The terminal browser is new. Search as you type, filter by shelf or set, and read a skill next to the list. It follows your terminal's light or dark background and works with the mouse. It is built with [tui](https://github.com/vercel-labs/tui).
+- Installing from the browser no longer closes it.
+- YAML is the only dependency left. `npm audit` reports no known vulnerabilities.
+- An unknown agent name now stops with an error. Install, sync and uninstall used to act on Claude Code's skills instead.
+- The `mktg` collection matches marketing-cli 0.9.0: 33 skills that no longer exist upstream are gone and 8 new ones are in.
+
+- `check` compares each installed skill with its source. It used to report what was installed without comparing anything.
+- `validate` checks the whole library when you run it inside one.
+- Options that do not exist, options without their value and extra arguments stop a command. They used to be ignored, so `uninstall pdf --dryrun` removed the skill.
+- Installs follow the agent you choose with `config`.
+- Output that goes to a file or a pipe has no color codes, and `NO_COLOR` is respected.
+
+### Security
+- A skill folder that this CLI did not install is left alone by `install` and `sync`. Use `--force` to replace it.
+- A skill's name can no longer lead outside the skills folder, or stand for the whole folder.
+- Links in a downloaded repository are not followed out of it, and a shared library cannot install files from your computer.
+- An update is prepared next to the installed skill and then swapped in, so a failure halfway keeps what you had.
+
+### Fixed
+- Commands that fail now exit with an error code. Installing, syncing, removing or reading about a skill that does not exist used to exit as if it had worked.
+- A sync that fails keeps the installed skill. It used to delete it.
+- A Git password stored in a source URL no longer appears in error messages.
+- `init-library --dry-run` no longer creates the folder, and works with `--import`.
+- `curate` with nothing to change says so. `add` keeps the tags and labels you give it. `vendor` and `catalog` respect `--feature` and `--ref`.
+- Installing one skill to two agents counts it once.
+- Letters that are shortcuts can be typed in the terminal browser's text fields.
+- Opening a link from the terminal browser works on Windows and Linux.
+- Installing a collection downloads each repository once. It used to clone the repository again for every skill.
+- A failed download no longer leaves a temporary folder behind.
+- `doctor` counted every check twice in its text output.
+- The value after `--ref` is no longer mistaken for a skill name.
+- The `llm-application-dev` example no longer uses a retired Claude model. Thanks to kasparovabi.
+- The first use of `--collection` in your own library creates the collection. The guides described this, but it failed.
+- `curate --category` works.
+- A skill whose name is a title, such as "My Skill", gets a folder name that the other commands accept.
+- A skill without a license is recorded as "Not stated" instead of MIT. The licenses of `figma`, `figma-implement-design`, `linear`, `security-best-practices` and `ask-questions-if-underspecified` are corrected.
+- `swift-concurrency` and `ios-simulator-skill` point at the folders their repositories use now.
+
+### Added
+- The terminal browser shows each skill's `SKILL.md`, loaded from its author's repository, and warns about lines that look like prompt injection.
+- The terminal browser can install a whole set, install for any agent, and copy the install command.
+- Three new collections: `pstack` (58 skills), `emil-kowalski` (22) and `matt-pocock` (30).
+- `--agent rovo` installs for the Rovo CLI. Thanks to sraizada42.
+- `--force` for installs, `--flag=value`, and `--help` after any command.
+- License notices for the bundled work of other people, in `THIRD_PARTY_LICENSES.md`.
+- `npm run check:upstreams` confirms that every cataloged skill still exists upstream. It runs weekly on GitHub.
+
+## [4.3.2] - 2026-05-05
+
+### Changed
+- Synced the marketing skills. The `mktg` collection has 53 skills.
+- `figma-implement-design` replaces `frontend-skill`, which was retired upstream.
+
 ## [4.3.1] - 2026-05-03
 
 ### Added

@@ -5,13 +5,13 @@ Use `add` when you want a workspace entry but do not want to vendor the source.
 From the bundled reference library:
 
 ```bash
-npx ai-agent-skills add frontend-design --area frontend --branch Implementation --why "I want this on my shelf."
+npx ai-agent-skills add frontend-design --area frontend --branch Implementation --why "Our default for new screens."
 ```
 
 From a GitHub repo:
 
 ```bash
-npx ai-agent-skills add anthropics/skills --skill ask-questions-if-underspecified --area workflow --branch Planning --why "I use this to tighten vague requests."
+npx ai-agent-skills add anthropics/skills --skill webapp-testing --area workflow --branch Testing --why "Adds browser checks to our test work."
 ```
 
 `add` writes to the active workspace only.
@@ -32,4 +32,4 @@ You still choose:
 - branch
 - why it belongs
 
-That keeps the workspace shaped like your own library instead of becoming a blind copy.
+So the facts come from the author and the judgment comes from you.

@@ -1,34 +1,27 @@
-name: Validate Skills
+name: Validate
 
 on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   validate:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
     steps:
       - uses: actions/checkout@v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: '18'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Validate catalog
-        run: node scripts/validate.js
-
-      - name: Run tests
-        run: node test.js
-
-      - name: Validate CLI loads
-        run: node cli.js list > /dev/null && echo "✓ CLI loads successfully"
-
-      - name: Verify publish surface
-        run: npm pack --dry-run 2>&1 && echo "✓ Package contents verified"
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run validate
+      - run: npm test
+      - run: npm pack --dry-run

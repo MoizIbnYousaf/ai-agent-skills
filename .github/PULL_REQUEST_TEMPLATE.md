@@ -29,7 +29,7 @@ Explain why this is worth keeping in this repo.
 - [ ] Added entry to `skills.json`
 - [ ] Added the skill to a collection if it clearly belongs on one
 - [ ] Tested the skill works as expected
-- [ ] Ran `node test.js`
+- [ ] Ran `npm test` and `npm run lint`
 
 ## Attribution
 
