@@ -1,14 +1,18 @@
-import { Input, drawBox, inset, split, text, truncate, widthOf } from '../../vendor/tui/index.js';
+import { Input, inset, paint, split, text, truncate, widthOf } from '../../vendor/tui/index.js';
 import { getInstallCommand, getInstallCommandForAgent } from '../catalog/install-commands.js';
+import { arrangeBooks, findBook, getBookshelves } from './bookcase.js';
 import { getNeighbors } from './catalog.js';
-import { editDialog, installDialog, libraryDialog } from './dialogs.js';
+import { editDialog, installDialog, libraryDialog, setDialog } from './dialogs.js';
 import { findAction, getHelp, getHints, isKey } from './keys.js';
-import { ALL, buildRows, getSets, getShelves } from './rows.js';
+import { ALL, buildRows, findSkills, getSets, getShelves } from './rows.js';
 import { pickTheme } from './theme.js';
+import { isOpening, labelColumns } from './views/bookcase.js';
 import { drawDialog, drawHelp } from './views/dialog.js';
 import { drawPills, drawRight, drawSpans } from './views/draw.js';
+import { drawHome, planHome } from './views/home.js';
 import { buildCardLines, cardTextWidth, drawSkillCard } from './views/skill-card.js';
 import { drawSkillList } from './views/skill-list.js';
+import { drawLogo, toWordmark } from './views/wordmark.js';
 
 const SMALLEST = { columns: 40, rows: 12 };
 const TWO_CARDS_COLUMNS = 76;
@@ -30,11 +34,22 @@ function fitHints(hints, columns) {
  * The skill browser: plain state, a `view` that draws all of it, and `keys` that change it.
  * `services` does everything outside the screen, so tests can run the browser without a terminal or a network:
  * `loadCatalog`, `loadSkillFile`, `listRepoSkills`, `runCli`, `openUrl`, `reviewQueue` and `close`.
+ * With `motion` the books are put on their shelves when it opens, until the first key.
  */
-export function createBrowser({ title, agent = null, scope = 'global', canEdit = false, services }) {
+export function createBrowser({
+  title,
+  agent = null,
+  scope = 'global',
+  canEdit = false,
+  motion = false,
+  services,
+}) {
   let catalog = services.loadCatalog();
   const state = {
-    mode: catalog.skills.length > 0 ? 'search' : 'list',
+    mode: catalog.skills.length > 0 ? 'home' : 'list',
+    /** What is chosen on the bookcase: a book, the name of its shelf, or the row of sets. */
+    stop: 'books',
+    book: null,
     query: '',
     shelf: ALL,
     set: ALL,
@@ -51,7 +66,9 @@ export function createBrowser({ title, agent = null, scope = 'global', canEdit =
   const finished = [];
   let frameNow = null;
   let hits = [];
-  let layout = { cardLast: 0, page: 10, listOnly: false };
+  let layout = { cardLast: 0, page: 10, listOnly: false, lines: [] };
+  let bookshelves = getBookshelves(catalog);
+  let isMoving = motion;
   let rowsCache = null;
   let cardCache = null;
   let pending = Promise.resolve();
@@ -66,12 +83,33 @@ export function createBrowser({ title, agent = null, scope = 'global', canEdit =
     const key = `${state.query}\n${state.shelf}\n${state.set}`;
     if (rowsCache?.key !== key) {
       const rows = buildRows(catalog, state);
-      rowsCache = { key, rows, skills: rows.flatMap((row) => row.skill || []) };
+      const found = findSkills(catalog, state);
+      rowsCache = {
+        key,
+        rows,
+        skills: rows.flatMap((row) => row.skill || []),
+        lit: new Set(found),
+        shelves: getShelves(catalog, found),
+      };
     }
     return rowsCache;
   }
 
-  const currentSkill = () => rowsNow().skills[state.selected] || null;
+  const isSearching = () => state.query.trim() !== '';
+  const isLit = (skill) => rowsNow().lit.has(skill);
+
+  /** The chosen book on the bookcase. A set or another library can take the light off it. */
+  function currentBook() {
+    if (state.book && isLit(state.book)) return state.book;
+    return bookshelves.flatMap((shelf) => shelf.books).find(isLit) || null;
+  }
+
+  const currentSkill = () =>
+    state.mode === 'home' && !isSearching() ? currentBook() : rowsNow().skills[state.selected] || null;
+  const currentShelf = () => {
+    const book = currentBook();
+    return bookshelves.find(({ id }) => id === (state.stop === 'shelf' ? state.shelfOn : book?.workArea));
+  };
   const currentSet = () =>
     state.set === ALL ? null : catalog.collections.find(({ id }) => id === state.set);
   const context = () => ({
@@ -79,12 +117,14 @@ export function createBrowser({ title, agent = null, scope = 'global', canEdit =
     set: currentSet(),
     hasSets: getSets(catalog).length > 0,
     canEdit,
+    query: state.query,
   });
 
   function loadFile(delay) {
     clearTimeout(loadTimer);
     const skill = currentSkill();
-    if (!skill || files.has(skill.name) || (layout.listOnly && state.mode !== 'skill')) return;
+    if (!skill || files.has(skill.name) || state.mode === 'home') return;
+    if (layout.listOnly && state.mode !== 'skill') return;
     loadTimer = setTimeout(async () => {
       files.set(skill.name, { state: 'loading' });
       redraw();
@@ -111,6 +151,7 @@ export function createBrowser({ title, agent = null, scope = 'global', canEdit =
 
   function filter(change) {
     Object.assign(state, change, { listOffset: 0 });
+    if (isSearching()) state.stop = 'books';
     select(0);
   }
 
@@ -122,6 +163,9 @@ export function createBrowser({ title, agent = null, scope = 'global', canEdit =
   /** Read the library again after a change, and stay on the same skill where possible. */
   function refresh(name = currentSkill()?.name) {
     catalog = services.loadCatalog();
+    bookshelves = getBookshelves(catalog);
+    state.book = catalog.skills.find((skill) => skill.name === state.book?.name) || null;
+    if (state.mode === 'home' && catalog.skills.length === 0) state.mode = 'list';
     rowsCache = null;
     cardCache = null;
     if (!getShelves(catalog).some(({ id }) => id === state.shelf)) state.shelf = ALL;
@@ -197,7 +241,7 @@ export function createBrowser({ title, agent = null, scope = 'global', canEdit =
     isWorkspace: catalog.mode === 'workspace',
     show,
     close,
-    shelves: () => catalog.areas,
+    shelves: () => catalog.areas.filter((area) => !area.isUnlisted),
     reviewQueue: services.reviewQueue,
     find: (source) => work(`Reading ${source}`, () => services.listRepoSkills(source)),
     install({ name, args, done }) {
@@ -223,31 +267,134 @@ export function createBrowser({ title, agent = null, scope = 'global', canEdit =
   };
   const move = (step) => (state.mode === 'skill' ? scrollCard(step) : select(state.selected + step));
 
+  // The bookcase. While a search is on, the arrows go through its results instead.
+
+  function moveBook(direction) {
+    const book = findBook(layout.lines, currentBook(), direction, isLit);
+    if (book) state.book = book;
+    return Boolean(book);
+  }
+
+  function moveShelf(step) {
+    const index = bookshelves.findIndex((shelf) => shelf === currentShelf()) + step;
+    const shelf = bookshelves[(index + bookshelves.length) % bookshelves.length];
+    state.stop = 'shelf';
+    state.shelfOn = shelf.id;
+    state.book = shelf.books.find(isLit) || state.book;
+  }
+
+  function moveSet(step) {
+    filter({ set: cycle(getSets(catalog), state.set, step) });
+  }
+
+  const home = {
+    left() {
+      if (state.stop === 'sets') return moveSet(-1);
+      if (state.stop === 'shelf') return undefined;
+      const shelf = currentShelf();
+      const isFirst = shelf?.books.find(isLit) === currentBook();
+      if (isFirst) Object.assign(state, { stop: 'shelf', shelfOn: shelf.id });
+      else moveBook('left');
+      return undefined;
+    },
+    right() {
+      if (state.stop === 'sets') moveSet(1);
+      else if (state.stop === 'books') moveBook('right');
+      else {
+        state.book = currentShelf().books.find(isLit) || state.book;
+        state.stop = 'books';
+      }
+    },
+    up() {
+      if (state.stop === 'sets') state.stop = 'books';
+      else if (state.stop === 'books') moveBook('up');
+      else if (currentShelf() !== bookshelves[0]) moveShelf(-1);
+    },
+    down() {
+      const canReachSets = layout.hasSetRow;
+      if (state.stop === 'books') {
+        if (!moveBook('down') && canReachSets) state.stop = 'sets';
+      } else if (state.stop === 'shelf') {
+        if (currentShelf() !== bookshelves.at(-1)) moveShelf(1);
+        else if (canReachSets) state.stop = 'sets';
+      }
+    },
+    open() {
+      if (state.stop === 'sets' && state.set === ALL) return actions.pickSet();
+      if (state.stop === 'sets') return openList({});
+      if (state.stop === 'shelf') return openShelf(currentShelf());
+      const book = currentSkill();
+      if (book) openBook(book);
+      return undefined;
+    },
+  };
+
+  function openList(change) {
+    filter(change);
+    state.mode = 'list';
+    loadFile(LOAD_DELAY_MS);
+  }
+
+  function openShelf(shelf) {
+    const hasLit = shelf.books.some(isLit);
+    openList({ shelf: shelf.id, ...(hasLit ? {} : { set: ALL, query: '' }) });
+  }
+
+  /** Read a book. The list next to it is the search or the set it was found in, or else its shelf. */
+  function openBook(book) {
+    const isPlain = !isSearching() && state.set === ALL;
+    filter({ shelf: isPlain ? book.workArea : ALL });
+    select(rowsNow().skills.indexOf(book));
+    state.mode = 'skill';
+    loadFile(0);
+  }
+
+  function goHome() {
+    const skill = currentSkill();
+    filter({ shelf: ALL });
+    select(Math.max(0, rowsNow().skills.indexOf(skill)));
+    Object.assign(state, { mode: 'home', stop: 'books', book: skill });
+  }
+
   const actions = {
+    left: home.left,
+    right: home.right,
     toList() {
       state.mode = 'list';
     },
     up() {
-      if (state.mode === 'list' && state.selected === 0) actions.search();
+      if (state.mode === 'home' && !isSearching()) home.up();
+      else if (state.mode === 'list' && state.selected === 0) actions.search();
       else move(-1);
     },
-    down: () => move(1),
+    down() {
+      if (state.mode === 'home' && !isSearching()) home.down();
+      else move(1);
+    },
     pageUp: () => move(-layout.page),
     pageDown: () => move(layout.page),
     first: () => move(-Infinity),
     last: () => move(Infinity),
     open() {
-      if (!currentSkill()) return;
+      if (state.mode === 'home') return home.open();
+      if (!currentSkill()) return undefined;
       state.mode = 'skill';
       loadFile(0);
+      return undefined;
     },
     search() {
-      state.mode = 'search';
+      if (state.mode !== 'home') state.mode = 'search';
     },
-    nextShelf: () => filter({ shelf: cycle(getShelves(catalog), state.shelf, 1) }),
-    previousShelf: () => filter({ shelf: cycle(getShelves(catalog), state.shelf, -1) }),
-    nextSet: () => filter({ set: cycle(getSets(catalog), state.set, 1) }),
-    previousSet: () => filter({ set: cycle(getSets(catalog), state.set, -1) }),
+    nextShelf: () => goToShelf(1),
+    previousShelf: () => goToShelf(-1),
+    pickSet() {
+      show(
+        setDialog(getSets(catalog), state.set, (set) => {
+          filter({ set });
+          if (state.mode === 'skill') state.mode = 'list';
+        }),
+      );
+    },
     install() {
       const skill = currentSkill();
       if (skill) show(installDialog(library, { name: skill.name, args: [skill.name] }));
@@ -274,10 +421,13 @@ export function createBrowser({ title, agent = null, scope = 'global', canEdit =
     edit: () => show(editDialog(library, currentSkill())),
     libraryMenu: () => show(libraryDialog(library)),
     back() {
+      const isEmpty = catalog.skills.length === 0;
       if (state.mode === 'skill') state.mode = 'list';
+      else if (state.mode === 'list' && !isEmpty) goHome();
       else if (state.query) filter({ query: '' });
-      else if (state.shelf !== ALL || state.set !== ALL) filter({ shelf: ALL, set: ALL });
       else if (state.mode === 'search') state.mode = 'list';
+      else if (state.set !== ALL) Object.assign(state, { set: ALL, stop: 'books' });
+      else if (state.stop !== 'books') state.stop = 'books';
       else services.close();
     },
     help() {
@@ -285,6 +435,13 @@ export function createBrowser({ title, agent = null, scope = 'global', canEdit =
     },
     quit: () => services.close(),
   };
+
+  function goToShelf(step) {
+    if (state.mode !== 'home') return filter({ shelf: cycle(getShelves(catalog), state.shelf, step) });
+    // The arrows and tab walk along the shelves, so a search has to make way.
+    if (state.query) filter({ query: '' });
+    return moveShelf(step);
+  }
 
   // Keys and mouse
 
@@ -323,7 +480,8 @@ export function createBrowser({ title, agent = null, scope = 'global', canEdit =
     if (step && state.dialog?.items) {
       handleDialogKey({ name: step < 0 ? 'up' : 'down' });
     } else if (step && !state.dialog) {
-      if (layout.card && contains(layout.card, mouse)) scrollCard(step * 3);
+      if (state.mode === 'home') step < 0 ? actions.up() : actions.down();
+      else if (layout.card && contains(layout.card, mouse)) scrollCard(step * 3);
       else select(state.selected + step);
     } else if (mouse.action === 'press' && mouse.button === 'left') {
       // The last thing drawn is on top.
@@ -332,7 +490,16 @@ export function createBrowser({ title, agent = null, scope = 'global', canEdit =
     return true;
   }
 
+  /** The first letter typed on the bookcase, or a paste. The search box takes the rest. */
+  function startSearch(key) {
+    const isTyped = key.name === 'paste' || (key.name === 'char' && !key.ctrl && !key.alt);
+    const query = isTyped ? key.text.replace(/\s+/g, ' ').trimStart() : '';
+    if (query) filter({ query });
+    return Boolean(query);
+  }
+
   function keys(key) {
+    isMoving = false;
     if (isKey(key, 'ctrl+c')) {
       services.close();
       return true;
@@ -347,6 +514,7 @@ export function createBrowser({ title, agent = null, scope = 'global', canEdit =
       return true;
     }
     const action = findAction(key, state.mode, context());
+    if (!action && state.mode === 'home' && !state.query) return startSearch(key);
     if (!action) return false;
     actions[action]();
     return true;
@@ -358,39 +526,52 @@ export function createBrowser({ title, agent = null, scope = 'global', canEdit =
     const { skills } = rowsNow();
     const isFiltered = skills.length !== catalog.skills.length;
     const count = isFiltered ? `${skills.length} of ${catalog.skills.length}` : `${skills.length} skills`;
-    drawSpans(frame, rect, rect.y, [
-      { text: '◆ ', style: theme.accent },
-      { text: truncate(title, rect.columns - widthOf(count) - 4), style: theme.strong },
-    ]);
+    const end = drawLogo(frame, rect.x, rect.y, theme, Math.min(6, bookshelves.length || 1));
+    const name = truncate(title, rect.x + rect.columns - end - widthOf(count) - 3);
+    text(frame, end + 1, rect.y, name, theme.strong);
+    hits.push({ ...rect, columns: end + 1 + widthOf(name) - rect.x, run: goHome });
     drawRight(frame, rect, rect.y, count, theme.muted);
   }
 
+  /** The button that opens the sets, at the right end of the search box. Returns the columns it takes. */
+  function drawSetButton(frame, row, theme) {
+    if (getSets(catalog).length === 0) return 0;
+    const set = currentSet();
+    const label = ` ${truncate(set ? set.title : 'Sets', Math.floor(row.columns / 3))} ▾ `;
+    const columns = widthOf(label);
+    const x = row.x + row.columns - columns;
+    text(frame, x, row.y, label, set ? theme.pillOn : theme.raised.button);
+    hits.push({ x, y: row.y, columns, rows: 1, run: actions.pickSet });
+    return columns + 1;
+  }
+
   function drawSearch(frame, rect, theme) {
-    const isActive = state.mode === 'search';
-    const box = rect.rows === 3;
-    const inner = box
-      ? inset(
-          drawBox(frame.cells, rect, {
-            border: 'rounded',
-            style: frame.styles.style(isActive ? theme.borderOn : theme.border),
-          }),
-          [0, 1],
-        )
-      : rect;
+    const { raised } = theme;
+    const isActive = state.mode === 'search' || state.mode === 'home';
+    const middle = { ...rect, y: rect.y + Math.floor(rect.rows / 2), rows: 1 };
+    if (rect.rows === 3 && theme.raisedEdge) {
+      text(frame, rect.x, rect.y, '▄'.repeat(rect.columns), theme.raisedEdge);
+      text(frame, rect.x, rect.y + 2, '▀'.repeat(rect.columns), theme.raisedEdge);
+    }
+    paint(frame, middle, raised.surface);
     hits.push({ ...rect, run: actions.search });
 
-    text(frame, inner.x, inner.y, '⌕', isActive ? theme.accent : theme.muted);
-    const field = { ...inner, x: inner.x + 2, columns: inner.columns - 2 };
-    const placeholder = 'Search by name, topic or author';
+    text(frame, middle.x + 1, middle.y, '⌕', isActive ? raised.accent : raised.muted);
+    const used = drawSetButton(frame, { ...middle, columns: middle.columns - 1 }, theme);
+    const field = { ...middle, x: middle.x + 3, columns: middle.columns - 5 - used };
+    const placeholder = truncate(
+      state.mode === 'home' ? 'Type to search by name, topic or author' : 'Search by name, topic or author',
+      field.columns,
+    );
     if (!isActive || state.dialog || state.help) {
-      text(
-        frame,
-        field.x,
-        field.y,
-        state.query || placeholder,
-        state.query ? theme.strong : theme.faint,
-        field,
-      );
+      const style = state.query ? raised.strong : raised.faint;
+      text(frame, field.x, field.y, state.query || placeholder, style, field);
+      return;
+    }
+    // Without text there is nothing to edit, and the arrows belong to the bookcase. `keys` starts a search.
+    if (state.mode === 'home' && !state.query) {
+      text(frame, field.x, field.y, placeholder, raised.faint, field);
+      frame.cursor = { x: field.x, y: field.y };
       return;
     }
     Input.Root(
@@ -404,8 +585,8 @@ export function createBrowser({ title, agent = null, scope = 'global', canEdit =
         // Out of the Tab order, so that Tab reaches onKey and changes the shelf.
         tabIndex: -1,
         onValueChange: (query) => filter({ query }),
-        onKey: (key) => Boolean(findAction(key, 'search', context())) && keys(key),
-        theme: { surface: theme.text, primary: theme.strong, muted: theme.faint },
+        onKey: (key) => Boolean(findAction(key, state.mode, context())) && keys(key),
+        theme: { surface: raised.text, primary: raised.strong, muted: raised.faint },
       },
       (root) => Input.Field(root, field),
     );
@@ -415,19 +596,7 @@ export function createBrowser({ title, agent = null, scope = 'global', canEdit =
     if (catalog.skills.length === 0) {
       return ['This library is empty.', canEdit ? 'Press : to add your first skill.' : ''];
     }
-    return ['Nothing matches.', 'Press esc to clear the search and filters.'];
-  }
-
-  function describeList() {
-    const set = currentSet();
-    const shelf = getShelves(catalog).find(({ id }) => id === state.shelf);
-    return [
-      state.shelf === ALL && !set ? 'Skills' : null,
-      state.shelf === ALL ? null : shelf.title,
-      set?.title,
-    ]
-      .filter(Boolean)
-      .join(' · ');
+    return ['Nothing matches.', 'Press esc to go back.'];
   }
 
   function drawFooter(frame, rect, theme) {
@@ -454,30 +623,28 @@ export function createBrowser({ title, agent = null, scope = 'global', canEdit =
     drawSpans(frame, rect, rect.y, spans, hits);
   }
 
+  const hueOf = (workArea) =>
+    Math.max(
+      0,
+      catalog.areas.findIndex(({ id }) => id === workArea),
+    );
+
   function drawMain(frame, rect, theme) {
     const { rows } = rowsNow();
     const skill = currentSkill();
-    const hueOf = (workArea) =>
-      theme.hue(
-        Math.max(
-          0,
-          catalog.areas.findIndex(({ id }) => id === workArea),
-        ),
-      );
     const listOnly = rect.columns < TWO_CARDS_COLUMNS;
     const listColumns = Math.max(
       LIST_COLUMNS.min,
       Math.min(LIST_COLUMNS.max, Math.floor(rect.columns * 0.4)),
     );
-    const [listRect, cardRect] = listOnly ? [rect, rect] : split(rect, 'columns', [listColumns, -1], 1);
-    layout = { cardLast: 0, page: Math.max(1, rect.rows - 4), listOnly, card: null };
+    const [listRect, cardRect] = listOnly ? [rect, rect] : split(rect, 'columns', [listColumns, -1], 2);
+    layout = { cardLast: 0, page: Math.max(1, rect.rows - 4), listOnly, card: null, lines: [] };
 
     if (!listOnly || state.mode !== 'skill') {
       state.listOffset = drawSkillList(frame, listRect, {
         rows,
         selectedSkill: skill,
         offset: state.listOffset,
-        title: describeList(),
         query: state.query,
         isFocused: state.mode === 'list',
         theme,
@@ -512,14 +679,112 @@ export function createBrowser({ title, agent = null, scope = 'global', canEdit =
       skill,
       lines: cardCache?.lines || [],
       offset: state.cardOffset,
+      hue: skill ? hueOf(skill.workArea) : 0,
       isFocused: state.mode === 'skill',
       theme,
       hits,
     });
   }
 
+  function drawHomeScreen(frame, rect, theme) {
+    const [main, footer] = split(rect, 'rows', [-1, 1]);
+    const sets = getSets(catalog);
+    const labels = labelColumns(bookshelves, rect.columns);
+    const lines = arrangeBooks(bookshelves, rect.columns - labels - 1);
+    const wordmark = toWordmark(title);
+    const hasWordmark = Boolean(wordmark) && widthOf(wordmark[0]) + 24 <= rect.columns;
+    const layoutOfHome = planHome(main.rows, { lines, hasSets: sets.length > 0, hasWordmark });
+    layout = { ...layout, card: null, page: layoutOfHome.plan.preview, lines };
+    layout.hasSetRow = layoutOfHome.plan.sets > 0;
+
+    const { lit, skills } = rowsNow();
+    const installed = catalog.skills.filter((skill) => skill.installStateLabel).length;
+    const total = catalog.skills.length;
+    const time = isMoving && isOpening(frame.time) ? frame.time : null;
+    if (time === null) isMoving = false;
+    else frame.animate();
+
+    drawHome(frame, main, {
+      home: layoutOfHome,
+      title,
+      wordmark: hasWordmark ? wordmark : null,
+      facts: {
+        count: lit.size === total ? `${total} skills` : `${lit.size} of ${total} skills`,
+        // In the color that marks these books on the shelves.
+        installed: installed > 0 ? `${installed} installed` : '',
+      },
+      shelves: bookshelves,
+      lines,
+      labels,
+      time,
+      isLit,
+      isFiltered: lit.size !== total,
+      selected: currentSkill(),
+      stop: state.stop,
+      shelf: currentShelf(),
+      shelfOn: state.stop === 'shelf' ? state.shelfOn : null,
+      set: currentSet(),
+      sets,
+      activeSet: state.set,
+      query: state.query,
+      skills,
+      theme,
+      hueOf,
+      hits,
+      drawSearch: (part) => drawSearch(frame, part, theme),
+      open: home.open,
+      pickSet: actions.pickSet,
+      chooseSet(set) {
+        filter({ query: '', set });
+        state.stop = 'sets';
+      },
+      chooseShelf(shelf) {
+        if (state.stop === 'shelf' && state.shelfOn === shelf.id) openShelf(shelf);
+        else Object.assign(state, { stop: 'shelf', shelfOn: shelf.id, query: '' });
+      },
+      chooseBook(skill) {
+        const isAgain = state.stop === 'books' && skill === currentSkill();
+        if (isAgain) return openBook(skill);
+        state.stop = 'books';
+        state.book = skill;
+        if (isSearching() && isLit(skill)) select(skills.indexOf(skill));
+        else if (!isLit(skill)) filter({ query: '', set: ALL });
+        return undefined;
+      },
+    });
+    drawFooter(frame, footer, theme);
+  }
+
+  function drawLibrary(frame, rect, theme) {
+    const isRoomy = rect.rows >= 24;
+    const gap = isRoomy ? 1 : 0;
+    const [, header, , search, , shelfRow, , main, , footer] = split(rect, 'rows', [
+      rect.rows >= 30 ? 1 : 0,
+      1,
+      gap,
+      1,
+      gap,
+      1,
+      rect.rows >= 16 ? 1 : 0,
+      -1,
+      rect.rows >= 28 ? 1 : 0,
+      1,
+    ]);
+    const { shelves } = rowsNow();
+
+    drawHeader(frame, header, theme);
+    drawSearch(frame, search, theme);
+    drawPills(frame, shelfRow, shelves, {
+      active: shelves.findIndex(({ id }) => id === state.shelf),
+      choose: (index) => filter({ shelf: shelves[index].id }),
+      theme,
+      hits,
+    });
+    drawMain(frame, main, theme);
+    drawFooter(frame, footer, theme);
+  }
+
   function view(frame) {
-    const isFirst = !frameNow;
     frameNow = frame;
     hits = [];
     const theme = pickTheme(frame.background);
@@ -530,30 +795,9 @@ export function createBrowser({ title, agent = null, scope = 'global', canEdit =
       return;
     }
 
-    const isRoomy = rows >= 24;
-    const sets = getSets(catalog);
-    const shelves = getShelves(catalog);
-    const gap = isRoomy ? 1 : 0;
-    const [header, , search, shelfRow, setRow, , main, footer] = split(
-      inset(frame.rect, [0, columns >= 60 ? 2 : 0]),
-      'rows',
-      [1, gap, isRoomy ? 3 : 1, 1, sets.length > 0 && rows >= 18 ? 1 : 0, gap, -1, 1],
-    );
-
-    drawHeader(frame, header, theme);
-    drawSearch(frame, search, theme);
-    const pills = (rect, options, name, activeStyle) =>
-      drawPills(frame, rect, options, {
-        active: options.findIndex(({ id }) => id === state[name]),
-        activeStyle,
-        choose: (index) => filter({ [name]: options[index].id }),
-        theme,
-        hits,
-      });
-    pills(shelfRow, shelves, 'shelf', theme.pillOn);
-    if (setRow.rows > 0) pills(setRow, sets, 'set', theme.buttonOn);
-    drawMain(frame, main, theme);
-    drawFooter(frame, footer, theme);
+    const screen = inset(frame.rect, [0, columns >= 60 ? 2 : 0]);
+    if (state.mode === 'home') drawHomeScreen(frame, screen, theme);
+    else drawLibrary(frame, screen, theme);
 
     if (state.dialog) {
       hits = [{ ...frame.rect, run: close }];
@@ -568,7 +812,6 @@ export function createBrowser({ title, agent = null, scope = 'global', canEdit =
       });
     }
     if (state.help) drawHelp(frame, state.help, theme);
-    if (isFirst) loadFile(0);
   }
 
   return {

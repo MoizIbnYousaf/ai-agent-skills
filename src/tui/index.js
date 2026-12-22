@@ -28,6 +28,7 @@ export async function launchTui({ agent = null, scope = 'global' } = {}) {
     agent,
     scope,
     canEdit: canEditLibrary(context),
+    motion: Boolean(process.stdout.isTTY),
     services: {
       loadCatalog: () => buildCatalog(context),
       loadSkillFile,

@@ -31,6 +31,23 @@ export function installDialog(library, { name, args }) {
   };
 }
 
+/** Choose a set. The one that is on now is selected. */
+export function setDialog(sets, active, choose) {
+  return {
+    title: 'Sets',
+    note: 'Skills that go together.',
+    index: Math.max(
+      0,
+      sets.findIndex(({ id }) => id === active),
+    ),
+    items: sets.map(({ id, title, description, count }) => ({
+      label: title,
+      note: count === undefined ? description : `${String(count).padStart(3)}  ${description}`,
+      choose: () => choose(id),
+    })),
+  };
+}
+
 const shelfItems = (library, choose) =>
   library.shelves().map(({ id, title, description }) => ({
     label: title,

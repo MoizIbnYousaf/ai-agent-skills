@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [5.1.0] - 2026-12-21
+
+### Changed
+- The terminal browser opens on a bookcase: a shelf for each work area and a book for each skill. Books light up as you type or choose a set, and the ones you have installed are marked.
+- Enter on a book opens it next to the rest of its shelf. Esc goes back one step at a time, to the bookcase and then out.
+- The list and the open skill stand on surfaces mixed from your terminal's own background, in place of boxes.
+- Sets are in one menu, on `f` in the list and `ctrl+s` anywhere else. `F` no longer goes to the previous set.
+- While you search, each shelf above the list shows how many matches it has.
+
 ## [5.0.0] - 2026-12-21
 
 ### Changed

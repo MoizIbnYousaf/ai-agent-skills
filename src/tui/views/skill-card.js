@@ -1,13 +1,23 @@
-import { createMarkdown, drawBox, inset, truncate, widthOf, wrap } from '../../../vendor/tui/index.js';
-import { drawRight, drawScrollbar, drawSpans } from './draw.js';
+import {
+  createMarkdown,
+  inset,
+  mergeStyles,
+  paint,
+  text,
+  truncate,
+  widthOf,
+  wrap,
+} from '../../../vendor/tui/index.js';
+import { drawRight, drawScrollbar, drawSpans, rightOf } from './draw.js';
 
-const SPACE = { text: ' ', style: {} };
+const FACT_COLUMNS = 14;
+const COVER = { tall: 4, short: 2 };
 
 const paragraph = (value, width, style, bar = []) =>
   wrap(value, width - (bar.length > 0 ? 2 : 0)).map((line) => [...bar, { text: line, style }]);
 
 /** Buttons side by side, on as many lines as they need. */
-function wrapButtons(buttons, width) {
+function wrapButtons(buttons, width, space) {
   const lines = [[]];
   let used = 0;
   for (const button of buttons) {
@@ -15,7 +25,7 @@ function wrapButtons(buttons, width) {
       lines.push([]);
       used = 0;
     }
-    lines.at(-1).push(button, SPACE);
+    lines.at(-1).push(button, { text: ' ', style: space });
     used += widthOf(button.text) + 1;
   }
   return lines;
@@ -28,29 +38,42 @@ function buttonLines({ skill, theme, actions }, width) {
     : { text: ' Install  i ', run: actions.install };
   return wrapButtons(
     [
-      { ...main, style: theme.pillOn },
+      { ...main, style: theme.buttonOn },
       installed && { text: ' Install elsewhere  i ', style: theme.button, run: actions.install },
       skill.sourceUrl && { text: ' Source  o ', style: theme.button, run: actions.openSource },
       { text: ' Copy command  y ', style: theme.button, run: actions.copyCommand },
     ].filter(Boolean),
     width,
+    theme.text,
   );
 }
 
-function section(title, lines, theme) {
-  return lines.length > 0 ? [[], [{ text: title, style: theme.accent }], ...lines] : [];
+/** A label at the left, and what it says in the column next to it. */
+function factLines(facts, width, theme) {
+  return facts
+    .filter(({ value }) => value)
+    .flatMap(({ label, value, style = theme.text }) =>
+      wrap(value, width - FACT_COLUMNS).map((line, index) => [
+        { text: (index === 0 ? label : '').padEnd(FACT_COLUMNS), style: theme.muted },
+        { text: line, style },
+      ]),
+    );
 }
 
 function fileLines({ skill, file, frame, theme }, width) {
   const rule = [
-    { text: '── ', style: theme.border },
     { text: 'SKILL.md ', style: theme.accent },
-    { text: '─'.repeat(Math.max(0, width - 12)), style: theme.border },
+    { text: '─'.repeat(Math.max(0, width - 9)), style: theme.line },
   ];
   const note = (value, style = theme.muted) => paragraph(value, width, style);
 
   if (file?.state === 'ready') {
-    const markdown = createMarkdown(frame.styles, theme.markdown).lines(file.markdown, width);
+    // Its plain text has no background of its own, which would leave holes in the surface.
+    const styles = {
+      ...frame.styles,
+      style: (input) => frame.styles.style(mergeStyles(theme.text, input)),
+    };
+    const markdown = createMarkdown(styles, theme.markdown).lines(file.markdown, width);
     const warning = file.suspicious
       ? [
           ...note(
@@ -69,59 +92,76 @@ function fileLines({ skill, file, frame, theme }, width) {
   return [[], rule, [], ...note(file ? `Loading it from ${skill.source}…` : '')];
 }
 
-/** Everything the card says about a skill, one array of spans for each line. */
-export function buildCardLines(options, width) {
-  const { skill, theme, hueOf, similar } = options;
-  const facts = [skill.sourceTitle, skill.license, `${skill.workAreaTitle} / ${skill.branchTitle}`];
-  const names = (values) => paragraph(values.join(', '), width, theme.text);
+/** Everything the card says about a skill under its cover, one array of spans for each line. */
+export function buildCardLines({ theme: { raised: theme }, ...options }, width) {
+  const { skill, hueOf, similar } = options;
+  const bar = [{ text: '▌ ', style: theme.hue(hueOf(skill.workArea)) }];
+  const facts = [
+    { label: 'Status', value: skill.installStateLabel, style: theme.ok },
+    { label: 'Needs', value: skill.requiresTitles.join(', ') },
+    { label: 'In sets', value: skill.collections.join(', ') },
+    { label: 'Similar', value: similar.join(', ') },
+    { label: 'License', value: skill.license },
+  ];
 
   return [
-    ...paragraph(facts.filter(Boolean).join(' · '), width, theme.muted),
-    ...(skill.installStateLabel ? [[{ text: `✓ ${skill.installStateLabel}`, style: theme.ok }]] : []),
-    [],
-    ...buttonLines(options, width),
+    ...buttonLines({ ...options, theme }, width),
     [],
     ...paragraph(skill.description, width, theme.text),
-    ...section(
-      'Why it is here',
-      skill.whyHere
-        ? paragraph(skill.whyHere, width, theme.text, [{ text: '▎ ', style: hueOf(skill.workArea) }])
-        : [],
-      theme,
-    ),
-    ...section('Installs with it', skill.requiresTitles.length > 0 ? names(skill.requiresTitles) : [], theme),
-    ...section('In these sets', skill.collections.length > 0 ? names(skill.collections) : [], theme),
-    ...section('Similar', similar.length > 0 ? names(similar) : [], theme),
-    ...fileLines(options, width),
+    ...(skill.whyHere
+      ? [
+          [],
+          [{ text: 'Why it is here', style: theme.accent }],
+          ...paragraph(skill.whyHere, width, theme.text, bar),
+        ]
+      : []),
+    [],
+    ...factLines(facts, width, theme),
+    ...fileLines({ ...options, theme }, width),
   ];
 }
 
 function positionLabel(offset, last) {
   if (last <= 0) return '';
-  if (offset === 0) return ' Top ';
-  return offset >= last ? ' End ' : ` ${Math.round((offset / last) * 100)}% `;
+  if (offset === 0) return '';
+  return offset >= last ? 'End' : `${Math.round((offset / last) * 100)}%`;
 }
 
-/** The open skill in its card. Returns how far it can scroll. */
+/** The cover of the open book: a band in the color of its shelf. */
+function drawCover(frame, rect, { skill, hue, position, isFocused, theme }) {
+  const title = theme.cover(hue, isFocused);
+  const note = theme.coverNote(hue, isFocused);
+  paint(frame, rect, title);
+  const area = inset(rect, [rect.rows === COVER.tall ? 1 : 0, 2]);
+  text(frame, area.x, area.y, truncate(skill.name, area.columns - 5), title, area);
+  drawRight(frame, area, area.y, position, note);
+  const facts = `${skill.sourceTitle} · ${skill.workAreaTitle} / ${skill.branchTitle}`;
+  text(frame, area.x, area.y + 1, truncate(facts, area.columns), note, area);
+}
+
+/** The open skill: its cover, and under it a page that scrolls. Returns how far it can scroll. */
 export function drawSkillCard(frame, rect, options) {
-  const { skill, lines, offset, isFocused, theme, hits } = options;
-  const card = drawBox(frame.cells, rect, {
-    border: 'rounded',
-    style: frame.styles.style(isFocused ? theme.borderOn : theme.border),
-    title: skill ? truncate(skill.name, rect.columns - 14) : '',
-    titleStyle: frame.styles.style(isFocused ? theme.accent : theme.muted),
-  });
+  const { skill, lines, offset, hue, isFocused, theme, hits } = options;
+  paint(frame, rect, theme.raised.surface);
   if (!skill) return 0;
 
-  const area = inset(card, [0, 1]);
+  const coverRows = rect.rows >= 18 ? COVER.tall : COVER.short;
+  const page = { ...rect, y: rect.y + coverRows, rows: rect.rows - coverRows };
+  const area = inset(page, [rect.rows >= 14 ? 1 : 0, 2]);
+  area.rows = page.y + page.rows - area.y;
   const last = Math.max(0, lines.length - area.rows);
   const top = Math.min(offset, last);
+
+  drawCover(
+    frame,
+    { ...rect, rows: coverRows },
+    { skill, hue, position: positionLabel(top, last), isFocused, theme },
+  );
   lines.slice(top, top + area.rows).forEach((spans, index) => {
     drawSpans(frame, area, area.y + index, spans, hits);
   });
-
-  drawRight(frame, { ...rect, columns: rect.columns - 2 }, rect.y, positionLabel(top, last), theme.faint);
-  drawScrollbar(frame, card, { offset: top, total: lines.length }, isFocused ? theme.borderOn : theme.muted);
+  const track = { ...page, x: rect.x, columns: rightOf(rect) - rect.x - 1 };
+  drawScrollbar(frame, track, { offset: top, total: lines.length }, theme.raised.faint);
   return last;
 }
 
