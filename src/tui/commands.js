@@ -76,6 +76,7 @@ export function createCommands(app) {
       app.show(
         setDialog(getSets(app.catalog), state.set, (set) => {
           app.filter({ set });
+          if (state.mode === 'skill' && app.stepBack()) return;
           if (state.mode === 'skill') state.mode = 'list';
         }),
       );

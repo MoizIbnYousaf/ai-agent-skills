@@ -58,8 +58,10 @@ export function createScreensHome(app) {
       open: app.home.open,
       pickSet: app.actions.pickSet,
       chooseSet(set) {
+        if (state.stop === 'sets' && state.set === set) return app.home.open();
         app.filter({ query: '', set });
         state.stop = 'sets';
+        return undefined;
       },
       chooseShelf(shelf) {
         if (state.stop === 'shelf' && state.shelfOn === shelf.id) app.openShelf(shelf);

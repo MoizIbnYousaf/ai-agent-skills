@@ -51,6 +51,7 @@ export function createStore(app) {
     hasSets: getSets(app.catalog).length > 0,
     canEdit: app.canEdit,
     query: state.query,
+    ...app.readerContext(),
   });
 
   function loadFile(delay) {
