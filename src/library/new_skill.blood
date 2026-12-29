@@ -1,0 +1,47 @@
+/// `init`: the start of a new skill.
+namespace skills.library
+
+/// A skill that is not there yet.
+@derive(Eq, Show)
+pub struct NewSkill { pub name: str, pub folder: str, pub file: str }
+
+/// The skill that `init TYPED` starts: in the current folder, or in one below it that has the name of the skill.
+pub fn NewSkill.at(typed: str) -> NewSkill needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    let here = skills.core.Here.folder()?
+    let asked = if typed.trim().is_empty() { here.clone() } else { skills.core.absolute(typed.trim())? }
+    skills.core.check_output(asked, here)?
+    let last = std.path.file_name(asked) ?? ""
+    let name = skills.core.slug(last)
+    if name.is_empty() {
+        fail skills.core.Problem { message: "\"$last\" cannot be the name of a skill.", hint: .Some("Give it a name with letters from a to z or digits: npx ai-agent-skills init my-skill") }
+    }
+    skills.core.check_skill_name(name)?
+    let folder = if asked == here { here } else { std.path.join(std.path.parent(asked) ?? here, name) }
+    let file = "$folder/SKILL.md"
+    if skills.core.entry_at(file).is_some() { fail skills.core.problem("SKILL.md already exists at $file") }
+    NewSkill { name, folder, file }
+}
+
+pub fn NewSkill.write(s: NewSkill) needs { std.sys.Fs, std.sys.Process } fails { skills.core.Problem } { skills.core.save(s.file, first_text(s.name))? }
+
+priv fn first_text(name: str) -> str { """
+    ---
+    name: $name
+    description: Describe when this skill should trigger, not what it does.
+    ---
+
+    # $name
+
+    ## When to Use
+
+    Describe the conditions that should activate this skill.
+
+    ## Instructions
+
+    What the agent should do when this skill is active.
+
+    ## Gotchas
+
+    Specific failure modes or non-obvious behaviors the agent would hit without this guidance.
+
+    """ }

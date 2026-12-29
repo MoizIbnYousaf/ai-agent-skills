@@ -1,0 +1,47 @@
+namespace skills.cli
+
+/// The same sandbox, with somebody in another folder of it.
+priv fn standing_in(s: skills.testing.Sandbox, folder: str) -> skills.testing.Sandbox { skills.testing.Sandbox { project: "${s.root}/$folder", ..s.clone() } }
+
+/// What a program finds in `data`, with `~` for the sandbox.
+priv fn data_of(s: skills.testing.Sandbox, line: str) -> str needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { std.Malformed, skills.core.Problem, NotFound } {
+    document(s, line)?.get("data")?.encode().replace(s.root, "~")
+}
+
+/// What a person reads, on both streams.
+priv fn read_out(s: skills.testing.Sandbox, line: str) -> str needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { std.Malformed } {
+    let ran = person(s, line)?
+    skills.core.clean("${ran.out}${ran.err}").replace(s.root, "~")
+}
+
+test "init starts a skill and says how to check it" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let dry = data_of(s, "init my-skill --dry-run")?
+        assert dry == r#"{"dryRun":true,"actions":[{"type":"create-skill","target":"Create my-skill/SKILL.md","detail":"~/project/my-skill/SKILL.md"}],"command":"init","name":"my-skill","targetDir":"~/project/my-skill","skillMdPath":"~/project/my-skill/SKILL.md"}"#
+        assert s.names("project")? == ""
+        assert read_out(s, "init My-Skill")? == "Created ~/project/my-skill/SKILL.md\n\nEdit the file, then validate:\n  npx ai-agent-skills validate my-skill\n"
+        assert s.names("project")? == "my-skill my-skill/SKILL.md"
+        assert data_of(standing_in(s, "project/my-skill"), "init other")?.starts_with(r#"{"name":"other","targetDir":"~/project/my-skill/other","skillMdPath":"#)
+    }
+}
+
+test "build-docs writes both documents, also in a checkout of this program" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        assert read_out(s, "build-docs")?.starts_with("build-docs only works inside an initialized library workspace or the maintainer repo.\nCreate one")
+        std.sys.Fs.create_dir("${s.library}/.git")?
+        s.write("library/WORK_AREAS.md", "old")?
+        s.write("library/README.md", "Ours.\n")?
+        let there = standing_in(s, "library")
+        assert data_of(there, "build-docs --dry-run")?.ends_with(r#""currentlyInSync":{"readmeMatches":false,"workAreasMatches":false}}"#)
+        assert s.read("library/WORK_AREAS.md")? == "old"
+        assert data_of(there, "build-docs")? == r#"{"readmePath":"~/library/README.md","workAreasPath":"~/library/WORK_AREAS.md"}"#
+        assert data_of(there, "build-docs --dry-run")?.ends_with(r#""currentlyInSync":{"readmeMatches":true,"workAreasMatches":true}}"#)
+        assert s.read("library/README.md")?.starts_with("Ours.\n\n## Managed Library")
+        s.write("library/skills.json", "{")?
+        assert read_out(there, "build-docs")?.starts_with("Failed to build docs: Failed to load skills.json: ")
+    }
+}

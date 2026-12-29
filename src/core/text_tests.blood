@@ -70,3 +70,8 @@ test "a style inside another gives way to it again" {
     assert unstyled(red("a${bold("b")}c")) == "abc"
     assert coloured("a\u{FDD0}b") == "a\x1b[1mb\x1b[0m" && coloured("a\u{FDDF}b") == "ab"
 }
+
+test "a name for a folder is made of what is typed" {
+    assert slug("C# Skills") == "c-skills" && slug(" --My_Own  Library! ") == "my-own-library"
+    assert slug("Équipe Été") == "equipe-ete" && slug("E\u{301}quipe") == "equipe" && slug("日本") == "" && slug("") == ""
+}

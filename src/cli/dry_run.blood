@@ -1,0 +1,13 @@
+/// `--dry-run` for the commands that change a library.
+namespace skills.cli
+
+/// Says what the command would do. A program finds the name of the command and `more` beside the actions.
+pub fn Call.would(call: Call, actions: Vec<skills.core.Action>, more: Vec<(str, std.json.Value)>, mut answer: skills.core.Answer) {
+    let all: Vec<(str, std.json.Value)> = [("command", skills.core.text(call.command.info().name))]
+    for m in more { all.push(m.clone()) }
+    answer.dry_run(actions, all)
+}
+
+priv fn action(kind: str, target: str, detail: str) -> skills.core.Action {
+    skills.core.Action { kind: kind.clone(), target: .Some(target.clone()), detail: if detail.is_empty() { .None } else { .Some(detail.clone()) } }
+}

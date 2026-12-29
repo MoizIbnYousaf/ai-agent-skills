@@ -149,10 +149,10 @@ priv fn Call.answer(call: Call, mut answer: skills.core.Answer) -> Next
         .Check => fail call.later()
         .Doctor => fail call.later()
         .Validate => call.validate(mut answer)?
-        .Init => fail call.later()
+        .Init => call.init(mut answer)?
         .InitLibrary => fail call.later()
         .Import => fail call.later()
-        .BuildDocs => fail call.later()
+        .BuildDocs => call.build_docs(mut answer)?
         .Config => call.configure(mut answer)?
         .Help => call.explain(mut answer)?
         .Describe => call.explain(mut answer)?

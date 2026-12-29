@@ -1,0 +1,19 @@
+namespace skills.library
+
+test "a new skill has the name of its folder" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            assert NewSkill.at("my-Skill")? == NewSkill { name: "my-skill", folder: "${s.project}/my-skill", file: "${s.project}/my-skill/SKILL.md" }
+            assert NewSkill.at("nested/Deep Skill")?.folder == "${s.project}/nested/deep-skill"
+            for here in ["", "."] { assert NewSkill.at(here)? == NewSkill { name: "project", folder: s.project.clone(), file: "${s.project}/SKILL.md" } }
+            NewSkill.at("my-skill")?.write()?
+            let text = s.read("project/my-skill/SKILL.md")?
+            assert text.starts_with("---\nname: my-skill\ndescription: Describe when") && text.ends_with("without this guidance.\n")
+            assert (try NewSkill.at("my-skill")) is .Err(p) && p.message == "SKILL.md already exists at ${s.project}/my-skill/SKILL.md"
+            assert (try NewSkill.at("日本")) is .Err(p) && p.message == "\"日本\" cannot be the name of a skill."
+            assert (try NewSkill.at("../x")) is .Err(p) && p.message == "Output path \"${s.root}/x\" escapes the allowed root \"${s.project}\"."
+        }
+    }
+}

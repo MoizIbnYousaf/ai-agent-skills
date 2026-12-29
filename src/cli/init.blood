@@ -1,0 +1,15 @@
+/// `init`: starts a new skill.
+namespace skills.cli
+
+pub fn Call.init(call: Call, mut answer: skills.core.Answer) needs { std.sys.Env, std.sys.Fs, std.sys.Process, skills.core.Here } fails { skills.core.Problem } {
+    let typed = call.args.operand()
+    let new = skills.library.NewSkill.at(typed)?
+    let data: Vec<(str, std.json.Value)> = [("name", skills.core.text(new.name)), ("targetDir", skills.core.text(new.folder)), ("skillMdPath", skills.core.text(new.file))]
+    if call.args.has(.DryRun) { return call.would([action("create-skill", "Create ${new.name}/SKILL.md", new.file)], data, mut answer) }
+    new.write()?
+    let here = skills.core.Here.folder()?
+    let path = if new.folder == here { "." } else { std.path.relative(here, new.folder) }
+    answer.success("Created ${new.file}")
+    answer.say("\n${skills.core.dim("Edit the file, then validate:")}\n  npx ai-agent-skills validate ${skills.catalog.quoted(path)}")
+    answer.set_data(skills.core.object(data))
+}

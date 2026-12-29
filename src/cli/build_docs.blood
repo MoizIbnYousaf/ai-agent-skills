@@ -1,0 +1,23 @@
+/// `build-docs`: writes the README and the list of shelves of a library again.
+namespace skills.cli
+
+pub fn Call.build_docs(call: Call, mut answer: skills.core.Answer)
+    needs { std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt } fails { skills.core.Problem }
+{
+    let library = call.library.clone()
+    skills.library.check_editable(library, "build-docs")?
+    let (readme, work_areas) = (library.readme(), library.work_areas())
+    let paths: Vec<(str, std.json.Value)> = [("readmePath", skills.core.text(readme)), ("workAreasPath", skills.core.text(work_areas))]
+    try {
+        if call.args.has(.DryRun) {
+            let now = skills.catalog.Catalog.load(library)?.documents()?
+            paths.push(("currentlyInSync", skills.core.object([("readmeMatches", skills.core.flag(now.is_readme_current)), ("workAreasMatches", skills.core.flag(now.is_work_areas_current))])))
+            return call.would([action("write-readme", "Write README.md", readme), action("write-work-areas", "Write WORK_AREAS.md", work_areas)], paths, mut answer)
+        }
+        library.hold() { skills.catalog.Catalog.load(library)?.write_documents()? }?
+    } catch { p => fail skills.core.Problem { message: "Failed to build docs: ${p.message}", ..p } }
+    answer.success("Regenerated workspace docs")
+    answer.info("README: $readme")
+    answer.info("Work areas: $work_areas")
+    answer.set_data(skills.core.object(paths))
+}

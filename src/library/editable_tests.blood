@@ -1,0 +1,26 @@
+namespace skills.library
+
+priv fn refusal(l: skills.catalog.Library, command: str, folder: str) -> str needs { std.sys.Fs } {
+    provide { skills.core.Here.At(folder.clone()) } {
+        try {
+            check_editable(l, command)?
+            ""
+        } catch { p => p.message }
+    }
+}
+
+test "a library can be changed by its owner, and the one of this program in a checkout of it" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let own = skills.catalog.Library { root: "${s.root}/home", kind: .Own { name: "Mine", slug: "mine" } }
+        let ours = skills.catalog.Library.bundled(s.library)
+        assert refusal(own, "add", s.project) == ""
+        assert refusal(ours, "add", s.library) == "add only works inside an initialized library workspace or the maintainer repo."
+        std.sys.Fs.create_dir("${s.library}/.git")?
+        assert refusal(ours, "add", s.library) == "" && refusal(ours, "build-docs", "${s.library}/skills") == ""
+        assert refusal(ours, "curate", s.project) == "curate only works inside a managed workspace or the maintainer repo."
+        check_own(own, "import")?
+        assert (try check_own(ours, "import")) is .Err(p) && p.message == "import only works inside an initialized library workspace."
+    }
+}
