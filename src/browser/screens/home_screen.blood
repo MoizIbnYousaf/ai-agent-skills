@@ -13,7 +13,7 @@ pub fn Canvas.home_screen(mut c: Canvas, mut s: State) {
         results: if s.is_searching() { s.found.hits.len().to_i64() } else { 0 }
     })
     let y = plan.top
-    if plan.brand == LARGE_ROWS && title is .Some(rows) { c.large_header(rows_from(r, y, plan.brand), s, rows.clone()) } else { c.header(r.row(y), s) }
+    if plan.brand == LARGE_ROWS && title is .Some(rows) { c.large_header(rows_from(r, y, plan.brand), s, rows) } else { c.header(r.row(y), s) }
     y += plan.brand + plan.brand_gap
     c.search_box(rows_from(r, y, plan.search), mut s)
     y += plan.search + plan.search_gap

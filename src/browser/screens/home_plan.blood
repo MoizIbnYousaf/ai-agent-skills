@@ -3,7 +3,7 @@
 namespace skills.browser
 
 /// The rows of each part, from the top. A `gap` is what stays free under it.
-@derive(Copy, Eq, Show)
+@derive(Eq, Show)
 pub struct HomePlan {
     pub top: i64 = 0
     pub brand: i64 = 1

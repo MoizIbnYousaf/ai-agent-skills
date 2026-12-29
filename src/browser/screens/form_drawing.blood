@@ -5,6 +5,7 @@ namespace skills.browser
 const LIST_ROWS: i64 = 9
 
 /// How the parts of a form look.
+@derive(Copy)
 struct FormColors { button: terminal.Style, hint: terminal.Style, on: terminal.Style }
 
 priv fn Canvas.form_colors(c: Canvas) -> FormColors {

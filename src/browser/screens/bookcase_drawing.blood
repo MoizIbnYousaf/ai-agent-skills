@@ -40,7 +40,7 @@ pub fn Canvas.bookcase(mut c: Canvas, r: Rect, s: State, case: Case) -> DrawnCas
             let top = c.standing_book(standing, s, case, line.area, book)
             drawn.books.insert(book.skill, standing.of(book))
             let pose = case.poses.get_view(book.skill) ?? continue
-            if pose.is_over || (pose.is_on && !s.is_shelf_chosen()) { tags.push(NameTag { place: book, area: line.area, top, at: standing }) }
+            if pose.is_over || (pose.is_on && !s.is_shelf_chosen()) { tags.push(NameTag { place: book, area: line.area, top, at: standing.clone() }) }
         }
         y += case.look.rows
         has_room = standing.has_board
@@ -81,7 +81,7 @@ priv fn Canvas.standing_book(mut c: Canvas, at: Standing, s: State, case: Case, 
     let pose = case.poses[book.skill].clone()
     let top = c.book(at, book, skill, area, pose, share)
     let r = at.of(book)
-    if pose.is_lit { c.sign_on_book(r, s, pose, at.has_board, at.look.height(skill.trust) <= 1) }
+    if pose.is_lit { c.sign_on_book(at, r, s, skill, pose) }
     c.hit(r, .Book { skill: skill.name.clone() })
     top
 }

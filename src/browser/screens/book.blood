@@ -2,7 +2,6 @@
 namespace skills.browser
 
 /// The line that a book stands in: its rows, and what is around them.
-@derive(Copy)
 pub struct Standing {
     pub r: Rect
     pub look: CaseLook
@@ -94,9 +93,9 @@ priv fn Canvas.standing(mut c: Canvas, r: Rect, half_rows: i64, style: terminal.
 }
 
 /// The sign on the lowest row of a book. Being picked always shows there, and the others only without a board.
-pub fn Canvas.sign_on_book(mut c: Canvas, r: Rect, s: State, pose: Pose, has_board: bool, is_low: bool) {
+pub fn Canvas.sign_on_book(mut c: Canvas, at: Standing, r: Rect, s: State, skill: Skill, pose: Pose) {
     let picked: Sign = .Is { mark: .Picked }
-    let sign: Sign = if pose.signs.contains(picked) { picked } else if !has_board && !pose.signs.is_empty() { pose.signs[0] } else { return }
-    let glyph = if sign != (.Is { mark: .Installed }) { s.sign_glyph(sign) } else if is_low { "▄" } else { "▙" }
+    let sign: Sign = if pose.signs.contains(picked) { picked } else if !at.has_board && !pose.signs.is_empty() { pose.signs[0] } else { return }
+    let glyph = if sign != (.Is { mark: .Installed }) { s.sign_glyph(sign) } else if at.look.height(skill.trust) <= 1 { "▄" } else { "▙" }
     let _ = c.text(r.row(r.h - 1), glyph, on(c.theme.sign(sign), c.theme.inside.surface))
 }
