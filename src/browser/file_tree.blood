@@ -1,0 +1,39 @@
+/// The files of a skill as a tree of folders.
+namespace skills.browser
+
+/// A row of the tree. `path` is the whole path, and `label` its last part.
+@derive(Eq, Show)
+pub struct FileRow { pub path: str, pub label: str, pub depth: i64, pub is_folder: bool = false, pub is_open: bool = false }
+
+/// Up to this many files, every folder is open at first.
+pub const OPEN_ALL: u64 = 24
+
+/// The rows in view, in the order of `names`. A folder stands where its first file is, with all of its files under it.
+pub fn file_rows(names: Vec<str>, closed: Vec<str>) -> Vec<FileRow> {
+    let out: Vec<FileRow> = []
+    rows_in("", names, closed, 0, mut out)
+    out
+}
+
+/// Every folder, also those in others.
+pub fn folders_of(names: Vec<str>) -> Vec<str> { [row.path.clone() for row in file_rows(names, []) if row.is_folder] }
+
+/// `start` is the folder with a slash, or nothing for the top.
+priv fn rows_in(start: str, names: Vec<str>, closed: Vec<str>, depth: i64, mut out: Vec<FileRow>) {
+    let folders: Vec<str> = []
+    for name in names {
+        if !name.starts_with(start) { continue }
+        let rest = name[start.len()..].clone()
+        let cut: Option<u64> = try rest.find("/")
+        let .Some(end) = cut else {
+            out.push(FileRow { path: name.clone(), label: rest, depth })
+            continue
+        }
+        let path = "$start${rest[..end]}"
+        if folders.contains(path) { continue }
+        folders.push(path.clone())
+        let is_open = !closed.contains(path)
+        out.push(FileRow { path: path.clone(), label: rest[..end + 1].clone(), depth, is_folder: true, is_open })
+        if is_open { rows_in("$path/", names, closed, depth + 1, mut out) }
+    }
+}

@@ -1,0 +1,53 @@
+/// What is on: the skill, the shelf and the set that a key or a hint is about.
+namespace skills.browser
+
+pub fn State.is_lit(s: State, skill: u64) -> bool { s.found.lit.contains(skill) }
+
+/// The chosen book, or the first lit one while that is not lit. A place in `library.skills`.
+pub fn State.book_on(s: State) -> Option<u64> {
+    let chosen: Option<u64> = if s.home.book is .Some(name) { s.library.at(name) } else { .None }
+    if chosen is .Some(skill) && s.is_lit(skill) { return chosen }
+    for book in s.library.books() { if s.is_lit(book.skill) { return .Some(book.skill) } }
+    .None
+}
+
+/// The skill that the keys are about: the book on the shelves, or the row of the list or of the results.
+pub fn State.skill_on(s: State) -> Option<view Skill> {
+    if s.mode == .Home && !s.is_searching() {
+        let .Some(at) = s.book_on() else { return .None }
+        return s.library.skills.get_view(at)
+    }
+    let .Some(hit) = s.found.hits.get_view(s.list.at) else { return .None }
+    s.library.skills.get_view(hit.at)
+}
+
+/// The shelf whose name is on, or the one of the chosen book. A place in `library.areas`.
+pub fn State.area_on(s: State) -> Option<u64> {
+    if s.home.stop is .Shelf { id } { return s.library.areas.find_index({ a => a.id == id }) }
+    let .Some(skill) = s.book_on() else { return .None }
+    let id = s.library.skills[skill].area.clone()
+    s.library.areas.find_index({ a => a.id == id })
+}
+
+pub fn State.set_on(s: State) -> Option<view SkillSet> {
+    let .Some(id) = s.set else { return .None }
+    s.library.set(id)
+}
+
+/// A search in one shelf or set, and what it does not show.
+@derive(Eq, Show)
+pub struct Narrowing { pub name: str, pub hidden: u64, pub total: u64 }
+
+pub fn State.narrowing(s: State) -> Option<Narrowing> {
+    if !s.is_searching() { return .None }
+    let names: Vec<str> = []
+    if s.set_on() is .Some(set) { names.push(set.title.clone()) }
+    match s.shelf {
+        .All => ()
+        .Area { id } => if s.library.area(id) is .Some(area) { names.push(area.title.clone()) }
+        .Installed => names.push("Installed")
+    }
+    if names.is_empty() { return .None }
+    let total = s.found.everywhere
+    .Some(Narrowing { name: std.text.join(names, " / "), hidden: total - std.num.min(total, s.found.hits.len()), total })
+}

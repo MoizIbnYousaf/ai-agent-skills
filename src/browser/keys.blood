@@ -1,0 +1,5 @@
+/// Every key of the browser, in one table: what it does, where, and what the footer and the help say about it.
+namespace skills.browser
+
+/// The hints for the footer, all of them. `⋯ More` is added where they are drawn.
+pub fn State.hints(s: State) -> Vec<Hint> { [] }

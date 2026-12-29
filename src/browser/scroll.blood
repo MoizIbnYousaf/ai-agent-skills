@@ -1,4 +1,5 @@
-/// Which rows of something longer than its place are in view.
+/// Which rows of something longer than its place are in view. Whoever changes what is chosen, or how much there is, calls
+/// `fit` and `show`. A frame calls only `settle`, so that the wheel can leave the chosen row behind.
 namespace skills.browser
 
 @derive(Copy, Eq, Show)
@@ -33,6 +34,13 @@ pub fn Scroll.fit(mut s: Scroll, rows: i64, total: i64) {
 pub fn Scroll.show(mut s: Scroll, row: i64) {
     let around = most(0, least(CONTEXT, (s.rows - 1) / 2))
     s.go(most(row - s.rows + 1 + around, least(s.at, row - around)))
+}
+
+/// Takes in the size of this frame. In a place of another height, the chosen row is brought back into view.
+pub fn Scroll.settle(mut s: Scroll, rows: i64, total: i64, row: i64) {
+    let is_new = rows != s.rows
+    s.fit(rows, total)
+    if is_new { s.show(row) }
 }
 
 /// Moves just enough to have all of the `count` rows from `row` on in view.

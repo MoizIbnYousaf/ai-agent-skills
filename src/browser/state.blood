@@ -185,6 +185,8 @@ pub struct Window {
     pub rows: i64 = 24
     /// Later clicks look here.
     pub hits: Vec<Hit> = []
+    /// The text field that has the keys, for its size and for clicks in it. Empty without one.
+    pub field: Rect = Rect {}
     /// The links on the page, each with its row.
     pub links: Vec<PageLink> = []
     /// Only the start of the description is shown, by hand or for lack of room.
@@ -204,6 +206,13 @@ pub enum Leaving { AtOnce, WhenDone }
 /// The smallest window with a browser in it.
 pub const LEAST_COLUMNS: i64 = 40
 pub const LEAST_ROWS: i64 = 12
+
+/// The columns that stay free on both sides, from this width on.
+const MARGIN: i64 = 2
+const MARGIN_FROM: i64 = 60
+
+/// The place for the browser, without the margins.
+pub fn Window.inside(w: Window) -> Rect { Rect { w: w.columns, h: w.rows }.inset(0, if w.columns >= MARGIN_FROM { MARGIN } else { 0 }) }
 
 pub fn Window.is_too_small(w: Window) -> bool { w.columns < LEAST_COLUMNS || w.rows < LEAST_ROWS }
 

@@ -1,0 +1,74 @@
+/// Where the fields of a form stand, and what is written beside them.
+namespace skills.browser
+
+/// From this width on, a label stands before its field, and else above it.
+const LABELS_BESIDE: i64 = 50
+const LABEL_COLUMNS: i64 = 16
+
+/// The rows below the fields: a free one, the note, and the buttons.
+pub const FORM_FOOT: i64 = 3
+
+/// The rows of one field with its label, counted from the top of the form.
+@derive(Copy, Eq, Show)
+pub struct FieldPlace { pub y: i64, pub rows: i64 }
+
+@derive(Eq, Show)
+pub struct FormPlan { pub places: Vec<FieldPlace>, pub rows: i64, pub is_wide: bool }
+
+pub fn Form.plan(f: Form, columns: i64) -> FormPlan {
+    let is_wide = columns >= LABELS_BESIDE
+    let y: i64 = 0
+    let places: Vec<FieldPlace> = []
+    for field in f.fields {
+        let rows = field.fact.rows() + (if is_wide { 0 } else { 1 })
+        places.push(FieldPlace { y, rows })
+        y += rows
+    }
+    FormPlan { places, rows: y, is_wide }
+}
+
+/// Has the whole field that has the keys in view.
+pub fn Form.follow(mut f: Form, columns: i64) {
+    let plan = f.plan(columns)
+    if plan.places.get_view(f.at) is .Some(place) { f.scroll.show_all(place.y, place.rows) }
+}
+
+pub fn Fact.label(f: Fact) -> str {
+    match f {
+        .Name => "Name"
+        .Shelf => "Shelf"
+        .Group => "Group"
+        .Why => "Why it is here"
+        .Description => "Description"
+        .Tags => "Tags"
+        .Labels => "Labels"
+        .Trust => "Trust"
+        .Featured => "Featured"
+        .Notes => "Private notes"
+    }
+}
+
+/// What to know about it while it has the keys.
+pub fn Fact.note(f: Fact) -> str {
+    match f {
+        .Name => "Its name, like frontend-design or pdf."
+        .Group => "The heading it sits under on that shelf, like Testing."
+        .Why => "What people read before they install it."
+        .Description => "What it does, in a sentence."
+        .Tags => "Search words, separated by commas."
+        .Labels => "Your own labels, separated by commas."
+        .Featured => "Featured skills come first in lists."
+        .Notes => "Only you see these."
+        // Each of the choices has a note.
+        .Shelf | .Trust => ""
+    }
+}
+
+/// The rows for its answer.
+pub fn Fact.rows(f: Fact) -> i64 {
+    match f {
+        .Why | .Description => 3
+        .Notes => 2
+        .Name | .Shelf | .Group | .Tags | .Labels | .Trust | .Featured => 1
+    }
+}
