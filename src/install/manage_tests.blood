@@ -110,17 +110,14 @@ test "only what is ours is deleted, and of a link only the link" {
 }
 
 test "a record tells whether a skill is from a repository" {
-    provide { std.sys.Env.Fixed(std.sys.EnvMap.from([("HOME", "/home/ada")])?), skills.core.Here.At("/work") } {
-        for (text, source, expected) in [
-            (r#"{"source":"github","repo":"acme/skills","subpath":"skills/a"}"#, "acme/skills", true), (r#"{"source":"github","repo":"Acme/Skills"}"#, "https://github.com/acme/skills", true)
-            (r#"{"source":"github","repo":"acme/skills","subpath":"skills/a"}"#, "acme/skills/skills/a", true), (r#"{"source":"github","repo":"acme/skills","subpath":"skills/ab"}"#, "acme/skills/skills/a", false)
-            (r#"{"source":"github","repo":"acme/skills2"}"#, "acme/skills", false), (r#"{"source":"registry","repo":"acme/skills"}"#, "acme/skills", false)
-            (r#"{"source":"git","url":"https://example.com/x.git"}"#, "https://example.com/x.git", true), (r#"{"source":"local","path":"/work/mine/a"}"#, "./mine", true)
-            (r#"{"source":"local","path":"/work/mine2/a"}"#, "./mine", false), (r#"{"source":"local","path":"/work/a"}"#, "acme/skills", false)
-        ] {
-            let record = recorded(text)
-            let from = skills.source.Source.parse(source)
-            assert record is .Some(r) && from is .Some(f) && r.is_from(f)? == expected
-        }
+    for (text, source, expected) in [
+        (r#"{"source":"github","repo":"acme/skills","subpath":"skills/a"}"#, "acme/skills", true), (r#"{"source":"github","repo":"Acme/Skills"}"#, "https://github.com/acme/skills", true)
+        (r#"{"source":"github","repo":"acme/skills","subpath":"skills/a"}"#, "acme/skills/skills/a", true), (r#"{"source":"github","repo":"acme/skills","subpath":"skills/ab"}"#, "acme/skills/skills/a", false)
+        (r#"{"source":"github","repo":"acme/skills2"}"#, "acme/skills", false), (r#"{"source":"registry","repo":"acme/skills"}"#, "acme/skills", false)
+        (r#"{"source":"git","url":"https://example.com/x.git"}"#, "https://example.com/x.git", true), (r#"{"source":"local","path":"/work/a"}"#, "acme/skills", false)
+    ] {
+        let record = recorded(text)
+        let from = skills.source.Source.parse(source)
+        assert record is .Some(r) && from is .Some(f) && r.is_from(f) == expected
     }
 }

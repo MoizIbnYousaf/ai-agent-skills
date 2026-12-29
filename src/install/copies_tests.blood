@@ -21,7 +21,8 @@ test "every installed copy is found once, whoever has it" {
         std.sys.Fs.symlink("${s.home}/.claude/skills/a", "${s.project}/.agents/skills/a")?
         std.sys.Fs.symlink("${s.root}/elsewhere/e", "${s.project}/.agents/skills/e")?
         provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
-            assert told(copies(every_target())?) == "global:a global:mine? project:b project:e@ vscode:c opencode:d codex:a"
+            assert told(copies(every_target())?).contains("project:a@ project:b project:e@")
+            assert told(without_repeats(copies(every_target())?)) == "claude:a claude:mine? project:b project:e@ vscode:c opencode:d codex:a"
             assert told(copies([.Agent(.Copilot), .Agent(.Claude)])?) == "copilot:c claude:a claude:mine?"
             assert Target.find(.Agent(.Codex), "a")? is .Some(copy) && copy.path == "${s.home}/.codex/skills/a"
             assert Target.find(.Agent(.Codex), "mine")?.is_none()

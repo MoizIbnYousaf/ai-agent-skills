@@ -32,6 +32,11 @@ pub fn Origin.label(o: Origin) -> str needs { std.sys.Env, skills.core.Here } fa
     }
 }
 
+/// Where the copy came from, for messages.
+pub fn InstalledCopy.origin_label(c: InstalledCopy) -> str needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem } {
+    match c.record { .Some(record) => record.origin()?.label()?, .None => "nowhere" }
+}
+
 /// The skill that this one is a part of now, when its author or the library moved it.
 pub fn InstalledCopy.moved_to(c: InstalledCopy, l: Libraries) -> Option<str> fails { skills.core.Problem } {
     let .Some(record) = c.record else { return .None }

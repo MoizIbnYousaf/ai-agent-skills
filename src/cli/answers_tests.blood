@@ -19,7 +19,7 @@ priv fn misfits(schema: std.json.Value, value: std.json.Value, path: str) -> Vec
 }
 
 /// The same for all that a command printed, with the form of its answer that fits best.
-priv fn undescribed(command: Command, printed: str) -> Vec<str> fails { skills.core.Problem } {
+priv fn undescribed(command: Command, printed: str) -> Vec<str> {
     let schema = command.output_schema()
     let forms: Vec<std.json.Value> = if schema.get_view("variants").is_some() { skills.core.items_at(schema, "variants") } else { [schema.clone()] }
     let best: Option<Vec<str>> = .None
@@ -30,7 +30,11 @@ priv fn undescribed(command: Command, printed: str) -> Vec<str> fails { skills.c
             found = misfits(at(form, "data"), at(whole, "data"), "data")
         } else {
             for line in printed.lines() {
-                let record = at(skills.core.parse_json(line)?, "data")
+                let .Ok(whole) = try skills.core.parse_json(line) else {
+                    found.push("no record: $line")
+                    continue
+                }
+                let record = at(whole, "data")
                 found.append_move(misfits(at(form, if skills.core.text_at(record, "kind") == .Some("item") { "records.item" } else { "records.summary" }), record, "data"))
             }
         }
@@ -52,9 +56,11 @@ test "what a command prints is what help --json says" {
             (.Collections, "collections"), (.Info, "info release-notes"), (.Info, "info plain-words --fields name,tier"), (.Preview, "preview release-notes")
             (.Preview, "preview plain-words"), (.Validate, "validate release-notes"), (.Validate, "validate nowhere"), (.Validate, "validate ${s.library}")
             (.Config, "config"), (.Config, "config --default-agent codex"), (.Version, "version"), (.Help, "help --json"), (.Describe, "describe list")
-            (.Init, "init one --dry-run"), (.Init, "init one")
+            (.Init, "init one --dry-run"), (.Init, "init one"), (.Install, "install release-notes --no-deps -n"), (.Install, "install release-notes --no-deps -p")
+            (.Install, "install ${s.library} --list --fields name,description,relativeDir"), (.Install, "install release-notes --list"), (.Swift, "swift -n"), (.Sync, "sync --all")
+            (.Uninstall, "uninstall release-notes -p"), (.Check, "check"), (.Doctor, "doctor")
         ] {
-            for found in undescribed(command, ran(s, line, .Program, "")?.out)? { wrong.push("$line: $found") }
+            for found in undescribed(command, ran(s, line, .Program, "")?.out) { wrong.push("$line: $found") }
         }
         assert std.text.join(wrong, "\n") == ""
     }

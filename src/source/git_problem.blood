@@ -22,7 +22,7 @@ priv fn explain(s: Source, said: str) -> skills.core.Problem {
     }
     // GitHub does not tell that a repository is missing: it asks who wants to know.
     if says(said, ["could not read Username", "could not read Password", "not found", "does not exist", "does not appear to be a git repository"]) {
-        return problem_with("Repository not found. It may be private or the URL may be wrong.")
+        return problem_with("Repository not found: $name. It may be private or the URL may be wrong.")
     }
     if says(said, ["Could not resolve", "Failed to connect", "Couldn't connect", "Connection refused", "timed out", "Network is unreachable", "No route to host"]) {
         return problem_with("Could not reach $name. Check the address and your internet connection.")

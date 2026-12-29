@@ -5,7 +5,7 @@ priv fn problem_from(said: str) -> skills.core.Problem {
 }
 
 test "what git says is told in plain words" {
-    let private = "Repository not found. It may be private or the URL may be wrong."
+    let private = "Repository not found: o/r. It may be private or the URL may be wrong."
     let refusal = "Authentication failed. Check your git credentials or SSH keys."
     let away = "Could not reach o/r. Check the address and your internet connection."
     for (said, message) in [

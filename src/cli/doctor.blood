@@ -1,0 +1,44 @@
+/// `doctor`: what could keep skills from being installed.
+namespace skills.cli
+
+priv struct Finding { name: str, is_good: bool, text: str }
+
+pub fn Call.doctor(call: Call, mut answer: skills.core.Answer) needs { std.sys.Env, std.sys.Fs, std.sys.Process, skills.core.Here } {
+    let findings: Vec<Finding> = [check_library(call.library), check_settings(call.settings)]
+    let targets: Vec<skills.install.Target> = if call.has_targets() { call.targets() } else { [.Agent(a) for a in skills.install.Agent.values()] }
+    for target in targets {
+        let health = target.health()
+        findings.push(Finding { name: "${target.name()} target", is_good: health.is_good, text: health.text })
+    }
+    let failed = findings.filter({ f => !f.is_good }).len()
+    let passed = findings.len() - failed
+    answer.say("\n${skills.core.bold("AI Agent Skills Doctor")}\n${skills.core.dim("Checking the library, config, and install targets.")}\n")
+    for f in findings {
+        let lines = "  [${if f.is_good { skills.core.green("PASS") } else { skills.core.red("FAIL") }}] ${f.name}\n      ${skills.core.dim(skills.core.clean_line(f.text))}\n"
+        if f.is_good { answer.say(lines) } else { answer.found(lines, "${f.name}: ${f.text}") }
+    }
+    answer.say("${skills.core.bold("Summary:")} $passed passed, $failed failed\n")
+    answer.set_data(skills.core.object([
+        ("checks", skills.core.list([skills.core.object([("name", skills.core.text(f.name)), ("pass", skills.core.flag(f.is_good)), ("detail", skills.core.text(f.text))]) for f in findings]))
+        ("summary", skills.core.object([("passed", skills.core.number(passed)), ("failed", skills.core.number(failed))]))
+    ]))
+}
+
+priv fn check_library(library: skills.catalog.Library) -> Finding needs { std.sys.Fs } {
+    let name = if library.is_own() { "Workspace library" } else { "Bundled library" }
+    try {
+        let catalog = skills.catalog.Catalog.load(library)?
+        let missing: Vec<str> = []
+        for skill in catalog.skills { if skill.tier == .House && !skills.core.is_file("${library.root}/${skill.folder()}/SKILL.md") { missing.push(skill.name.clone()) } }
+        if !missing.is_empty() { return Finding { name, is_good: false, text: "Missing SKILL.md for ${std.text.join(missing, ", ")}" } }
+        let kept = catalog.kept()
+        Finding { name, is_good: true, text: "$kept vendored + ${catalog.skills.len() - kept} cataloged upstream across ${catalog.collections.len()} collections" }
+    } catch { p => Finding { name, is_good: false, text: p.message } }
+}
+
+priv fn check_settings(settings: Settings) -> Finding needs { std.sys.Fs } {
+    let name = "Config file"
+    if settings.trouble is .Some(why) { return Finding { name, is_good: false, text: "Invalid JSON at ${settings.path}: $why" } }
+    if skills.core.entry_at(settings.path).is_none() { return Finding { name, is_good: true, text: "Not created yet; defaults will be used at ${settings.path}" } }
+    Finding { name, is_good: true, text: "Readable at ${settings.path}" }
+}

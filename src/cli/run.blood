@@ -112,6 +112,7 @@ priv fn Call.start(call: Call, mut answer: skills.core.Answer) -> Next
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Signals, skills.core.Here, skills.core.Progress, Person }
     fails { skills.core.Problem }
 {
+    skills.install.repair()
     if !call.command.takes_time() { return provide { skills.core.Interrupt.Never } { call.answer(mut answer)? } }
     try {
         provide { skills.core.Interrupt.Watched } {
@@ -138,16 +139,16 @@ priv fn Call.answer(call: Call, mut answer: skills.core.Answer) -> Next
         .Collections => call.collections(mut answer)?
         .Install => call.install(mut answer)?
         .Add => call.add(mut answer)?
-        .Uninstall => fail call.later()
-        .Sync => fail call.later()
+        .Uninstall => call.uninstall(mut answer)?
+        .Sync => call.sync(mut answer)?
         .Search => call.search(mut answer)?
         .Info => call.info(mut answer)?
         .Preview => call.preview(mut answer)?
         .Catalog => call.add(mut answer)?
         .Curate => call.curate(mut answer)?
         .Vendor => call.add(mut answer)?
-        .Check => fail call.later()
-        .Doctor => fail call.later()
+        .Check => call.check(mut answer)?
+        .Doctor => call.doctor(mut answer)
         .Validate => call.validate(mut answer)?
         .Init => call.init(mut answer)?
         .InitLibrary => call.init_library(mut answer)?
@@ -163,9 +164,6 @@ priv fn Call.answer(call: Call, mut answer: skills.core.Answer) -> Next
     }
     .Exit(0)
 }
-
-/// A command that is still to be written.
-pub fn Call.later(call: Call) -> skills.core.Problem { skills.core.problem("`${call.command.info().name}` is not here yet.") }
 
 /// The same call for a collection of the library that comes with this program, wherever somebody is.
 priv fn Call.of_our_own(call: Call, collection: str) -> Call needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { skills.core.Problem } {

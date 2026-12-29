@@ -33,6 +33,9 @@ pub fn Target.option(t: Target) -> str {
     }
 }
 
+/// The scope whose folder it is, or the same place when it is none. Claude Code reads the global folder.
+pub fn Target.scoped(t: Target) -> Target { if t == .Agent(.Claude) { .Scope(.Global) } else { t } }
+
 /// The names of the skills in it, in order.
 pub fn Target.skills(t: Target) -> Vec<str> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
     let out: Vec<str> = []

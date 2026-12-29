@@ -1,0 +1,199 @@
+namespace skills.cli
+
+/// The results of a command: `plain-words claude installed`, one for each copy, and a reason when there is one.
+priv fn results_of(printed: str) -> str fails { skills.core.Problem } {
+    let out: Vec<str> = []
+    for r in skills.core.items_at(at(skills.core.parse_json(printed)?, "data"), "results") {
+        assert skills.core.keys_of(r) == ["name", "target", "path", "status", "reason"]
+        let reason = if skills.core.text_at(r, "reason") is .Some(why) { ": $why" } else { "" }
+        out.push("${skills.core.text_at(r, "name") ?? ""} ${skills.core.text_at(r, "target") ?? ""} ${skills.core.text_at(r, "status") ?? ""}$reason")
+    }
+    std.text.join(out, ", ")
+}
+
+/// The sandbox with both repositories.
+priv fn full_sandbox() -> skills.testing.Sandbox needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Problem, skills.core.Trouble, std.sys.IoError, std.Malformed } {
+    let s = skills.testing.Sandbox.make()?
+    let _ = s.publish("acme/skills")?
+    let _ = s.publish("beta/tools")?
+    s
+}
+
+test "a skill of the library is installed with what it needs" {
+    provide { std.sys.Host } {
+        let s = full_sandbox()?
+        defer s.remove()
+        let done = person(s, "install release-notes")?
+        assert done.code == 0 && skills.core.clean(done.out) == "\nInstalling release-notes\n  ✓ plain-words\n  ✓ release-notes\n\nFinished: 2 skills completed\nInstalled in ${s.home}/.claude/skills\n"
+        assert skills.core.clean(done.err) == "Cloning acme/skills...\n"
+        assert results_of(ran(s, "install release-notes --no-deps -p", .Program, "")?.out)? == "release-notes project installed"
+        assert results_of(ran(s, "install release-notes --no-deps -p", .Program, "")?.out)? == "release-notes project updated"
+        assert s.names("project/.agents/skills")?.starts_with("release-notes release-notes/.skill-meta.json")
+        assert s.names("tmp")? == ""
+    }
+}
+
+test "several names and sources are installed in one go, or none when one is wrong" {
+    provide { std.sys.Host } {
+        let s = full_sandbox()?
+        defer s.remove()
+        let wrong = person(s, "install log-reader plain-wrds")?
+        assert wrong.code == 1 && skills.core.clean(wrong.err).contains("Skill \"plain-wrds\" not found.\nDid you mean: plain-words?") && s.names("home/.claude")? == ""
+        let all = ran(s, "install plain-words log-reader acme/skills/skills/api-review --agent codex,cursor", .Program, "")?
+        assert results_of(all.out)? == "plain-words codex installed, plain-words cursor installed, log-reader codex installed, log-reader cursor installed, api-review codex installed, api-review cursor installed"
+        assert s.git_calls().filter({ c => c.contains("clone ") }).len() == 2
+        assert results_of(ran(s, "install --all plain-words", .Program, "")?.out)? == "plain-words global installed, plain-words project installed"
+    }
+}
+
+test "a bare source goes to Claude and Codex, and the settings count before that" {
+    provide { std.sys.Host } {
+        let s = full_sandbox()?
+        defer s.remove()
+        assert results_of(ran(s, "acme/skills@plain-words", .Program, "")?.out)? == "plain-words claude installed, plain-words codex installed"
+        s.write("home/.agent-skills.json", r#"{"agents":["gemini"]}"#)?
+        assert results_of(ran(s, "beta/tools", .Program, "")?.out)? == "log-reader gemini installed"
+        assert results_of(ran(s, "install beta/tools -p", .Program, "")?.out)? == "log-reader project installed"
+    }
+}
+
+test "--list shows and never installs" {
+    provide { std.sys.Host } {
+        let s = full_sandbox()?
+        defer s.remove()
+        for (line, expected) in [
+            ("install plain-words --list", "plain-words"), ("install --collection on-call --list", "log-reader"), ("install acme/skills --list", "Available Skills (2 found)")
+            ("acme/skills --list", "api-review"), ("install acme/skills --list --skill plain-words", "Available Skills (1 found)")
+        ] {
+            let shown = person(s, line)?
+            assert shown.code == 0 && skills.core.clean(shown.out).contains(expected)
+        }
+        assert ran(s, "install acme/skills --list --limit 1 --fields name,relativeDir", .Program, "")?.out == """
+            {"command":"install","status":"ok","data":{"kind":"summary","source":"acme/skills","total":2,"returned":1,"limit":1,"offset":0,"fields":["name","relativeDir"]},"errors":[]}
+            {"command":"install","status":"ok","data":{"kind":"item","skill":{"name":"api-review","relativeDir":"skills/api-review"}},"errors":[]}
+
+            """
+        for line in ["install acme/skills --list --limit x", "install plain-words --list --limit x"] { assert person(s, line)?.code == 1 }
+        assert s.names("home")? == "" && s.names("project")? == ""
+    }
+}
+
+test "a dry run says what goes where and changes nothing" {
+    provide { std.sys.Host } {
+        let s = full_sandbox()?
+        defer s.remove()
+        s.write("home/.claude/skills/plain-words/SKILL.md", "mine")?
+        let shown = skills.core.clean(person(s, "install release-notes -n")?.out)
+        for part in [
+            "Dry Run (no changes made)", "Would install: release-notes", "Targets: ${s.home}/.claude/skills", "Requested: 1 skill\n", "Resolved: 2 skills"
+            "Dependency order: plain-words -> release-notes", "  plain-words (dependency) (live from acme/skills/skills/plain-words)"
+            "  release-notes (bundled house copy from ${s.library}/skills/release-notes)"
+            "${s.home}/.claude/skills/plain-words was not installed by ai-agent-skills. It is only replaced with --force."
+        ] { assert shown.contains(part) }
+        assert results_of(ran(s, "install release-notes -n --force", .Program, "")?.out)? == "plain-words claude planned, release-notes claude planned"
+        assert skills.core.clean(person(s, "install acme/skills --dry-run -p")?.out).contains("Would install 2 skill(s) to 1 target(s)\nSource: https://github.com/acme/skills\nTargets: ${s.project}/.agents/skills\n  api-review (acme/skills/skills/api-review)")
+        assert s.names("home/.claude/skills")? == "plain-words plain-words/SKILL.md" && s.names("project")? == ""
+    }
+}
+
+test "one skill or folder that fails keeps nothing else from being installed" {
+    provide { std.sys.Host } {
+        let s = full_sandbox()?
+        defer s.remove()
+        s.write("home/.claude/skills/plain-words/SKILL.md", "mine")?
+        let done = ran(s, "install plain-words log-reader --agent claude,codex", .Program, "")?
+        let refusal = "${s.home}/.claude/skills/plain-words was not installed by ai-agent-skills, so it was left alone. Install with --force to replace it."
+        assert done.code == 1 && results_of(done.out)? == "plain-words claude failed: $refusal, plain-words codex installed, log-reader claude installed, log-reader codex installed"
+        let errors = skills.core.items_at(skills.core.parse_json(done.out)?, "errors")
+        assert [skills.core.text_at(e, "message") ?? "" for e in errors] == [refusal, "1 skill failed during install"] && skills.core.text_at(errors[1], "code") == .Some("INSTALL")
+        skills.core.remove_file("${s.library}/skills/release-notes/SKILL.md")
+        let missing = ran(s, "install release-notes", .Program, "")?.out
+        assert missing.contains("\"code\": \"HOUSE_PATH\"") && results_of(missing)?.contains("release-notes claude failed: House copy files")
+    }
+}
+
+test "options that say nothing about what was named are refused" {
+    provide { std.sys.Host } {
+        let s = full_sandbox()?
+        defer s.remove()
+        for (line, message) in [
+            ("install", "Please specify a skill name, collection, GitHub repo, or local path.\nUsage:"), ("install plain-words --collection on-call", "Cannot combine --collection with a local catalog skill name.")
+            ("install --collection on-call --skill log-reader", "Cannot combine --collection and --skill"), ("install plain-words --skill x", "--skill chooses skills from a source, and none was given.")
+            ("install plain-words --ref v1", "--ref chooses a branch or a tag of a source, and none was given."), ("install acme/skills --collection on-call", "acme/skills is no library, so it has no collections.")
+            ("install --collection nope", "Unknown collection \"nope\""), ("install acme/skills --skill nope", "Skill \"nope\" not found in source\n\nAvailable skills:\n  api-review\n  plain-words")
+            ("install acme/skills --ref nope", "There is no branch or tag \"nope\" in acme/skills."), ("install ./none", "Path not found: ${s.project}/none")
+        ] {
+            let refused = person(s, line)?
+            assert refused.code == 1 && skills.core.clean(refused.err).contains(message)
+        }
+        assert skills.core.clean(person(s, "install --collection nope")?.out).contains("Available collections:\n  first-week - First Week\n  on-call - On Call")
+        assert s.names("home")? == ""
+    }
+}
+
+test "--ref takes the skill from a branch, and the record says so" {
+    provide { std.sys.Host } {
+        let s = full_sandbox()?
+        defer s.remove()
+        let upstream = "${s.root}/upstream/acme/skills"
+        s.git(upstream, ["checkout", "-q", "-b", "next"])?
+        s.write("upstream/acme/skills/skills/plain-words/SKILL.md", "---\nname: plain-words\n---\nNext.")?
+        s.commit(upstream)?
+        s.git(upstream, ["checkout", "-q", "main"])?
+        assert person(s, "install acme/skills --skill plain-words --ref next")?.code == 0
+        assert s.read("home/.claude/skills/plain-words/SKILL.md")?.ends_with("Next.") && s.read("home/.claude/skills/plain-words/.skill-meta.json")?.contains("\"ref\": \"next\"")
+        assert ran(s, "check", .Program, "")?.out.contains("up to date")
+    }
+}
+
+/// Shares the library of the sandbox in its project, as the folder `team`.
+priv fn share(s: skills.testing.Sandbox) needs { std.sys.Fs } fails { skills.core.Problem, std.sys.IoError } {
+    s.write("project/team/.ai-agent-skills/config.json", "{}")?
+    s.write("project/team/skills.json", s.read("library/skills.json")?)?
+    s.write("project/team/skills/release-notes/SKILL.md", "---\nname: release-notes\n---\n")?
+}
+
+test "all of a shared library is only installed after a question" {
+    provide { std.sys.Host } {
+        let s = full_sandbox()?
+        defer s.remove()
+        share(s)?
+        let question = "Install all 4 skills from ${s.project}/team"
+        let no = ran_with(s, "install ./team", .Person, "", [(question.clone(), "n")])?
+        assert no.code == 0 && skills.core.clean(no.err).contains("Install cancelled.") && s.names("home/.claude")? == ""
+        assert ran_with(s, "install ./team", .Person, "", [(question, "y")])?.code == 0 && s.read("home/.claude/skills/log-reader/SKILL.md")? != ""
+        for line in ["install ./team --yes -p", "install ./team -n", "install ./team --collection on-call -p", "install ./team --skill plain-words -p"] { assert person(s, line)?.code == 0 }
+        assert ran(s, "install ./team -n", .Program, "")?.out.lines()[0] == r#"{"command":"install","status":"ok","data":{"kind":"plan","requested":4,"resolved":4,"targets":["$HOME/.claude/skills"]},"errors":[]}"#.replace("$$HOME", s.home)
+        assert ran(s, "install ./team --list --fields name,tier", .Program, "")?.out.contains(r#""skill":{"name":"release-notes","tier":"house"}"#)
+    }
+}
+
+test "a skill that is part of another one now leads there" {
+    provide { std.sys.Host } {
+        let s = full_sandbox()?
+        defer s.remove()
+        let catalog = s.read("library/skills.json")?
+        s.write("library/skills.json", catalog.replace("\"workAreas\":", "\"moved\": [{\"from\": \"acme/skills/skills/old-words\", \"to\": \"plain-words\"}],\n  \"workAreas\":"))?
+        for line in ["install old-words", "install acme/skills/skills/old-words", "old-words"] {
+            let told = person(s, line)?
+            assert told.code == 1 && skills.core.clean(told.err).contains("old-words is now part of plain-words.\nGet it with `npx ai-agent-skills install plain-words`.")
+        }
+        // A library that still lists it gets the other one, and that is no failure.
+        s.write("project/team/.ai-agent-skills/config.json", "{}")?
+        s.write("project/team/skills.json", catalog.replace("\"name\": \"api-review\"", "\"name\": \"old-words\"").replace("acme/skills/skills/api-review", "acme/skills/skills/old-words"))?
+        let done = ran(s, "install ./team --skill old-words", .Program, "")?
+        assert done.code == 0 && results_of(done.out)? == "plain-words claude installed" && done.out.contains("old-words is now part of plain-words. That one is installed in its place.")
+    }
+}
+
+test "a program that installs a source gets a folder of files and no words that look like an error" {
+    provide { std.sys.Host } {
+        let s = full_sandbox()?
+        defer s.remove()
+        s.write("upstream/acme/skills/skills/plain-words/SKILL.md", "---\nname: plain-words\ndescription: \"ERROR: file not found, Failed to open\"\n---\n")?
+        s.commit("${s.root}/upstream/acme/skills")?
+        let done = ran(s, "install --agent project acme/skills", .Program, "")?
+        assert done.code == 0 && s.names("project/.skills")? == "api-review api-review/.skill-meta.json api-review/SKILL.md api-review/checklist.md plain-words plain-words/.skill-meta.json plain-words/SKILL.md"
+        for word in ["not found", "ERROR", "error:", "Failed to", "Cannot find"] { assert !done.out.contains(word) && !done.err.contains(word) }
+    }
+}

@@ -19,19 +19,24 @@ pub fn InstalledCopy.compare(c: InstalledCopy, l: Libraries) -> Comparison
     } }
 }
 
+/// What `sync` would do, without a download: whether the source has something new is not known then.
+pub fn InstalledCopy.planned_sync(c: InstalledCopy, l: Libraries) -> Outcome {
+    try { if c.moved_to(l)? is .Some(to) { c.outcome(.LeftAlone(moved_text(c.name, to))) } else { c.outcome(.Planned) } } catch { p => c.outcome(.Failed(p)) }
+}
+
 /// Replaces the copy with what its source has now. What is not ours stays, and so does a skill that is part of another one.
 pub fn InstalledCopy.sync(c: InstalledCopy, l: Libraries) -> Outcome
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
 {
     try {
-        if c.moved_to(l)? is .Some(to) { return c.left_alone(moved_text(c.name, to)) }
+        if c.moved_to(l)? is .Some(to) { return c.outcome(.LeftAlone(moved_text(c.name, to))) }
         c.supply(l)?.place_at(c.path, c.target, false)?
     } catch { p => failed(c.name, c.target, c.path, p)? }
 }
 
 /// Deletes the copy. A link goes and what it leads to stays. Other tools' skills are only deleted with `force`.
 pub fn InstalledCopy.remove(c: InstalledCopy, force: bool) -> Outcome needs { std.sys.Fs } fails { skills.core.Problem } {
-    let done = Outcome { name: c.name.clone(), target: c.target, path: c.path.clone(), status: .Removed }
+    let done = c.outcome(.Removed)
     if c.is_link {
         skills.core.remove_file(c.path)
         if skills.core.entry_at(c.path).is_none() { return done }
@@ -48,8 +53,7 @@ pub fn reason_to_keep(c: InstalledCopy, force: bool) -> Option<skills.core.Probl
     .Some(skills.core.problem("${c.path} was not installed by ai-agent-skills, so it was left alone. Uninstall with --force to delete it."))
 }
 
-pub fn InstalledCopy.left_alone(c: InstalledCopy, why: str) -> Outcome { Outcome { name: c.name.clone(), target: c.target, path: c.path.clone(), status: .LeftAlone(why.clone()) } }
-pub fn InstalledCopy.planned(c: InstalledCopy) -> Outcome { Outcome { name: c.name.clone(), target: c.target, path: c.path.clone(), status: .Planned } }
+pub fn InstalledCopy.outcome(c: InstalledCopy, status: Status) -> Outcome { Outcome { name: c.name.clone(), target: c.target, path: c.path.clone(), status: status.clone() } }
 
 /// `animate is now part of emil-design-eng. Get it with ...`
 priv fn moved_text(name: str, to: str) -> str { "${skills.catalog.moved_text(name, to)} Get it with `${skills.catalog.install_command(to)}`." }

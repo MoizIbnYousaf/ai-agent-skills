@@ -40,6 +40,33 @@ pub fn Item.supply(i: Item, all: Vec<Item>) -> Supply
     }
 }
 
+/// Installs the skill into each of `targets`, also when one of them refuses it, and adds what came of it to `done`.
+/// Fails only when somebody stopped the program.
+pub fn Item.install(i: Item, all: Vec<Item>, targets: Vec<Target>, force: bool, mut done: Vec<Outcome>)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
+{
+    let supply = try i.supply(all)
+    for target in targets {
+        match supply {
+            .Ok(found) => done.push(found.place(target, force)?)
+            .Err(p) => done.push(failed(i.name, target, target.place_of(i.name)?, p)?)
+        }
+    }
+}
+
+/// What an installation into each of `targets` would do, without a download.
+pub fn Item.planned(i: Item, targets: Vec<Target>, force: bool) -> Vec<Outcome> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    let out: Vec<Outcome> = []
+    for target in targets {
+        let path = target.place_of(i.name)?
+        let status: Status = if i.files is .Nowhere { problem } { .Failed(problem.clone()) }
+            else if !force && target.has_foreign(i.name)? { .LeftAlone("$path was not installed by ai-agent-skills. It is only replaced with --force.") }
+            else { .Planned }
+        out.push(Outcome { name: i.name.clone(), target, path, status })
+    }
+    out
+}
+
 /// The folders that `all` needs from the repository of `source`.
 priv fn folders_in(source: skills.source.Source, all: Vec<Item>) -> Vec<str> {
     let out: Vec<str> = []

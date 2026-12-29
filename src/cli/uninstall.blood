@@ -1,0 +1,97 @@
+/// `uninstall`: skills by name, or everything that came from a repository.
+namespace skills.cli
+
+pub fn Call.uninstall(call: Call, mut answer: skills.core.Answer) needs { std.sys.Env, std.sys.Fs, skills.core.Here, Person } fails { skills.core.Problem } {
+    let chosen: Vec<skills.install.InstalledCopy> = []
+    let from: Vec<str> = []
+    for word in skills.catalog.tidy(call.args.words) {
+        match skills.source.Source.parse(word) {
+            .Some(source) if !(source.place is .Folder { .. }) => {
+                for c in call.installed_from(source, mut answer)? { chosen.push(c.clone()) }
+                from.push(source.label()?)
+            }
+            .Some(_) => fail skills.core.problem("Invalid skill name: \"$word\" contains path characters")
+            .None => for c in call.installed_as(word, mut answer)? { chosen.push(c.clone()) }
+        }
+    }
+    let results: Vec<skills.install.Outcome> = []
+    let going: Vec<skills.install.InstalledCopy> = []
+    for c in chosen {
+        if skills.install.reason_to_keep(c, call.args.has(.Force)) is .Some(p) {
+            results.push(c.outcome(.Failed(p.clone())))
+            answer.failed(p)
+        } else if !going.any({ g => g.path == c.path }) { going.push(c.clone()) }
+    }
+    if call.args.has(.DryRun) {
+        if !going.is_empty() { answer.say("\n${skills.core.bold("Dry Run")} (no changes made)\n") }
+        for c in going {
+            tell(["Would uninstall: ${c.name}", "Target: ${c.target.name()}", "Path: ${c.path}"], mut answer)
+            results.push(c.outcome(.Planned))
+        }
+    } else {
+        if !from.is_empty() && !going.is_empty() && !call.may_uninstall(from, going)? { return answer.warn("Nothing was uninstalled.") }
+        for c in going {
+            let done = c.remove(call.args.has(.Force))?
+            if done.problem() is .Some(p) {
+                answer.failed(skills.core.Problem { message: "Failed to uninstall ${c.name}: ${p.message}", ..p })
+            } else {
+                answer.success("\nUninstalled: ${c.name}")
+                tell(["Target: ${c.target.name()}", "Removed from: ${c.path}"], mut answer)
+            }
+            results.push(done)
+        }
+    }
+    put_results(results, mut answer)
+}
+
+/// Lines about one copy.
+priv fn tell(lines: Vec<str>, mut answer: skills.core.Answer) { for line in lines { answer.info(skills.core.clean_line(line)) } }
+
+/// Whether somebody named the places to work on.
+pub fn Call.has_targets(call: Call) -> bool { call.agents.is_some() || call.args.scope().is_some() }
+
+/// The copies called `name`. With `--all`, one of the two scopes is enough.
+pub fn Call.installed_as(call: Call, name: str, mut answer: skills.core.Answer) -> Vec<skills.install.InstalledCopy> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    let is_all = call.args.has(.All) && !call.has_targets()
+    let targets: Vec<skills.install.Target> = if is_all { [.Scope(.Global), .Scope(.Project)] } else { call.targets() }
+    let out: Vec<skills.install.InstalledCopy> = []
+    let missing: Vec<str> = []
+    for target in skills.install.apart(targets)? { if target.find(name)? is .Some(copy) { out.push(copy) } else { missing.push(target.name()) } }
+    if is_all && !out.is_empty() { return out }
+    for place in missing { answer.failed(not_installed(name, " in $place", other_places(name, out)?)) }
+    out
+}
+
+/// Every copy from a repository, wherever it is when no place is named.
+pub fn Call.installed_from(call: Call, source: skills.source.Source, mut answer: skills.core.Answer) -> Vec<skills.install.InstalledCopy>
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem }
+{
+    let all = skills.install.copies(if call.has_targets() { call.targets() } else { skills.install.every_target() })?
+    let out: Vec<skills.install.InstalledCopy> = []
+    for c in all { if c.record is .Some(record) && record.is_from(source) && (source.skill is .None || source.skill == .Some(c.name.clone())) { out.push(c.clone()) } }
+    if out.is_empty() { answer.failed(skills.core.problem("No installed skill came from ${source.label()?}.")) }
+    out
+}
+
+/// Where else the skill is, as options.
+priv fn other_places(name: str, known: Vec<skills.install.InstalledCopy>) -> Vec<str> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    let all = skills.install.copies(skills.install.every_target())?
+    [c.target.option() for c in all if c.name == name && !known.any({ k => k.path == c.path })]
+}
+
+/// `place` is ` in codex`, or "" for everywhere.
+priv fn not_installed(name: str, place: str, elsewhere: Vec<str>) -> skills.core.Problem {
+    let hint = if elsewhere.is_empty() { "See what is: npx ai-agent-skills list --installed" } else { "It is there with ${skills.core.listed(elsewhere)}." }
+    skills.core.Problem { message: "Skill \"$name\" is not installed$place.", hint: .Some(hint) }
+}
+
+/// Asks before everything from a repository goes. Without a person it takes `--yes`.
+pub fn Call.may_uninstall(call: Call, from: Vec<str>, going: Vec<skills.install.InstalledCopy>) -> bool needs { Person } fails { skills.core.Problem } {
+    if call.args.has(.Yes) { return true }
+    let places = [skills.core.clean_line("${c.name} (${c.target.name()})") for c in going]
+    let what = "Uninstall ${skills.core.count_of(going.len(), "copy", "copies")}: ${std.text.join(places, ", ")}"
+    if Person.is_there() { return confirm(what) }
+    fail skills.core.Problem {
+        code: .InvalidFlags, message: "Uninstalling everything from ${std.text.join(from, ", ")} needs --yes.", hint: .Some("$what\nLook first with --dry-run.")
+    }
+}

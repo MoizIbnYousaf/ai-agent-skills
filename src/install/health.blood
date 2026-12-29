@@ -1,0 +1,51 @@
+/// Whether skills can be installed into a folder, and what in it is no skill.
+namespace skills.install
+
+pub struct Health {
+    pub is_good: bool
+    /// `Writable at /home/ada/.claude/skills · 2 installed`.
+    pub text: str
+}
+
+pub fn Target.health(t: Target) -> Health needs { std.sys.Env, std.sys.Fs, std.sys.Process, skills.core.Here } {
+    let (folder, count) = try { (t.folder()?, t.skills()?.len()) } catch { p => return Health { is_good: false, text: p.message } }
+    let (can_write, place) = access(folder)
+    let broken = broken_in(folder)
+    let text = "$place · $count installed"
+    if !broken.is_empty() { text.push(" · ${skills.core.count_of(broken.len(), "broken entry", "broken entries")}: ${std.text.join(broken, ", ")}") }
+    Health { is_good: can_write && broken.is_empty(), text }
+}
+
+priv fn access(folder: str) -> (bool, str) needs { std.sys.Fs, std.sys.Process } {
+    if skills.core.kind_at(folder).is_some() { return if can_write(folder) { (true, "Writable at $folder") } else { (false, "Not writable: $folder") } }
+    let parent = folder.clone()
+    while skills.core.kind_at(parent).is_none() {
+        let above: Option<str> = try std.path.parent(parent)
+        match above {
+            .Some(next) if next != parent => parent = next
+            .Some(_) => return (false, "Cannot resolve writable parent for $folder")
+            .None => return (false, "Cannot resolve writable parent for $folder")
+        }
+    }
+    if can_write(parent) { (true, "Missing but creatable under $parent") } else { (false, "Parent is not writable: $parent") }
+}
+
+/// Makes an empty folder in `folder` and takes it away again: rights, access lists and disks that only read all say no.
+priv fn can_write(folder: str) -> bool needs { std.sys.Fs, std.sys.Process } {
+    let probe = "$folder/.ai-agent-skills-${std.sys.Process.pid()}"
+    if (try std.sys.Fs.create_dir(probe)).is_err() { return false }
+    skills.core.remove_tree(probe)
+    true
+}
+
+/// Folders without a `SKILL.md`, and links that lead nowhere. What starts with a dot belongs to the agent.
+priv fn broken_in(folder: str) -> Vec<str> needs { std.sys.Fs } {
+    let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(folder) ?? []
+    let out: Vec<str> = []
+    for e in entries {
+        let path = "$folder/${e.name}"
+        let kind = skills.core.kind_at(path)
+        if !e.name.starts_with(".") && (kind.is_none() || kind == .Some(.Dir)) && !skills.core.is_file("$path/SKILL.md") { out.push(e.name.clone()) }
+    }
+    out
+}

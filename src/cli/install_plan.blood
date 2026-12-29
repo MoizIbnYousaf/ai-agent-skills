@@ -1,0 +1,57 @@
+/// `install … --dry-run`: what would be installed, from where, and into which folders.
+namespace skills.cli
+
+pub fn Call.tell_plan(call: Call, orders: Vec<Order>, targets: Vec<skills.install.Target>, folders: Vec<str>, mut answer: skills.core.Answer)
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem }
+{
+    if orders.is_empty() { return }
+    answer.say("\n${skills.core.bold("Dry Run")} (no changes made)\n")
+    let results: Vec<skills.install.Outcome> = []
+    for order in orders {
+        order.tell_plan(targets, folders, mut answer)
+        for item in order.items {
+            for o in item.planned(targets, call.args.has(.Force))? {
+                if o.problem() is .Some(p) { if !answer.problems().contains(p) { answer.failed(p) } } else if o.status.reason() is .Some(why) { answer.say(skills.core.yellow(why)) }
+                results.push(o.clone())
+            }
+        }
+    }
+    // One library of somebody else is told in records, one for each skill. 5.x did so, and programs read it.
+    if orders.len() == 1 && orders[0].kind is .Shared { orders[0].record_plan(folders, mut answer) } else { put_results(results, mut answer) }
+}
+
+pub fn Order.tell_plan(o: Order, targets: Vec<skills.install.Target>, folders: Vec<str>, mut answer: skills.core.Answer) {
+    let places = "Targets: ${std.text.join(folders, ", ")}"
+    let subject = match o.kind {
+        .Skills => "Would install: ${o.title}"
+        .Collection => "Would install collection: ${o.title}"
+        .Shared => "Would install from ${o.title}"
+        .Source { address } => return o.tell_source(address, targets.len(), places, mut answer)
+    }
+    tell([subject, places, "Requested: ${skills.core.count(o.requested, "skill")}", "Resolved: ${skills.core.count(o.items.len(), "skill")}"], mut answer)
+    if o.items.len() > o.requested { answer.info("Dependency order: ${std.text.join([i.name.clone() for i in o.items], " -> ")}") }
+    if o.items.any({ i => i.files is .Author { source, .. } && !source.folder.is_empty() }) { answer.info("Clone mode: sparse checkout") }
+    for item in o.items {
+        tell_moves(item, mut answer)
+        let words = match item.files {
+            .Here { .. } => "bundled house copy from ${item.origin}"
+            .Author { .. } => "live from ${item.origin}"
+            .Nowhere { .. } => "missing at ${item.origin}"
+        }
+        answer.say("  ${skills.core.green(skills.core.clean_line(item.name))}${if item.is_dependency { skills.core.dim(" (dependency)") } else { "" }} ${skills.core.dim("(${skills.core.clean_line(words)})")}")
+    }
+}
+
+priv fn Order.tell_source(o: Order, address: str, targets: u64, places: str, mut answer: skills.core.Answer) {
+    tell(["Would install ${o.items.len()} skill(s) to $targets target(s)", "Source: $address", places.clone()], mut answer)
+    for item in o.items { answer.say("  ${skills.core.green(skills.core.clean_line(item.name))} ${skills.core.dim("(${skills.core.clean_line(item.origin)})")}") }
+}
+
+pub fn Order.record_plan(o: Order, folders: Vec<str>, mut answer: skills.core.Answer) {
+    answer.record("plan", [("requested", skills.core.number(o.requested)), ("resolved", skills.core.number(o.items.len())), ("targets", skills.core.texts(folders))])
+    for item in o.items {
+        answer.record("install", [("skill", skills.core.object([
+            ("name", skills.core.text(item.name)), ("tier", skills.core.text(item.tier().name())), ("source", skills.core.text(item.origin))
+        ]))])
+    }
+}

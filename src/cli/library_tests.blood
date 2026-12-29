@@ -6,7 +6,7 @@ priv fn standing_in(s: skills.testing.Sandbox, folder: str) -> skills.testing.Sa
 /// What a program finds in `data`, with `~` for the sandbox. It is what `help --json` says.
 priv fn data_of(s: skills.testing.Sandbox, line: str) -> str needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { std.Malformed, skills.core.Problem, NotFound } {
     let printed = ran(s, line, .Program, "")?.out
-    assert undescribed(Arguments.read(line.split(" ")).meant(), printed)?.is_empty()
+    assert undescribed(Arguments.read(line.split(" ")).meant(), printed).is_empty()
     skills.core.parse_json(printed)?.get("data")?.encode().replace(s.root, "~")
 }
 

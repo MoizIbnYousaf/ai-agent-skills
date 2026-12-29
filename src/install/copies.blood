@@ -28,18 +28,29 @@ priv fn places(targets: Vec<Target>) -> Vec<Place> needs { std.sys.Env, std.sys.
     out
 }
 
-/// Every place there is: both scopes, and then the agents.
+/// `targets` without those whose folder another one has too.
+pub fn apart(targets: Vec<Target>) -> Vec<Target> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    let out: Vec<Target> = []
+    for place in places(targets)? { if !out.contains(place.target) { out.push(place.target) } }
+    out
+}
+
+/// Every place there is: the agents, one of which has the global folder, and the project.
 pub fn every_target() -> Vec<Target> {
-    let all: Vec<Target> = [.Scope(.Global), .Scope(.Project)]
-    for agent in Agent.values() { all.push(.Agent(agent)) }
+    let all: Vec<Target> = [.Agent(.Claude), .Scope(.Project)]
+    for agent in Agent.values() { if agent != .Claude { all.push(.Agent(agent)) } }
     all
 }
 
-/// The skills in `targets`, those in a shared folder once. A link to a copy that is in the list itself is left out: it
-/// always is the same.
+/// The skills in `targets`, those in a shared folder once.
 pub fn copies(targets: Vec<Target>) -> Vec<InstalledCopy> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
-    let all: Vec<InstalledCopy> = []
-    for place in places(targets)? { for name in skills_in(place.folder) { all.push(copy_at(name, place.target, "${place.folder}/$name")) } }
+    let out: Vec<InstalledCopy> = []
+    for place in places(targets)? { for name in skills_in(place.folder) { out.push(copy_at(name, place.target, "${place.folder}/$name")) } }
+    out
+}
+
+/// `all` without the links to copies that are in it too: what happens to those happens to the links.
+pub fn without_repeats(all: Vec<InstalledCopy>) -> Vec<InstalledCopy> needs { std.sys.Fs } {
     [c.clone() for c in all if !c.is_link || !all.any({ other => !other.is_link && skills.core.is_same_place(other.path, c.path) })]
 }
 

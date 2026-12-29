@@ -94,19 +94,13 @@ priv fn Record.ref(r: Record) -> Option<str> { if r.text("ref").is_empty() { .No
 /// The folder in the repository, `skillPath` until 2.0.
 pub fn Record.folder(r: Record) -> str { if r.text("subpath").is_empty() { r.text("skillPath") } else { r.text("subpath") } }
 
-/// Whether the skill came from the place that `source` names: a repository, a folder of it, or a folder on this computer.
-pub fn Record.is_from(r: Record, source: skills.source.Source) -> bool needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem } {
-    let origin = try { r.origin()? } catch { skills.core.Problem { .. } => return false }
-    let .Author { source: own } = origin else { return false }
-    if own.place is .Folder { path: folder } {
-        let .Folder { path } = source.place else { return false }
-        let (inner, outer) = (skills.core.absolute(folder)?, skills.core.absolute(path)?)
-        return is_in(inner, outer)
-    }
-    std.text.eq_ignore_ascii_case(own.address() ?? "", source.address() ?? "-") && is_in(own.folder, source.folder)
+/// Whether the skill came from this repository, or from the folder of it that `source` names.
+pub fn Record.is_from(r: Record, source: skills.source.Source) -> bool {
+    let origin: Option<Origin> = (try r.origin()).ok()
+    let .Some(.Author { source: own }) = origin else { return false }
+    let is_inside = source.folder.is_empty() || own.folder == source.folder || own.folder.starts_with("${source.folder}/")
+    is_inside && std.text.eq_ignore_ascii_case(own.address() ?? "", source.address() ?? "-")
 }
-
-priv fn is_in(folder: str, whole: str) -> bool { whole.is_empty() || folder == whole || folder.starts_with("$whole/") }
 
 // Writing
 

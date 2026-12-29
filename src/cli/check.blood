@@ -1,0 +1,49 @@
+/// `check`: which installed skills differ from their sources.
+namespace skills.cli
+
+priv struct Compared { copy: skills.install.InstalledCopy, found: skills.install.Comparison }
+
+pub fn Call.check(call: Call, mut answer: skills.core.Answer)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Progress, skills.core.Interrupt }
+    fails { skills.core.Problem }
+{
+    let copies = call.installed_here()?
+    let libraries = skills.install.Libraries.load(call.library)?
+    let all: Vec<Compared> = []
+    provide { skills.source.Downloads.Git } { for c in copies { all.push(Compared { copy: c.clone(), found: c.compare(libraries)? }) } }
+    answer.say("\n${skills.core.bold("Checking installed skills...")}\n")
+    for c in all {
+        let mark = match c.found { .Same => skills.core.green("✓"), .Different => skills.core.yellow("↑"), .Unknown { .. } => skills.core.dim("?") }
+        answer.say("  $mark ${skills.core.clean_line(c.copy.name)}      ${skills.core.dim(skills.core.clean_line(detail(c.found)))}")
+    }
+    let changed = all.filter { c => c.found == .Different }
+    tell_checked(all, changed, mut answer)
+    answer.set_data(skills.core.object([
+        ("checked", skills.core.number(all.len())), ("updatesAvailable", skills.core.number(changed.len())), ("results", skills.core.list([checked_json(c) for c in all]))
+    ]))
+}
+
+priv fn detail(found: skills.install.Comparison) -> str { match found { .Same => "up to date", .Different => "differs from its source", .Unknown { why } => why.clone() } }
+
+priv fn checked_json(c: Compared) -> std.json.Value {
+    let kind: Option<str> = if c.copy.record is .Some(record) { .Some(record.kind().name()) } else { .None }
+    skills.core.object([
+        ("scope", skills.core.text(c.copy.target.scoped().name())), ("name", skills.core.text(c.copy.name))
+        ("status", skills.core.text(match c.found { .Same => "ok", .Different => "warning", .Unknown { .. } => "unknown" }))
+        ("detail", skills.core.text(detail(c.found))), ("sourceType", skills.core.text_or_null(kind))
+    ])
+}
+
+/// How many there are, and the commands for those that changed: one for each place, and no other place.
+priv fn tell_checked(all: Vec<Compared>, changed: Vec<Compared>, mut answer: skills.core.Answer) {
+    if all.is_empty() { return answer.say("No installed skills found") }
+    let unknown = all.filter({ c => c.found is .Unknown { .. } }).len()
+    if changed.is_empty() {
+        answer.say("\nChecked ${all.len()} skill(s).${if unknown == 0 { " None of them needs an update." } else { "" }}")
+    } else {
+        let commands = skills.catalog.tidy(["npx ai-agent-skills sync --all ${c.copy.target.scoped().option()}" for c in changed])
+        answer.say(skills.core.yellow("\n${changed.len()} skill(s) differ from their source. To replace them with the current version:"))
+        for command in commands { answer.say("  $command") }
+    }
+    if unknown > 0 { answer.say(skills.core.dim("${skills.core.count(unknown, "skill")} could not be compared.")) }
+}
