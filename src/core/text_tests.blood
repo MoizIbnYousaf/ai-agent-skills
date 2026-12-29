@@ -5,6 +5,7 @@ test "text breaks at spaces, and never at a hyphen or a slash" {
     assert wrap("one  two", 20) == ["one  two"]
     assert wrap("one two", 3) == ["one", "two"]
     assert wrap("one two ", 4) == ["one", "two"]
+    assert wrap("one two.  Three four.   ", 8) == ["one two.", "Three", "four."]
 }
 
 test "a word that is too long is cut, and line breaks stay" {
@@ -29,6 +30,8 @@ test "a cut text says so" {
     assert cut("frontend-design", 9) == "frontend…"
     assert cut("short", 9) == "short"
     assert cut("日本語", 4) == "日…"
+    assert cut("a${bold("bcd")}e${red("f")}", 4) == "a${bold("bc…")}${red("")}"
+    assert cut(bold("abc"), 3) == bold("abc") && cut(bold("abc"), 0) == bold("")
 }
 
 test "padding counts cells, not styles" {
@@ -65,4 +68,5 @@ test "sorting follows localeCompare" {
 test "a style inside another gives way to it again" {
     assert coloured(red("a${bold("b")}c")) == "\x1b[31ma\x1b[1mb\x1b[0m\x1b[31mc\x1b[0m"
     assert unstyled(red("a${bold("b")}c")) == "abc"
+    assert coloured("a\u{FDD0}b") == "a\x1b[1mb\x1b[0m" && coloured("a\u{FDDF}b") == "ab"
 }

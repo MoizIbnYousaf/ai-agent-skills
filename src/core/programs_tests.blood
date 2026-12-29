@@ -9,7 +9,7 @@ priv fn wait_for_file(path: str) needs { std.sys.Fs, std.sys.Clock } { while !is
 priv fn pause(ms: i64) needs { std.sys.Clock } { std.sys.Clock.sleep(std.time.millis(ms)) }
 
 test "git gets the environment without the user's repository" {
-    let env = clean_env([("PATH", "/bin"), ("GIT_DIR", "/mine"), ("GIT_INDEX_FILE", "x"), ("GIT_SSH", "ssh"), ("GIT_TERMINAL_PROMPT", "1"), ("LC_ALL", "de_DE.UTF-8")])
+    let env = clean_env([("PATH", "/bin"), ("GIT_DIR", "/mine"), ("GIT_INDEX_FILE", "x"), ("GIT_QUARANTINE_PATH", "/mine/objects"), ("GIT_SSH", "ssh"), ("GIT_TERMINAL_PROMPT", "1"), ("LC_ALL", "de_DE.UTF-8")])
     assert std.text.join(env, " ") == "PATH=/bin GIT_SSH=ssh GIT_TERMINAL_PROMPT=0 LC_ALL=C"
 }
 
@@ -18,6 +18,8 @@ test "a program runs, says why it failed, and is killed when it takes too long" 
         let long = std.time.seconds(20)
         assert run("sh", ["-c", "echo yes"], long)? == "yes\n"
         assert (try run("sh", ["-c", "echo no >&2; exit 3"], long)) is .Err(.Failed { said }) && said == "no"
+        assert (try run("sh", ["-c", "exit 3"], long)) is .Err(.Failed { said }) && said == "It ended with 3 and gave no reason."
+        assert (try run("sh", ["-c", "kill -9 $$$$"], long)) is .Err(.Failed { said }) && said == "It was killed."
         assert (try run("no-such-program", [], long)) is .Err(.Missing)
         assert (try run("sh", ["-c", "exec sleep 9"], std.time.millis(100))) is .Err(.TimedOut)
     }

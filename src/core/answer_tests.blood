@@ -94,7 +94,8 @@ test "a dry run lists what would happen" {
 priv fn printed(a: Answer, env: Vec<(str, str)>, tty: bool) -> (str, str) fails { std.Malformed } {
     provide { std.sys.Env.Fixed(std.sys.EnvMap.from(env)?), std.sys.Stdio.Capture } {
         std.sys.Stdio.Capture.set_tty(tty)
-        a.print("x", .Text)
+        let mine = a.clone()
+        mine.print("x", .Text)
         (std.sys.Stdio.Capture.stdout_text()?, std.sys.Stdio.Capture.stderr_text()?)
     }
 }
@@ -137,4 +138,25 @@ test "a download is told at once, unless a program listens" {
         assert std.sys.Stdio.Capture.stderr_text()? == "Cloning a/b...\n"
         assert std.sys.Stdio.Capture.stdout_text()? == ""
     }
+}
+
+test "an answer that nobody got is a failed one, but a reader who has seen enough is not" {
+    provide { std.sys.Env.Fixed(std.sys.EnvMap.empty()) } {
+        for format in [Format.Text, .Json] {
+            let a = Answer.new()
+            a.say("x")
+            provide { std.sys.Stdio.BrokenPipe } { a.print("x", format) }
+            assert a.exit_code() == 0
+            provide { std.sys.Stdio.Full } { a.print("x", format) }
+            assert a.exit_code() == 1 && a.problems()[0].message == "Could not write the answer: No space left on device"
+        }
+    }
+}
+
+test "JSON holds no character that a terminal takes for an order" {
+    let a = Answer.new()
+    a.set_data(object([("text", text("a\u{9b}31m\x7f\x1bé"))]))
+    let json = a.json("x")
+    assert json.contains("\"a\\u009b31m\\u007f\\u001bé\"")
+    assert parse_json(json)?.get("data")?.encode() == object([("text", text("a\u{9b}31m\x7f\x1bé"))]).encode()
 }

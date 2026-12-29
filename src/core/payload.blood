@@ -20,7 +20,9 @@ pub fn Payload.read(keys: Vec<str>) -> Payload needs { std.sys.Stdio } fails { P
 const NOTHING: str = "Expected a JSON object on stdin when using --json."
 
 pub fn Payload.parse(given: str, keys: Vec<str>) -> Payload fails { Problem } {
-    let json = given.replace("\u{FEFF}", "").trim()
+    let json = given.trim()
+    // Some shells put a mark for the order of bytes before what they pipe.
+    if json.starts_with("\u{FEFF}") { json = json["\u{FEFF}".len()..].trim() }
     if json.is_empty() { fail bad(NOTHING) }
     let value = try { parse_json(json)? } catch { p => fail bad("Invalid JSON payload: ${p.message}") }
     if !value.is_object() { fail bad("JSON payload must be an object.") }
@@ -50,13 +52,13 @@ pub fn Payload.value(p: Payload, keys: Vec<str>) -> Option<std.json.Value> {
 
 pub fn Payload.text(p: Payload, keys: Vec<str>) -> Option<str> fails { Problem } {
     let .Some(found) = p.value(keys) else { return .None }
-    let .Some(s) = found.as_str() else { fail wrong_type(keys, "text") }
+    let .Some(s) = found.as_str() else { fail p.wrong_type(keys, "text") }
     .Some(s)
 }
 
 pub fn Payload.flag(p: Payload, keys: Vec<str>) -> Option<bool> fails { Problem } {
     let .Some(found) = p.value(keys) else { return .None }
-    let .Some(b) = found.as_bool() else { fail wrong_type(keys, "true or false") }
+    let .Some(b) = found.as_bool() else { fail p.wrong_type(keys, "true or false") }
     .Some(b)
 }
 
@@ -64,16 +66,19 @@ pub fn Payload.flag(p: Payload, keys: Vec<str>) -> Option<bool> fails { Problem 
 pub fn Payload.texts(p: Payload, keys: Vec<str>) -> Option<Vec<str>> fails { Problem } {
     let .Some(found) = p.value(keys) else { return .None }
     if found.as_str() is .Some(s) { return .Some(comma_list(s)) }
-    if !found.is_array() { fail wrong_type(keys, "a list of texts, or a text with commas") }
+    if !found.is_array() { fail p.wrong_type(keys, "a list of texts, or a text with commas") }
     let out: Vec<str> = []
     for item in list_items(found) {
-        let .Some(s) = item.as_str() else { fail wrong_type(keys, "a list of texts, or a text with commas") }
+        let .Some(s) = item.as_str() else { fail p.wrong_type(keys, "a list of texts, or a text with commas") }
         out.push(s)
     }
     .Some(out)
 }
 
-priv fn wrong_type(keys: Vec<str>, expected: str) -> Problem { bad("Wrong type for \"${keys[0]}\" in the JSON payload: expected $expected.") }
+priv fn Payload.wrong_type(p: Payload, keys: Vec<str>, expected: str) -> Problem {
+    let given = [key.clone() for key in keys if p.value([key.clone()]).is_some()]
+    bad("Wrong type for \"${given[0]}\" in the JSON payload: expected $expected.")
+}
 
 /// Holds every text of a payload to the same rules as an argument. `path` is where it stands, `key` the nearest name.
 priv fn check_values(value: std.json.Value, path: str, key: str) fails { Problem } {

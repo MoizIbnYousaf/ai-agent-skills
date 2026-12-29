@@ -93,7 +93,16 @@ pub fn Answer.dry_run(mut a: Answer, actions: Vec<Action>, more: Vec<(str, std.j
 // For a program
 
 /// All of it as JSON: one document, or a line for each record.
-pub fn Answer.json(a: Answer, command: str) -> str {
+pub fn Answer.json(a: Answer, command: str) -> str { harmless(a.lay_out(command)) }
+
+/// JSON lets DEL and the control characters after it stand as they are, but a terminal can take them for orders.
+priv fn harmless(json: str) -> str {
+    let out = std.text.with_capacity(json.len())
+    for c in json.chars() { out.push(if c >= 0x7F && c < 0xA0 { "\\u${std.text.fmt_hex_u64(c.to_u64(), 4)}" } else { std.text.from_scalar(c) }) }
+    out
+}
+
+priv fn Answer.lay_out(a: Answer, command: str) -> str {
     let status = if a.exit_code() == 0 { "ok" } else { "error" }
     let problems = list([p.json() for p in a.problems()])
     if a.records.is_empty() {

@@ -40,7 +40,8 @@ priv fn has_mark(s: str) -> bool {
     false
 }
 
-/// `s` with colour codes for a terminal. A style inside another one gives way to it again where it ends.
+/// `s` with colour codes for a terminal. A style inside another one gives way to it again where it ends, and none goes on
+/// after `s`.
 pub fn coloured(s: str) -> str {
     let out = std.text.with_capacity(s.len() + 16)
     let open: Vec<str> = []
@@ -55,5 +56,6 @@ pub fn coloured(s: str) -> str {
             for code in open { out.push("\x1b[${code}m") }
         }
     }
+    if !open.is_empty() { out.push("\x1b[0m") }
     out
 }

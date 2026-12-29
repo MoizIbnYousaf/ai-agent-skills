@@ -40,3 +40,9 @@ test "one line stays one line, and an empty list opens" {
     assert edited("{\"a\":1,\"b\":[]}", { move v => with(move v, "b", list([object([("c", number(1))])])) })? == "{\"a\":1,\"b\":[{\"c\":1}]}"
     assert edited("{\r\n  \"b\": []\r\n}", { move v => with(move v, "b", texts(["x"])) })? == "{\r\n  \"b\": [\r\n    \"x\"\r\n  ]\r\n}"
 }
+
+test "what is new in an entry of one line stays in that line" {
+    let old = "{\n  \"skills\": [\n    { \"name\": \"b\", \"tags\": [], \"note\": \"x\" }\n  ]\n}\n"
+    assert edited(old, { move v => with_skill(move v, 0, "tags", texts(["x"])) })? == old.replace("[]", "[\"x\"]")
+    assert edited(old, { move v => with_skill(move v, 0, "note", object([("k", number(1))])) })? == old.replace("\"x\"", "{\"k\":1}")
+}

@@ -10,13 +10,14 @@ test "a payload gives each value with its type, under any of its spellings" {
     assert p.texts(["tags"])? == .Some(["a", "b"])
     assert p.flag(["remove"])? == .Some(false)
     assert p.text(["notes"])?.is_none() && p.text(["name"])?.is_none()
+    assert Payload.parse("{\"notes\":\"a\u{FEFF}b\"}", known())?.text(["notes"])? == .Some("a\u{FEFF}b")
     assert Payload.parse("{\"tags\":\"a, b,a\"}", known())?.texts(["tags"])? == .Some(["a", "b"])
 }
 
 test "a value of the wrong type is refused, not turned into something" {
     let p = Payload.parse("{\"name\":5,\"remove\":\"false\",\"tags\":[1]}", known())?
     assert (try p.flag(["remove"])) is .Err(e) && e.code == .InvalidJsonInput && e.message == "Wrong type for \"remove\" in the JSON payload: expected true or false."
-    assert (try p.text(["name"])) is .Err(e) && e.message.ends_with("expected text.")
+    assert (try p.text(["skill", "name"])) is .Err(e) && e.message == "Wrong type for \"name\" in the JSON payload: expected text."
     assert (try p.texts(["tags"])) is .Err(_) && (try p.texts(["name"])) is .Err(_)
 }
 

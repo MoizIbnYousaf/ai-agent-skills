@@ -4,8 +4,21 @@ namespace skills.core
 /// How many cells of a terminal `s` takes. Styles take none.
 pub fn width(s: str) -> u64 { ui.tokens.str_width_with(unstyled(s), .Unicode) }
 
-/// `s` in at most `cells` cells, with `…` at the end when something is left out.
-pub fn cut(s: str, cells: u64) -> str { ui.tokens.fit_with(s, cells, .Right, .Unicode) }
+/// `s` in at most `cells` cells, with `…` at the end when something is left out. What is left keeps its styles.
+pub fn cut(s: str, cells: u64) -> str {
+    let short = ui.tokens.fit_with(unstyled(s), cells, .Right, .Unicode)
+    if !has_mark(s) { return short }
+    let kept = short.len() - if short.ends_with("…") { "…".len() } else { 0 }
+    let out = std.text.with_capacity(s.len())
+    let used: u64 = 0
+    for c in s.chars() {
+        let one = std.text.from_scalar(c)
+        if is_mark(c) { out.push(one); continue }
+        if used < kept { out.push(one) } else if used == kept { out.push(short[kept..]) }
+        used += one.len()
+    }
+    out
+}
 
 /// `s` and as many spaces as it needs to take `cells` cells.
 pub fn pad(s: str, cells: u64) -> str {
@@ -13,7 +26,7 @@ pub fn pad(s: str, cells: u64) -> str {
     if used >= cells { s.clone() } else { "$s${" ".repeat(cells - used)}" }
 }
 
-/// `text` in lines of at most `cells` cells, broken at spaces and never at a hyphen or a slash.
+/// `text`, which has no styles yet, in lines of at most `cells` cells, broken at spaces and never at a hyphen or a slash.
 pub fn wrap(text: str, cells: u64) -> Vec<str> { [text[l.start..l.end].clone().replace("\t", " ") for l in wrapped(text, cells)] }
 
 /// Where a line of a wrapped text starts and ends, in bytes.
@@ -48,11 +61,12 @@ priv fn wrap_paragraph(text: str, from: u64, to: u64, room: u64, mut out: Vec<Li
         if used + cells > room && at > start {
             if is_gap(first) {
                 out.push(trimmed(text, start, at))
-                start = end
-                rest = end
+                while at < to && is_gap(text.byte(at).to_u32()) { at += 1 }
+                if at == to { return }
+                start = at
+                rest = at
                 used = 0
                 before = 0
-                at = end
                 last = 0
                 continue
             }

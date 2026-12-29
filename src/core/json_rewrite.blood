@@ -11,7 +11,7 @@ pub fn rewritten(old: str, next: std.json.Value) -> str fails { Problem } {
     let out = std.text.with_capacity(old.len() + 256)
     out.push(old[..start])
     let look = Look { unit: indent_unit(old, start), newline: if old.contains("\r\n") { "\r\n" } else { "\n" }, dense: !old.trim().contains("\n") }
-    put(mut out, look, old[start..end], before, next, "")
+    put(mut out, look, old[start..end], before, next, "", false)
     out.push(old[end..])
     out
 }
@@ -27,21 +27,22 @@ priv fn indent_unit(old: str, start: u64) -> str {
     if nl + 1 < gap.len() { gap[(nl + 1)..].clone() } else { "  " }
 }
 
-/// Writes `next` over `old`, the text of `before`. `indent` stands before the line that the value starts on.
-priv fn put(mut out: str, look: Look, old: str, before: std.json.Value, next: std.json.Value, indent: str) {
+/// Writes `next` over `old`, the text of `before`. `indent` stands before the line that the value starts on, and
+/// `in_line` says that its neighbours stand on the same one.
+priv fn put(mut out: str, look: Look, old: str, before: std.json.Value, next: std.json.Value, indent: str, in_line: bool) {
     if before.encode() == next.encode() { out.push(old); return }
     match (before, next) {
         (.Object { keys: old_keys, values: old_values }, .Object { keys, values }) => {
-            if old_keys.len() == 0 || keys.len() == 0 { put_new(mut out, look, next, indent, false); return }
+            if old_keys.len() == 0 || keys.len() == 0 { put_new(mut out, look, next, indent, in_line); return }
             put_members(mut out, look, old, old_keys.view_of(), old_values.view_of(), keys.view_of(), values.view_of(), indent)
         }
         (.List { items: old_items }, .List { items }) => {
-            if old_items.len() == 0 || items.len() == 0 { put_new(mut out, look, next, indent, false); return }
+            if old_items.len() == 0 || items.len() == 0 { put_new(mut out, look, next, indent, in_line); return }
             let old_names = [name_of(v) for v in old_items.view_of()]
             let names = [name_of(v) for v in items.view_of()]
             put_members(mut out, look, old, old_names.view_of(), old_items.view_of(), names.view_of(), items.view_of(), indent)
         }
-        _ => put_new(mut out, look, next, indent, false)
+        _ => put_new(mut out, look, next, indent, in_line)
     }
 }
 
@@ -75,7 +76,7 @@ priv fn put_members(mut out: str, look: Look, old: str, old_names: [str], old_va
             from = at + 1
             let p = places[at]
             out.push(old[p.head..p.value])
-            put(mut out, look, old[p.value..p.end], old_values[at], values[i], inner)
+            put(mut out, look, old[p.value..p.end], old_values[at], values[i], inner, in_line)
         } else {
             if keyed { out.push("${text(names[i]).encode()}$colon") }
             put_new(mut out, look, values[i], inner, in_line)
