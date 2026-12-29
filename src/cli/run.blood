@@ -109,7 +109,7 @@ priv fn command_like(typed: str) -> Option<str> { skills.core.suggestion(typed, 
 
 /// Runs the command. Work that takes time can be stopped with Ctrl-C, and still tidies up.
 priv fn Call.start(call: Call, mut answer: skills.core.Answer) -> Next
-    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio, std.sys.Clock, std.sys.Signals, skills.core.Here, skills.core.Progress, Person }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Signals, skills.core.Here, skills.core.Progress, Person }
     fails { skills.core.Problem }
 {
     if !call.command.takes_time() { return provide { skills.core.Interrupt.Never } { call.answer(mut answer)? } }
@@ -126,7 +126,7 @@ priv fn Call.start(call: Call, mut answer: skills.core.Answer) -> Next
 
 /// The place of each command.
 priv fn Call.answer(call: Call, mut answer: skills.core.Answer) -> Next
-    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio, std.sys.Clock, skills.core.Here, skills.core.Progress, skills.core.Interrupt, Person }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Progress, skills.core.Interrupt, Person }
     fails { skills.core.Problem }
 {
     match call.command {
