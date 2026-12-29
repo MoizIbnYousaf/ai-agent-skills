@@ -14,5 +14,7 @@ priv fn action(kind: str, target: str, detail: str) -> skills.core.Action {
 
 /// `Agent Engineering / Docs`.
 priv fn placement(c: skills.catalog.Catalog, s: skills.catalog.Skill) -> str {
-    std.text.join([part.clone() for part in [c.shelf_title(s.shelf), s.branch.clone()] if !part.is_empty()], " / ")
+    skills.core.clean_line(std.text.join([part.clone() for part in [c.shelf_title(s.shelf), s.branch.clone()] if !part.is_empty()], " / "))
 }
+
+priv fn join_action(name: str, ids: Vec<str>) -> skills.core.Action { action("collection-membership", "Add $name to collections", std.text.join(ids, ", ")) }

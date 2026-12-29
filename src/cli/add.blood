@@ -1,0 +1,78 @@
+/// `add`: puts one skill into a library, as an entry that leads to it or as a copy. `catalog` and `vendor` are its older
+/// names, for the one and for the other.
+namespace skills.cli
+
+pub fn Call.add(call: Call, mut answer: skills.core.Answer)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Progress, skills.core.Interrupt, Person } fails { skills.core.Problem }
+{
+    skills.library.check_editable(call.library, call.command.info().name)?
+    let source = call.source_to_add()?
+    let c = skills.catalog.Catalog.load(call.library)?
+    provide { skills.source.Downloads.Git } {
+        if call.args.has(.List) { return call.list_offer(source, c, mut answer)? }
+        let new = if source is .Some(s) { call.new_from(s)? } else { call.new_of_ours()? }
+        new.check(c)?
+        let (said, collections) = call.introduced(c, Newcomer { task: task(new.way), skill: new.entry.clone(), source: new.from.clone() })?
+        if call.args.has(.DryRun) { return call.would_add(new, c.with_skill(new.entry, said, collections, skills.catalog.today())?, collections, mut answer)? }
+        tell_added(new, new.add_to(call.library, said, collections)?, c, mut answer)
+    }
+}
+
+priv fn Call.wants_copy(call: Call) -> bool { call.command == .Vendor || call.args.has(.Copy) }
+
+/// Where the skill is, or `.None` for the name of one that comes with this program.
+priv fn Call.source_to_add(call: Call) -> Option<skills.source.Source> fails { skills.core.Problem } {
+    let typed = skills.source.Source.parse(call.args.operand())
+    let is_on_github = typed is .Some(s) && s.repository().is_some()
+    if call.command == .Catalog && !is_on_github { fail skills.core.problem("Catalog only accepts upstream GitHub repos. Use: npx ai-agent-skills catalog owner/repo --skill <name>") }
+    if call.command == .Vendor && typed.is_none() { fail skills.core.problem("Vendor requires an upstream repo, git URL, or local path.") }
+    let .Some(found) = typed else {
+        if call.args.has(.Skill) || call.args.has(.Ref) { fail skills.core.problem("--skill and --ref go with a repository, a git URL or a folder, not with the name of a skill.") }
+        return .None
+    }
+    let source = if call.args.text(.Ref) is .Some(ref) { found.at(.Some(ref), found.folder)? } else { found }
+    if is_on_github && !call.wants_copy() { skills.library.check_branch(source)? }
+    // Nobody waits for the download of a whole repository only to read that a name is missing.
+    let is_whole_repository = !(source.place is .Folder { .. }) && source.folder.is_empty()
+    if is_whole_repository && source.skill.is_none() && !call.args.has(.Skill) && !call.args.has(.List) { fail call.nameless(source) }
+    .Some(source)
+}
+
+priv fn Call.nameless(call: Call, source: skills.source.Source) -> skills.core.Problem {
+    if call.wants_copy() || source.repository().is_none() { skills.core.problem("Vendor requires --skill <name> (or use --list to browse the source first).") }
+    else { skills.core.problem("Cataloging requires --skill <name>. Use --list to browse available upstream skills first.") }
+}
+
+priv fn Call.new_from(call: Call, source: skills.source.Source) -> skills.library.Addition
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
+{
+    let opened = skills.source.open(source, [])?
+    skills.library.Addition.from(opened, call.one_of(opened)?, call.library, call.wants_copy())?
+}
+
+/// The skill that was asked for. A source that holds only one needs no name.
+priv fn Call.one_of(call: Call, opened: skills.source.Opened) -> skills.source.FoundSkill fails { skills.core.Problem } {
+    let names = call.args.names(.Skill)
+    if names.is_empty() && opened.source.skill.is_none() && opened.skills.len() != 1 { fail call.nameless(opened.source) }
+    if opened.skills.is_empty() { fail skills.core.problem("No skills found in source.") }
+    for name in names {
+        if (try opened.choose([name.clone()])).is_ok() { continue }
+        fail skills.core.Problem { message: "Skill \"$name\" not found. Available:", hint: .Some(std.text.join(["  ${skills.core.clean_line(s.name)}" for s in opened.skills], "\n")) }
+    }
+    let chosen = opened.choose(names)?
+    if chosen.len() > 1 { fail skills.core.problem("Only one skill at a time can be added, as each one needs its own reason. Asked for: ${std.text.join([s.name.clone() for s in chosen], ", ")}") }
+    chosen[0].clone()
+}
+
+priv fn Call.new_of_ours(call: Call) -> skills.library.Addition
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
+{
+    let all = skills.catalog.Catalog.load(skills.catalog.Library.bundled(skills.core.package_root()?))?
+    let skill = one_of_ours(all, call.args.operand())?
+    if call.wants_copy() { skills.library.Addition.copy_of_ours(skill, all)? } else { skills.library.Addition.of_ours(skill) }
+}
+
+priv fn one_of_ours(all: skills.catalog.Catalog, name: str) -> skills.catalog.Skill fails { skills.core.Problem } {
+    if all.has(name) || all.moved_to(name).is_some() { return all.wanted(name)? }
+    fail skills.core.Problem { code: .Skill, message: "Bundled skill \"$name\" not found.", hint: skills.core.suggestion(name, [s.name.clone() for s in all.skills]) }
+}

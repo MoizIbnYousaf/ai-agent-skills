@@ -1,0 +1,48 @@
+/// What `add` says about a new skill: when it asks, in a dry run, and at the end.
+namespace skills.cli
+
+priv fn task(way: skills.library.Way) -> str {
+    match way {
+        .Ours => "Add bundled skill to this workspace"
+        .Pointer => "Add upstream skill to the library"
+        .Copy { .. } => "Create house copy"
+        .InPlace => "Add a skill of this folder to the library"
+    }
+}
+
+pub fn Call.would_add(call: Call, new: skills.library.Addition, next: skills.catalog.Catalog, collections: Vec<str>, mut answer: skills.core.Answer) fails { skills.core.Problem } {
+    let entry = next.wanted(new.entry.name)?
+    let plan = match new.way {
+        .Ours => "Add ${entry.name} to workspace catalog"
+        .Pointer => "Catalog ${entry.name} from ${entry.source}"
+        .Copy { .. } => "Copy ${new.from} to ${entry.path}"
+        .InPlace => "Add ${entry.name} to workspace catalog"
+    }
+    let actions: Vec<skills.core.Action> = [action("catalog-entry", plan, placement(next, entry))]
+    if !collections.is_empty() { actions.push(join_action(entry.name, collections)) }
+    call.would(actions, [("entry", entry.entry()), ("collections", skills.core.texts(collections))], mut answer)
+}
+
+priv fn tell_added(new: skills.library.Addition, added: skills.library.Added, c: skills.catalog.Catalog, mut answer: skills.core.Answer) {
+    let (name, place) = (added.skill.name.clone(), placement(c, added.skill))
+    match new.way {
+        .Ours => {
+            answer.success("Added $name to the workspace library")
+            answer.say(skills.core.dim("$place · ${added.skill.source}"))
+        }
+        .Pointer => {
+            answer.success("Cataloged $name")
+            answer.say(skills.core.dim("$place · ${added.skill.source}"))
+            answer.say(skills.core.dim("Library now holds ${skills.core.count(added.count, "skill")}."))
+        }
+        .Copy { .. } => {
+            answer.success("Vendored $name as a house copy")
+            answer.say(skills.core.dim(place))
+        }
+        .InPlace => {
+            answer.success("Added $name to the workspace library")
+            answer.say(skills.core.dim("$place · ${added.skill.path}"))
+        }
+    }
+    for note in added.notes { answer.warn(note) }
+}

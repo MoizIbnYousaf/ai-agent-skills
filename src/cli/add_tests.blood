@@ -1,0 +1,128 @@
+namespace skills.cli
+
+const PLACE: str = "--area writing --branch Notes --why Our_notes_all_read_the_same."
+
+/// A library of somebody's own in the project, and somebody in it.
+priv fn in_own_library(s: skills.testing.Sandbox) -> skills.testing.Sandbox needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { std.Malformed } {
+    let _ = person(s, "init-library mine --areas writing,code")?
+    standing_in(s, "project/mine")
+}
+
+/// What the library now says about a skill.
+priv fn entry(here: skills.testing.Sandbox, name: str) -> skills.catalog.Skill needs { std.sys.Fs } fails { skills.core.Problem } {
+    skills.catalog.Catalog.load(skills.catalog.Library.bundled(here.project))?.wanted(name)?
+}
+
+test "add takes a skill of ours as a pointer, and with --copy its files" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let here = in_own_library(s)?
+        let dry = data_of(here, "add plain-words $PLACE --collection team --verify --feature --dry-run")?
+        assert dry.starts_with(r#"{"dryRun":true,"actions":[{"type":"catalog-entry","target":"Add plain-words to workspace catalog","detail":"Writing / Notes"},{"type":"collection-membership","target":"Add plain-words to collections","detail":"team"}],"command":"add","entry":{"name":"plain-words""#)
+        assert dry.ends_with(r#","collections":["team"]}"#)
+        assert data_of(here, "add plain-words $PLACE --collection team --verify --feature")? == r#"{"messages":[{"level":"success","message":"Added plain-words to the workspace library"},{"level":"log","message":"Writing / Notes · acme/skills"}]}"#
+        let pointer = entry(here, "plain-words")?
+        assert pointer.install_source == "acme/skills/skills/plain-words" && pointer.trust == .Verified && pointer.featured && !pointer.last_verified.is_empty()
+        assert read_out(here, "add plain-words $PLACE")? == "Skill \"plain-words\" already exists in this workspace.\n"
+        assert read_out(here, "add release-notes $PLACE --copy")? == "Vendored release-notes as a house copy\nWriting / Notes\n"
+        let copy = entry(here, "release-notes")?
+        assert copy.tier == .House && copy.source == "example/library" && copy.path == "skills/release-notes"
+        assert s.names("project/mine/skills")?.starts_with(".gitkeep release-notes release-notes/SKILL.md")
+    }
+}
+
+test "add says what is wrong before it asks or copies" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        assert read_out(s, "add plain-words $PLACE")?.starts_with("add only works inside an initialized library workspace or the maintainer repo.\nCreate one with: ")
+        let here = in_own_library(s)?
+        for (line, said) in [
+            ("add plain-word $PLACE", "Bundled skill \"plain-word\" not found.\nDid you mean: plain-words?"), ("add plain-words --area writing", "add requires --area, --branch, and --why when not running in a TTY\n")
+            ("add plain-words --area attic --branch Notes --why Our_notes_all_read_the_same.", "Invalid workArea \"attic\"\n"), ("add plain-words --area code --branch A --why short", "--why must be at least 20 characters\n")
+            ("add plain-words --skill x", "--skill and --ref go with a repository, a git URL or a folder"), ("add acme/skills", "Cataloging requires --skill <name>. ")
+            ("add acme/skills --copy", "Vendor requires --skill <name> "), ("catalog plain-words", "Catalog only accepts upstream GitHub repos. "), ("catalog ./x --skill y", "Catalog only accepts upstream GitHub repos. ")
+            ("vendor plain-words", "Vendor requires an upstream repo, git URL, or local path.\n"), ("catalog acme/skills --skill x --ref new/idea", "The catalog cannot point to \"new/idea\". ")
+            ("vendor", "Provide a source: npx ai-agent-skills vendor <repo-or-path>\n"), ("catalog", "Provide a source: npx ai-agent-skills catalog owner/repo\n")
+        ] {
+            let ran = ran(here, "$line --format text", .Program, "")?
+            assert ran.code == 1 && skills.core.clean(ran.err).starts_with(said)
+        }
+        assert s.git_calls().is_empty() && s.names("project/mine/skills")? == ".gitkeep"
+    }
+}
+
+test "add takes a skill of a repository as a pointer or a copy" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let _ = s.publish("acme/skills")?
+        let _ = s.publish("beta/tools")?
+        let here = in_own_library(s)?
+        assert read_out(here, "add acme/skills@plain-words $PLACE")? == "Cataloged plain-words\nWriting / Notes · acme/skills\nLibrary now holds 1 skill.\nCloning acme/skills...\n"
+        assert entry(here, "plain-words")?.source_url == "https://github.com/acme/skills/tree/HEAD/skills/plain-words"
+        assert data_of(here, "catalog acme/skills --skill api-review $PLACE --dry-run")?.contains(r#""target":"Catalog api-review from acme/skills""#)
+        assert data_of(here, "vendor acme/skills --skill api-review $PLACE --dry-run")?.contains(r#""target":"Copy acme/skills/skills/api-review to skills/api-review""#)
+        assert data_of(here, "vendor acme/skills --skill api-review $PLACE")? == r#"{"messages":[{"level":"success","message":"Vendored api-review as a house copy"},{"level":"log","message":"Writing / Notes"}]}"#
+        let copy = entry(here, "api-review")?
+        assert copy.source == "acme/skills" && copy.source_url == "https://github.com/acme/skills/tree/HEAD/skills/api-review" && copy.install_source == ""
+        assert read_out(here, "add acme/skills --skill nope $PLACE")?.ends_with("Skill \"nope\" not found. Available:\n  api-review\n  plain-words\n")
+        assert read_out(here, "add acme/skills --skill api-review --skill plain-words $PLACE")?.ends_with("Asked for: api-review, plain-words\n")
+        assert read_out(here, "add beta/tools/log-reader $PLACE")?.contains("Cataloged log-reader\n")
+    }
+}
+
+test "add copies a skill of a folder, and leaves one of the library where it is" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let here = in_own_library(s)?
+        for name in ["one", "two"] { s.write("project/repo/skills/$name/SKILL.md", "---\nname: $name\ndescription: Use when one or two is needed.\nauthor: Ada\n---\n")? }
+        std.sys.Fs.symlink("/etc/hosts", "${s.project}/repo/skills/one/hosts")?
+        assert read_out(here, "add ../repo $PLACE")?.starts_with("Vendor requires --skill <name> ")
+        assert read_out(here, "vendor ../repo --skill One $PLACE")? == "Vendored one as a house copy\nWriting / Notes\nSkipping symlink: hosts\n"
+        let one = entry(here, "one")?
+        assert one.author == "Ada" && one.license == "Not stated" && one.source == "mine" && !s.read("project/mine/README.md")?.contains(s.root)
+        assert read_out(here, "add ../repo/skills/two $PLACE --category gold")?.starts_with("Invalid category \"gold\". ") && s.names("project/mine/skills")? == ".gitkeep one one/SKILL.md"
+        s.write("project/mine/skills/two/SKILL.md", "---\nname: two\ndescription: Use when one or two is needed.\n---\n")?
+        assert read_out(here, "add ../repo/skills/two $PLACE")? == "Folder skills/two/ already exists\n"
+        assert read_out(here, "add ./skills/two $PLACE --copy")?.starts_with("\"two\" is in this library already, in skills/two. ")
+        assert read_out(here, "add ./skills/two $PLACE")? == "Added two to the workspace library\nWriting / Notes · skills/two\n"
+        assert entry(here, "two")?.origin == .Authored && read_out(here, "validate")?.contains("Library is valid")
+        s.write("project/repo/skills/short/SKILL.md", "---\nname: short\ndescription: Git test\n---\n")?
+        assert read_out(here, "add ../repo/skills/short $PLACE")?.ends_with("`validate` finds a mistake in it: Description is too short (minimum 10 characters)\n")
+        s.write("project/mine/SKILL.md", "---\nname: all\ndescription: x\n---\n")?
+        assert read_out(here, "add . $PLACE")?.starts_with("The library is inside \"all\"")
+    }
+}
+
+test "add --list shows what there is and adds nothing" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let _ = s.publish("acme/skills")?
+        let here = in_own_library(s)?
+        let _ = person(here, "add plain-words $PLACE")?
+        assert ran(here, "add acme/skills --list --format text", .Program, "")?.out.ends_with("\nAvailable skills in acme/skills (2 found)\n\n  api-review\n    Review a web API for names, errors and paging. Use before an interface is published.\n  plain-words (already in catalog)\n    Replace jargon with plain words. Use when a text is hard to follow.\n\n")
+        assert data_of(here, "vendor acme/skills --list")?.contains(r#""isInLibrary":true"#)
+        assert data_of(here, "add release-notes --list")?.contains(r#""skills":[{"name":"release-notes""#)
+        assert read_out(here, "add ./skills --list")? == "No skills found in source.\n"
+        assert skills.catalog.Catalog.load(skills.catalog.Library.bundled(here.project))?.skills.len() == 1
+    }
+}
+
+test "a person is asked for what is missing, and can change the mind" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let here = in_own_library(s)?
+        let known = [
+            ("Shelf", "code"), ("Branch", "Style"), ("Why it belongs", "Everybody here writes, and nobody likes jargon."), ("Category", ""), ("Tags (comma-separated)", "")
+            ("Labels (comma-separated)", ""), ("Collections (comma-separated)", "first"), ("Notes", ""), ("Trust", "listed")
+        ]
+        assert ran_with(here, "add plain-words", .Person, "", known[..3].to_vec())?.code == 1 && data_of(here, "list")?.contains("\"total\":0")
+        let done = ran_with(here, "add plain-words", .Person, "", known.to_vec())?
+        assert skills.core.clean(done.err).starts_with("\nAdd bundled skill to this workspace\nplain-words from acme/skills/skills/plain-words\n") && entry(here, "plain-words")?.tags == ["editing"]
+    }
+}

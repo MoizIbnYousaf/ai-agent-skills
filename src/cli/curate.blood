@@ -52,8 +52,6 @@ priv fn Call.edit(call: Call, name: str, changes: Vec<(str, std.json.Value)>, mu
     for note in notes { answer.warn(note) }
 }
 
-priv fn join_action(name: str, ids: Vec<str>) -> skills.core.Action { action("collection-membership", "Add $name to collections", std.text.join(ids, ", ")) }
-
 priv fn Call.remove_from_library(call: Call, name: str, mut answer: skills.core.Answer)
     needs { std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
 {

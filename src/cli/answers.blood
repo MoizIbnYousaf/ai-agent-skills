@@ -52,22 +52,22 @@ priv enum Form {
 
 priv fn Command.forms(c: Command) -> Vec<Form> {
     let messages: Form = .Document(MESSAGES)
-    let dry_run: Form = .Document(DRY_RUN)
     let results: Form = .Document("$MESSAGES, $RESULTS")
     let found: Form = .Records {
         summary: "kind: summary|plan, source?, $PAGING, requested: integer, resolved: integer, targets: [string]"
         item: FOUND
     }
     let listed: Form = .Records { summary: "kind: summary, $PAGING, $FILTERS, collection: {id, title, description}?", item: "kind: item, skill: {$SKILL}" }
+    let added: Vec<Form> = [.Document("$MESSAGES, skills: [{name, description, isInLibrary: boolean}]"), .Document("$DRY_RUN, entry: object, collections: [string]")]
     match c {
         .Browse => [messages]
         .Mcp => [.Mcp]
         .Swift => [results, listed]
         .Mktg => [results, listed]
         .Install => [results, found]
-        .Add => [messages, dry_run, found]
-        .Catalog => [messages, dry_run, found]
-        .Vendor => [messages, dry_run, found]
+        .Add => added
+        .Catalog => added
+        .Vendor => added
         .Uninstall => [results]
         .Sync => [results]
         .Curate => [

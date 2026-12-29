@@ -54,10 +54,13 @@ priv fn plan(c: skills.catalog.Catalog, contents: Contents, by_words: bool) -> I
     out
 }
 
-/// What lies in the library's own folder was written by its owner, and stays there.
 priv fn own_entry(skill: Importable, place: Place, slug: str) -> skills.catalog.Skill {
-    let entry = placed_entry(skill, place, CameFrom { source: slug.clone(), page: "" }, skill.folder, "Imported in place from ${skill.folder}.")
-    skills.catalog.Skill { origin: .Authored, sync: .Authored, author: if entry.author == "unknown" { "workspace" } else { entry.author.clone() }, ..entry }
+    authored(placed_entry(skill, place, CameFrom { source: slug.clone(), page: "" }, skill.folder, "Imported in place from ${skill.folder}."))
+}
+
+/// What lies in the library's own folder was written by its owner, and stays there.
+priv fn authored(entry: skills.catalog.Skill) -> skills.catalog.Skill {
+    skills.catalog.Skill { origin: .Authored, sync: .Authored, author: if entry.author == "unknown" { "workspace" } else { entry.author.clone() }, ..entry.clone() }
 }
 
 /// A copy is somebody else's work.
