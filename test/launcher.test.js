@@ -89,6 +89,28 @@ for (const [way, options] of Object.entries(ways)) {
   });
 }
 
+// There, passing a signal on would end the program at once. The console tells it about Ctrl-C itself.
+test('on Windows the launcher passes no signal on', { skip: windows }, async () => {
+  const programs = path.join(folder, 'bin', `win32-${process.arch}`);
+  fs.mkdirSync(programs);
+  fs.copyFileSync(path.join(folder, 'bin', machine, 'ai-agent-skills'), path.join(programs, 'ai-agent-skills.exe'));
+  const options = pretend('windows', `Object.defineProperty(process, 'platform', { value: 'win32' });`);
+  const child = spawn(process.execPath, [...options, launcher], {
+    env: { ...process.env, STAND_IN: 'listen' },
+    stdio: ['ignore', 'pipe', 'inherit'],
+    detached: true,
+  });
+  let heard = '';
+  for await (const chunk of child.stdout) {
+    heard += chunk;
+    if (heard !== 'ready\n') continue;
+    for (const signal of ['SIGINT', 'SIGHUP']) child.kill(signal);
+    // To the whole group, so that the program hears this one without the launcher.
+    setTimeout(() => process.kill(-child.pid, 'SIGTERM'), 300);
+  }
+  assert.equal(heard, 'ready\n15\n');
+});
+
 describe('without a program that runs here', () => {
   const start = (options) => spawnSync(process.execPath, [...options, launcher, 'list'], { encoding: 'utf8' });
 

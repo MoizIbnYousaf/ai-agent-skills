@@ -36,9 +36,10 @@ if (process.execve && !windows) {
 
 function runAsChild() {
   // What is typed in a terminal, such as Ctrl-C, reaches the child without us. Sent again, it would count twice.
+  // Windows tells the child everything itself, and sending a signal there ends a program at once, with no time to tidy up.
   const typed = require('node:tty').isatty(0) ? ['SIGINT'] : [];
   const signals = ['SIGINT', 'SIGTERM', 'SIGHUP', ...(windows ? [] : ['SIGWINCH'])];
-  for (const signal of signals) process.on(signal, () => typed.includes(signal) || child.kill(signal));
+  for (const signal of signals) process.on(signal, () => windows || typed.includes(signal) || child.kill(signal));
 
   const child = require('node:child_process').spawn(program, args, { stdio: 'inherit' });
   child.on('error', (error) => giveUp(`cannot start ${program} (${error.code})`));
