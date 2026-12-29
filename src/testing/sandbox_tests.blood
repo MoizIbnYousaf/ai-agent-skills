@@ -6,6 +6,7 @@ namespace skills.testing
 /// - `home`, `project`: both empty
 /// - `library`: a copy of `test/fixtures/library`, two shelves with a house skill and three from elsewhere
 /// - `upstream/OWNER/REPO`: what the stand-in for git clones for `https://github.com/OWNER/REPO`
+/// - `web/HOST/PATH`: what the stand-in for curl answers for `https://HOST/PATH`
 /// - `tmp`: where temporary folders go, so that a test can see that none stays
 ///
 /// `env` is the environment of the program under test:

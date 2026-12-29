@@ -1,0 +1,9 @@
+#!/bin/sh
+# Stands in for curl: writes down how it was called, and answers https://HOST/PATH with the file
+# `web/HOST/PATH` of the sandbox. With the file `curl-ends` it says nothing and ends with that number.
+echo "$*" | tr '\n' ' ' >>"$SANDBOX/curl.log"
+echo >>"$SANDBOX/curl.log"
+[ -f "$SANDBOX/curl-ends" ] && exit "$(cat "$SANDBOX/curl-ends")"
+for url; do :; done
+file="$SANDBOX/web/${url#https://}"
+if [ -f "$file" ]; then cat "$file" && printf '\n200'; else printf '404: Not Found\n404'; fi

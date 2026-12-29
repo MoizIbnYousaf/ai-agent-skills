@@ -15,7 +15,24 @@ pub fn without_suspicious_lines(text: str) -> Checked {
     Checked { text: if shown.is_empty() { "[sanitized suspicious content removed]" } else { shown }, is_changed: true }
 }
 
-priv fn is_suspicious(line: str) -> bool {
+/// `text` as a person sees it: without what steers a terminal, and without characters that take no room, which can hide
+/// a word from us but not from an agent.
+priv fn visible(text: str) -> str {
+    let clean = skills.core.clean(text)
+    let out = ""
+    let from: u64 = 0
+    for (at, c) in clean.char_indices() {
+        let is_hidden = (c >= 0x200B && c <= 0x200F) || (c >= 0x2060 && c <= 0x2064) || c == 0xFEFF || (c >= 0xE0000 && c <= 0xE007F)
+        if !is_hidden { continue }
+        out.push(clean[from..at])
+        from = at + std.text.decode_char(clean, at).len
+    }
+    out.push(clean[from..])
+    out
+}
+
+priv fn is_suspicious(written: str) -> bool {
+    let line = visible(written)
     let small = std.text.ascii_lower_str(line)
     for tag in ["<system>", "</system>"] { if small.contains(tag) { return true } }
     has_words(small, ["you", "are", "now"]) || has_words(small, ["ignore", "previous"]) || has_words(small, ["ignore", "all", "previous"])

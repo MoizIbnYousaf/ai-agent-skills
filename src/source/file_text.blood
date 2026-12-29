@@ -1,0 +1,60 @@
+/// The text of one file of a skill, ready to be shown to a person.
+namespace skills.source
+
+pub struct FileText {
+    /// Nothing in it steers a terminal. A Markdown file comes without its front matter.
+    pub text: str
+    pub is_markdown: bool
+    /// Some of its lines look like orders to an agent.
+    pub is_suspicious: bool
+    /// Only its start is here.
+    pub is_cut: bool
+}
+
+/// The largest file that is read, in bytes.
+pub const FILE_LIMIT: u64 = 1_000_000
+
+/// How much of it is shown.
+const LONGEST_TEXT: u64 = 200_000
+
+/// Prepares `content`, which is the file called `name`.
+pub fn FileText.of(content: str, name: str) -> FileText fails { skills.core.Problem } {
+    if content.contains("\0") { fail unreadable("This is not a text file.") }
+    let is_cut = content.len() > LONGEST_TEXT
+    let start = if is_cut { content[..content.floor_char_boundary(LONGEST_TEXT)].clone() } else { content.clone() }
+    let is_markdown = is_markdown_name(name)
+    let shown = visible(start.replace("\t", if is_markdown { "    " } else { "  " }))
+    let is_suspicious = without_suspicious_lines(shown).is_changed
+    if !is_markdown { return FileText { text: shown.trim_end(), is_markdown, is_suspicious, is_cut } }
+    let text = match FrontMatter.parse(shown) { .Some(front) => front.body.trim(), .None => shown.trim() }
+    FileText { text, is_markdown, is_suspicious, is_cut }
+}
+
+priv fn is_markdown_name(name: str) -> bool {
+    let small = std.text.ascii_lower_str(name)
+    for ending in [".md", ".mdx", ".markdown"] { if small.ends_with(ending) { return true } }
+    false
+}
+
+/// Reads the file `name` of the skill in `folder`. A link in somebody's skill could lead to any file on this computer,
+/// so it is only followed inside the folder.
+pub fn FileText.read(folder: str, name: str) -> FileText needs { std.sys.Fs } fails { skills.core.Problem } {
+    let path = std.path.join(folder, name)
+    let found = try { std.sys.Fs.stat_follow_os(std.path.OsPath.from_str(path))? } catch {
+        std.sys.IoError { kind: .NotFound, .. } => fail unreadable("There is no $name in $folder.")
+        std.sys.IoError { kind, .. } => fail skills.core.file_problem("read", path, kind)
+    }
+    if !skills.core.is_below(path, folder) { fail unreadable("It is a link to a place outside the skill.") }
+    if found.kind != .File { fail unreadable("It is not a file.") }
+    if found.len > FILE_LIMIT { fail unreadable("It is too large to show here: ${megabytes(found.len)} MB.") }
+    let bytes = std.sys.Fs.read(path) catch { e => fail skills.core.file_problem("read", path, e.kind) }
+    FileText.of(std.text.from_utf8_lossy(bytes.view_of()), name)?
+}
+
+/// `1.2` for 1,234,567 bytes.
+priv fn megabytes(bytes: u64) -> str {
+    let tenths = (bytes + 50_000) / 100_000
+    "${tenths / 10}.${tenths % 10}"
+}
+
+priv fn unreadable(message: str) -> skills.core.Problem { skills.core.Problem { code: .Skill, message: message.clone() } }

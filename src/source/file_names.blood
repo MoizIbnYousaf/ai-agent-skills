@@ -1,0 +1,48 @@
+/// The names of a skill's files, on this computer and on GitHub.
+namespace skills.source
+
+pub struct FileNames {
+    /// Below the skill's folder, with `/`. `SKILL.md` comes first, also when nobody named it, and the rest by name.
+    pub names: Vec<str>
+    /// There are more: GitHub names only a part of a very large repository.
+    pub is_partial: bool
+}
+
+const MOST_FILES: u64 = 400
+const DEEPEST_FOLDER: u64 = 8
+const LONGEST_NAME: u64 = 300
+
+/// The files of the skill in `folder`, without links and without what tools leave there.
+pub fn FileNames.read(folder: str) -> FileNames needs { std.sys.Fs, skills.core.Interrupt } fails { skills.core.Problem } {
+    let found = skills.core.walk(folder, { e => e.depth <= DEEPEST_FOLDER && !is_left_out(e.name) })?
+    arranged([e.path.clone() for e in found if e.kind == .File], false)
+}
+
+priv fn is_left_out(name: str) -> bool { skills.core.is_one_of(name, [".git", "node_modules", "__pycache__", ".DS_Store", skills.core.RECORD]) }
+
+/// The files of the skill at `source`, out of what GitHub answers at its `list_url`: one answer has the names of a whole
+/// repository, so keep it for the other skills there.
+pub fn FileNames.in_answer(source: Source, answer: str) -> FileNames fails { skills.core.Problem } {
+    let tree = try { skills.core.parse_json(answer)? } catch { _ => fail unreadable("GitHub answered with something else than a list of files.") }
+    let prefix = if source.folder.is_empty() { "" } else { "${source.folder}/" }
+    let names: Vec<str> = []
+    for item in skills.core.items_at(tree, "tree") {
+        // A link has a mode of its own. What it leads to is not in this skill.
+        let is_file = skills.core.text_at(item, "type") == .Some("blob") && skills.core.text_at(item, "mode") != .Some("120000")
+        if is_file && skills.core.text_at(item, "path") is .Some(path) && path.starts_with(prefix) { names.push(path[prefix.len()..].clone()) }
+    }
+    arranged(names, skills.core.flag_at(tree, "truncated") ?? false)
+}
+
+priv fn arranged(names: Vec<str>, is_partial: bool) -> FileNames {
+    let rest = [n.clone() for n in names if n != "SKILL.md" && is_safe_name(n)]
+    rest.sort_by({ a, b => skills.core.collate(a, b) })
+    let out: Vec<str> = ["SKILL.md"]
+    for name in rest { if out.len() < MOST_FILES { out.push(name.clone()) } }
+    FileNames { names: out, is_partial: is_partial || rest.len() >= MOST_FILES }
+}
+
+/// Whether a name can be shown and asked for again: nothing hidden in it, and no way out of the folder.
+priv fn is_safe_name(name: str) -> bool {
+    name.len() < LONGEST_NAME && !name.contains("\n") && visible(name) == name && !name.split("/").contains("..")
+}

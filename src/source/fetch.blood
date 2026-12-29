@@ -1,0 +1,86 @@
+/// Reading files from GitHub, through the `curl` that macOS, Windows and most of Linux have. Nothing in a request says
+/// who asks, or from which program.
+namespace skills.source
+
+/// Where to read the file `name` of the skill at `s`. `.None` when it is not on GitHub.
+pub fn Source.file_url(s: Source, name: str) -> Option<str> {
+    let .GitHub { owner, repo } = s.place else { return .None }
+    .Some("https://raw.githubusercontent.com/$owner/$repo/${encoded(below(below(s.ref ?? "HEAD", s.folder), name))}")
+}
+
+/// Where to read the names of all files in the repository of `s`, for `FileNames.in_answer`. Without an account GitHub
+/// answers few of these in an hour.
+pub fn Source.list_url(s: Source) -> Option<str> {
+    let .GitHub { owner, repo } = s.place else { return .None }
+    let ref = ""
+    std.url.encode_component(mut ref, s.ref ?? "HEAD")
+    .Some("https://api.github.com/repos/$owner/$repo/git/trees/$ref?recursive=1")
+}
+
+/// A path for an address: each part is encoded, and the slashes stay.
+priv fn encoded(path: str) -> str {
+    let out = ""
+    for part in path.split("/") {
+        if !out.is_empty() { out.push("/") }
+        std.url.encode_component(mut out, part)
+    }
+    out
+}
+
+/// The most bytes that a list of files may have. A single file may have `FILE_LIMIT`.
+pub const LIST_LIMIT: u64 = 10_000_000
+
+/// A page that is on its way. Ask it now and then with `poll`, and end it with `finish` or `cancel`.
+pub linear struct Fetch { priv job: skills.core.Job }
+
+/// Asks for `url`, with an answer of at most `limit` bytes.
+pub fn Fetch.start(url: str, limit: u64) -> Fetch needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { skills.core.Problem } {
+    let .Some(curl) = std.sys.which_for(std.path.host_flavor(), "curl", .BinaryOnly) else {
+        fail unreadable("curl was not found. Install it to read skills that are not on this computer.")
+    }
+    // `-q` leaves out the user's own settings for curl. The status of the answer comes on a last line of its own.
+    let args: Vec<str> = ["-q", "-sSL", "--proto", "=https", "--proto-redir", "=https", "--max-time", "10", "--max-filesize", "$limit", "-w", "\n%{http_code}", "--", url.clone()]
+    let env = ["$name=$value" for (name, value) in std.sys.Env.vars()]
+    let job = skills.core.Job.start(curl, args, .Some(env), true) catch { e => fail unreadable("curl could not be started: ${e.kind.message()}") }
+    Fetch { job }
+}
+
+/// True once the answer is there, or none will come.
+pub fn Fetch.poll(mut f: Fetch) -> bool { f.job.poll() }
+
+/// What GitHub answered.
+pub fn Fetch.finish(move f: Fetch) -> str needs { std.sys.Process } fails { skills.core.Problem } {
+    let Fetch { job } = move f
+    answer_of(skills.core.Job.finish(move job))?
+}
+
+pub fn Fetch.cancel(move f: Fetch) needs { std.sys.Process } {
+    let Fetch { job } = move f
+    skills.core.Job.cancel(move job)
+}
+
+priv fn answer_of(ended: skills.core.Ended) -> str fails { skills.core.Problem } {
+    match ended.code {
+        .Some(0) => ()
+        .Some(63) => fail unreadable("It is too large to show here.")
+        // No such host, no connection, too slow, no safe connection, and an answer that stops halfway.
+        .Some(5) | .Some(6) | .Some(7) | .Some(28) | .Some(35) | .Some(52) | .Some(56) | .None => fail unreadable("GitHub did not answer.")
+        .Some(_) => fail unreadable("GitHub could not be read: ${ended.err.trim()}")
+    }
+    let end = ended.out.rfind("\n") ?? 0
+    let status = ended.out[end..].trim()
+    if status != "200" { fail unreadable("GitHub answered $status.") }
+    ended.out[..end].clone()
+}
+
+/// Reads the file `name` of the skill at `source` from GitHub, and waits for it.
+pub fn read_from_github(source: Source, name: str) -> FileText
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, skills.core.Interrupt } fails { skills.core.Problem }
+{
+    let .Some(url) = source.file_url(name) else { fail unreadable("This skill has no $name on GitHub.") }
+    let fetch = Fetch.start(url, FILE_LIMIT)?
+    while !fetch.job.wait(std.time.millis(50)) {
+        if skills.core.Interrupt.signal().is_some() { Fetch.cancel(move fetch); fail skills.core.stopped() }
+    }
+    FileText.of(Fetch.finish(move fetch)?, name)?
+}
