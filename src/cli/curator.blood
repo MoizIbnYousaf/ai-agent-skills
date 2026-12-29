@@ -1,0 +1,51 @@
+/// What a curator says about a skill: on the command line, on stdin, or when asked.
+namespace skills.cli
+
+pub fn Arguments.said(a: Arguments) -> skills.catalog.Said {
+    skills.catalog.Said {
+        shelf: a.text(.Area), branch: a.text(.Branch), why_here: a.text(.Why), description: a.text(.Description)
+        category: a.text(.Category), trust: a.trust(), featured: a.featured(), notes: a.text(.Notes)
+        tags: a.names_if_given(.Tags), labels: a.names_if_given(.Labels)
+        last_verified: a.text(.LastVerified), clear_verified: a.has(.ClearVerified)
+    }
+}
+
+priv fn Arguments.names_if_given(a: Arguments, flag: Flag) -> Option<Vec<str>> { if a.has(flag) { .Some(a.names(flag)) } else { .None } }
+
+/// A new skill on its way into a library, and what to call this when somebody is asked about it.
+pub struct Newcomer { pub task: str, pub skill: skills.catalog.Skill, pub source: str }
+
+/// What the curator says about a new skill, and the collections that it goes to. When its place is not clear, a person is
+/// asked about everything, with what is known already as the usual answer.
+pub fn Call.introduced(call: Call, catalog: skills.catalog.Catalog, new: Newcomer) -> (skills.catalog.Said, Vec<str>)
+    needs { Person, skills.core.Progress } fails { skills.core.Problem }
+{
+    let said = call.args.said()
+    let collections = call.args.names(.Collection)
+    if catalog.unplaced(said).is_empty() { return (said, collections) }
+    if !Person.is_there() {
+        fail skills.core.problem("${call.command.info().name} requires --area, --branch, and --why when not running in a TTY")
+    }
+    skills.core.Progress.say("\n${skills.core.bold(new.task)}\n${skills.core.dim("${new.skill.name} from ${new.source}")}")
+    let shelves = [Choice { id: s.id.clone(), title: s.title.clone() } for s in catalog.shelves]
+    said.shelf = .Some(if shelves.is_empty() { ask("Shelf", said.shelf ?? "")? } else { pick("Shelf", shelves, said.shelf ?? "")? })
+    said.branch = .Some(ask("Branch", said.branch ?? "")?)
+    said.why_here = .Some(ask("Why it belongs", said.why_here ?? "")?)
+    said.category = .Some(ask("Category", said.category ?? usual_category(new.skill))?)
+    said.tags = .Some(ask_names("Tags", said.tags ?? new.skill.tags)?)
+    said.labels = .Some(ask_names("Labels", said.labels ?? new.skill.labels)?)
+    collections = ask_names("Collections", collections)?
+    said.notes = .Some(ask("Notes", said.notes ?? "")?)
+    said.trust = .Some(pick("Trust", [Choice { id: t.name(), title: t.name() } for t in skills.catalog.Trust.all()], said.trust ?? "listed")?)
+    if said.description.is_none() && new.skill.description.is_empty() {
+        let text = ask("Description, or enter to keep its own", "")?
+        if !text.is_empty() { said.description = .Some(text) }
+    }
+    (said, collections)
+}
+
+priv fn usual_category(skill: skills.catalog.Skill) -> str { if skill.category is .Some(category) { category.name() } else { "development" } }
+
+priv fn ask_names(title: str, usual: Vec<str>) -> Vec<str> needs { Person } fails { skills.core.Problem } {
+    skills.core.comma_list(ask("$title (comma-separated)", std.text.join(usual, ", "))?)
+}

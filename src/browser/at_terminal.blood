@@ -1,0 +1,53 @@
+/// Asks the person at the terminal, in place and without a screen of its own.
+namespace skills.browser
+
+pub layer AtTerminal: skills.cli.Person needs { std.sys.Env, std.sys.Stdio, terminal.HostSys, std.os.Libc, std.os.ExitCleanup } {
+    fn is_there() -> bool { skills.core.is_interactive() }
+    fn answer(question: skills.cli.Question) -> Option<str> { put(question) }
+}
+
+priv fn put(question: skills.cli.Question) -> Option<str> needs { std.sys.Env, terminal.HostSys, std.os.Libc, std.os.ExitCleanup } {
+    let a = asking(question)
+    let host = terminal.Host.open_options(terminal.HostOptions { mouse: false, probes: false, inline: a.rows().to_u16() })
+    let size = host.size()
+    let screen = terminal.Screen.from_caps(terminal.caps_from_env(), .Dark, size.ws_col, size.ws_row)
+    terminal.encoder_inline(mut screen.enc)
+    screen.inline = host.inline_rows()
+    screen.fit(size.ws_col, size.ws_row)
+    let look = theme(.None, std.sys.Env.var_non_empty("NO_COLOR").is_none())
+    let buffer = std.Vec.zeroed_u8(65536)
+    let frame: u64 = 0
+    while true {
+        frame += 1
+        screen.grid = a.draw(look, std.mem.replace(mut screen.grid, terminal.new_grid(1, 1)))
+        let bytes = screen.present(frame)
+        if !host.show(mut screen, bytes) || a.is_over { break }
+        let n = host.read(screen.wait_deadline(0), mut buffer.slice_mut(0, buffer.len()))
+        if n < 0 { break }
+        screen.keys_from_host(host)
+        a.hear(mut screen, buffer.view_range(0, n.to_u64()))
+        if a.is_over {
+            // The answer stays in one row, and what follows stands right below it.
+            let now = host.size()
+            screen.inline = 1
+            screen.fit(now.ws_col, now.ws_row)
+        }
+    }
+    let _ = terminal.Host.close(move host)
+    a.answer
+}
+
+/// What came with one read. A key is alone when no other came with it.
+priv fn Asking.hear(mut a: Asking, mut screen: terminal.Screen, input: [u8]) {
+    let columns = screen.grid.cols.to_i64()
+    let keys: Vec<Key> = []
+    while true {
+        match screen.read_event(input) {
+            .None => break
+            .Key { code, mods, kind, .. } => if kind != terminal.KEY_RELEASE { keys.push(Key { code, mods }) }
+            .Paste { span } => a.paste(std.text.from_utf8_lossy(screen.rx.view_of()[span.off..(span.off + span.len)]), columns)
+            _ => ()
+        }
+    }
+    for key in keys { if !a.is_over { a.press(Key { is_alone: keys.len() == 1, ..key }, columns) } }
+}

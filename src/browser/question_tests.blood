@@ -1,0 +1,66 @@
+namespace skills.browser
+
+/// What a question shows in 40 columns, a line for each of its rows.
+priv fn seen_question(a: Asking) -> str {
+    let grid = a.draw(theme(.None, false), terminal.new_grid(40, a.rows()))
+    std.text.join([row_of(grid, y) for y in 0..grid.rows], "\n")
+}
+
+priv fn pressed(question: skills.cli.Question, keys: Vec<Key>) -> Asking {
+    let a = asking(question)
+    for k in keys { a.press(k, 40) }
+    a
+}
+
+priv fn shelves() -> skills.cli.Question {
+    .Pick { title: "Shelf", usual: "s3", choices: [skills.cli.Choice { id: "s$i", title: "${["Any", "Back", "Code"][i % 3]} $i" } for i in 0..9] }
+}
+
+const ENTER: Key = Key { code: terminal.KEY_ENTER }
+
+test "a line of text, with the usual answer in it until something is typed" {
+    let question: skills.cli.Question = .Text { title: "Branch", usual: "Docs" }
+    assert seen_question(asking(question)) == "? Branch Docs"
+    let typed = pressed(question, [key('P'), key('D'), key('X'), key(terminal.KEY_BACKSPACE), key('F')])
+    assert seen_question(typed) == "? Branch PDF" && typed.answer.is_none()
+    typed.press(ENTER, 40)
+    assert typed.answer == .Some("PDF") && seen_question(typed) == "✔ Branch PDF"
+    assert pressed(question, [ENTER]).answer == .Some("Docs")
+    let pasted = asking(question)
+    pasted.paste("two\nlines", 40)
+    pasted.press(Key { is_alone: false, ..ENTER }, 40)
+    assert !pasted.is_over && seen_question(pasted) == "? Branch two lines"
+}
+
+test "a choice from a list that is longer than its rows" {
+    let start = asking(shelves())
+    assert start.rows() == 8 && seen_question(start) == "? Shelf\n  Any 0\n  Back 1\n  Code 2\n  Any 3\n  Back 4\n  Code 5\n  Any 6"
+    assert pressed(shelves(), [ENTER]).answer == .Some("s3")
+    let up = key(terminal.KEY_UP)
+    let last = pressed(shelves(), [up, up, up, up])
+    assert last.at == 8 && seen_question(last).ends_with("Any 6\n  Back 7\n  Code 8")
+    assert pressed(shelves(), [key(terminal.KEY_END), key(terminal.KEY_DOWN), ENTER]).answer == .Some("s0")
+    assert pressed(shelves(), [key('c')]).at == 5 && pressed(shelves(), [key('c'), key('C'), key('c')]).at == 2 && pressed(shelves(), [key('x')]).at == 3
+    let done = pressed(shelves(), [key(terminal.KEY_HOME), ENTER])
+    assert done.rows() == 1 && seen_question(done) == "✔ Shelf Any 0"
+}
+
+test "yes and no need one key, and a paste is no answer" {
+    let question: skills.cli.Question = .YesNo { title: "Install all 3 skills" }
+    assert seen_question(asking(question)) == "? Install all 3 skills (Y/n)"
+    for (k, answer, shown) in [(ENTER, "y", "Yes"), (key('Y'), "y", "Yes"), (key('n'), "n", "No")] {
+        let a = pressed(question, [k])
+        assert a.answer == .Some(answer.clone()) && seen_question(a) == "✔ Install all 3 skills $shown"
+    }
+    assert !pressed(question, [Key { code: 'y', is_alone: false }, ctrl('y'), key('x'), key(terminal.KEY_UP)]).is_over
+}
+
+test "escape and ctrl+c cancel every question" {
+    let text: skills.cli.Question = .Text { title: "Notes", usual: "x" }
+    for question in [text, shelves(), .YesNo { title: "Go on?" }] {
+        for k in [key(terminal.KEY_ESCAPE), ctrl('c')] {
+            let a = pressed(question, [k])
+            assert a.is_over && a.answer.is_none() && seen_question(a).starts_with("✖ ")
+        }
+    }
+}

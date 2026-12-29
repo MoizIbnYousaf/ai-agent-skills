@@ -1,0 +1,51 @@
+namespace skills.cli
+
+test "a yes is a yes, nobody there is one too, and anything else is a no" {
+    provide { Person.Away } { assert confirm("Go on?") }
+    provide { Person.Played(true, answers([("Go on?", "y"), ("Stop?", "n")])) } { assert confirm("Go on?") && !confirm("Stop?") && !confirm("What?") }
+}
+
+priv fn calls(s: skills.testing.Sandbox, line: str) -> Call needs { std.sys.Fs } fails { skills.core.Problem } {
+    let args = Arguments.read(line.split(" "))
+    Call { command: args.meant(), args, library: skills.catalog.Library.bundled(s.library), settings: Settings { path: "", saved: .Null }, agents: .None, usual_agents: [], format: .Text }
+}
+
+priv fn newcomer() -> Newcomer { Newcomer { task: "Add a skill", source: "acme/skills", skill: skills.catalog.Skill { name: "new", description: "Does it.", tags: ["pdf"] } } }
+
+test "what the command line says is enough when the place is clear" {
+    provide { std.sys.Host, Person.Away, skills.core.Progress.Silent } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let c = calls(s, "add new --area writing --branch Style --why Short_words_for_long_reports --tags a,b --collection x --verify --feature")?
+        let catalog = skills.catalog.Catalog.load(c.library)?
+        let (said, collections) = c.introduced(catalog, newcomer())?
+        assert said.shelf == .Some("writing") && said.tags == .Some(["a", "b"]) && said.trust == .Some("verified") && said.featured == .Some(true)
+        assert said.labels.is_none() && said.category.is_none() && collections == ["x"]
+        let short = calls(s, "add new --area writing --why short")?
+        assert (try short.introduced(catalog, newcomer())) is .Err(p) && p.message == "add requires --area, --branch, and --why when not running in a TTY"
+    }
+}
+
+test "a person is asked about everything when something is missing" {
+    provide { std.sys.Host, skills.core.Progress.Silent } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let c = calls(s, "add new --area writing --branch Style --why short --notes Kept")?
+        let catalog = skills.catalog.Catalog.load(c.library)?
+        let all = [
+            ("Shelf", "code"), ("Branch", ""), ("Why it belongs", "Short words for long reports."), ("Category", ""), ("Tags (comma-separated)", "")
+            ("Labels (comma-separated)", "x, y"), ("Collections (comma-separated)", "first-week"), ("Notes", ""), ("Trust", "reviewed")
+        ]
+        provide { Person.Played(true, answers(all.to_vec())) } {
+            let (said, collections) = c.introduced(catalog, newcomer())?
+            assert said == skills.catalog.Said {
+                shelf: .Some("code"), branch: .Some("Style"), why_here: .Some("Short words for long reports."), category: .Some("development")
+                tags: .Some(["pdf"]), labels: .Some(["x", "y"]), notes: .Some("Kept"), trust: .Some("reviewed")
+            }
+            assert collections == ["first-week"]
+        }
+        provide { Person.Played(true, answers(all[..3].to_vec())) } {
+            assert (try c.introduced(catalog, newcomer())) is .Err(p) && p.message == "Canceled. Nothing was changed."
+        }
+    }
+}

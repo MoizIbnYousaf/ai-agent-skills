@@ -28,7 +28,7 @@ pub fn Call.targets(call: Call) -> Vec<skills.install.Target> {
 
 /// Does what `argv` asks for, and prints the answer.
 pub fn run(argv: Vec<str>) -> Next
-    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio, std.sys.Clock, std.sys.Signals, skills.core.Here }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio, std.sys.Clock, std.sys.Signals, skills.core.Here, Person }
 {
     let args = Arguments.read(argv)
     let answer = skills.core.Answer.new()
@@ -72,7 +72,7 @@ priv fn Arguments.title(a: Arguments) -> str {
 
 /// Everything that is the same for all commands: settings, help, and checks on what was typed and piped in.
 priv fn prepare(move args: Arguments, format: skills.core.Format, mut answer: skills.core.Answer) -> Call
-    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio, skills.core.Here }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio, skills.core.Here, Person }
     fails { skills.core.Problem }
 {
     let settings = Settings.read()
@@ -81,7 +81,7 @@ priv fn prepare(move args: Arguments, format: skills.core.Format, mut answer: sk
     let command = args.meant()
     let is_for_two = command == .Swift || command == .Mktg
         || (args.command.is_none() && !args.words.is_empty() && meaning(args.words[0], library)? == .Source)
-    if args.command.is_none() && args.words.is_empty() && !skills.core.is_interactive() { command = .Help }
+    if args.command.is_none() && args.words.is_empty() && !Person.is_there() { command = .Help }
     if args.problem is .Some(p) { fail p.clone() }
     let agents = args.agents()?
     if args.has(.Json) && command.reads_json() { args.add_payload(skills.core.Payload.read(command.keys())?)? }
@@ -109,7 +109,7 @@ priv fn command_like(typed: str) -> Option<str> { skills.core.suggestion(typed, 
 
 /// Runs the command. Work that takes time can be stopped with Ctrl-C, and still tidies up.
 priv fn Call.start(call: Call, mut answer: skills.core.Answer) -> Next
-    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio, std.sys.Clock, std.sys.Signals, skills.core.Here, skills.core.Progress }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio, std.sys.Clock, std.sys.Signals, skills.core.Here, skills.core.Progress, Person }
     fails { skills.core.Problem }
 {
     if !call.command.takes_time() { return provide { skills.core.Interrupt.Never } { call.answer(mut answer)? } }
@@ -126,7 +126,7 @@ priv fn Call.start(call: Call, mut answer: skills.core.Answer) -> Next
 
 /// The place of each command.
 priv fn Call.answer(call: Call, mut answer: skills.core.Answer) -> Next
-    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio, std.sys.Clock, skills.core.Here, skills.core.Progress, skills.core.Interrupt }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio, std.sys.Clock, skills.core.Here, skills.core.Progress, skills.core.Interrupt, Person }
     fails { skills.core.Problem }
 {
     match call.command {
@@ -172,8 +172,8 @@ priv fn Call.of_our_own(call: Call, collection: str) -> Call needs { std.sys.Env
     Call { library: skills.catalog.Library.bundled(skills.core.package_root()?), args: call.args.with(.Collection, collection), ..call.clone() }
 }
 
-priv fn Call.browse(call: Call) -> Next needs { std.sys.Stdio } fails { skills.core.Problem } {
-    if skills.core.is_interactive() { return .Browse(call.clone()) }
+priv fn Call.browse(call: Call) -> Next needs { Person } fails { skills.core.Problem } {
+    if Person.is_there() { return .Browse(call.clone()) }
     fail skills.core.Problem {
         message: "The interactive browser requires a TTY terminal."
         hint: .Some("Try: npx ai-agent-skills list, search, info, or preview")

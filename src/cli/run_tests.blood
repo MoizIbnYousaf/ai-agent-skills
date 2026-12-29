@@ -7,12 +7,37 @@ struct Ran { code: u8, out: str, err: str }
 priv fn ran(s: skills.testing.Sandbox, line: str, caller: Caller, piped: str) -> Ran
     needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { std.Malformed }
 {
-    provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), std.sys.Stdio.Capture, std.sys.Signals.Test } {
+    ran_with(s, line, caller, piped, [])?
+}
+
+/// The same for a person who has these answers.
+priv fn ran_with(s: skills.testing.Sandbox, line: str, caller: Caller, piped: str, known: Vec<(str, str)>) -> Ran
+    needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { std.Malformed }
+{
+    provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), std.sys.Stdio.Capture, std.sys.Signals.Test, Person.Played(caller == .Person, answers(known)) } {
         std.sys.Stdio.Capture.set_tty(caller == .Person)
         std.sys.Stdio.Capture.feed_text(piped)
         let code: u8 = match run(if line.is_empty() { [] } else { line.split(" ") }) { .Exit { code } => code, .Browse { .. } => BROWSES, .ServeAgents => SERVES }
         Ran { code, out: std.sys.Stdio.Capture.stdout_text()?, err: std.sys.Stdio.Capture.stderr_text()? }
     }
+}
+
+/// Somebody who has an answer for each title and cancels every other question, or nobody.
+layer Person.Played(is_there: bool, move answers: Map<str, str>): Person {
+    fn is_there() -> bool { is_there }
+    fn answer(question: Question) -> Option<str> {
+        match question {
+            .Text { title, usual } => if answers.get_cloned(title) is .Some(text) { .Some(if text.is_empty() { usual.clone() } else { text }) } else { .None }
+            .Pick { title, .. } => answers.get_cloned(title)
+            .YesNo { title } => answers.get_cloned(title)
+        }
+    }
+}
+
+priv fn answers(all: Vec<(str, str)>) -> Map<str, str> {
+    let out: Map<str, str> = Map.new()
+    for (title, text) in all { out.insert(title.clone(), text.clone()) }
+    out
 }
 
 @derive(Copy, Eq)
