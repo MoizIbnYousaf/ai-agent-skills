@@ -21,8 +21,10 @@ priv fn clean_env(env: Vec<(str, str)>) -> Vec<str> {
 @derive(Eq, Show)
 pub enum Trouble { Missing, TimedOut, Interrupted, Failed { said: str } }
 
+const GRACE: std.time.Duration = std.time.seconds(1)
+
 /// Runs `program`, found in PATH, and returns what it wrote. After `limit`, and when somebody asks this program to end,
-/// it is killed.
+/// it is asked to end, which lets git stop its own helpers, and killed when it does not listen.
 ///
 /// It stays in this program's group, so that ssh can ask for a password on the terminal and Ctrl-C reaches both.
 pub fn run(program: str, args: Vec<str>, limit: std.time.Duration) -> str
@@ -34,8 +36,8 @@ pub fn run(program: str, args: Vec<str>, limit: std.time.Duration) -> str
         std.sys.IoError { kind, .. } => fail .Failed { said: kind.message() }
     }
     while !job.wait(std.time.millis(50)) {
-        if Interrupt.signal().is_some() { Job.cancel(move job); fail .Interrupted }
-        if std.sys.Clock.now() > end { Job.cancel(move job); fail .TimedOut }
+        if Interrupt.signal().is_some() { Job.stop(move job, GRACE); fail .Interrupted }
+        if std.sys.Clock.now() > end { Job.stop(move job, GRACE); fail .TimedOut }
     }
     let ended = Job.finish(move job)
     // Ctrl-C reaches both, and the other program may be the first to end.

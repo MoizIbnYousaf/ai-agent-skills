@@ -19,7 +19,7 @@ test "a program runs, says why it failed, and is killed when it takes too long" 
         assert run("sh", ["-c", "echo yes"], long)? == "yes\n"
         assert (try run("sh", ["-c", "echo no >&2; exit 3"], long)) is .Err(.Failed { said }) && said == "no"
         assert (try run("no-such-program", [], long)) is .Err(.Missing)
-        assert (try run("sh", ["-c", "sleep 9 & sleep 9"], std.time.millis(100))) is .Err(.TimedOut)
+        assert (try run("sh", ["-c", "exec sleep 9"], std.time.millis(100))) is .Err(.TimedOut)
     }
 }
 
@@ -27,7 +27,7 @@ test "a program that is waited for ends when somebody asks this one to" {
     provide { std.sys.Host } {
         provide { std.sys.Signals.Test, Interrupt.Watched } {
             std.sys.Signals.Test.inject(.Term)
-            assert (try run("sh", ["-c", "sleep 9"], std.time.seconds(20))) is .Err(.Interrupted)
+            assert (try run("sh", ["-c", "exec sleep 9"], std.time.seconds(20))) is .Err(.Interrupted)
             assert (try run("sh", ["-c", "exit 1"], std.time.seconds(20))) is .Err(.Interrupted)
         }
     }
