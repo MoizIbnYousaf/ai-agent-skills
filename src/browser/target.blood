@@ -11,7 +11,8 @@ pub enum Target {
     Nothing
     /// The logo and the name of the library, which lead to the bookcase.
     Title
-    /// A button with one of the actions, or a hint in the footer, which has the same ones but does not light up.
+    /// A button with one of the actions, or a hint in the footer. They are two, so that only the one under the pointer
+    /// lights up.
     Button { action: Action }
     Hint { action: Action }
     SearchBox

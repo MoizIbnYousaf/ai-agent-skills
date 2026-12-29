@@ -1,0 +1,77 @@
+namespace skills.browser
+
+priv fn choose_and_cancel() -> Vec<Hint> {
+    [hint("⏎", "choose", .DialogHint { key: .Send }), hint("tab", "next", .DialogHint { key: .Next }), hint("esc", "cancel", .DialogHint { key: .Back })]
+}
+
+test "a panel stands in the middle, with a border where a band of color cannot be" {
+    let c = canvas(30, 9)
+    let inside = c.panel(20, 7, "Remove pdf")
+    assert inside == Rect { x: 8, y: 3, w: 14, h: 4 }
+    assert row_of(c.grid, 1) == "     ╭ Remove pdf ──────╮"
+    assert row_of(c.grid, 2) == "     │                  │"
+    assert row_of(c.grid, 7) == "     ╰──────────────────╯"
+}
+
+test "a panel has a band of color for its title" {
+    let c = Canvas { theme: theme(.Some(hex(0x1e1e2e)), true), ..canvas(30, 9) }
+    let _ = c.panel(20, 7, "Remove pdf")
+    assert row_of(c.grid, 1) == "        Remove pdf"
+    assert terminal.cell_style(c.grid, 5, 1) == c.theme.overlay.button_on
+    assert terminal.cell_style(c.grid, 24, 7).bg == c.theme.overlay.surface.bg
+    assert terminal.cell_style(c.grid, 25, 7).bg == .Default
+}
+
+test "a panel is never larger than the window, and its title ends inside" {
+    let c = canvas(16, 6)
+    let inside = c.panel(72, 40, "Install frontend-design")
+    assert inside == Rect { x: 4, y: 2, w: 8, h: 3 }
+    assert row_of(c.grid, 0) == " ╭ Install f… ╮"
+}
+
+test "a click beside a panel is outside, and one on it is nothing" {
+    let c = canvas(30, 9)
+    let _ = c.panel(20, 7, "Remove pdf")
+    assert hit_at(c.hits, 0, 0) is .Some(hit) && hit.target == .Outside
+    assert hit_at(c.hits, 5, 1) is .Some(hit) && hit.target == .Nothing
+}
+
+test "a soft box has half rows around it, but not in the terminal's own colors" {
+    let c = Canvas { theme: theme(.Some(hex(0x1e1e2e)), true), ..canvas(4, 3) }
+    assert c.soft_box(Rect { w: 4, h: 3 }).y == 1
+    assert row_of(c.grid, 0) == "▄▄▄▄" && row_of(c.grid, 2) == "▀▀▀▀"
+    assert terminal.cell_style(c.grid, 0, 1).bg == c.theme.raised.surface.bg
+    let plain = canvas(4, 3)
+    assert plain.soft_box(Rect { w: 4, h: 3 }).y == 1
+    assert row_of(plain.grid, 0) == ""
+    assert plain.soft_box(Rect { w: 4, h: 1 }).y == 0
+}
+
+test "the way out is the last hint to go" {
+    let c = canvas(40, 1)
+    let _ = c.hints(c.size(), choose_and_cancel(), c.theme.overlay)
+    assert row_of(c.grid, 0) == "⏎ choose   tab next   esc cancel"
+    assert width_of_hints(choose_and_cancel()) == 32
+    assert last_that_fit(choose_and_cancel(), 32).len() == 3
+    assert last_that_fit(choose_and_cancel(), 31).len() == 2
+    assert last_that_fit(choose_and_cancel(), 4).len() == 1
+}
+
+test "a hint is one place for the pointer, and lights up as a whole" {
+    let c = Canvas { over: .Some(.DialogHint { key: .Next }), ..canvas(40, 1) }
+    let _ = c.hints(c.size(), choose_and_cancel(), c.theme.overlay)
+    assert hit_at(c.hits, 11, 0) is .Some(hit) && hit.target == .DialogHint { key: .Next }
+    assert hit_at(c.hits, 18, 0) is .Some(hit) && hit.target == .DialogHint { key: .Next }
+    assert hit_at(c.hits, 9, 0).is_none()
+    let lit = [x for x in 0..40u64 if terminal.attr_has(terminal.cell_style(c.grid, x, 0).attr, terminal.ATTR_UNDERLINE)]
+    assert lit.len() == 8 && lit[0] == 11
+}
+
+test "keys that belong together share a label" {
+    let c = canvas(40, 1)
+    let arrows = Hint { keys: [HintKey { name: "←", target: .Hint { action: .Left } }, HintKey { name: "→", target: .Hint { action: .Right } }], label: "books" }
+    assert c.hints(c.size(), [arrows], c.theme.base) == 9
+    assert row_of(c.grid, 0) == "← → books"
+    assert hit_at(c.hits, 2, 0) is .Some(hit) && hit.target == .Hint { action: .Right }
+    assert hit_at(c.hits, 6, 0) is .Some(hit) && hit.target == .Hint { action: .Left }
+}
