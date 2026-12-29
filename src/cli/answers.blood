@@ -5,12 +5,12 @@ namespace skills.cli
 pub const ENVELOPE: str = "command, status: ok|error, data: object, errors: [{code, message, hint?}]"
 
 const MESSAGES: str = "messages: [{level: log|success|info|warn|error, message}]"
-const DRY_RUN: str = "dryRun: boolean, actions: [{type, target?, detail?}]"
+const DRY_RUN: str = "command, dryRun: boolean, actions: [{type, target?, detail?}]"
 
 /// What happened to each copy.
 const RESULTS: str = "results: [{name, target, path, status, reason?}]"
 
-const SUMMARY: str = "kind: summary, total: integer, returned: integer, limit: integer?, offset: integer, fields: [string]"
+const PAGING: str = "total: integer, returned: integer, limit: integer?, offset: integer, fields: [string]"
 const FILTERS: str = "filters: {category?, tags?, collection?, workArea?}"
 
 const SKILL: str = """
@@ -36,7 +36,7 @@ const DESCRIPTION: str = """
     binary, version, defaults: {interactiveOutput, nonTtyOutput}, sharedEnums: {format: [string], workArea: [string],
     category: [string], trust: [string], tier: [string], distribution: [string], origin: [string], syncMode: [string]},
     globalFlags: [object], envelope: object, commands: [{name, aliases: [string], summary, args: [{name, required: boolean, type}],
-    flags: [{option, name, type, alias, enum: [string], default?, description}], inputSchema: object, outputSchema: object}]
+    flags: [{option, name, type, alias, enum: [string], default: any, description}], inputSchema: object, outputSchema: object}]
     """
 
 /// One way in which a command answers.
@@ -54,10 +54,10 @@ priv fn Command.forms(c: Command) -> Vec<Form> {
     let dry_run: Form = .Document(DRY_RUN)
     let results: Form = .Document("$MESSAGES, $RESULTS")
     let found: Form = .Records {
-        summary: "kind: summary|plan, source?, total: integer, returned: integer, limit: integer?, offset: integer, fields: [string], requested: integer, resolved: integer, targets: [string]"
+        summary: "kind: summary|plan, source?, $PAGING, requested: integer, resolved: integer, targets: [string]"
         item: FOUND
     }
-    let listed: Form = .Records { summary: "$SUMMARY, $FILTERS, collection: {id, title, description}?", item: "kind: item, skill: {$SKILL}" }
+    let listed: Form = .Records { summary: "kind: summary, $PAGING, $FILTERS, collection: {id, title, description}?", item: "kind: item, skill: {$SKILL}" }
     match c {
         .Browse => [messages]
         .Mcp => [.Mcp]
@@ -72,11 +72,11 @@ priv fn Command.forms(c: Command) -> Vec<Form> {
         .Curate => [messages, dry_run]
         .List => [
             listed
-            .Records { summary: "kind: scope, scope, path, $SUMMARY", item: "kind: item, scope, skill: {name, installState}" }
+            .Records { summary: "kind: scope, scope, path, $PAGING", item: "kind: item, scope, skill: {$SKILL}" }
         ]
-        .Search => [.Records { summary: "$SUMMARY, query, $FILTERS, suggestions: [string]", item: "kind: item, skill: {$SKILL}" }]
+        .Search => [.Records { summary: "kind: summary, $PAGING, query, $FILTERS, suggestions: [string]", item: "kind: item, skill: {$SKILL}" }]
         .Collections => [.Records {
-            summary: SUMMARY
+            summary: "kind: summary, $PAGING"
             item: "kind: item, collection: {id, title, description, skillCount: integer, installedCount: integer, startHere: [string], skills: [string]}"
         }]
         .Info => [.Document("""

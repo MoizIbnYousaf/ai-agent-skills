@@ -1,0 +1,61 @@
+namespace skills.cli
+
+/// Where `value` is not what `schema` says: a key that it does not name, or another type.
+priv fn misfits(schema: std.json.Value, value: std.json.Value, path: str) -> Vec<str> {
+    let type_name: str = match value { .Null => "null", .Bool { .. } => "boolean", .Str { .. } => "string", .List { .. } => "array", .Object { .. } => "object", _ => "integer" }
+    let types: Vec<str> = if skills.core.text_at(schema, "type") is .Some(one) { [one] } else { skills.core.texts_at(schema, "type") }
+    if !types.is_empty() && !types.contains(type_name) { return ["$path is $type_name"] }
+    let words = skills.core.texts_at(schema, "enum")
+    if value.as_str() is .Some(text) && !words.is_empty() && !words.contains(text) { return ["$path is $text"] }
+    let out: Vec<str> = []
+    if schema.get_view("properties") is .Some(known) {
+        for key in skills.core.keys_of(value) {
+            if known.get_view(key) is .Some(s) && value.get_view(key) is .Some(v) { out.append_move(misfits(s.to_owned(), v.to_owned(), "$path.$key")) } else { out.push("$path.$key is not described") }
+        }
+    }
+    let item = at(schema, "items")
+    if !item.is_null() { for v in skills.core.list_items(value) { out.append_move(misfits(item, v, "$path[]")) } }
+    out
+}
+
+/// The same for all that a command printed, with the form of its answer that fits best.
+priv fn undescribed(command: Command, printed: str) -> Vec<str> fails { skills.core.Problem } {
+    let schema = command.output_schema()
+    let forms: Vec<std.json.Value> = if schema.get_view("variants").is_some() { skills.core.items_at(schema, "variants") } else { [schema.clone()] }
+    let best: Option<Vec<str>> = .None
+    for form in forms {
+        let found: Vec<str> = []
+        if at(form, "data").is_object() {
+            let .Ok(whole) = try skills.core.parse_json(printed) else { continue }
+            found = misfits(at(form, "data"), at(whole, "data"), "data")
+        } else {
+            for line in printed.lines() {
+                let record = at(skills.core.parse_json(line)?, "data")
+                found.append_move(misfits(at(form, if skills.core.text_at(record, "kind") == .Some("item") { "records.item" } else { "records.summary" }), record, "data"))
+            }
+        }
+        if best.is_none() || best is .Some(b) && found.len() < b.len() { best = .Some(found) }
+    }
+    best ?? []
+}
+
+test "what a command prints is what help --json says" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("home/.claude/skills/plain-words/SKILL.md", "x")?
+        s.write("library/skills.json", s.read("library/skills.json")?.replace("\"on-call\"", "\"swift-agent-skills\""))?
+        let wrong: Vec<str> = []
+        for (command, line) in [
+            (Command.List, "list --fields ${std.text.join(SKILL_FIELDS.to_vec(), ",")}"), (.List, "list --collection first-week"), (.List, "list --installed")
+            (.List, "list --installed --fields ${std.text.join(SKILL_FIELDS.to_vec(), ",")}"), (.Swift, "swift --list"), (.Search, "search notes"), (.Search, "search plain-wrds")
+            (.Collections, "collections"), (.Info, "info release-notes"), (.Info, "info plain-words --fields name,tier"), (.Preview, "preview release-notes")
+            (.Preview, "preview plain-words"), (.Validate, "validate release-notes"), (.Validate, "validate nowhere"), (.Validate, "validate ${s.library}")
+            (.Config, "config"), (.Config, "config --default-agent codex"), (.Version, "version"), (.Help, "help --json"), (.Describe, "describe list")
+            (.Init, "init one --dry-run"), (.Init, "init one")
+        ] {
+            for found in undescribed(command, ran(s, line, .Program, "")?.out)? { wrong.push("$line: $found") }
+        }
+        assert std.text.join(wrong, "\n") == ""
+    }
+}

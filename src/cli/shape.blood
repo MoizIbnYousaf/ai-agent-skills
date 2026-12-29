@@ -2,7 +2,7 @@
 namespace skills.cli
 
 /// The schema of an object with `fields`, such as `name, limit: integer?, tags: [string], trust: listed|verified`.
-/// A field without a type is a text, and `?` stands after what can be null. `{…}` is an object inside.
+/// A field without a type is a text, and `?` stands after what can be null. `any` can be everything, and `{…}` is an object inside.
 pub fn schema_of(fields: str) -> std.json.Value {
     let r = Reader { text: "$fields}" }
     r.object()
@@ -51,6 +51,7 @@ priv fn Reader.takes(mut r: Reader, mark: str) -> bool {
 
 /// A type by its name, or the words that a text can be.
 priv fn one_type(name: str) -> std.json.Value {
+    if name == "any" { return skills.core.object([]) }
     if skills.core.is_one_of(name, ["string", "integer", "boolean", "object"]) { return skills.core.object([("type", skills.core.text(name))]) }
     skills.core.object([("type", skills.core.text("string")), ("enum", skills.core.texts(name.split("|")))])
 }
