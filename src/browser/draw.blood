@@ -22,6 +22,6 @@ priv fn Canvas.too_small(mut c: Canvas) {
 priv fn Canvas.screen(mut c: Canvas, mut s: State) {
     match s.mode {
         .Home => c.home_screen(mut s)
-        .Search | .List | .Skill => ()
+        .Search | .List | .Skill => c.library_screen(mut s)
     }
 }

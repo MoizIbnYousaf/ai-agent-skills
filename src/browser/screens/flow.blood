@@ -1,0 +1,36 @@
+/// Lines of pieces for the page about a skill.
+namespace skills.browser
+
+/// Pieces beside each other, on as many lines as they need.
+pub fn flow(pieces: Vec<Piece>, columns: i64, gap: Piece) -> Vec<Vec<Piece>> {
+    let lines: Vec<Vec<Piece>> = [[]]
+    let used: i64 = 0
+    for p in pieces {
+        if used > 0 && used + wide(p.text) > columns {
+            lines.push([])
+            used = 0
+        }
+        let last = lines.len() - 1
+        lines[last].push(p.clone())
+        lines[last].push(gap.clone())
+        used += wide(p.text) + wide(gap.text)
+    }
+    lines
+}
+
+/// A text in lines of at most `columns`.
+pub fn text_lines(text: str, columns: i64, style: terminal.Style) -> Vec<Vec<Piece>> { [[piece(line, style)] for line in skills.core.wrap(text, most(1, columns).to_u64())] }
+
+/// The same lines, each with `start` before it.
+pub fn after_each(start: Piece, lines: Vec<Vec<Piece>>) -> Vec<Vec<Piece>> { after_first(start, start, lines) }
+
+/// The first line with `start` before it, and the others with `rest`.
+pub fn after_first(start: Piece, rest: Piece, lines: Vec<Vec<Piece>>) -> Vec<Vec<Piece>> {
+    let out: Vec<Vec<Piece>> = []
+    for line in lines {
+        let whole: Vec<Piece> = [if out.is_empty() { start.clone() } else { rest.clone() }]
+        for p in line { whole.push(p.clone()) }
+        out.push(whole)
+    }
+    out
+}

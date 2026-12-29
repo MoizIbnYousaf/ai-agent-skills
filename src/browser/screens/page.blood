@@ -1,0 +1,97 @@
+/// The page about the skill that is on: a cover in the color of its shelf, what is known about it, and its file.
+namespace skills.browser
+
+/// Longer lines are hard to read.
+const MEASURE: i64 = 100
+/// On a page this low, only the start of the description is shown, so that the file shows.
+const FOLD_BELOW: i64 = 20
+/// From this height on a row is free under the cover.
+const AIRY_PAGE: i64 = 20
+/// From this width on, the files stand beside the text, and take this many columns.
+const FILES_BESIDE: i64 = 96
+const FILES_COLUMNS: i64 = 30
+const BACK: str = "‹ Back"
+
+pub fn Canvas.page(mut c: Canvas, r: Rect, mut s: State) {
+    c.fill(r, c.theme.raised.surface)
+    c.hit(r, .Page)
+    let .Some(at) = s.place_on() else { return }
+    let skill = s.library.skills[at].clone()
+    let is_open = s.mode == .Skill
+    let cover = Rect { h: cover_rows(r), ..r }
+    let body = r.below(cover.h)
+    let text = body.inset(0, 2).below(if r.h >= AIRY_PAGE { 1 } else { 0 })
+    text.w = least(MEASURE, text.w)
+
+    let has_files_beside = is_open && r.w >= FILES_BESIDE
+    if is_open && s.page.reader.focus == .Files && !has_files_beside {
+        c.cover(cover, s, skill, "")
+        c.files(text, mut s)
+        return
+    }
+    // The bar is in the last column of the text's side.
+    let bar = r.right() - 1
+    if has_files_beside {
+        bar -= FILES_COLUMNS + 3
+        text.w = least(text.w, r.w - FILES_COLUMNS - 7)
+        c.files(Rect { x: bar + 3, w: FILES_COLUMNS - 1, ..text }, mut s)
+    }
+    let is_low = r.h < FOLD_BELOW
+    s.window.is_folded = s.page.is_folded ?? is_low
+    let look = PageLook {
+        columns: text.w
+        colors: c.theme.raised.clone()
+        is_folded: s.window.is_folded
+        can_fold: is_low || s.page.is_folded.is_some()
+        files: if is_open && !has_files_beside { s.file_names().len() } else { 0 }
+    }
+    let lines: Vec<Vec<Piece>> = if s.shown_path() == MAIN_FILE { s.about(skill, look) } else { [] }
+    lines.append_move(s.file_lines(skill, look))
+    s.page.scroll.fit(text.h, lines.len().to_i64())
+    s.window.links = links_in(lines)
+    c.cover(cover, s, skill, s.page.scroll.words())
+    c.wheel(Rect { w: bar - r.x, ..body }, .Page)
+    let chosen: Option<PageLink> = if is_open && s.page.reader.focus is .Link { at: link } { s.window.links.get_cloned(link) } else { .None }
+    for y in 0..least(text.h, lines.len().to_i64() - s.page.scroll.at) {
+        let row = s.page.scroll.at + y
+        let line = lines[row.to_u64()].clone()
+        if chosen is .Some(link) { for p in mut line { if link.is_at(row, p) { p.style = c.theme.raised.pill_on } } }
+        let _ = c.pieces(text.row(y), line)
+    }
+    c.bar(Rect { x: bar, w: 1, ..text }, s.page.scroll, .Page, c.theme.raised.muted, .Some(c.theme.raised.line))
+}
+
+/// What Tab goes to: links to skills, sets and files, and the one that folds the page. A link that goes on in the next
+/// row is one.
+priv fn links_in(lines: Vec<Vec<Piece>>) -> Vec<PageLink> {
+    let out: Vec<PageLink> = []
+    let before: Option<Target> = .None
+    for row in 0..lines.len() {
+        for p in lines[row] {
+            if p.is_link() && p.target != before { out.push(PageLink { row: row.to_i64(), target: p.target.clone().unwrap_or(.Nothing) }) }
+            if !p.text.trim().is_empty() { before = p.target.clone() }
+        }
+    }
+    out
+}
+
+priv fn Piece.is_link(p: Piece) -> bool {
+    p.target is .Some(target) && (target is .SkillLink { .. } || target is .SetLink { .. } || target is .File { .. } || target == (.Button { action: .ToggleAbout }))
+}
+
+priv fn PageLink.is_at(l: PageLink, row: i64, p: Piece) -> bool { p.target == .Some(l.target.clone()) && (row == l.row || row == l.row + 1) }
+
+/// A band in the color of the shelf, with who made the skill and how far the page is. `Back` only leads back from an
+/// open skill.
+pub fn Canvas.cover(mut c: Canvas, r: Rect, s: State, skill: Skill, position: str) {
+    let is_open = s.mode == .Skill
+    let styles = c.theme.cover(s.library.hue(skill.area), is_open)
+    c.fill(r, styles.title)
+    let area = r.inset(if r.h > 2 { 1 } else { 0 }, 2)
+    let room = area.w - (if is_open { wide(BACK) + 2 } else { 0 })
+    let _ = c.fitted(Rect { w: room, ..area.row(0) }, skill.name, styles.title)
+    if is_open { let _ = c.button(area.row(0).after(area.w - wide(BACK)), BACK, styles.title, .Button { action: .Back }) }
+    let facts = "${skill.source_title} · ${skill.area_title} / ${skill.branch_title}"
+    let _ = c.fitted(Rect { w: area.w - wide(position) - 1, ..area.row(1) }, facts, styles.note)
+    c.right(area.row(1), position, styles.note)
+}

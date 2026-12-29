@@ -1,0 +1,54 @@
+/// A file of the skill on its page: its path as a heading, and the text or why it is not there.
+namespace skills.browser
+
+/// The columns that have to be free to say that it is the installed copy.
+const COPY_NOTE_FROM: i64 = 24
+
+pub fn State.file_lines(s: State, skill: Skill, look: PageLook) -> Vec<Vec<Piece>> {
+    let path = s.shown_path()
+    let file: Option<SkillFile> = s.page.files.get_cloned(skill.file_key(path))
+    let is_copy = if file is .Some(.Ready { is_installed, .. }) { is_installed } else { false }
+    let out: Vec<Vec<Piece>> = [file_heading(path, is_copy, look), []]
+    match file {
+        .None => ()
+        .Some(.Loading) => {
+            let from = if skill.folder.is_some() { "this computer" } else { skill.source.clone() }
+            out.append_move(text_lines("Loading it from $from…", look.columns, look.colors.muted))
+        }
+        .Some(.Failed { reason }) => {
+            let hint = if skill.source_url.is_empty() { "" } else { " Press o to read it on the web." }
+            out.append_move(text_lines("Could not load it. $reason$hint", look.columns, look.colors.muted))
+            out.push([])
+            out.push([page_button("Try again  r", .Reload, look.colors.button)])
+        }
+        .Some(.Ready { file: text, .. }) => out.append_move(s.text_of(path, text, look))
+    }
+    out
+}
+
+/// The path, a line to the edge, and a button for the other files.
+priv fn file_heading(path: str, is_copy: bool, look: PageLook) -> Vec<Piece> {
+    let more: Vec<Piece> = if look.files > 1 { [piece(" ", look.colors.text), page_button("${look.files} files  f", .Files, look.colors.button)] } else { [] }
+    let room = look.columns - width_of(more)
+    let name = fit(path, room - 2)
+    let note = if is_copy && room - wide(name) > COPY_NOTE_FROM { "your copy " } else { "" }
+    let out: Vec<Piece> = [piece("$name ", look.colors.accent), piece(note, look.colors.muted)]
+    out.push(piece("─".repeat(most(0, room - width_of(out)).to_u64()), look.colors.line))
+    out.append_move(more)
+    out
+}
+
+priv fn State.text_of(s: State, path: str, file: skills.source.FileText, look: PageLook) -> Vec<Vec<Piece>> {
+    let out: Vec<Vec<Piece>> = []
+    if file.is_suspicious {
+        out.append_move(text_lines("Some lines in this file look like prompt injection. Read them before you install.", look.columns, look.colors.warn))
+        out.push([])
+    }
+    let paper = Paper { columns: look.columns, colors: look.colors.clone(), files: s.file_names(), path: path.clone() }
+    out.append_move(if file.is_markdown { paper.markdown(file.text) } else { paper.code(file.text) })
+    if file.is_cut {
+        out.push([])
+        out.append_move(text_lines("It goes on, but only its start is shown here.", look.columns, look.colors.muted))
+    }
+    out
+}
