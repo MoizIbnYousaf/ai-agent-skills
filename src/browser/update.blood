@@ -1,0 +1,29 @@
+/// What a key, a click, a reply or the clock does to the browser. The wishes that come of it are in `effects`.
+namespace skills.browser
+
+pub fn State.take(mut s: State, input: Input) {
+    s.is_stale = true
+    match input {
+        .Resize { columns, rows } => {
+            s.window.columns = columns
+            s.window.rows = rows
+        }
+        .Key(_) | .Paste { .. } | .Mouse { .. } | .Focus { .. } => ()
+    }
+}
+
+/// What came of an effect.
+pub fn State.hear(mut s: State, reply: Reply) {
+    s.is_stale = true
+    match reply {
+        .LibraryRead(library) => s.library = library.clone()
+        .StepEnded { .. } | .Compared { .. } | .CompareFailed { .. } | .CompareStopped | .FileLoaded { .. } | .FilesListed { .. } => ()
+        .LibraryFailed { .. } | .Copied { .. } | .OpenFailed { .. } => ()
+    }
+}
+
+/// The time goes on, to `now` in milliseconds.
+pub fn State.pass(mut s: State, now: u64) { s.now = now }
+
+/// When it has to look at the clock again. `.None` while nothing moves and nothing waits.
+pub fn State.wakes_at(s: State) -> Option<u64> { s.page.load_at }

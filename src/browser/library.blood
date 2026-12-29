@@ -14,8 +14,12 @@ pub struct Library {
     pub sets: Vec<SkillSet> = []
     /// The one with the most skills first.
     pub sources: Vec<Source> = []
+    /// The skills that a curator should look at, those with the most reasons first.
+    pub reviews: Vec<Review> = []
     /// The skills above, ready to be searched.
     pub index: Option<skills.catalog.Index> = .None
+    /// What all of this was read from.
+    pub catalog: Option<skills.catalog.Catalog> = .None
     /// Says whether anything was changed since, by another program.
     pub stamp: str = ""
 }
@@ -80,6 +84,8 @@ pub struct SkillSet {
 }
 
 pub struct Source { pub slug: str, pub title: str, pub skills: u64 }
+
+pub struct Review { pub skill: str, pub reasons: str }
 
 /// A place that a skill can be installed to.
 @derive(Copy, Eq, Show)
