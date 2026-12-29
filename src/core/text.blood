@@ -164,3 +164,9 @@ priv fn letter(c: u32) -> Letter {
     for i in 0..MARKS_IN_ORDER.len() { if MARKS_IN_ORDER.byte(i).to_u32() == bare { return Letter { rank: 1 + i.to_u32(), accent, capital: 0 } } }
     Letter { rank: 1000 + bare, accent, capital: 0 }
 }
+
+/// Whether `s` is one of `all`, letter for letter.
+pub fn is_one_of(s: str, all: [str]) -> bool {
+    for one in all { if one == s { return true } }
+    false
+}

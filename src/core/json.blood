@@ -57,7 +57,7 @@ pub fn list(items: Vec<std.json.Value>) -> std.json.Value {
 /// An object with these fields, in this order.
 pub fn object(fields: Vec<(str, std.json.Value)>) -> std.json.Value {
     let out = std.json.object()
-    for (key, value) in fields { out.push(key, value.clone()) }
+    for (key, value) in fields { out.push(key, value) }
     out.finish()
 }
 

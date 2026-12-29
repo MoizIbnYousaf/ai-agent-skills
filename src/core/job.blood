@@ -1,0 +1,65 @@
+/// Other programs that run while this one goes on.
+namespace skills.core
+
+/// A program that was started. Ask it now and then how it is, and end it with `finish`, `cancel` or `stop`.
+pub linear struct Job { priv child: std.sys.IoChild, priv out: std.bytes.Bytes, priv err: std.bytes.Bytes }
+
+/// How a job ended. `code` is `.None` when it was killed.
+pub struct Ended { pub ok: bool, pub code: Option<u8>, pub out: str, pub err: str }
+
+/// Starts `program`. With `apart` it is a group of its own: it cannot ask on the terminal, and what it starts is stopped
+/// with it.
+pub fn Job.start(program: str, args: Vec<str>, env: Option<Vec<str>>, apart: bool) -> Job needs { std.sys.Process } fails { std.sys.IoError } {
+    let command = std.sys.Command { args: args.clone(), env: env.clone(), ..std.sys.command(program) }
+    let options = std.sys.SpawnOptions { stdin: .Null, own_group: apart, ..std.sys.SpawnOptions.piped() }
+    Job { child: std.sys.spawn_io(command, options)?, out: std.bytes.Bytes.new(), err: std.bytes.Bytes.new() }
+}
+
+/// Takes what the job has written, without waiting. True once it has ended.
+pub fn Job.poll(mut j: Job) -> bool { j.wait(std.time.nanos(0)) }
+
+/// The same, waiting for its end at most `limit`.
+pub fn Job.wait(mut j: Job, limit: std.time.Duration) -> bool {
+    drain(mut j.child, mut j.out, true)
+    drain(mut j.child, mut j.err, false)
+    try { j.child.wait_within(limit.ns.to_u64())?.is_some() } catch { std.sys.IoError { .. } => true }
+}
+
+priv fn drain(mut child: std.sys.IoChild, mut into: std.bytes.Bytes, is_out: bool) {
+    while true {
+        let got = try {
+            if is_out { child.read_stdout_within(mut into, 0)? } else { child.read_stderr_within(mut into, 0)? }
+        } catch { std.sys.IoError { .. } => 0u64 }
+        if got == 0 { return }
+    }
+}
+
+/// Collects a job that has ended.
+pub fn Job.finish(move j: Job) -> Ended needs { std.sys.Process } {
+    let Job { child, out, err } = move j
+    let last = try { std.sys.IoChild.close(move child)? } catch {
+        std.sys.IoError { kind, .. } => std.sys.Output { status: .Unknown, stdout: "", stderr: kind.message() }
+    }
+    let code: Option<u8> = if last.status is .Code { code: c } { .Some(c) } else { .None }
+    Ended {
+        ok: code == .Some(0)
+        code
+        out: "${std.text.from_utf8_lossy(out.view_of())}${last.stdout}"
+        err: "${std.text.from_utf8_lossy(err.view_of())}${last.stderr}"
+    }
+}
+
+/// Stops a job at once, and everything it started.
+pub fn Job.cancel(move j: Job) needs { std.sys.Process } {
+    let Job { child, out: _, err: _ } = move j
+    std.sys.IoChild.abort(move child)
+}
+
+/// Asks a job to end, so that it can tidy up, and kills it when it has not after `grace`. Windows has no such request:
+/// there it is killed.
+pub fn Job.stop(move j: Job, grace: std.time.Duration) needs { std.sys.Process, std.sys.Clock } {
+    let end = std.sys.Clock.now() + grace.ns.to_u64()
+    if std.os.target() != .Windows { let _ = try std.sys.Process.kill(j.child.pid().to_u64(), std.sys.Signal.Term.number()) }
+    while std.sys.Clock.now() < end && !j.wait(std.time.millis(20)) {}
+    Job.cancel(move j)
+}

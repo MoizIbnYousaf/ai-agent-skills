@@ -14,7 +14,7 @@ pub enum CopyFor { Agent, Library }
 
 /// Whether `entry` belongs to a skill, and not to the tools that were at work in its folder.
 pub fn belongs(entry: Entry, reader: CopyFor) -> bool {
-    for name in [".git", ".github", "node_modules", ".DS_Store", "__pycache__", "__pypackages__"] { if entry.name == name { return false } }
+    if is_one_of(entry.name, [".git", ".github", "node_modules", ".DS_Store", "__pycache__", "__pypackages__"]) { return false }
     if entry.depth > 0 { return true }
     if entry.name == RECORD { return false }
     match reader {
@@ -76,7 +76,7 @@ pub fn replace_skill(source: str, destination: str, reader: CopyFor, finish: str
 }
 
 /// Moves `copy` to `target`. What was at `target` ends up at `copy`.
-priv fn put_in_place(copy: str, target: str) needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+priv fn put_in_place(copy: str, target: str) needs { std.sys.Fs } fails { std.sys.IoError } {
     if entry_at(target).is_none() { return std.sys.Fs.rename(copy, target)? }
     let swapped = try { std.sys.Fs.exchange(copy, target)?; true } catch { std.sys.IoError { .. } => false }
     if swapped { return }

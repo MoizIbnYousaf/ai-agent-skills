@@ -33,7 +33,7 @@ test "entries that are removed or moved do not touch the others" {
     let first = "\n    { \"name\": \"b\", \"tags\": [\"x\", \"y\"], \"note\": \"\\u00e9\" },\n"
     assert edited(LIBRARY, { move v => { let kept = items_at(v, "skills")[1].clone(); with(move v, "skills", list([kept])) } })? == LIBRARY.replace(first, "")
     assert edited(LIBRARY, { move v => with(move v, "skills", list([])) })? == "{\n  \"version\" : \"1\",\n  \"skills\": [],\n  \"mine\": {\"k\":1}\n}\n"
-    assert edited("[1, 2, 3]", { move v => list([number(3), number(1)]) })? == "[3, 1]"
+    assert edited("[1, 2, 3]", { _ => list([number(3), number(1)]) })? == "[3, 1]"
 }
 
 test "one line stays one line, and an empty list opens" {
