@@ -80,6 +80,8 @@ test "a program that is left alone does its work without us, and one is given wh
         assert read_text("$t/given")? == "héllo\n"
         wait_for_file("$t/left")
         assert !leave(std.sys.command("no-such-program")) && !give(std.sys.command("no-such-program"), "x")
+        // One that does not read to the end is no reason for this program to die.
+        assert !give(std.sys.Command { args: ["-c", "exit 0"], ..std.sys.command("/bin/sh") }, "x".repeat(1_000_000))
     }
 }
 
