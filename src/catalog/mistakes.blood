@@ -2,6 +2,7 @@
 namespace skills.catalog
 
 /// Errors keep a library from working or from being saved. Warnings are for its curator.
+@derive(Eq, Show)
 pub struct Findings { pub errors: Vec<str> = [], pub warnings: Vec<str> = [] }
 
 pub fn Findings.add(mut f: Findings, more: Findings) {
