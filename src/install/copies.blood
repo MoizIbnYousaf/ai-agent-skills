@@ -1,0 +1,67 @@
+/// The one list of skills that are installed on this computer.
+namespace skills.install
+
+/// A skill in a folder where an agent looks for skills.
+pub struct InstalledCopy {
+    pub name: str
+    pub target: Target
+    /// Its own folder.
+    pub path: str
+    pub is_link: bool
+    /// `.None` when this program did not install it.
+    pub record: Option<Record>
+}
+
+pub fn InstalledCopy.is_ours(c: InstalledCopy) -> bool { c.record.is_some() }
+
+/// A folder that an agent reads.
+struct Place { target: Target, folder: str }
+
+/// The folders of `targets`, each one once: two agents can share one, and one can be a link to another.
+priv fn places(targets: Vec<Target>) -> Vec<Place> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    let out: Vec<Place> = []
+    for target in targets {
+        for folder in target.folders()? {
+            if !out.any({ p => p.folder == folder || skills.core.is_same_place(p.folder, folder) }) { out.push(Place { target, folder: folder.clone() }) }
+        }
+    }
+    out
+}
+
+/// Every place there is: both scopes, and then the agents.
+pub fn every_target() -> Vec<Target> {
+    let all: Vec<Target> = [.Scope(.Global), .Scope(.Project)]
+    for agent in Agent.values() { all.push(.Agent(agent)) }
+    all
+}
+
+/// The skills in `targets`, those in a shared folder once. A link to a copy that is in the list itself is left out: it
+/// always is the same.
+pub fn copies(targets: Vec<Target>) -> Vec<InstalledCopy> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    let all: Vec<InstalledCopy> = []
+    for place in places(targets)? { for name in skills_in(place.folder) { all.push(copy_at(name, place.target, "${place.folder}/$name")) } }
+    [c.clone() for c in all if !c.is_link || !all.any({ other => !other.is_link && skills.core.is_same_place(other.path, c.path) })]
+}
+
+/// What stands in the place of the skill `name`, also when it is no skill: a link to nothing, for one. `.None` when
+/// nothing does.
+pub fn Target.find(t: Target, name: str) -> Option<InstalledCopy> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    for folder in t.folders()? {
+        let path = skills.core.child(folder, name)?
+        if skills.core.entry_at(path).is_some() { return .Some(copy_at(name, t, path)) }
+    }
+    .None
+}
+
+priv fn copy_at(name: str, target: Target, path: str) -> InstalledCopy needs { std.sys.Fs } {
+    InstalledCopy { name: name.clone(), target, path: path.clone(), is_link: skills.core.entry_at(path) == .Some(.Symlink), record: Record.read(path) }
+}
+
+/// Repairs what a killed run left in the folders of agents.
+pub fn repair() needs { std.sys.Env, std.sys.Fs, std.sys.Process, skills.core.Here } {
+    for target in every_target() {
+        // Without a home folder or a current one there is nothing to repair there.
+        let folders: Vec<str> = target.folders() ?? []
+        for folder in folders { skills.core.tidy_up(folder) }
+    }
+}

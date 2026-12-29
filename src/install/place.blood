@@ -1,0 +1,49 @@
+/// Putting a skill into a folder where an agent looks for skills.
+namespace skills.install
+
+/// The files of a skill as they are on this computer now, and the record that a copy of them gets.
+pub struct Supply { pub name: str, pub path: str, pub record: Record }
+
+/// Puts a copy into `target`, over the one that is there. What this program did not install stays, unless `force` says
+/// otherwise. Fails only when somebody stopped the program: any other trouble is the outcome.
+pub fn Supply.place(s: Supply, target: Target, force: bool) -> Outcome
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt } fails { skills.core.Problem }
+{
+    let path = target.place_of(s.name)?
+    try {
+        let there = target.find(s.name)?
+        if there is .Some(copy) && !copy.is_ours() && !force { fail foreign(path) }
+        let old: Option<Record> = if there is .Some(copy) { copy.record.clone() } else { .None }
+        let record = if old is .Some(r) { s.record.after(r) } else { s.record.clone() }
+        let scope = target.scope()?
+        let skipped = skills.core.replace_skill(s.path, path, .Agent, { copy => record.write(copy, scope)? })?
+        Outcome { name: s.name.clone(), target, path, status: if there.is_some() { .Updated } else { .Installed }, skipped }
+    } catch { p => failed(s.name, target, path, p)? }
+}
+
+/// The folder of the skill `name`: where it is already, or else where it would be.
+pub fn Target.place_of(t: Target, name: str) -> str needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    if t.find(name)? is .Some(copy) { copy.path.clone() } else { skills.core.child(t.folder()?, name)? }
+}
+
+/// Whether something is in the place of the skill `name` that this program did not put there.
+pub fn Target.has_foreign(t: Target, name: str) -> bool needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    if t.find(name)? is .Some(copy) { !copy.is_ours() } else { false }
+}
+
+/// The word for its folder in a record. Folders of single agents are `legacy`, as they were first.
+priv fn Target.scope(t: Target) -> str needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem } {
+    let folder = t.folder()?
+    for scope in [Scope.Global, Scope.Project] { if scope.folder()? == folder { return scope.name() } }
+    "legacy"
+}
+
+/// The outcome of what went wrong. Nothing goes on when somebody stopped the program.
+priv fn failed(name: str, target: Target, path: str, p: skills.core.Problem) -> Outcome fails { skills.core.Problem } {
+    if p.code == .Interrupted { fail p.clone() }
+    Outcome { name: name.clone(), target, path: path.clone(), status: .Failed(p.clone()) }
+}
+
+priv fn foreign(path: str) -> skills.core.Problem {
+    skills.core.problem("$path was not installed by ai-agent-skills, so it was left alone. Install with --force to replace it.")
+}

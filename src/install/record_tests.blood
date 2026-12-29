@@ -1,0 +1,102 @@
+namespace skills.install
+
+/// The record that `text` would be beside a skill.
+priv fn recorded(text: str) -> Option<Record> {
+    provide { std.sys.MemFs } {
+        let _ = try std.sys.Fs.make_dir_all("/skills/a")
+        let _ = try std.sys.Fs.write_atomic("/skills/a/.skill-meta.json", text)
+        Record.read("/skills/a")
+    }
+}
+
+/// Where the record `text` leads, in few words.
+priv fn origin_of(text: str) -> str {
+    let .Some(record) = recorded(text) else { return "not ours" }
+    let origin = try { record.origin()? } catch { p => return p.message }
+    match origin {
+        .Bundled => "bundled"
+        .Own { root, slug } => "own $slug at $root"
+        .Author { source } => "${source.place.name()} ${source.repository() ?? source.address() ?? ""} ${source.ref ?? "-"} ${if source.folder.is_empty() { "-" } else { source.folder }}"
+    }
+}
+
+test "records of every version since 1.7 lead to their source" {
+    for (text, expected) in [
+        (r#"{"source":"registry","name":"a"}"#, "bundled")
+        (r#"{"source":"github","repo":"acme/skills","skillPath":"a"}"#, "github acme/skills - a")
+        (r#"{"source":"git","url":"https://example.com/x.git","ref":null,"isRootSkill":true}"#, "git https://example.com/x.git - -")
+        (r#"{"source":"github","repo":"acme/skills","skillPath":"skills/a","updatedAt":"2026-02-03T09:00:00.000Z"}"#, "github acme/skills - skills/a")
+        (r#"{"source":"catalog","url":"https://github.com/a/b","name":"a","scope":"project"}"#, "bundled")
+        (r#"{"source":"github","url":"https://github.com/acme/skills","skill":"a","scope":"global"}"#, "github acme/skills - -")
+        (r#"{"sourceType":"registry","source":"registry","repo":"a/b","subpath":"skills/a"}"#, "bundled")
+        (r#"{"sourceType":"github","source":"github","repo":"acme/skills","ref":"v1","subpath":"skills/a"}"#, "github acme/skills v1 skills/a")
+        (r#"{"sourceType":"git","source":"git","url":"ssh://git@example.com/x.git","ref":"v1","subpath":"a"}"#, "git ssh://git@example.com/x.git v1 a")
+        (r#"{"sourceType":"catalog","libraryMode":"workspace","libraryRoot":"/work/mine","librarySlug":"mine"}"#, "own mine at /work/mine")
+    ] { assert origin_of(text) == expected }
+    assert recorded(r#"{"source":"local","path":"/work/a"}"#) is .Some(local) && local.origin()? == .Author(skills.source.Source { place: .Folder { path: "/work/a" } })
+}
+
+test "what other tools left beside a skill is not ours" {
+    for text in ["{}", "[]", "null", "\"catalog\"", "7", "{\"source\":", "", r#"{"source":"npm"}"#, r#"{"version":"1.0"}"#] { assert origin_of(text) == "not ours" }
+    provide { std.sys.MemFs } { assert Record.read("/skills/none").is_none() }
+}
+
+test "a record that somebody changed leads nowhere else" {
+    let github = "Install the skill from GitHub again."
+    for (text, expected) in [
+        (r#"{"source":"local","url":null,"skill":"a"}"#, "Invalid path in metadata. Install the skill from its folder again.")
+        (r#"{"source":"github","repo":"--upload-pack=x"}"#, "Invalid repository in metadata: --upload-pack=x. $github")
+        (r#"{"source":"github","repo":"/etc"}"#, "Invalid repository in metadata: /etc. $github")
+        (r#"{"source":"github","repo":"acme/skills/more"}"#, "Invalid repository in metadata: acme/skills/more. $github")
+        (r#"{"source":"github"}"#, "Invalid repository in metadata: . $github")
+        (r#"{"source":"github","repo":"acme/skills","ref":"--x"}"#, "\"--x\" cannot be the name of a branch or a tag.")
+        (r#"{"source":"github","repo":"acme/skills","subpath":"../../x"}"#, "The folder \"../../x\" leads out of its repository.")
+        (r#"{"source":"git","url":"/etc"}"#, "Invalid git URL in metadata. Install the skill again.")
+        (r#"{"source":"git","url":"ext::sh -c x"}"#, "Invalid git URL in metadata. Install the skill again.")
+        (r#"{"source":"git"}"#, "Invalid git URL in metadata. Install the skill again.")
+    ] { assert origin_of(text) == expected }
+}
+
+/// The record in `folder`, without the two times.
+priv fn written_to(folder: str) -> str needs { std.sys.Fs } fails { skills.core.Problem } {
+    let value = skills.core.parse_json(skills.core.read_text("$folder/${skills.core.RECORD}")?)?
+    skills.core.without(skills.core.without(value, "installedAt"), "updatedAt").encode()
+}
+
+test "a new record says all that 5.x reads" {
+    let mine = skills.catalog.Library { root: "/work/mine", kind: .Own { name: "", slug: "" } }
+    let page = skills.source.Source.parse("https://github.com/acme/skills/tree/v1") ?? skills.source.Source { place: .Folder { path: "" } }
+    let team = skills.source.Source.parse("https://ada:secret@example.com/team/x.git") ?? page.clone()
+    provide { std.sys.MemFs, std.sys.Process.Test, std.sys.Clock.Fixed, std.sys.Env.Fixed(std.sys.EnvMap.from([])?), skills.core.Here.At("/work") } {
+        let copies: u64 = 0
+        for (record, expected) in [
+            (Record.of_library(skills.catalog.Library.bundled("/lib"), "a"),
+                r#"{"sourceType":"catalog","source":"catalog","skillName":"a","libraryMode":"bundled","libraryRoot":"/lib","librarySlug":null,"libraryName":"AI Agent Skills","scope":"global"}"#)
+            (Record.of_library(mine, "a"),
+                r#"{"sourceType":"catalog","source":"catalog","skillName":"a","libraryMode":"workspace","libraryRoot":"/work/mine","librarySlug":"mine","libraryName":"mine","scope":"global"}"#)
+            (Record.of_source(page, "skills/a", "/tmp/x/skills/a", "a")?.through("beta/library"),
+                r#"{"sourceType":"github","source":"github","skillName":"a","url":"https://github.com/acme/skills","repo":"acme/skills","ref":"v1","subpath":"skills/a","installSource":"https://github.com/acme/skills/tree/v1/skills/a","libraryRepo":"beta/library","scope":"global"}"#)
+            (Record.of_source(team, "", "/tmp/x", "x")?,
+                r#"{"sourceType":"git","source":"git","skillName":"x","url":"https://example.com/team/x.git","repo":null,"ref":null,"subpath":null,"installSource":"https://example.com/team/x.git","scope":"global"}"#)
+            (Record.of_source(skills.source.Source { place: .Folder { path: "./mine" } }, "a", "/work/mine/a", "a")?,
+                r#"{"sourceType":"local","source":"local","skillName":"a","url":null,"repo":null,"ref":null,"subpath":"a","installSource":"/work/mine/a","path":"/work/mine/a","scope":"global"}"#)
+        ] {
+            copies += 1
+            std.sys.Fs.make_dir_all("/$copies")?
+            record.write("/$copies", "global")?
+            assert written_to("/$copies")? == expected
+        }
+    }
+}
+
+test "a copy that is brought up to date keeps the day it came and what others noted" {
+    let .Some(old) = recorded(r#"{"source":"github","repo":"acme/old","skillPath":"a","isRootSkill":true,"libraryRepo":"beta/library","pinned":true,"installedAt":"2026-01-27T18:07:15.552Z","updatedAt":"x"}"#) else { fail NotFound {} }
+    provide { std.sys.MemFs, std.sys.Process.Test, std.sys.Clock.Fixed } {
+        std.sys.Fs.make_dir_all("/a")?
+        Record.of_library(skills.catalog.Library.bundled("/lib"), "a").after(old).write("/a", "legacy")?
+        let text = skills.core.read_text("/a/${skills.core.RECORD}")?
+        assert text.contains("\"installedAt\": \"2026-01-27T18:07:15.552Z\"") && text.contains("\"updatedAt\": \"1970-01-01T00:00:00.000Z\"")
+        assert text.contains("\"libraryRepo\": \"beta/library\"") && text.contains("\"pinned\": true") && text.contains("\"scope\": \"legacy\"")
+        assert !text.contains("acme/old") && !text.contains("skillPath") && !text.contains("isRootSkill") && !text.ends_with("\n")
+    }
+}

@@ -19,6 +19,12 @@ pub fn Target.folder(t: Target) -> str needs { std.sys.Env, skills.core.Here } f
     }
 }
 
+/// Every folder where it finds skills, the one for new ones first. OpenCode reads two.
+pub fn Target.folders(t: Target) -> Vec<str> needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem } {
+    let folder = t.folder()?
+    if t == .Agent(.Opencode) { [folder.clone(), "${folder}s"] } else { [folder] }
+}
+
 /// How a command is told to work on it: `--global`, or `--agent codex`.
 pub fn Target.option(t: Target) -> str {
     match t {
@@ -28,7 +34,11 @@ pub fn Target.option(t: Target) -> str {
 }
 
 /// The names of the skills in it.
-pub fn Target.skills(t: Target) -> Vec<str> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } { skills_in(t.folder()?) }
+pub fn Target.skills(t: Target) -> Vec<str> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    let out: Vec<str> = []
+    for folder in t.folders()? { for name in skills_in(folder) { if !out.contains(name) { out.push(name.clone()) } } }
+    out
+}
 
 /// The folders in `folder` that hold a `SKILL.md`, by name. A link to one counts. A folder that is not there holds none.
 pub fn skills_in(folder: str) -> Vec<str> needs { std.sys.Fs } {

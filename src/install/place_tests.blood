@@ -1,0 +1,72 @@
+namespace skills.install
+
+priv const HERE: Target = .Scope(.Global)
+
+priv fn from_library(s: skills.testing.Sandbox, name: str) -> Supply {
+    Supply { name: name.clone(), path: "${s.library}/skills/release-notes", record: Record.of_library(skills.catalog.Library.bundled(s.library), name) }
+}
+
+test "a skill is put into place with a record, and brought up to date over itself" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never } {
+            let first = from_library(s, "release-notes").place(HERE, false)?
+            assert first.status is .Installed && first.path == "${s.home}/.claude/skills/release-notes" && first.skipped.is_empty()
+            assert s.names("home/.claude/skills")? == "release-notes release-notes/.skill-meta.json release-notes/SKILL.md release-notes/references release-notes/references/style.md release-notes/scripts release-notes/scripts/commits.sh"
+            assert s.read("home/.claude/skills/release-notes/.skill-meta.json")?.contains("\"scope\": \"global\"")
+            assert from_library(s, "release-notes").place(.Agent(.Claude), false)?.status is .Updated
+            let _ = from_library(s, "release-notes").place(.Agent(.Codex), false)?
+            assert s.read("home/.codex/skills/release-notes/.skill-meta.json")?.contains("\"scope\": \"legacy\"")
+        }
+    }
+}
+
+test "what this program did not install stays until somebody insists" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("home/.claude/skills/release-notes/SKILL.md", "My own.")?
+        std.sys.Fs.symlink("${s.root}/nowhere", "${s.home}/.claude/skills/gone")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never } {
+            for name in ["release-notes", "gone"] {
+                let refused = from_library(s, name).place(HERE, false)?
+                assert refused.problem() is .Some(p) && p.message == "${refused.path} was not installed by ai-agent-skills, so it was left alone. Install with --force to replace it."
+                assert HERE.has_foreign(name)?
+            }
+            assert s.read("home/.claude/skills/release-notes/SKILL.md")? == "My own."
+            assert from_library(s, "release-notes").place(HERE, true)?.status is .Updated && !HERE.has_foreign("release-notes")?
+            assert from_library(s, "gone").place(HERE, true)?.status is .Updated && skills.core.is_file("${s.home}/.claude/skills/gone/SKILL.md")
+        }
+    }
+}
+
+test "a folder that cannot be written is an outcome, and Ctrl-C ends everything" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("home/.codex/skills", "no folder")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            provide { skills.core.Interrupt.Never } { assert from_library(s, "a").place(.Agent(.Codex), false)?.problem().is_some() }
+            provide { std.sys.Signals.Test, skills.core.Interrupt.Watched } {
+                std.sys.Signals.Test.inject(.Int)
+                assert (try from_library(s, "a").place(HERE, false)) is .Err(p) && p.code == .Interrupted
+            }
+        }
+        assert s.names("home/.claude/skills")? == ""
+    }
+}
+
+test "OpenCode reads two folders, and a skill is replaced where it is" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("home/.config/opencode/skills/old/SKILL.md", "")?
+        s.write("home/.config/opencode/skills/old/.skill-meta.json", r#"{"source":"registry"}"#)?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never } {
+            assert from_library(s, "old").place(.Agent(.Opencode), false)?.path == "${s.home}/.config/opencode/skills/old"
+            assert from_library(s, "new").place(.Agent(.Opencode), false)?.path == "${s.home}/.config/opencode/skill/new"
+            assert Target.skills(.Agent(.Opencode))? == ["new", "old"]
+        }
+    }
+}

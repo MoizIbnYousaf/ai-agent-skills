@@ -1,0 +1,56 @@
+/// What a command did to one copy of a skill.
+namespace skills.install
+
+pub struct Outcome {
+    pub name: str
+    pub target: Target
+    /// The folder of the copy.
+    pub path: str
+    pub status: Status
+    /// Links that the skill holds and the copy does not.
+    pub skipped: Vec<str> = []
+}
+
+pub enum Status {
+    Installed
+    Updated
+    Removed
+    /// Only a dry run.
+    Planned
+    /// For a reason that is no failure.
+    LeftAlone { why: str }
+    Failed { problem: skills.core.Problem }
+}
+
+pub fn Status.name(s: Status) -> str {
+    match s {
+        .Installed => "installed"
+        .Updated => "updated"
+        .Removed => "removed"
+        .Planned => "planned"
+        .LeftAlone { .. } => "skipped"
+        .Failed { .. } => "failed"
+    }
+}
+
+/// Why the copy is not as it was asked for.
+pub fn Status.reason(s: Status) -> Option<str> {
+    match s {
+        .Installed => .None
+        .Updated => .None
+        .Removed => .None
+        .Planned => .None
+        .LeftAlone { why } => .Some(why.clone())
+        .Failed { problem } => .Some(problem.message.clone())
+    }
+}
+
+pub fn Outcome.problem(o: Outcome) -> Option<skills.core.Problem> { if o.status is .Failed { problem } { .Some(problem.clone()) } else { .None } }
+
+/// For a program. All keys are always there.
+pub fn Outcome.json(o: Outcome) -> std.json.Value {
+    skills.core.object([
+        ("name", skills.core.text(o.name)), ("target", skills.core.text(o.target.name())), ("path", skills.core.text(o.path))
+        ("status", skills.core.text(o.status.name())), ("reason", skills.core.text_or_null(o.status.reason()))
+    ])
+}
