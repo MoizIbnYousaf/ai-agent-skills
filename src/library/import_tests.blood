@@ -105,3 +105,20 @@ test "an entry never names a place on this computer" {
     assert came_from(skills.source.Source.parse("https://ada:key@host.dev/team/repo.git"), "a", l).source == "https://host.dev/team/repo.git"
     assert came_from(skills.source.Source.parse("acme/skills"), "a", l) == CameFrom { source: "acme/skills", page: "https://github.com/acme/skills/tree/HEAD/a" }
 }
+
+/// Somebody who presses Ctrl-C as soon as `path` is there.
+priv layer StopAt(path: str): skills.core.Interrupt needs { std.sys.Fs } {
+    fn signal() -> Option<u8> { if skills.core.entry_at(path).is_some() { .Some(2) } else { .None } }
+}
+
+test "an import that is stopped takes its copies away again" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let l = new_library(s)?
+        for name in ["one", "two"] { write_skill(s, "home/from/$name", name, "")? }
+        let contents = Contents.of("${s.root}/home/from")?
+        provide { StopAt("${s.project}/skills/one") } { assert (try import(l, contents, false)) is .Err(p) && p.code == .Interrupted }
+        assert s.names("project/skills")? == "" && skills.catalog.Catalog.load(l)?.skills.is_empty()
+    }
+}
