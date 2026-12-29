@@ -1,0 +1,13 @@
+namespace skills.core
+
+/// The one of `known` that somebody meant when they typed `typed`: the most similar, when it is only a letter or two away.
+pub fn nearest(typed: str, known: Vec<str>) -> Option<str> {
+    let small = std.text.lower(typed)
+    let least: u64 = if small.len() < 5 { 2 } else { 3 }
+    let best: Option<str> = .None
+    for one in known {
+        let .Some(steps) = std.text.damerau_levenshtein(small, std.text.lower(one), least - 1) else { continue }
+        if steps < least && steps < one.len() { least = steps; best = .Some(one.clone()) }
+    }
+    best
+}

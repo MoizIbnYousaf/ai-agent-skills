@@ -1,0 +1,21 @@
+/// Checks on what was typed, before any command sees it.
+namespace skills.cli
+
+pub fn Arguments.check(a: Arguments) fails { skills.core.Problem } {
+    for g in a.given {
+        let info = g.flag.info()
+        // The shelf keeps the name that it has in skills.json.
+        let field = if g.flag == .Area { "workArea" } else { g.flag.key() }
+        if g.flag == .Skill {
+            let names = skills.core.comma_list(g.value)
+            for i in 0..names.len() { skills.core.check_input(names[i], "skill[$i]", info.input)? }
+        } else { skills.core.check_input(g.value, field, info.input)? }
+        let choices = g.flag.choices()
+        if !choices.is_empty() && !g.value.is_empty() && !choices.contains(g.value) {
+            fail skills.core.Problem { code: .InvalidInput, message: "Invalid $field \"${g.value}\". Expected one of: ${std.text.join(choices, ", ")}" }
+        }
+    }
+    let .Some(operand) = (a.command ?? .Install).info().operand else { return }
+    let field = if operand.input == .Source { "source" } else { operand.name.clone() }
+    for word in a.words { skills.core.check_input(word, field, operand.input)? }
+}

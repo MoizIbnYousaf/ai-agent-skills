@@ -1,0 +1,11 @@
+namespace skills.core
+
+test "a typing mistake is close to what was meant" {
+    let known: Vec<str> = ["list", "install", "uninstall", "init", "info"]
+    assert nearest("isntall", known) == .Some("install")
+    assert nearest("INSTAL", known) == .Some("install")
+    assert nearest("unistall", known) == .Some("uninstall")
+    assert nearest("lsit", known) == .Some("list")
+    assert nearest("ini", known) == .Some("init")
+    assert nearest("deploy", known).is_none() && nearest("", known).is_none()
+}

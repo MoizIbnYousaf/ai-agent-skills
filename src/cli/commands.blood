@@ -1,0 +1,337 @@
+/// The one table of commands. The parser, the help and the description for programs all read it.
+namespace skills.cli
+
+@derive(Copy, Eq, Show, std.Variants)
+pub enum Command {
+    Browse
+    Mcp
+    Swift
+    Mktg
+    List
+    Collections
+    Install
+    Add
+    Uninstall
+    Sync
+    Search
+    Info
+    Preview
+    Catalog
+    Curate
+    Vendor
+    Check
+    Doctor
+    Validate
+    Init
+    InitLibrary
+    Import
+    BuildDocs
+    Config
+    Help
+    Describe
+    Version
+}
+
+pub struct CommandInfo {
+    pub name: str
+    pub about: str
+    pub group: Group
+    /// Other names that are understood.
+    pub also: Vec<str> = []
+    pub operand: Option<Operand> = .None
+    pub flags: Vec<Flag> = []
+    /// Keys of the JSON on standard input that are neither the operand nor an option.
+    pub keys: Vec<str> = []
+    /// How it is typed, without the program's name.
+    pub forms: Vec<str>
+    pub examples: Vec<str> = []
+}
+
+/// Where the help lists a command.
+@derive(Copy, Eq, Show)
+pub enum Group {
+    Find
+    Install
+    Library
+    Program
+    /// Nowhere: another name for something that the help shows elsewhere.
+    Other
+}
+
+/// The words after a command's name.
+pub struct Operand {
+    pub name: str
+    pub count: Count = .One
+    pub is_required: bool = false
+    pub input: skills.core.Input
+    /// What to say when it is missing.
+    pub asks: str = ""
+    pub keys: Vec<str> = []
+}
+
+@derive(Copy, Eq, Show)
+pub enum Count {
+    One
+    Many
+    /// Several words that belong together.
+    Phrase
+}
+
+const TARGET: [Flag; 5] = [.Project, .Global, .Agent, .Agents, .AllAgents]
+const PAGE: [Flag; 3] = [.Fields, .Limit, .Offset]
+/// What an entry of a library says.
+const ENTRY: [Flag; 12] = [.Area, .Branch, .Why, .Category, .Tags, .Labels, .Notes, .Description, .Collection, .Trust, .Verify, .LastVerified]
+
+/// `own`, and what the command shares with others.
+priv fn flags(own: Vec<Flag>, shared: Vec<view [Flag]>) -> Vec<Flag> {
+    let out = own.clone()
+    for group in shared { for f in group { out.push(f) } }
+    out
+}
+
+pub fn Command.info(c: Command) -> CommandInfo {
+    match c {
+        .Browse => CommandInfo {
+            name: "browse", also: ["b"], group: .Find
+            about: "Browse the library in the terminal."
+            flags: flags([.AgentAccess], [TARGET[..]])
+            forms: ["browse"]
+            examples: ["browse --agent codex"]
+        }
+        .Mcp => CommandInfo {
+            name: "mcp", group: .Program
+            about: "MCP server for a browser that was opened with --agent-access. It can look, and change nothing."
+            forms: ["mcp"]
+        }
+        .Swift => shortcut("swift", [], "Install the Swift collection, for Claude Code and Codex.")
+        .Mktg => shortcut("mktg", ["marketing-cli"], "Install the marketing collection, for Claude Code and Codex.")
+        .List => CommandInfo {
+            name: "list", also: ["ls"], group: .Find
+            about: "List the skills of the library, or the installed ones."
+            flags: flags([.Installed, .Area, .Category, .Tags, .Collection], [TARGET[..], PAGE[..]])
+            forms: ["list"]
+            examples: ["list --area frontend", "list --installed --agent codex", "list --fields name,tags --limit 20 --format json"]
+        }
+        .Collections => CommandInfo {
+            name: "collections", group: .Find
+            about: "List the collections: sets of skills that belong together."
+            flags: flags([], [PAGE[..]])
+            forms: ["collections"]
+        }
+        .Install => CommandInfo {
+            name: "install", also: ["i"], group: .Install
+            about: "Install skills from the library, a repository or a folder."
+            operand: .Some(Operand {
+                name: "source", count: .Many, input: .Source
+                asks: "Please specify a skill name, collection, GitHub repo, or local path."
+            })
+            flags: flags([.Skill, .Collection, .Ref, .All, .List, .DryRun, .Force, .Yes, .NoDeps], [TARGET[..], PAGE[..]])
+            forms: ["install <source> [-p]", "install --collection <id> [-p]"]
+            examples: [
+                "install frontend-design", "install pdf docx -p", "install --collection swift-agent-skills"
+                "install anthropics/skills --list", "install anthropics/skills --skill pdf --agent cursor,codex"
+                "install anthropics/skills@frontend-design", "install ./my-skills -p"
+            ]
+        }
+        .Add => CommandInfo {
+            name: "add", group: .Library
+            about: "Add a skill to your library: one of ours, one from a repository, or a copy."
+            operand: .Some(Operand {
+                name: "source", is_required: true, input: .Source, keys: ["source", "name"]
+                asks: "Please specify a bundled skill name, GitHub repo, git URL, or local path."
+            })
+            flags: additions([.Copy])
+            forms: ["add <source>", "add <catalog-skill-name> --area <shelf> --branch <branch> --why \"Why it belongs.\""]
+            examples: [
+                "add frontend-design --area frontend --branch Implementation --why \"I want this in my own library.\""
+                "add openai/skills --list", "add ~/repo --skill my-skill --area backend --branch Data --why \"We keep our own copy of it.\""
+            ]
+        }
+        .Uninstall => CommandInfo {
+            name: "uninstall", also: ["remove", "rm"], group: .Install
+            about: "Remove installed skills, or everything that came from a repository."
+            operand: .Some(Operand { name: "name", count: .Many, is_required: true, input: .Name, asks: "Please specify a skill name.", keys: ["name"] })
+            flags: flags([.All, .Force, .Yes, .DryRun, .Json], [TARGET[..]])
+            forms: ["uninstall <name> [--agent claude,cursor]", "uninstall <owner/repo>"]
+            examples: ["uninstall pdf -p", "uninstall pdf docx --dry-run", "uninstall anthropics/skills --yes"]
+        }
+        .Sync => CommandInfo {
+            name: "sync", also: ["update", "upgrade"], group: .Install
+            about: "Bring installed skills up to date with their sources."
+            operand: .Some(Operand { name: "name", count: .Many, input: .Name, asks: "Please specify a skill name or use --all." })
+            flags: flags([.All, .DryRun], [TARGET[..]])
+            forms: ["sync <name> [--agent claude,cursor]", "sync --all [--agent claude,cursor]"]
+            examples: ["sync --all", "sync frontend-design -p"]
+        }
+        .Search => CommandInfo {
+            name: "search", also: ["s", "find"], group: .Find
+            about: "Search the library."
+            operand: .Some(Operand { name: "query", count: .Phrase, is_required: true, input: .Text, asks: "Please specify a search query." })
+            flags: flags([.Area, .Category, .Tags, .Collection], [PAGE[..]])
+            forms: ["search <query>"]
+            examples: ["search code review", "search testing --area mobile"]
+        }
+        .Info => about_one_skill("info", ["show"], "Show everything about a skill: why it is here, where it comes from, how to install it.")
+        .Preview => about_one_skill("preview", [], "Read a skill before you install it.")
+        .Catalog => CommandInfo {
+            name: "catalog", group: .Other
+            about: "Add a skill of a GitHub repository to your library, as a pointer. The same as add."
+            operand: .Some(Operand { name: "repo", is_required: true, input: .Source, asks: "Provide a source: npx ai-agent-skills catalog owner/repo", keys: ["source"] })
+            flags: additions([])
+            forms: ["catalog <owner/repo> --skill <name>", "catalog <owner/repo> --list"]
+            examples: [
+                "catalog openai/skills --list"
+                "catalog openai/skills --skill linear --area workflow --branch Linear --why \"I use it for issue triage.\""
+            ]
+        }
+        .Curate => CommandInfo {
+            name: "curate", group: .Library
+            about: "Change what your library says about a skill, or see what still needs work."
+            operand: .Some(Operand { name: "name", is_required: true, input: .Name, asks: "Please specify a skill name or \"review\".", keys: ["name"] })
+            flags: flags([.ClearVerified, .Feature, .Unfeature, .RemoveFromCollection, .Remove, .Yes, .DryRun, .Json], [ENTRY[..]])
+            forms: ["curate <skill-name> [flags]", "curate review"]
+            examples: ["curate review", "curate frontend-design --branch Implementation --verify", "curate old-skill --remove --yes"]
+        }
+        .Vendor => CommandInfo {
+            name: "vendor", group: .Other
+            about: "Put a copy of a skill into your library. The same as add --copy."
+            operand: .Some(Operand { name: "source", is_required: true, input: .Source, asks: "Provide a source: npx ai-agent-skills vendor <repo-or-path>", keys: ["source"] })
+            flags: additions([])
+            forms: ["vendor <repo-or-path> --skill <name>", "vendor <repo-or-path> --list"]
+            examples: [
+                "vendor ~/repo --skill my-skill --area frontend --branch React --why \"I want a maintained house copy.\""
+                "vendor openai/skills --list"
+            ]
+        }
+        .Check => CommandInfo {
+            name: "check", group: .Install
+            about: "Compare installed skills with their sources."
+            flags: flags([], [TARGET[..]])
+            forms: ["check"]
+            examples: ["check -p", "check --agent codex"]
+        }
+        .Doctor => CommandInfo {
+            name: "doctor", group: .Install
+            about: "Look for what could keep installs from working."
+            flags: flags([], [TARGET[..]])
+            forms: ["doctor"]
+            examples: ["doctor --agent cursor"]
+        }
+        .Validate => CommandInfo {
+            name: "validate", group: .Library
+            about: "Check a skill, or the library you are in."
+            operand: .Some(Operand { name: "path", input: .Text })
+            flags: [.Sources]
+            forms: ["validate [path]"]
+            examples: ["validate my-skill", "validate --sources"]
+        }
+        .Init => CommandInfo {
+            name: "init", group: .Library
+            about: "Start a new skill: a SKILL.md to fill in."
+            operand: .Some(Operand { name: "name", input: .Text })
+            flags: [.DryRun]
+            forms: ["init [name]"]
+            examples: ["init my-skill"]
+        }
+        .InitLibrary => CommandInfo {
+            name: "init-library", group: .Library
+            about: "Start a library of your own."
+            operand: .Some(Operand { name: "name", is_required: true, input: .Name, asks: "Please provide a workspace name.", keys: ["name"] })
+            flags: [.Areas, .Import, .AutoClassify, .DryRun, .Json]
+            keys: ["workAreas", "areas", "collections", "importPath"]
+            forms: ["init-library <name>"]
+            examples: ["init-library my-library", "init-library . --areas \"mobile,workflow,research\" --import"]
+        }
+        .Import => CommandInfo {
+            name: "import", group: .Library
+            about: "Take the skills of a folder into your library."
+            operand: .Some(Operand { name: "path", input: .Text })
+            flags: [.AutoClassify, .DryRun]
+            forms: ["import [path]"]
+            examples: ["import ~/old-skills --auto-classify"]
+        }
+        .BuildDocs => CommandInfo {
+            name: "build-docs", group: .Library
+            about: "Write README.md and WORK_AREAS.md of your library again."
+            flags: [.DryRun]
+            forms: ["build-docs"]
+        }
+        .Config => CommandInfo {
+            name: "config", group: .Program
+            about: "Show or change your settings."
+            flags: [.Agent, .Agents, .AllAgents, .DefaultAgent, .AutoUpdate]
+            forms: ["config", "config --agents claude,cursor"]
+        }
+        .Help => CommandInfo {
+            name: "help", also: ["--help", "-h"], group: .Program
+            about: "Show how a command is used, for people or as JSON."
+            operand: .Some(Operand { name: "command", input: .Text })
+            flags: [.Json]
+            forms: ["help [command]"]
+            examples: ["help install", "help --json"]
+        }
+        .Describe => CommandInfo {
+            name: "describe", group: .Other
+            about: "Describe a command for programs. The same as help <command> --json."
+            operand: .Some(Operand { name: "command", is_required: true, input: .Text, asks: "Please specify a command name." })
+            flags: [.Json]
+            forms: ["describe <command>"]
+        }
+        .Version => CommandInfo {
+            name: "version", also: ["--version", "-v"], group: .Program
+            about: "Show the version."
+            forms: ["version"]
+        }
+    }
+}
+
+priv fn shortcut(name: str, also: Vec<str>, about: str) -> CommandInfo {
+    CommandInfo {
+        name: name.clone(), also: also.clone(), group: .Install, about: about.clone()
+        flags: flags([.List, .All, .DryRun, .Force, .Yes, .NoDeps, .Area, .Category, .Tags], [TARGET[..], PAGE[..]])
+        forms: [name.clone()]
+        examples: ["$name --list", "$name --dry-run"]
+    }
+}
+
+priv fn about_one_skill(name: str, also: Vec<str>, about: str) -> CommandInfo {
+    CommandInfo {
+        name: name.clone(), also: also.clone(), group: .Find, about: about.clone()
+        operand: .Some(Operand { name: "name", is_required: true, input: .Name, asks: "Please specify a skill name." })
+        flags: [.Fields]
+        forms: ["$name <skill-name>"]
+        examples: ["$name frontend-design"]
+    }
+}
+
+/// The options of the commands that add a skill to a library.
+priv fn additions(more: Vec<Flag>) -> Vec<Flag> {
+    flags([.Skill, .Ref, .List, .Feature, .DryRun, .Json], [more.view_of(), ENTRY[..]])
+}
+
+/// The command with this name.
+pub fn Command.named(typed: str) -> Option<Command> {
+    for c in Command.values() {
+        let info = c.info()
+        if info.name == typed || info.also.contains(typed) { return .Some(c) }
+    }
+    .None
+}
+
+/// Whether it takes `flag`. Every command can explain itself, and all but `mcp`, which speaks a language of its own, can
+/// answer in both formats.
+pub fn Command.takes(c: Command, flag: Flag) -> bool {
+    if flag == .Help { return true }
+    if flag == .Format || flag == .Json { return c != .Mcp }
+    c.info().flags.contains(flag)
+}
+
+/// Whether `--json` makes it read an object from standard input. `help` and `describe` answer in JSON instead.
+pub fn Command.reads_json(c: Command) -> bool { c.info().flags.contains(.Json) && c != .Help && c != .Describe }
+
+/// A command that lacks what it works on, and how it is typed.
+pub fn Command.usage(c: Command, message: str) -> skills.core.Problem {
+    let lines: Vec<str> = []
+    for form in c.info().forms { lines.push("${if lines.is_empty() { "Usage:" } else { "      " }} npx ai-agent-skills $form") }
+    skills.core.Problem { message: message.clone(), hint: .Some(std.text.join(lines, "\n")) }
+}

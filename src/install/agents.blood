@@ -1,0 +1,70 @@
+/// The programs that read skills, and the folder where each one looks for them.
+namespace skills.install
+
+/// In the order of every list.
+@derive(Copy, Eq, Show, std.Variants)
+pub enum Agent { Claude, Cursor, Amp, Vscode, Copilot, Project, Goose, Opencode, Codex, Letta, Kilocode, Rovo, Gemini, Windsurf, Qwen }
+
+/// As it is typed: `--agent claude`.
+pub fn Agent.name(a: Agent) -> str {
+    match a {
+        .Claude => "claude"
+        .Cursor => "cursor"
+        .Amp => "amp"
+        .Vscode => "vscode"
+        .Copilot => "copilot"
+        .Project => "project"
+        .Goose => "goose"
+        .Opencode => "opencode"
+        .Codex => "codex"
+        .Letta => "letta"
+        .Kilocode => "kilocode"
+        .Rovo => "rovo"
+        .Gemini => "gemini"
+        .Windsurf => "windsurf"
+        .Qwen => "qwen"
+    }
+}
+
+pub fn Agent.named(name: str) -> Option<Agent> {
+    for a in Agent.values() { if a.name() == name { return .Some(a) } }
+    .None
+}
+
+pub fn agent_names() -> Vec<str> { [a.name() for a in Agent.values()] }
+
+/// Where skills for the agent go.
+pub fn Agent.folder(a: Agent) -> str needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem } {
+    match a {
+        .Claude => at_home(".claude/skills")?
+        .Cursor => in_project(".cursor/skills")?
+        .Amp => at_home(".amp/skills")?
+        .Vscode => in_project(".github/skills")?
+        .Copilot => in_project(".github/skills")?
+        .Project => in_project(".skills")?
+        .Goose => at_home(".config/goose/skills")?
+        .Opencode => at_home(".config/opencode/skill")?
+        .Codex => at_home(".codex/skills")?
+        .Letta => at_home(".letta/skills")?
+        .Kilocode => at_home(".kilocode/skills")?
+        .Rovo => at_home(".rovo/skills")?
+        .Gemini => at_home(".gemini/skills")?
+        .Windsurf => in_project(".windsurf/skills")?
+        .Qwen => at_home(".qwen/skills")?
+    }
+}
+
+/// The two places that every agent of a person, or of a project, can share.
+@derive(Copy, Eq, Show)
+pub enum Scope { Global, Project }
+
+pub fn Scope.name(s: Scope) -> str { match s { .Global => "global", .Project => "project" } }
+
+pub fn Scope.folder(s: Scope) -> str needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem } {
+    match s { .Global => at_home(".claude/skills")?, .Project => in_project(".agents/skills")? }
+}
+
+priv fn at_home(path: str) -> str needs { std.sys.Env } fails { skills.core.Problem } { std.path.join(skills.core.home()?, path) }
+
+/// The current folder is looked up only here, so that commands which need no project also run where the folder is gone.
+priv fn in_project(path: str) -> str needs { skills.core.Here } fails { skills.core.Problem } { std.path.join(skills.core.Here.folder()?, path) }

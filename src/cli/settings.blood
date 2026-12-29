@@ -1,0 +1,54 @@
+/// The file `~/.agent-skills.json`: which agents to install for when none is named.
+namespace skills.cli
+
+pub struct Settings {
+    pub path: str
+    pub default_agent: Option<skills.install.Agent> = .None
+    /// These count before `default_agent`.
+    pub agents: Vec<skills.install.Agent> = []
+    /// Kept for older versions. Nothing reads it.
+    pub auto_update: bool = false
+    /// Why the file was ignored.
+    pub trouble: Option<str> = .None
+    priv saved: std.json.Value
+}
+
+pub fn Settings.read() -> Settings needs { std.sys.Env, std.sys.Fs } fails { skills.core.Problem } {
+    let path = std.path.join(skills.core.home()?, ".agent-skills.json")
+    let nothing = Settings { path: path.clone(), saved: skills.core.object([]) }
+    let saved = try {
+        let .Some(text) = skills.core.read_text_if_there(path)? else { return nothing }
+        skills.core.parse_json(text)?
+    } catch { p => return Settings { trouble: .Some(p.message), ..nothing } }
+    if !saved.is_object() { return Settings { trouble: .Some("it does not hold settings"), ..nothing } }
+    let default_agent = skills.install.Agent.named(skills.core.text_at(saved, "defaultAgent") ?? "")
+    // Some files name one agent where a list belongs.
+    let names = if skills.core.text_at(saved, "agents") is .Some(one) { skills.core.comma_list(one) } else { skills.core.texts_at(saved, "agents") }
+    let agents: Vec<skills.install.Agent> = []
+    for name in names { if skills.install.Agent.named(name) is .Some(agent) && !agents.contains(agent) { agents.push(agent) } }
+    Settings { path, default_agent, agents, auto_update: skills.core.flag_at(saved, "autoUpdate") ?? false, saved }
+}
+
+/// The agents to work for when the command line names none. Empty when nobody chose any.
+pub fn Settings.chosen(s: Settings) -> Vec<skills.install.Agent> {
+    if !s.agents.is_empty() { return s.agents.clone() }
+    match s.default_agent { .Some(agent) => [agent], .None => [] }
+}
+
+/// Saves the settings. Keys that this version does not know stay.
+pub fn Settings.save(s: Settings) needs { std.sys.Fs, std.sys.Process } fails { skills.core.Problem } {
+    let next = s.saved.clone()
+    for (key, value) in s.values() {
+        if key != "agents" || !s.agents.is_empty() { next = skills.core.with(move next, key, value.clone()) }
+    }
+    try { skills.core.save(s.path, skills.core.pretty(next))? } catch { p => fail skills.core.problem("Failed to save config: ${p.message}") }
+}
+
+/// The settings as programs see them.
+pub fn Settings.json(s: Settings) -> std.json.Value { skills.core.object(s.values()) }
+
+priv fn Settings.values(s: Settings) -> Vec<(str, std.json.Value)> {
+    let default_agent: std.json.Value = if s.default_agent is .Some(agent) { skills.core.text(agent.name()) } else { .Null }
+    let agents: std.json.Value = if s.agents.is_empty() { .Null } else { skills.core.texts([a.name() for a in s.agents]) }
+    [("defaultAgent", default_agent), ("agents", agents), ("autoUpdate", skills.core.flag(s.auto_update))]
+}

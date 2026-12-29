@@ -1,0 +1,34 @@
+namespace skills.install
+
+test "every agent has a folder, at home or in the project" {
+    provide { std.sys.Host } {
+        provide { std.sys.Env.Fixed(std.sys.EnvMap.from([("HOME", "/home/ada")])?), skills.core.Here.At("/work/app") } {
+            let rows = std.text.join(["${a.name()} ${a.folder()?}" for a in Agent.values()], "\n")
+            assert rows == """
+                claude /home/ada/.claude/skills
+                cursor /work/app/.cursor/skills
+                amp /home/ada/.amp/skills
+                vscode /work/app/.github/skills
+                copilot /work/app/.github/skills
+                project /work/app/.skills
+                goose /home/ada/.config/goose/skills
+                opencode /home/ada/.config/opencode/skill
+                codex /home/ada/.codex/skills
+                letta /home/ada/.letta/skills
+                kilocode /home/ada/.kilocode/skills
+                rovo /home/ada/.rovo/skills
+                gemini /home/ada/.gemini/skills
+                windsurf /work/app/.windsurf/skills
+                qwen /home/ada/.qwen/skills
+                """
+            assert Scope.Global.folder()? == "/home/ada/.claude/skills"
+            assert Scope.Project.folder()? == "/work/app/.agents/skills"
+        }
+    }
+}
+
+test "agents are found by their exact names" {
+    assert Agent.named("codex") == .Some(.Codex)
+    assert Agent.named("Codex").is_none()
+    assert Agent.named("constructor").is_none()
+}

@@ -1,0 +1,157 @@
+/// The one table of options. The parser, the checks on input, the help and the description for programs all read it.
+namespace skills.cli
+
+@derive(Copy, Eq, Show, std.Variants)
+pub enum Flag {
+    Format
+    Json
+    Help
+    Project
+    Global
+    Agent
+    Agents
+    AllAgents
+    All
+    List
+    Skill
+    Ref
+    Copy
+    Force
+    Yes
+    DryRun
+    NoDeps
+    Installed
+    Area
+    Branch
+    Category
+    Tags
+    Labels
+    Why
+    Notes
+    Description
+    Trust
+    Verify
+    LastVerified
+    ClearVerified
+    Feature
+    Unfeature
+    Collection
+    RemoveFromCollection
+    Remove
+    Fields
+    Limit
+    Offset
+    Areas
+    Import
+    AutoClassify
+    Sources
+    DefaultAgent
+    AutoUpdate
+    AgentAccess
+}
+
+/// What stands after an option. `value` is how the help calls it.
+@derive(Eq, Show)
+pub enum Takes {
+    /// Nothing: the option is a switch.
+    Nothing
+    Text { value: str }
+    /// Several things in one text, with commas between them.
+    Commas { value: str }
+    /// Names with commas between them, or the option several times.
+    Names { value: str }
+    Number { value: str }
+    /// One of the words that `Flag.choices` lists.
+    Choice { value: str }
+}
+
+pub struct FlagInfo {
+    /// As it is shown: `--dry-run`.
+    pub name: str
+    pub about: str
+    pub takes: Takes = .Nothing
+    pub short: Option<str> = .None
+    /// Other spellings that are understood, and shown nowhere.
+    pub also: Vec<str> = []
+    /// What it is called in JSON on standard input. The first one is shown.
+    pub keys: Vec<str> = []
+    pub input: skills.core.Input = .Text
+    /// Only programs are told about it: it says what another option says better.
+    pub is_hidden: bool = false
+}
+
+pub fn Flag.info(f: Flag) -> FlagInfo {
+    match f {
+        .Format => FlagInfo { name: "--format", takes: .Choice("text|json"), about: "Text for people, or JSON for programs. A pipe gets JSON when this is left out." }
+        .Json => FlagInfo { name: "--json", about: "Read the values from a JSON object on stdin. Where a command takes none: the same as --format json." }
+        .Help => FlagInfo { name: "--help", short: .Some("-h"), about: "Show how the command is used.", is_hidden: true }
+        .Project => FlagInfo { name: "--project", short: .Some("-p"), about: "The project: .agents/skills in the current folder." }
+        .Global => FlagInfo { name: "--global", short: .Some("-g"), about: "Everywhere: ~/.claude/skills." }
+        .Agent => FlagInfo { name: "--agent", short: .Some("-a"), takes: .Text("name"), about: "The folder of one agent, of several (a,b) or of all." }
+        .Agents => FlagInfo { name: "--agents", takes: .Names("names"), about: "The same as --agent with a list.", is_hidden: true }
+        .AllAgents => FlagInfo { name: "--all-agents", about: "The same as --agent all.", is_hidden: true }
+        .All => FlagInfo { name: "--all", about: "All of them: both scopes, or every skill." }
+        .List => FlagInfo { name: "--list", about: "Show the skills and change nothing.", keys: ["list"] }
+        .Skill => FlagInfo { name: "--skill", input: .Name, takes: .Names("name"), about: "Only this skill of the source. Can be given several times.", keys: ["skill", "name"] }
+        .Ref => FlagInfo { name: "--ref", input: .Name, takes: .Text("ref"), about: "The branch, tag or commit to take.", keys: ["ref"] }
+        .Copy => FlagInfo { name: "--copy", about: "Keep the files in the library instead of a pointer to their source.", keys: ["copy"] }
+        .Force => FlagInfo { name: "--force", short: .Some("-f"), about: "Also when the folder was not installed by this program." }
+        .Yes => FlagInfo { name: "--yes", short: .Some("-y"), about: "Do not ask.", keys: ["yes"] }
+        .DryRun => FlagInfo { name: "--dry-run", short: .Some("-n"), about: "Show what would happen and change nothing.", keys: ["dryRun"] }
+        .NoDeps => FlagInfo { name: "--no-deps", about: "Leave out the skills that the chosen ones need." }
+        .Installed => FlagInfo { name: "--installed", short: .Some("-i"), about: "The skills on this computer instead of the library." }
+        .Area => FlagInfo { name: "--area", also: ["--work-area"], input: .Name, takes: .Text("shelf"), about: "The shelf.", keys: ["workArea", "area"] }
+        .Branch => FlagInfo { name: "--branch", takes: .Text("group"), about: "The group on the shelf.", keys: ["branch"] }
+        .Category => FlagInfo { name: "--category", short: .Some("-c"), input: .Name, takes: .Choice("category"), about: "The category.", keys: ["category"] }
+        .Tags => FlagInfo { name: "--tags", short: .Some("-t"), also: ["--tag"], takes: .Commas("a,b"), about: "Tags, with commas between them.", keys: ["tags"] }
+        .Labels => FlagInfo { name: "--labels", takes: .Commas("a,b"), about: "Labels, with commas between them.", keys: ["labels"] }
+        .Why => FlagInfo { name: "--why", takes: .Text("text"), about: "Why the skill belongs in the library, in 20 characters or more.", keys: ["whyHere", "why"] }
+        .Notes => FlagInfo { name: "--notes", takes: .Text("text"), about: "Notes for the people who look after the library.", keys: ["notes"] }
+        .Description => FlagInfo { name: "--description", takes: .Text("text"), about: "A description in place of the skill's own.", keys: ["description"] }
+        .Trust => FlagInfo { name: "--trust", input: .Name, takes: .Choice("level"), about: "How well the skill was checked.", keys: ["trust"] }
+        .Verify => FlagInfo { name: "--verify", about: "The same as --trust verified." }
+        .LastVerified => FlagInfo { name: "--last-verified", takes: .Text("date"), about: "The day of the last check, as 2026-12-29.", keys: ["lastVerified"] }
+        .ClearVerified => FlagInfo { name: "--clear-verified", also: ["--unverify"], about: "Take the mark for checked skills away.", keys: ["clearVerified"] }
+        .Feature => FlagInfo { name: "--feature", also: ["--featured"], about: "Show the skill among the first.", keys: ["featured", "feature"] }
+        .Unfeature => FlagInfo { name: "--unfeature", about: "No longer show the skill among the first." }
+        .Collection => FlagInfo { name: "--collection", input: .Name, takes: .Commas("id"), about: "The collection.", keys: ["collections", "collection"] }
+        .RemoveFromCollection => FlagInfo { name: "--remove-from-collection", input: .Name, takes: .Text("id"), about: "Take the skill out of this collection.", keys: ["removeFromCollection", "collectionRemove"] }
+        .Remove => FlagInfo { name: "--remove", about: "Take the skill out of the library. Needs --yes.", keys: ["remove"] }
+        .Fields => FlagInfo { name: "--fields", takes: .Commas("a,b"), about: "Only these fields, in JSON." }
+        .Limit => FlagInfo { name: "--limit", takes: .Number("n"), about: "At most this many." }
+        .Offset => FlagInfo { name: "--offset", takes: .Number("n"), about: "Leave out this many first." }
+        .Areas => FlagInfo { name: "--areas", takes: .Commas("a,b"), about: "The shelves of the new library." }
+        .Import => FlagInfo { name: "--import", about: "Take in the skills that are already in the folder.", keys: ["import"] }
+        .AutoClassify => FlagInfo { name: "--auto-classify", about: "Guess the shelf of each imported skill.", keys: ["autoClassify"] }
+        .Sources => FlagInfo { name: "--sources", about: "Also ask every source whether the skill is still there. Needs the network." }
+        .DefaultAgent => FlagInfo { name: "--default-agent", also: ["--defaultAgent"], takes: .Text("name"), about: "The agent to install for when none is named." }
+        .AutoUpdate => FlagInfo { name: "--auto-update", also: ["--autoUpdate"], takes: .Choice("true|false"), about: "Kept for older versions. It changes nothing." }
+        .AgentAccess => FlagInfo { name: "--agent-access", about: "Let an agent on this computer look around in the browser, through `mcp`." }
+    }
+}
+
+/// The option that is spelled like this.
+pub fn Flag.spelled(typed: str) -> Option<Flag> {
+    if !typed.starts_with("-") { return .None }
+    for f in Flag.values() {
+        let info = f.info()
+        if info.name == typed || (info.short ?? "") == typed || info.also.contains(typed) { return .Some(f) }
+    }
+    .None
+}
+
+/// The words that an option with a choice takes.
+pub fn Flag.choices(f: Flag) -> Vec<str> {
+    if f == .Format { return ["text", "json"] }
+    if f == .AutoUpdate { return ["true", "false"] }
+    if f == .Category { return ["development", "document", "creative", "business", "productivity"] }
+    if f == .Trust { return ["listed", "reviewed", "verified"] }
+    []
+}
+
+/// Its name in code and in the description for programs: `dryRun`.
+pub fn Flag.key(f: Flag) -> str {
+    let info = f.info()
+    let words = info.name[2..].clone().split("-")
+    std.text.join([if i == 0 { words[i].clone() } else { "${words[i][..1].upper()}${words[i][1..]}" } for i in 0..words.len()], "")
+}

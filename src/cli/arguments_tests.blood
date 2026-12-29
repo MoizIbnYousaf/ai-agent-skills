@@ -1,0 +1,94 @@
+namespace skills.cli
+
+priv fn read(line: str) -> Arguments { Arguments.read(line.split(" ")) }
+
+priv fn problem_of(line: str) -> str { match read(line).problem { .Some(p) => p.message.clone(), .None => "" } }
+
+test "options may stand anywhere, and the first other word is the command" {
+    for line in ["list --limit 1 --area mobile", "--limit 1 list --area=mobile", "ls --work-area mobile --limit=1"] {
+        let a = read(line)
+        assert a.command == .Some(.List) && a.problem.is_none() && a.words.is_empty()
+        assert a.text(.Limit) == .Some("1") && a.text(.Area) == .Some("mobile")
+    }
+    let a = read("anthropics/skills --list")
+    assert a.command.is_none() && a.words == ["anthropics/skills"] && a.has(.List)
+    assert read("search code review -t a").operand() == "code review"
+    assert Arguments.read([]).command.is_none()
+}
+
+test "help and version can be asked for like options" {
+    assert read("--help").command == .Some(.Help) && read("-h install").words == ["install"]
+    assert read("-v").command == .Some(.Version)
+    let a = read("uninstall pdf --dryrun --help")
+    assert a.command == .Some(.Uninstall) && a.wants_help
+}
+
+test "the last value counts, and names add up" {
+    let a = read("install x --ref a --ref b --skill one --skill two,one -p -g")
+    assert a.text(.Ref) == .Some("b") && a.names(.Skill) == ["one", "two"] && a.scope() == .Some(.Global)
+    assert read("curate x --unfeature --featured").featured() == .Some(true)
+    assert read("curate x --trust listed --verify").trust() == .Some("verified")
+}
+
+test "agents have many spellings" {
+    for line in ["install x --agent cursor,codex", "install x --agents codex --agents cursor", "install x --cursor -a codex", "--agent=codex install x --cursor"] {
+        let agents = read(line).agents()? ?? []
+        assert agents.len() == 2 && agents.contains(.Cursor) && agents.contains(.Codex)
+    }
+    assert read("sync x --agent all").agents()? == read("sync x --all-agents").agents()?
+    assert read("list").agents()?.is_none() && read("list --project").agents()?.is_none()
+    assert (try read("sync x --agents claude,emacs,constructor").agents()) is .Err(p)
+        && p.message == "Unknown agent: emacs, constructor" && p.code == .UnknownAgent
+}
+
+test "what cannot be understood is a problem, the first one first" {
+    assert problem_of("uninstall pdf --dryrun --bogus") == "Unknown option: --dryrun"
+    assert read("uninstall pdf --dryrun").problem is .Some(p) && p.code == .InvalidFlags
+        && p.hint == .Some("Did you mean --dry-run? Run `npx ai-agent-skills help` for the commands and their options.")
+    assert problem_of("list --x=1") == "Unknown option: --x=1" && problem_of("list --") == "Unknown option: --"
+    assert problem_of("list -pi") == "Unknown option: -pi"
+    assert problem_of("sync --all=false") == "--all takes no value."
+    assert problem_of("info pdf docx") == "Unexpected argument: docx" && problem_of("version junk") == "Unexpected argument: junk"
+    assert problem_of("install pdf docx") == ""
+}
+
+test "a missing value does not swallow the next option" {
+    let a = read("list --collection --format text")
+    assert a.problem is .Some(p) && p.message == "--collection needs a value."
+    assert a.text(.Format) == .Some("text")
+    assert problem_of("add x --why") == "--why needs a value." && problem_of("sync x --agent --cursor") == "--agent needs a value."
+    assert read("add x --why=--list").text(.Why) == .Some("--list")
+    assert read("list --offset -1").text(.Offset) == .Some("-1")
+}
+
+test "an empty name of an agent or a skill is not the same as none" {
+    for flag in ["--agent", "--agents", "--skill"] { assert Arguments.read(["install", "x", flag.clone(), ""]).problem.is_some() }
+    assert Arguments.read(["curate", "x", "--notes", ""]).text(.Notes) == .Some("")
+}
+
+test "an option that the command has no use for is a problem" {
+    assert problem_of("check --why x") == "`check` does not take --why."
+    assert problem_of("--branch x ls") == "`list` does not take --branch."
+    assert problem_of("pdf --why x") == "`install` does not take --why."
+    assert problem_of("mcp --format json") == "`mcp` does not take --format."
+}
+
+test "every option of every command is understood" {
+    for c in Command.values() {
+        for f in c.info().flags {
+            let argv = [c.info().name.clone(), f.info().name.clone()]
+            let typed: Vec<str> = argv.to_vec()
+            if f.info().takes != .Nothing { typed.push("1") }
+            assert Arguments.read(typed).problem.is_none()
+        }
+    }
+}
+
+test "the format is what was asked for, or what suits the reader" {
+    provide { std.sys.Stdio.Capture } {
+        assert read("list").format()? == .Json
+        std.sys.Stdio.Capture.set_tty(true)
+        assert read("list").format()? == .Text && read("list --json").format()? == .Json && read("help --json").format()? == .Json
+        assert read("add --json").format()? == .Text && read("list --json --format text").format()? == .Text
+    }
+}
