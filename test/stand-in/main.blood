@@ -1,0 +1,55 @@
+/// Stands in for the real program where only the way to it is tested: the launcher, the build and the package.
+/// It prints what it was given and ends as STAND_IN says: `exit=N`, or `listen` to print the signals that arrive until
+/// SIGTERM comes, or `sleep` to do nothing about them.
+namespace standin
+
+@derive(std.Json)
+struct Report {
+    args: Vec<str>
+    /// The `skills.json` of the package this program came in, empty when there is none.
+    library: str
+}
+
+/// Two folders up from the program itself, once every link is followed.
+priv fn library() -> str needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    let me = std.sys.Fs.resolve(std.sys.Process.self_path()?)?
+    let bin = std.path.parent(std.path.parent(me) ?? "") ?? ""
+    let file = std.path.join(std.path.parent(bin) ?? "", "skills.json")
+    if std.sys.Fs.exists(file)? { file } else { "" }
+}
+
+/// The exit code that `exit=N` asks for.
+fn code(wish: str) -> u8 {
+    if !wish.starts_with("exit=") { return 0 }
+    let n = std.num.parse_u64(wish[5..wish.len()]) ?? 1
+    if n > 255 { 255 } else { n.to_u8() }
+}
+
+priv fn listen() needs { std.sys.Signals, std.sys.Stdio } fails { std.sys.IoError } {
+    let watcher = std.sys.Signals.open([.Int, .Hup, .Term])?
+    defer { let _ = try watcher.close() }
+    std.sys.Stdio.write_out("ready\n")?
+    loop {
+        let .Some(signal) = std.sys.Signals.wait(watcher, .None)? else { continue }
+        std.sys.Stdio.write_out("${signal.number()}\n")?
+        if signal is .Term { break }
+    }
+}
+
+pub fn main() -> u8 fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let wish = std.sys.Env.var("STAND_IN") ?? ""
+        if args.len() == 1 && args[0] == "--version" {
+            std.sys.Stdio.write_out("stand-in\n")?
+        } else if wish == "listen" {
+            listen()?
+        } else if wish == "sleep" {
+            std.sys.Stdio.write_out("ready\n")?
+            std.sys.Clock.sleep(std.time.seconds(30))
+        } else {
+            std.sys.Stdio.write_out("${std.json.encode(Report { args, library: library()? })}\n")?
+        }
+        code(wish)
+    }
+}
