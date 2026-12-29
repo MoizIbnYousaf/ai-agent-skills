@@ -37,7 +37,8 @@ jobs:
           skills.json $(jq -r .version skills.json)
           package.blood $(sed -nE 's/^ *version: "([^"]*)".*/\1/p' package.blood)
           END
-          grep -qF "## [$version]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no [$version]" && wrong=yes; }
+          grep -qE "^## \[${version//./\\.}\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$" CHANGELOG.md ||
+            { echo "::error::CHANGELOG.md has no [$version] with a date" && wrong=yes; }
           [ -z "$wrong" ]
 
   build:

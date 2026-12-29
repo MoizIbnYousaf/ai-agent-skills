@@ -37,7 +37,7 @@ jobs:
             echo "\`ai-agent-skills validate --sources\` on $(date -u +%F) ([run]($run)):"
             echo
             echo '~~~~text'
-            head -c 60000 found.txt
+            grep -v '^Cloning ' found.txt | head -c 60000
             echo
             echo '~~~~'
           } >issue.md
