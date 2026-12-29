@@ -1,0 +1,4 @@
+namespace skills.core
+
+/// The version of this program. `package.blood`, `package.json` and `skills.json` say the same.
+pub const VERSION: str = "6.0.0"

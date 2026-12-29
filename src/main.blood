@@ -1,0 +1,13 @@
+namespace skills
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if !args.is_empty() && (args[0] == "version" || args[0] == "--version" || args[0] == "-v") {
+            std.sys.Stdio.write_out("${skills.core.VERSION}\n") ?? ()
+            return 0
+        }
+        std.sys.Stdio.eprintln("This command is not here yet.")
+        1
+    }
+}
