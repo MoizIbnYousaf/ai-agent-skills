@@ -1,0 +1,7 @@
+namespace skills.source
+
+/// The top of a SKILL.md, for the checks of the catalog.
+pub fn front_of(text: str) -> Option<skills.catalog.Front> {
+    let .Some(f) = FrontMatter.parse(text) else { return .None }
+    .Some(skills.catalog.Front { name: f.text("name") ?? "", description: f.text("description") ?? "", body: f.body.clone(), trouble: f.trouble ?? "" })
+}
