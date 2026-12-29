@@ -81,7 +81,7 @@ priv fn Canvas.standing_book(mut c: Canvas, at: Standing, s: State, case: Case, 
     let pose = case.poses[book.skill].clone()
     let top = c.book(at, book, skill, area, pose, share)
     let r = at.of(book)
-    if pose.is_lit { c.sign_on_book(r, s, pose, at.has_board, at.look.height(skill.trust) > 1) }
+    if pose.is_lit { c.sign_on_book(r, s, pose, at.has_board, at.look.height(skill.trust) <= 1) }
     c.hit(r, .Book { skill: skill.name.clone() })
     top
 }

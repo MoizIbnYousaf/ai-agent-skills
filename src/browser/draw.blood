@@ -6,7 +6,7 @@ pub fn State.draw(mut s: State, theme: Theme, move grid: terminal.Grid) -> termi
     terminal.clear(mut grid)
     terminal.hide_cursor(mut grid)
     let c = Canvas { grid: move grid, theme: theme.clone(), over: s.pointer.over.clone() }
-    if s.window.is_too_small() { c.too_small() } else { c.screen(s) }
+    if s.window.is_too_small() { c.too_small() } else { c.screen(mut s) }
     s.window.hits = std.mem.take(mut c.hits)
     s.is_stale = false
     c.grid
@@ -19,9 +19,9 @@ priv fn Canvas.too_small(mut c: Canvas) {
     let _ = c.fitted(all.row(1), "It needs $LEAST_COLUMNS by $LEAST_ROWS.", base.muted)
 }
 
-priv fn Canvas.screen(mut c: Canvas, s: State) {
+priv fn Canvas.screen(mut c: Canvas, mut s: State) {
     match s.mode {
-        .Home => ()
+        .Home => c.home_screen(mut s)
         .Search | .List | .Skill => ()
     }
 }

@@ -1,0 +1,139 @@
+/// The last row of both screens: what runs or what just happened, and then the keys.
+namespace skills.browser
+
+const METER_COLUMNS: i64 = 10
+/// How long a job runs before it says for how long.
+const TIME_AFTER: u64 = 3000
+/// Fewer columns have no room for a hint.
+const LEAST_HINTS: i64 = 6
+/// The columns between two parts.
+const APART: str = "   "
+
+/// Something that happens, or that happened, with what can be done about it.
+priv struct News {
+    mark: Piece
+    /// How far it is, from 0 to 1.
+    share: Option<f64> = .None
+    text: str
+    style: terminal.Style
+    /// Follows the text, and is never cut.
+    after: str = ""
+    offer: Option<(Action, str)> = .None
+}
+
+pub fn Canvas.footer(mut c: Canvas, r: Rect, s: State) {
+    let x = r.x
+    let offered: Option<Action> = .None
+    if s.news(c.theme.base) is .Some(news) {
+        x = c.news(r, s, news)
+        offered = match news.offer { .Some((action, _)) => .Some(action), .None => .None }
+    }
+    let rest = r.after(x - r.x)
+    if rest.w >= LEAST_HINTS { c.key_hints(rest, s, offered) }
+}
+
+priv fn State.news(s: State, colors: Roles) -> Option<News> {
+    let spinner = piece("${spinner(s.now)} ", colors.accent)
+    if s.jobs.running() is .Some(job) {
+        let (done, total) = (job.steps_done(), job.steps.len())
+        let details: Vec<str> = []
+        if total > 1 { details.push("$done of $total") }
+        if time_since(job.started_at ?? s.now, s.now) is .Some(time) { details.push(time) }
+        if s.jobs.waiting() > 0 { details.push("${s.jobs.waiting()} waiting") }
+        return .Some(News {
+            mark: spinner
+            share: if total > 1 { .Some(done.to_f64() / total.to_f64()) } else { .None }
+            text: if job.is_canceled { "Canceling…" } else { "${job.label(s.library)}…" }
+            style: colors.text
+            after: after_text(details)
+            offer: if job.task.can_cancel() && !job.is_canceled { .Some((.CancelJob, "cancel")) } else { .None }
+        })
+    }
+    if s.comparison.running is .Some(comparing) {
+        let time = time_since(comparing.started_at, s.now)
+        return .Some(News {
+            mark: spinner
+            text: if comparing.is_canceled { "Canceling…" } else { "${comparing.label()}…" }
+            style: colors.text
+            after: after_text(match time { .Some(words) => [words], .None => [] })
+            offer: if comparing.is_canceled { .None } else { .Some((.CancelJob, "cancel")) }
+        })
+    }
+    let .Some(notice) = s.jobs.notice else { return .None }
+    let (mark, style) = match notice.tone { .Good => ("✓ ", colors.ok), .Bad => ("! ", colors.bad) }
+    .Some(News { mark: piece(mark, style), text: notice.text.clone(), style, offer: match notice.offer { .Some(action) => offer_of(action), .None => .None } })
+}
+
+priv fn after_text(details: Vec<str>) -> str { std.text.join([" · $detail" for detail in details], "") }
+
+/// `12s` or `1m 5s`. Nothing at first.
+priv fn time_since(start: u64, now: u64) -> Option<str> {
+    if now < start + TIME_AFTER { return .None }
+    let seconds = (now - start) / 1000
+    .Some(if seconds < 60 { "${seconds}s" } else { "${seconds / 60}m ${seconds % 60}s" })
+}
+
+/// What the footer calls the actions that a notice can offer.
+const OFFERS: [(Action, str); 3] = [(.Undo, "undo"), (.Retry, "try again"), (.UpdateAll, "update all")]
+
+priv fn offer_of(action: Action) -> Option<(Action, str)> {
+    for offer in OFFERS { if offer.0 == action { return .Some(offer.clone()) } }
+    .None
+}
+
+/// Returns the column after it.
+priv fn Canvas.news(mut c: Canvas, r: Rect, s: State, news: News) -> i64 {
+    let colors = c.theme.base.clone()
+    let offers: Vec<Hint> = match news.offer { .Some((action, label)) => [hint(s.key_for(action), label, .Hint { action })], .None => [] }
+    let x = c.text(r, news.mark.text, news.mark.style)
+    if news.share is .Some(share) {
+        c.meter(Rect { w: METER_COLUMNS, ..r.after(x - r.x) }, share, colors.accent, colors.faint)
+        x += METER_COLUMNS + 1
+    }
+    let used = wide(news.after) + wide(APART) + (if offers.is_empty() { 0 } else { width_of_hints(offers) + wide(APART) })
+    x = c.fitted(Rect { w: most(8, r.right() - x - used), ..r.after(x - r.x) }, news.text, news.style)
+    x = c.text(r.after(x - r.x), "${news.after}$APART", colors.muted)
+    if offers.is_empty() { return x }
+    x = c.hints(r.after(x - r.x), offers, colors)
+    c.text(r.after(x - r.x), APART, colors.muted)
+}
+
+/// The hints that fit. What does not fit is behind `⋯ More`, which is always there.
+priv fn Canvas.key_hints(mut c: Canvas, r: Rect, s: State, offered: Option<Action>) {
+    let x = r.x
+    let has_picks = !s.picks.skills.is_empty() && s.mode != .Skill
+    if has_picks { x = c.text(r, "${s.picks.skills.len()} chosen$APART", c.theme.base.strong) }
+    let hints = s.hints().filter({ h => h.action() != offered })
+    let out = hints.find_index({ h => h.leads_out() }) ?? hints.len()
+    let all = hints[..out].to_vec()
+    all.push(hint("⋯", "More", .Hint { action: .More }))
+    all.append_move(hints[out..].to_vec())
+    let rest = r.after(x - r.x)
+    let _ = c.hints(rest, hints_that_fit(all, rest.w, has_picks), c.theme.base)
+}
+
+/// What its first key does.
+priv fn Hint.action(h: Hint) -> Option<Action> { if h.keys[0].target is .Hint { action } { .Some(action) } else { .None } }
+
+priv fn Hint.leads_out(h: Hint) -> bool { h.action() == .Some(.Back) || h.action() == .Some(.Help) || h.action() == .Some(.Quit) }
+
+/// Leaves out the last ones first. The way out, the keys and what matters most now go only when nothing else is left.
+pub fn hints_that_fit(all: Vec<Hint>, columns: i64, has_picks: bool) -> Vec<Hint> {
+    let shown = all.clone()
+    while shown.len() > 1 && width_of_hints(shown) > columns {
+        let gone = first_to_go(shown, has_picks)
+        shown = [shown[i].clone() for i in 0..shown.len() if i != gone]
+    }
+    shown
+}
+
+priv fn first_to_go(shown: Vec<Hint>, has_picks: bool) -> u64 {
+    for i in 0..shown.len() {
+        let at = shown.len() - 1 - i
+        let action = shown[at].action()
+        let stays = shown[at].leads_out() || action == .Some(.More) || action == .Some(.UpdateAll) || (has_picks && action == .Some(.Install))
+        if !stays { return at }
+    }
+    for last in [Action.Help, .Quit, .Back] { if shown.find_index({ h => h.action() == .Some(last) }) is .Some(at) { return at } }
+    0
+}

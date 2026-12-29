@@ -109,6 +109,35 @@ pub fn Canvas.pieces(mut c: Canvas, r: Rect, pieces: Vec<Piece>) -> i64 {
     x
 }
 
+/// The same, with `…` in the piece that does not fit.
+pub fn Canvas.fitted_pieces(mut c: Canvas, r: Rect, pieces: Vec<Piece>) -> i64 { c.pieces(r, fit_pieces(pieces, r.w)) }
+
+pub fn fit_pieces(pieces: Vec<Piece>, columns: i64) -> Vec<Piece> {
+    if width_of(pieces) <= columns { return pieces.clone() }
+    let out: Vec<Piece> = []
+    let room = columns
+    for p in pieces {
+        // One column of the last piece is for the sign that something is left out.
+        if wide(p.text) >= room {
+            out.push(Piece { text: fit("${p.text} …", room), ..p.clone() })
+            return out
+        }
+        room -= wide(p.text)
+        out.push(p.clone())
+    }
+    out
+}
+
+/// Writes `s` on the rows of `r`, broken between its words. The last row ends in `…` when there is more.
+pub fn Canvas.paragraph(mut c: Canvas, r: Rect, s: str, style: terminal.Style) {
+    let lines = skills.core.wrapped(s, most(1, r.w).to_u64())
+    for y in 0..least(r.h, lines.len().to_i64()) {
+        let line = lines[y.to_u64()]
+        let is_cut = y == r.h - 1 && lines.len().to_i64() > r.h
+        let _ = c.fitted(r.row(y), if is_cut { s[line.start..] } else { s[line.start..line.end] }, style)
+    }
+}
+
 priv fn Canvas.link(mut c: Canvas, r: Rect, url: str) {
     let area = cells_of(c, r)
     let slot = terminal.link_slot(mut c.grid, url)

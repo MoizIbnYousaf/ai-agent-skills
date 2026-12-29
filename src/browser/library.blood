@@ -130,3 +130,12 @@ pub fn Skill.is_installed(s: Skill) -> bool { !s.copies.is_empty() }
 
 /// Whether this program may update or remove a copy of it.
 pub fn Skill.is_ours(s: Skill) -> bool { s.copies.any({ c => c.is_ours }) }
+
+/// Where it is installed: `installed globally + project`. Empty when it is not.
+pub fn Skill.installed_where(s: Skill) -> str {
+    let places: Vec<str> = []
+    if s.copies.any({ c => c.place == (.In { scope: .Global }) }) { places.push("globally") }
+    if s.copies.any({ c => c.place == (.In { scope: .Project }) }) { places.push(if places.is_empty() { "in project" } else { "project" }) }
+    for c in s.copies { if c.place is .For { agent } { places.push("for ${agent.name()}") } }
+    if places.is_empty() { "" } else { "installed ${std.text.join(places, " + ")}" }
+}

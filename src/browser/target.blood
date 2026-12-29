@@ -28,8 +28,9 @@ pub enum Target {
     Divider
     Bar { pane: Pane }
 
-    /// The page about the skill that is on, and the links on it.
+    /// The page about the skill that is on, or what the bookcase says about the chosen book, shelf or set. A press opens it.
     Page
+    /// The links on a page.
     SkillLink { skill: str }
     SetLink { id: str }
     File { path: str }

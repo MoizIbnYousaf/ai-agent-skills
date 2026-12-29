@@ -1,0 +1,93 @@
+/// What is said under the bookcase about the chosen book, shelf or set, or the results of a search.
+namespace skills.browser
+
+/// From this height on it has a free row above and below its text.
+const AIRY_PREVIEW: i64 = 6
+/// From this height on there is a last line, with the button that chooses the skill.
+const LAST_LINE_FROM: i64 = 4
+
+/// A name, a fact at the right, a text, and pieces for the last line.
+struct Caption { name: str, hue: u64, fact: str = "", text: str = "", last: Vec<Piece> = [] }
+
+pub fn Canvas.preview(mut c: Canvas, r: Rect, mut s: State) {
+    c.fill(r, c.theme.raised.surface)
+    let area = r.inset(if r.h >= AIRY_PREVIEW { 1 } else { 0 }, 1)
+    if s.is_searching() {
+        c.results(area, mut s)
+        return
+    }
+    let shown = s.previewed()
+    c.hit(r, .Page)
+    if shown is .Some(at) {
+        let skill = s.library.skills[at].clone()
+        let end = if area.h >= LAST_LINE_FROM { c.pick_button(area.row(area.h - 1), s, skill.name) } else { area.right() }
+        c.caption(area, s.about_skill(skill, c.theme.raised), end)
+    } else if s.about_stop(c.theme.raised) is .Some(caption) {
+        c.caption(area, caption, area.right())
+    }
+}
+
+/// The skill under the pointer or the chosen one. Nothing while a shelf or the sets have the keys.
+priv fn State.previewed(s: State) -> Option<u64> {
+    if s.pointer.over is .Some(.Book { skill }) { return s.library.at(skill) }
+    if s.home.stop == .Books { s.book_on() } else { .None }
+}
+
+/// Everything known about a skill in one line.
+priv fn State.about_skill(s: State, skill: Skill, colors: Roles) -> Caption {
+    let last: Vec<Piece> = []
+    if skill.is_installed() {
+        if s.comparison.differs(skill.name) { last.push(piece("↑ Changed since it was installed   ", colors.warn)) }
+        last.push(piece("✓ ${skill.installed_where()}   ", colors.ok))
+    }
+    let facts: Vec<str> = ["${skill.area_title} / ${skill.branch_title}", skill.trust.name()]
+    if skill.is_featured { facts.push("featured") }
+    last.push(piece(std.text.join(facts, " · "), colors.muted))
+    Caption { name: skill.name.clone(), hue: s.library.hue(skill.area), fact: skill.source_title.clone(), text: skill.description.clone(), last }
+}
+
+/// The hue of the sets while none is chosen.
+const SETS_HUE: u64 = 4
+
+priv fn State.about_stop(s: State, colors: Roles) -> Option<Caption> {
+    match s.home.stop {
+        .Books => .None
+        .Shelf { .. } => {
+            let .Some(at) = s.area_on() else { return .None }
+            let area = s.library.areas[at].clone()
+            let branches = std.text.join(["${b.title} ${b.skills.len()}" for b in area.branches], " · ")
+            .Some(Caption { name: area.title.clone(), hue: at, fact: skills.core.count(area.count(), "skill"), text: area.description.clone(), last: [piece(branches, colors.muted)] })
+        }
+        .Sets => {
+            let .Some(set) = s.set_on() else {
+                return .Some(Caption { name: "Sets", hue: SETS_HUE, text: "Skills that go together. Move left and right to light up a set on the shelves." })
+            }
+            let first = s.library.skill(set.skills[0])
+            let hue = match first { .Some(skill) => s.library.hue(skill.area), .None => SETS_HUE }
+            let last = piece("Press enter to see its skills and to install them together.", colors.muted)
+            .Some(Caption { name: set.title.clone(), hue, fact: "Set of ${set.skills.len()}", text: set.description.clone(), last: [last] })
+        }
+    }
+}
+
+/// `end` is the column where the last line has to stop.
+priv fn Canvas.caption(mut c: Canvas, r: Rect, about: Caption, end: i64) {
+    let raised = c.theme.raised.clone()
+    for y in 0..r.h { let _ = c.text(r.row(y), "▌", raised.hue(about.hue)) }
+    let inner = Rect { w: r.w - 3, ..r.after(2) }
+    let has_fact = inner.w - wide(about.name) - wide(about.fact) > 3
+    let _ = c.fitted(inner.row(0), about.name, raised.strong)
+    if has_fact { c.right(inner.row(0), about.fact, raised.muted) }
+    let has_last = !about.last.is_empty() && inner.h >= LAST_LINE_FROM
+    let text = inner.below(1).above(if has_last { 1 } else { 0 })
+    c.paragraph(text, about.text, raised.text)
+    if has_last { let _ = c.fitted_pieces(Rect { w: least(inner.right(), end - 1) - inner.x, ..inner.row(inner.h - 1) }, about.last) }
+}
+
+/// Puts the skill among those that are installed together. Returns the column where it begins.
+priv fn Canvas.pick_button(mut c: Canvas, r: Rect, s: State, skill: str) -> i64 {
+    let label = if s.picks.skills.contains(skill) { " ● chosen " } else { " ○ choose " }
+    let place = r.after(r.w - wide(label) - 1)
+    let _ = c.button(place, label, c.theme.raised.button, .PickBox { skill: skill.clone() })
+    place.x
+}
