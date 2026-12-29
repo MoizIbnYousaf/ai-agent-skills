@@ -1,0 +1,69 @@
+/// Saving files, each one whole or not at all.
+namespace skills.core
+
+/// Saves `text`. A link stays a link and what it leads to changes; an old file keeps its permissions.
+pub fn save(path: str, text: str) needs { std.sys.Fs, std.sys.Process } fails { Problem } {
+    save_all([Draft { path: path.clone(), text: text.clone() }])?
+}
+
+/// What a file will say. `was` is what its reader saw, when somebody else must not have changed it since.
+pub struct Draft { pub path: str, pub text: str, pub was: Option<str> = .None }
+
+/// Saves several files that belong together. All of them are written beside their places before the first one is replaced,
+/// and when one cannot be replaced, the others are put back.
+pub fn save_all(drafts: Vec<Draft>) needs { std.sys.Fs, std.sys.Process } fails { Problem } {
+    let ready: Vec<Staged> = []
+    try {
+        for d in drafts { ready.push(stage(d)?) }
+        for d in drafts { refuse_when_changed(d)? }
+        replace_all(ready)?
+    } catch { e => {
+        for s in ready { remove_file(s.beside) }
+        fail e
+    } }
+}
+
+priv fn refuse_when_changed(d: Draft) needs { std.sys.Fs } fails { Problem } {
+    let .Some(was) = d.was else { return }
+    if (read_text_if_there(d.path)? ?? "") != was {
+        fail Problem { message: "${d.path} was changed by somebody else in the meantime.", hint: .Some("Nothing was saved. Run the command again.") }
+    }
+}
+
+priv fn replace_all(ready: Vec<Staged>) needs { std.sys.Fs } fails { Problem } {
+    for i in 0..ready.len() {
+        try { std.sys.Fs.rename(ready[i].beside, ready[i].real)? } catch { e => {
+            for s in ready[..i] { put_back(s) }
+            fail file_problem("save", ready[i].path, e.kind)
+        } }
+    }
+}
+
+/// A draft that is written beside the file it will replace.
+priv struct Staged { path: str, real: str, beside: str, before: Option<Before> }
+
+/// A file as it was.
+priv struct Before { bytes: Vec<u8>, mode: u32 }
+
+priv fn stage(d: Draft) -> Staged needs { std.sys.Fs, std.sys.Process } fails { Problem } {
+    try {
+        let real = std.sys.Fs.resolve(d.path)?
+        let folder = std.path.parent(real) ?? "/"
+        let name = std.path.file_name(real) ?? "file"
+        std.sys.Fs.make_dir_all(folder)?
+        tidy_up_beside(folder, name)
+        let before: Option<Before> = if is_file(real) { .Some(Before { bytes: std.sys.Fs.read(real)?, mode: mode_of(real)? }) } else { .None }
+        let beside = half_path(folder, name, std.sys.Process.pid().to_u64())
+        write_new(beside, std.bytes.of_str(d.text), if before is .Some(b) { .Some(b.mode) } else { .None })?
+        Staged { path: d.path.clone(), real, beside, before }
+    } catch { e => fail file_problem("save", d.path, e.kind) }
+}
+
+/// Undoes a replacement as well as it can: this only runs when the disk already refused something.
+priv fn put_back(s: Staged) needs { std.sys.Fs } {
+    let .Some(before) = s.before else { return remove_file(s.real) }
+    try {
+        write_new(s.beside, before.bytes, .Some(before.mode))?
+        std.sys.Fs.rename(s.beside, s.real)?
+    } catch { std.sys.IoError { .. } => remove_file(s.beside) }
+}

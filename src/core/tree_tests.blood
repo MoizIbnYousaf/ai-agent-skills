@@ -1,0 +1,32 @@
+namespace skills.core
+
+test "a walk goes by name, folders first, never through a link, and not where it is not wanted" {
+    provide { std.sys.Host, Interrupt.Never } {
+        let t = temporary_folder("walk-")?
+        defer remove_tree(t)
+        put_file("$t/b/c/d", "123")?
+        put_file("$t/b/a", "")?
+        put_file("$t/a", "x")?
+        std.sys.Fs.symlink("$t/b", "$t/z")?
+        let all = walk(t, { _ => true })?
+        assert [e.path.clone() for e in all] == ["a", "b", "b/a", "b/c", "b/c/d", "z"]
+        assert all[4].depth == 2 && all[4].size == 3 && all[4].name == "d"
+        assert all[5].kind == .Symlink
+        assert [e.path.clone() for e in walk(t, { e => e.name != "c" && e.depth < 2 })?] == ["a", "b", "b/a", "z"]
+        assert (try walk("$t/none", { _ => true })) is .Err(p) && p.message.starts_with("Could not read $t/none: ")
+    }
+}
+
+test "a folder that nobody may write to is removed too, and what a link in it leads to is not touched" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("tree-")?
+        defer remove_tree(t)
+        put_file("$t/ours/deep/file", "x")?
+        put_file("$t/theirs/file", "x")?
+        std.sys.Fs.symlink("$t/theirs", "$t/ours/deep/link")?
+        for folder in ["$t/ours/deep", "$t/ours", "$t/theirs"] { set_mode(folder, 0o555)? }
+        remove_tree("$t/ours")
+        assert entry_at("$t/ours").is_none()
+        assert mode_of("$t/theirs")? == 0o555 && is_file("$t/theirs/file")
+    }
+}

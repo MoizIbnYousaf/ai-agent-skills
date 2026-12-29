@@ -34,7 +34,29 @@ priv fn size_of(path: str) -> u64 needs { std.sys.Fs } fails { Problem } {
 
 /// Removes a folder of our own with everything in it. Nothing is said when that fails: the system clears its temporary
 /// folder by itself, and the rest is tidied up by the next run.
-pub fn remove_tree(path: str) needs { std.sys.Fs } { std.sys.Fs.remove_tree(path) ?? () }
+pub fn remove_tree(path: str) needs { std.sys.Fs } { delete_tree(path) ?? () }
+
+/// Removes a folder with everything in it, folders that nobody may write to as well.
+priv fn delete_tree(path: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    try { std.sys.Fs.remove_tree(path)? } catch { e => {
+        if e.kind != .Denied { fail e }
+        allow_changes(path)?
+        std.sys.Fs.remove_tree(path)?
+    } }
+}
+
+priv fn allow_changes(folder: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    if entry_at(folder) != .Some(.Dir) { return }
+    set_mode(folder, 0o700)?
+    for e in std.sys.Fs.list(folder)? { allow_changes(std.path.join(folder, e.name))? }
+}
+
+priv fn set_mode(folder: str, mode: u32) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open(folder, .Read)?
+    let done = try std.sys.set_file_mode(fd, mode)
+    std.sys.Fs.close(move fd)?
+    done?
+}
 
 /// A new folder of our own in the system's temporary folder, which only this user can read. The caller removes it.
 pub fn temporary_folder(prefix: str) -> str needs { std.sys.Env, std.sys.Fs } fails { Problem } {

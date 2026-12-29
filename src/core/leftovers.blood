@@ -1,29 +1,44 @@
-/// What a run that was killed leaves beside the skills.
+/// What a run that was killed leaves beside its files and skills.
 namespace skills.core
 
 /// Repairs what a killed run left in `folder`: a skill that had stepped aside comes back when nothing took its place, and
 /// other halves are removed. What a program that still runs is working on is left alone.
 pub fn tidy_up(folder: str) needs { std.sys.Fs, std.sys.Process } {
-    let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(folder) ?? []
-    for entry in entries {
-        let .Some(half) = half_of(entry.name) else { continue }
-        if is_running(half.pid) { continue }
-        let path = std.path.join(folder, entry.name)
-        let place = std.path.join(folder, half.skill)
-        if half.is_old && entry_at(place).is_none() { std.sys.Fs.rename(path, place) ?? () } else { remove_tree(path) }
+    for half in dead_halves(folder) {
+        let place = std.path.join(folder, half.name)
+        if half.is_old && entry_at(place).is_none() { std.sys.Fs.rename(half.path, place) ?? () } else { remove_tree(half.path) }
     }
 }
 
-/// A folder on its way in or out: `.NAME.new-PID` or `.NAME.old-PID`, the names that 5.x gave them too.
-priv struct Half { skill: str, is_old: bool, pid: u64 }
+/// Removes what killed runs left of the one file `name`. The folder can be somebody's home folder, so nothing else is touched.
+priv fn tidy_up_beside(folder: str, name: str) needs { std.sys.Fs, std.sys.Process } {
+    for half in dead_halves(folder) { if half.name == name && !half.is_old { remove_file(half.path) } }
+}
 
-priv fn half_of(name: str) -> Option<Half> {
+/// Where a file or a folder is while it is on its way in or out.
+priv fn half_path(folder: str, name: str, pid: u64) -> str { std.path.join(folder, ".$name.new-$pid") }
+
+/// Something on its way in or out: `.NAME.new-PID` or `.NAME.old-PID`, the names that 5.x gave them too.
+priv struct Half { path: str, name: str, is_old: bool, pid: u64 }
+
+/// Those of programs that are gone. This program may be doing two things at once, so its own are not among them.
+priv fn dead_halves(folder: str) -> Vec<Half> needs { std.sys.Fs, std.sys.Process } {
+    let own = std.sys.Process.pid().to_u64()
+    let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(folder) ?? []
+    let out: Vec<Half> = []
+    for entry in entries {
+        if half_of(folder, entry.name) is .Some(half) && half.pid != own && !is_running(half.pid) { out.push(half.clone()) }
+    }
+    out
+}
+
+priv fn half_of(folder: str, name: str) -> Option<Half> {
     if !name.starts_with(".") { return .None }
     for (mark, is_old) in [(".new-", false), (".old-", true)] {
         let at = name.rfind(mark) ?? 0
         if at < 2 { continue }
         let pid: Option<u64> = try std.num.parse_u64(name[(at + mark.len())..])
-        if pid is .Some(n) { return .Some(Half { skill: name[1..at].clone(), is_old, pid: n }) }
+        if pid is .Some(n) { return .Some(Half { path: std.path.join(folder, name), name: name[1..at].clone(), is_old, pid: n }) }
     }
     .None
 }

@@ -1,4 +1,4 @@
-/// Reading and saving single files.
+/// Looking at single files and reading them.
 namespace skills.core
 
 /// What is at `path`, following links. `.None` when there is nothing, or a link to nothing.
@@ -21,76 +21,28 @@ pub fn read_text(path: str) -> str needs { std.sys.Fs } fails { Problem } {
     }
 }
 
-/// The text of a file, or `.None` when there is none.
+/// The text of a file, or `.None` when there is none. One that cannot be looked at is a problem, and not a missing file.
 pub fn read_text_if_there(path: str) -> Option<str> needs { std.sys.Fs } fails { Problem } {
-    if entry_at(path).is_none() { .None } else { .Some(read_text(path)?) }
-}
-
-/// Saves `text` whole or not at all. A link stays a link and what it leads to changes; an old file keeps its permissions.
-pub fn save(path: str, text: str) needs { std.sys.Fs, std.sys.Process } fails { Problem } {
-    save_all([Draft { path: path.clone(), text: text.clone() }])?
-}
-
-/// What a file will say. `was` is what its reader saw, when somebody else must not have changed it since.
-pub struct Draft { pub path: str, pub text: str, pub was: Option<str> = .None }
-
-/// Saves several files that belong together. All of them are written beside their places before the first one is replaced,
-/// and when one cannot be replaced, the others are put back.
-pub fn save_all(drafts: Vec<Draft>) needs { std.sys.Fs, std.sys.Process } fails { Problem } {
-    let ready: Vec<Staged> = []
-    try {
-        for d in drafts { ready.push(stage(d)?) }
-        for d in drafts { refuse_when_changed(d)? }
-        replace_all(ready)?
-    } catch { e => {
-        for s in ready { remove_file(s.beside) }
-        fail e
-    } }
-}
-
-priv fn refuse_when_changed(d: Draft) needs { std.sys.Fs } fails { Problem } {
-    let .Some(was) = d.was else { return }
-    if (read_text_if_there(d.path)? ?? "") != was {
-        fail Problem { message: "${d.path} was changed by somebody else in the meantime.", hint: .Some("Nothing was saved. Run the command again.") }
-    }
-}
-
-priv fn replace_all(ready: Vec<Staged>) needs { std.sys.Fs } fails { Problem } {
-    for i in 0..ready.len() {
-        try { std.sys.Fs.rename(ready[i].beside, ready[i].real)? } catch { e => {
-            for s in ready[..i] { put_back(s) }
-            fail file_problem("save", ready[i].path, e.kind)
-        } }
-    }
-}
-
-/// A draft that is written beside the file it will replace.
-priv struct Staged { path: str, real: str, beside: str, before: Option<Vec<u8>> }
-
-priv fn stage(d: Draft) -> Staged needs { std.sys.Fs, std.sys.Process } fails { Problem } {
-    try {
-        let real = std.sys.Fs.resolve(d.path)?
-        let folder = std.path.parent(real) ?? "/"
-        std.sys.Fs.make_dir_all(folder)?
-        let before: Option<Vec<u8>> = if is_file(real) { .Some(std.sys.Fs.read(real)?) } else { .None }
-        let beside = std.path.join(folder, ".${std.path.file_name(real) ?? "file"}.new-${std.sys.Process.pid()}")
-        errdefer remove_file(beside)
-        if before.is_some() {
-            // `Fs.write` keeps the permissions of the file that it finds.
-            let _ = std.sys.Fs.copy_file(real, beside)?
-            std.sys.Fs.write(beside, std.bytes.of_str(d.text))?
-        } else { std.sys.Fs.write_atomic(beside, d.text)? }
-        Staged { path: d.path.clone(), real, beside, before }
-    } catch { e => fail file_problem("save", d.path, e.kind) }
-}
-
-/// Undoes a replacement as well as it can: this only runs when the disk already refused something.
-priv fn put_back(s: Staged) needs { std.sys.Fs } {
-    match s.before {
-        .Some(bytes) => std.sys.Fs.write_atomic(s.real, bytes) ?? ()
-        .None => remove_file(s.real)
-    }
+    let seen = try std.sys.Fs.stat_follow_os(std.path.OsPath.from_str(path))
+    if seen is .Err(e) && (e.kind == .NotFound || e.kind == .NotDir) { return .None }
+    .Some(read_text(path)?)
 }
 
 /// Removes a file or a link, if there is one.
 pub fn remove_file(path: str) needs { std.sys.Fs } { std.sys.Fs.remove(path) ?? () }
+
+/// Makes a file that is not there yet, and nothing when it cannot be written whole. Without a `mode` it is an ordinary one.
+priv fn write_new(path: str, bytes: [u8], mode: Option<u32>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open_mode_os(std.path.OsPath.from_str(path), .CreateNew, 0o644)?
+    errdefer remove_file(path)
+    let written = try {
+        if mode is .Some(bits) { std.sys.set_file_mode(fd, bits)? }
+        std.sys.Fs.write_all(fd, bytes)?
+        std.sys.Fs.sync(fd, .Ordered)?
+    }
+    std.sys.Fs.close(move fd)?
+    written?
+}
+
+/// Who may do what with a file, as `write_new` takes it.
+priv fn mode_of(path: str) -> u32 needs { std.sys.Fs } fails { std.sys.IoError } { std.sys.Fs.stat(path)?.mode.to_u32() & 0o777 }

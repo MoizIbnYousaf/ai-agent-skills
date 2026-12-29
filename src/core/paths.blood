@@ -47,7 +47,16 @@ pub fn child(folder: str, name: str) -> str fails { Problem } {
 
 /// Whether `path` is below `folder` once every link is followed. A folder is not below itself. Neither has to exist.
 pub fn is_below(path: str, folder: str) -> bool needs { std.sys.Fs } {
-    try { std.path.is_under_in(std.path.host_flavor(), std.sys.Fs.resolve(path)?, std.sys.Fs.resolve(folder)?) } catch { std.sys.IoError { .. } => false }
+    try {
+        let (inner, outer) = (std.sys.Fs.resolve(path)?, std.sys.Fs.resolve(folder)?)
+        if std.path.is_under_in(std.path.host_flavor(), inner, outer) { return true }
+        let above: Option<str> = try std.path.parent(inner)
+        while above is .Some(place) {
+            if is_same_entry(place, outer) { return true }
+            above = try std.path.parent(place)
+        }
+        false
+    } catch { std.sys.IoError { .. } => false }
 }
 
 /// Refuses to write to `path` when it is neither `root` nor below it.
@@ -57,5 +66,16 @@ pub fn check_output(path: str, root: str) needs { std.sys.Fs } fails { Problem }
 
 /// Whether both lead to the same place once every link is followed.
 pub fn is_same_place(a: str, b: str) -> bool needs { std.sys.Fs } {
-    try { std.sys.Fs.resolve(a)? == std.sys.Fs.resolve(b)? } catch { std.sys.IoError { .. } => false }
+    try {
+        let (left, right) = (std.sys.Fs.resolve(a)?, std.sys.Fs.resolve(b)?)
+        left == right || is_same_entry(left, right)
+    } catch { std.sys.IoError { .. } => false }
+}
+
+/// Whether two paths are one file or folder. Most Macs and Windows take `PDF` and `pdf` for the same name, so the names do not tell.
+priv fn is_same_entry(a: str, b: str) -> bool needs { std.sys.Fs } {
+    try {
+        let id = std.sys.Fs.stat(a)?.file_id()
+        id.is_some() && id == std.sys.Fs.stat(b)?.file_id()
+    } catch { std.sys.IoError { .. } => false }
 }

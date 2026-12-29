@@ -1,0 +1,68 @@
+namespace skills.core
+
+test "a saved file is whole, keeps its permissions, and a link stays a link" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("files-")?
+        defer remove_tree(t)
+        save("$t/new/deep.json", "one")?
+        assert std.sys.Fs.stat("$t/new/deep.json")?.mode & 0o777 == 0o644
+        std.sys.Fs.write("$t/private", std.bytes.of_str("old"))?
+        std.sys.Fs.symlink("$t/private", "$t/link")?
+        save("$t/link", "new")?
+        assert entry_at("$t/link") == .Some(.Symlink)
+        assert read_text("$t/private")? == "new"
+        assert std.sys.Fs.stat("$t/private")?.mode & 0o777 == 0o600
+        assert [e.name.clone() for e in std.sys.Fs.list(t)?] == ["link", "new", "private"]
+    }
+}
+
+test "files that belong together change together" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("files-")?
+        defer remove_tree(t)
+        save("$t/a", "a1")?
+        save("$t/b", "b1")?
+        std.sys.Fs.make_dir_all("$t/taken/full")?
+        let r = try save_all([Draft { path: "$t/a", text: "a2" }, Draft { path: "$t/new", text: "n" }, Draft { path: "$t/taken", text: "x" }])
+        assert r is .Err(p) && p.message.starts_with("Could not save $t/taken: ")
+        assert read_text("$t/a")? == "a1"
+        assert [e.name.clone() for e in std.sys.Fs.list(t)?] == ["a", "b", "taken"]
+        save_all([Draft { path: "$t/a", text: "a2", was: .Some("a1") }, Draft { path: "$t/b", text: "b2" }])?
+        assert read_text("$t/a")? == "a2"
+        assert read_text("$t/b")? == "b2"
+    }
+}
+
+test "a file that somebody else changed is not replaced" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("files-")?
+        defer remove_tree(t)
+        save("$t/a", "theirs")?
+        let r = try save_all([Draft { path: "$t/a", text: "mine", was: .Some("before") }])
+        assert r is .Err(p) && p.message == "$t/a was changed by somebody else in the meantime."
+        assert read_text("$t/a")? == "theirs"
+        assert std.sys.Fs.list(t)?.len() == 1
+    }
+}
+
+test "a file that is put back keeps its permissions" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("files-")?
+        defer remove_tree(t)
+        std.sys.Fs.write("$t/private", std.bytes.of_str("old"))?
+        std.sys.Fs.make_dir_all("$t/taken/full")?
+        assert (try save_all([Draft { path: "$t/private", text: "new" }, Draft { path: "$t/taken", text: "x" }])) is .Err(_)
+        assert read_text("$t/private")? == "old"
+        assert std.sys.Fs.stat("$t/private")?.mode & 0o777 == 0o600
+    }
+}
+
+test "saving removes what a killed run left of the same file" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("files-")?
+        defer remove_tree(t)
+        for name in [".a.new-99999999", ".b.new-99999999", ".a.new-1", ".a.old-99999999"] { std.sys.Fs.write("$t/$name", [])? }
+        save("$t/a", "x")?
+        assert [e.name.clone() for e in std.sys.Fs.list(t)?] == [".a.new-1", ".a.old-99999999", ".b.new-99999999", "a"]
+    }
+}
