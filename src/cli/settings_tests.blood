@@ -35,7 +35,7 @@ test "without a file nothing is chosen" {
         provide { std.sys.Env.Fixed(std.sys.EnvMap.from([("HOME", "/nowhere")])?) } {
             let s = Settings.read()
             assert s.path == "/nowhere/.agent-skills.json" && s.chosen().is_empty() && s.trouble.is_none()
-            assert s.json().encode() == r#"{"defaultAgent":null,"agents":null,"autoUpdate":false}"#
+            assert s.json().encode() == r#"{"defaultAgent":"claude","agents":null,"autoUpdate":false}"#
         }
     }
 }

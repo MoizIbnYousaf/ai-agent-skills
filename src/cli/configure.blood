@@ -34,9 +34,8 @@ pub fn Call.configure(call: Call, mut answer: skills.core.Answer) needs { std.sy
 }
 
 priv fn show(s: Settings, mut answer: skills.core.Answer) {
-    let default_agent = if s.default_agent is .Some(agent) { agent.name() } else { "claude" }
     let agents = if s.agents.is_empty() { "(not set, uses defaultAgent)" } else { std.text.join([a.name() for a in s.agents], ", ") }
     answer.say("\n${skills.core.bold("Configuration")}\nFile: ${s.path}\n")
-    answer.say("defaultAgent: $default_agent\nagents:       $agents\nautoUpdate:   ${s.auto_update}")
+    answer.say("defaultAgent: ${s.default_name()}\nagents:       $agents\nautoUpdate:   ${s.auto_update}")
     answer.say(skills.core.dim("\nSet default agents: npx ai-agent-skills config --agents claude,cursor"))
 }
