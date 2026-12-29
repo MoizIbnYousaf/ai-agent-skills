@@ -1,9 +1,9 @@
 namespace skills.browser
 
-priv fn named(names: Vec<str>) -> Vec<Skill> { [Skill { name: n.clone(), is_featured: n == "pdf" } for n in names] }
+priv fn skills_named(names: Vec<str>) -> Vec<Skill> { [Skill { name: n.clone(), is_featured: n == "pdf" } for n in names] }
 
 test "the browser opens on the bookcase, at the first featured skill" {
-    let s = opened(Library { skills: named(["ads", "pdf", "seo"]) }, Start {})
+    let s = opened(Library { skills: skills_named(["ads", "pdf", "seo"]) }, Start {})
     assert s.mode == .Home
     assert s.home.book == .Some("pdf")
     assert s.home.stop == .Books

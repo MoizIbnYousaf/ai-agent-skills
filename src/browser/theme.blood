@@ -1,0 +1,190 @@
+/// What everything on the screen is drawn with. The colors are mixed from the background that the terminal says it has,
+/// so that they suit any color scheme, and every text can be read on the surface that it stands on.
+namespace skills.browser
+
+pub struct Theme {
+    /// The terminal's own background.
+    pub base: Roles
+    /// The search box, the page and the preview.
+    pub raised: Roles
+    /// Dialogs and help.
+    pub overlay: Roles
+    /// The inside of the bookcase, and its boards.
+    pub inside: Roles
+    pub board: terminal.Style
+    /// The half rows around the search box. Without them it is a plain row.
+    pub edge: Option<terminal.Style>
+    pub ground: Ground
+}
+
+/// The styles on one surface. Each of them carries the color of its surface, as it takes the place of what is under it.
+pub struct Roles {
+    pub surface: terminal.Style
+    pub text: terminal.Style
+    pub strong: terminal.Style
+    /// What is said beside something else, and what is said only for the record. The first is also for pills.
+    pub muted: terminal.Style
+    pub faint: terminal.Style
+    /// Lines, which nobody reads.
+    pub line: terminal.Style
+    pub accent: terminal.Style
+    /// The letters that a search found.
+    pub found: terminal.Style
+    pub ok: terminal.Style
+    pub warn: terminal.Style
+    pub bad: terminal.Style
+    pub pill_on: terminal.Style
+    pub button: terminal.Style
+    pub button_on: terminal.Style
+    pub code: terminal.Style
+    pub link: terminal.Style
+    hues: Vec<terminal.Style>
+}
+
+/// What the colors come from.
+pub enum Ground {
+    Mixed(Paints)
+    /// The background is not known: the terminal's own 16 colors suit any. With `NO_COLOR` not even these.
+    Named { has_color: bool }
+}
+
+/// The background, the color of what is raised from it, and the colors that go with them.
+pub struct Paints { pub base: Rgb, pub raised: Rgb, pub is_light: bool, pub inks: Inks }
+
+pub struct Inks { pub text: Rgb, pub accent: Rgb, pub paper: Rgb, pub ok: Rgb, pub warn: Rgb, pub bad: Rgb, pub code: Rgb, pub hues: Vec<Rgb> }
+
+/// The color of the shelf in place `at`. More shelves begin again with the first.
+pub fn Roles.hue(r: Roles, at: u64) -> terminal.Style { r.hues[at % r.hues.len()] }
+pub fn Inks.hue(i: Inks, at: u64) -> Rgb { i.hues[at % i.hues.len()] }
+
+/// None of the hues is green: that is for what is installed.
+priv fn dark_inks() -> Inks {
+    Inks {
+        text: hex(0xdfe3f0), accent: hex(0xa9b8ff), paper: hex(0xfff6dc)
+        ok: hex(0x7fe36a), warn: hex(0xf5d98b), bad: hex(0xff8fa3), code: hex(0x8fe0d0)
+        hues: [hex(h) for h in [0x7aa2ffu32, 0x48c9b4, 0xff9f5f, 0xf0c64e, 0xb48cff, 0xff7fa8, 0xd0a57c, 0x69c3f0, 0xf07178]]
+    }
+}
+
+priv fn light_inks() -> Inks {
+    Inks {
+        text: hex(0x33364a), accent: hex(0x4a50d0), paper: hex(0x1c1d28)
+        ok: hex(0x2c7a1e), warn: hex(0x955700), bad: hex(0xc40f35), code: hex(0x0f6f75)
+        hues: [hex(h) for h in [0x2f62e0u32, 0x007c8c, 0xcf5a10, 0xa87900, 0x7c40dd, 0xcc3370, 0x8a5a2b, 0x0b78a8, 0xc02a3c]]
+    }
+}
+
+/// The look for `background`, or without one a look made of the terminal's own colors. With `has_color` off, as
+/// `NO_COLOR` asks, it has only bold, dim, underlined and swapped text.
+pub fn theme(background: Option<Rgb>, has_color: bool) -> Theme {
+    match background {
+        .Some(base) if has_color => mixed_theme(base)
+        .Some(_) | .None => named_theme(has_color)
+    }
+}
+
+/// A color to write on, and the color of plain text. `shown` is how the terminal is told: its own background is no color.
+@derive(Copy)
+struct Surface { color: Rgb, shown: terminal.Color, text: Rgb }
+
+priv fn surface(color: Rgb, text: Rgb) -> Surface { Surface { color, shown: shown(color), text } }
+
+/// `amount` of the text on it.
+priv fn tone(s: Surface, amount: f64) -> Rgb { mix(s.color, s.text, amount) }
+
+/// Text in `color`, or in the nearest one that can be read there.
+priv fn write(s: Surface, color: Rgb, attr: terminal.Attr) -> terminal.Style {
+    terminal.style_full(shown(readable(color, s.color, s.text)), s.shown, attr)
+}
+
+pub fn shown(c: Rgb) -> terminal.Color { .Rgb { r: c.r, g: c.g, b: c.b } }
+
+/// `color`, moved toward `ink` until it can be read on `surface`, and further to black or white where `ink` cannot.
+pub fn readable(color: Rgb, surface: Rgb, ink: Rgb) -> Rgb { legible(color, surface, legible(ink, surface, ink_on(surface))) }
+
+/// Text in `color` on a surface of its own.
+pub fn label(color: Rgb, surface: Rgb, attr: terminal.Attr) -> terminal.Style {
+    terminal.style_full(shown(readable(color, surface, color)), shown(surface), attr)
+}
+
+priv fn mixed_theme(base: Rgb) -> Theme {
+    let is_light = ink_on(base) == hex(0x000000)
+    let inks = if is_light { light_inks() } else { dark_inks() }
+    let raised = mix(base, inks.text, if is_light { 0.07 } else { 0.06 })
+    let overlay = mix(base, inks.text, if is_light { 0.12 } else { 0.11 })
+    let inside = mix(base, ink_on(base), if is_light { 0.035 } else { 0.022 })
+    Theme {
+        base: mixed_roles(Surface { color: base, shown: .Default, text: inks.text }, base, inks)
+        raised: mixed_roles(surface(raised, inks.text), base, inks)
+        overlay: mixed_roles(surface(overlay, inks.text), base, inks)
+        inside: mixed_roles(surface(inside, inks.text), base, inks)
+        board: terminal.style_fg_bg(shown(mix(base, inks.text, 0.26)), shown(inside))
+        edge: .Some(terminal.style_fg(shown(raised)))
+        ground: .Mixed(Paints { base, raised, is_light, inks })
+    }
+}
+
+priv fn mixed_roles(s: Surface, base: Rgb, inks: Inks) -> Roles {
+    let plain = terminal.ATTR_NONE
+    let bold = terminal.ATTR_BOLD
+    Roles {
+        surface: terminal.style_fg_bg(.Default, s.shown)
+        text: write(s, inks.text, plain)
+        strong: write(s, inks.text, bold)
+        muted: write(s, tone(s, 0.68), plain)
+        faint: write(s, tone(s, 0.48), plain)
+        line: terminal.style_fg_bg(shown(tone(s, 0.18)), s.shown)
+        accent: write(s, inks.accent, bold)
+        found: underlined(write(s, inks.accent, bold))
+        ok: write(s, inks.ok, plain)
+        warn: write(s, inks.warn, plain)
+        bad: write(s, inks.bad, plain)
+        pill_on: label(base, inks.text, bold)
+        button: write(surface(tone(s, 0.14), inks.text), inks.text, plain)
+        button_on: label(base, inks.accent, bold)
+        code: write(s, inks.code, plain)
+        link: underlined(write(s, inks.hue(0), plain))
+        hues: [write(s, hue, plain) for hue in inks.hues]
+    }
+}
+
+/// The 16 colors in the order of the hues.
+const NAMED_HUES: [u8; 9] = [4, 6, 3, 11, 5, 1, 14, 12, 9]
+
+priv fn named_theme(has_color: bool) -> Theme {
+    let line = if has_color { terminal.style_fg(terminal.ansi(8)) } else { plain_with(terminal.ATTR_DIM) }
+    Theme {
+        base: named_roles(has_color), raised: named_roles(has_color), overlay: named_roles(has_color), inside: named_roles(has_color)
+        board: line, edge: .None, ground: .Named { has_color }
+    }
+}
+
+pub fn plain_with(attr: terminal.Attr) -> terminal.Style { terminal.style_full(.Default, .Default, attr) }
+
+/// One of the 16 colors, or none.
+pub fn named_color(at: u8, has_color: bool) -> terminal.Color { if has_color { terminal.ansi(at) } else { .Default } }
+
+priv fn named_roles(has_color: bool) -> Roles {
+    let bold = terminal.ATTR_BOLD
+    let dim = plain_with(terminal.ATTR_DIM)
+    let swapped = plain_with(terminal.attr_with(terminal.ATTR_REVERSE, bold))
+    let accent = terminal.style_full(named_color(6, has_color), .Default, bold)
+    Roles {
+        surface: terminal.default_style(), text: terminal.default_style(), strong: plain_with(bold)
+        muted: dim, faint: dim, line: if has_color { terminal.style_fg(terminal.ansi(8)) } else { dim }
+        accent, found: underlined(accent)
+        ok: terminal.style_fg(named_color(2, has_color))
+        warn: terminal.style_fg(named_color(3, has_color))
+        bad: terminal.style_fg(named_color(1, has_color))
+        pill_on: swapped, button: terminal.style_fg(named_color(6, has_color)), button_on: swapped
+        code: terminal.style_fg(named_color(3, has_color))
+        link: underlined(terminal.style_fg(named_color(4, has_color)))
+        hues: [terminal.style_fg(named_color(at, has_color)) for at in NAMED_HUES]
+    }
+}
+
+pub fn with(s: terminal.Style, attr: terminal.Attr) -> terminal.Style { terminal.style_full(s.fg, s.bg, terminal.attr_with(s.attr, attr)) }
+pub fn underlined(s: terminal.Style) -> terminal.Style { with(s, terminal.ATTR_UNDERLINE) }
+
+/// How a button or a link looks under the pointer.
+pub fn under_pointer(s: terminal.Style) -> terminal.Style { underlined(with(s, terminal.ATTR_BOLD)) }
