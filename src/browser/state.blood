@@ -32,11 +32,12 @@ pub struct State {
 }
 
 /// What the command line asked for.
+@derive(Copy)
 pub struct Start {
     /// Installs go to this agent, and not to one of the two scopes.
-    pub agent: Option<str> = .None
+    pub agent: Option<skills.install.Agent> = .None
     /// The scope to offer first.
-    pub is_for_project: bool = false
+    pub scope: skills.install.Scope = .Global
     /// Things may move. Not over SSH, and not when the person switched it off.
     pub may_move: bool = false
 }

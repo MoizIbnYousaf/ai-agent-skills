@@ -52,7 +52,7 @@ pub struct Boxes {
     pub typed: Typed = Typed {}
 }
 
-pub struct AgentRow { pub agent: str, pub label: str, pub folder: str, pub is_checked: bool = false }
+pub struct AgentRow { pub agent: skills.install.Agent, pub label: str, pub folder: str, pub is_checked: bool = false }
 
 /// One line of text: the repository to read.
 pub struct Line { pub field: Field = Field {} }

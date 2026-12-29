@@ -87,8 +87,8 @@ pub struct SkillSet {
 pub struct Source { pub slug: str, pub title: str, pub skills: u64 }
 
 /// A place that a skill can be installed to.
-@derive(Eq, Show)
-pub enum Place { EveryProject, ThisProject, For { agent: str } }
+@derive(Copy, Eq, Show)
+pub enum Place { In { scope: skills.install.Scope }, For { agent: skills.install.Agent } }
 
 /// One copy of a skill on this computer.
 @derive(Eq, Show)
