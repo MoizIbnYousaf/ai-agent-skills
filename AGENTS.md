@@ -1,40 +1,49 @@
 # Working on ai-agent-skills
 
-Plain JavaScript (ES modules, no build step), Node 22 or newer.
+The program is written in [Blood](https://github.com/anomalyco/blood) 0.0.26. `package.blood` names the version, and `blood` uses it. npm only carries the finished programs and starts the right one.
 
 ```bash
-npm test                  # everything, including tests that download from GitHub
-npm run test:offline      # the same without those
-npm run lint              # ESLint and Prettier
-npm run format            # fix formatting
-npm run validate          # check skills.json and the bundled skills
-npm run docs              # rebuild the generated parts of README.md and WORK_AREAS.md
-npm run check:upstreams   # confirm that every upstream skill still exists
-npm run vendor:tui        # rebuild vendor/tui/ after changing its version in scripts/vendor-tui.js
+export AI_AGENT_SKILLS_ROOT="$PWD"   # read the library from this folder
+
+blood check                          # types and ownership
+blood lint                           # must be clean
+blood test                           # needs no network and no terminal
+blood run -- list --area frontend    # run a command from the source
+blood run -- validate                # skills.json, the bundled skills and the generated tables
+blood run -- validate --sources      # also confirm that every upstream skill still exists
 ```
+
+`blood guide` explains the language, and `blood guide std` lists the standard library.
 
 ## Where things are
 
+One namespace for each folder in `src/`, named `skills.<folder>`. A folder uses only the ones above it in this table.
+
 | Path | What it holds |
 | --- | --- |
-| `bin/cli.js` | The entry point. It only calls `src/cli.js`. |
-| `src/cli.js` | Reads the arguments, runs one command, writes the output |
-| `src/commands/` | One file per command. `handlers.js` maps names to them; `registry.js` describes them for help and JSON schemas. |
-| `src/catalog/` | Reading, checking, searching and editing `skills.json` |
-| `src/install/` | Where skills go, how they are copied, and what is recorded about them |
-| `src/library/` | The bundled library and people's own libraries |
-| `src/sources/` | Understanding sources such as `owner/repo` and downloading them |
-| `src/security/` | Checks on names, paths and content from outside |
-| `src/tui/` | The terminal browser. `app.js` puts its parts together, and they call each other through `app`. `store.js` knows what is chosen, `commands.js` and `home-actions.js` do what a key or a click asks for, `input.js` sends it there, `jobs.js` runs work, `picks.js` and `updates.js` handle several skills at once, `reader.js` the open skill, `agent-access.js` decides what an agent may do there, `screens/` and `views/` draw, `keys.js` lists the shortcuts, and `dialogs.js` the menus. |
-| `vendor/tui/` | [tui](https://github.com/vercel-labs/tui) by Vercel, which draws the browser, with every native part: `index.js`, the agent server `agent.js` and the prompts `prompt.js`. Its npm package installs a compiler of about 230 MB that we never run. |
+| `src/core/` | Text, JSON that keeps its order and unknown keys, paths, safe writing of files, the one walk through folders, running programs, `Problem`, output, colors |
+| `src/testing/` | What tests share: a home folder, a project and a library of their own, and a Git that never leaves this computer |
+| `src/catalog/` | The types of `skills.json`, loading and saving, search, suggestions, collections, dependencies, moved skills, the rules of `validate`, the generated tables |
+| `src/source/` | Understanding a source such as `owner/repo`, downloading it with Git, finding its skills, front matter, the check for suspicious text |
+| `src/install/` | Agents and their folders, the record of each installed copy, `install`, `uninstall`, `sync`, `check`, `doctor` |
+| `src/library/` | Which library is active, and making and editing people's own libraries |
+| `src/cli/` | The table of commands, arguments, settings, help and schema, questions, and one file for each command |
+| `src/browser/` | The terminal browser: state, keys, jobs, dialogs, screens, Markdown, colors, and what an agent may do there |
+| `bin/cli.js` | The launcher that npm installs. It finds the program for this computer and starts it |
 | `skills.json` | The catalog |
-| `skills/` | Skills copied into this repository |
-| `test/` | Tests by topic. `test/network/` holds the ones that download. |
+| `skills/` | Skills kept in this repository |
+| `test/fixtures/` | The small library that the tests use, and the repositories it points to |
 
 ## Rules
 
-- Treat names, paths, repositories and skill text as untrusted. Pass them through `src/security/` before using them.
-- Text output is for people and `--format json` is for programs. A change to one usually needs the other.
-- Change the catalog with the CLI, then run `npm run docs`. Do not edit the generated tables by hand.
-- Test the browser with `createTestApp`, as `test/browser.test.js` does. It needs no terminal and no network.
-- Tests run with a temporary home folder. Import from `test/helpers.js` so that yours do too.
+- Names, paths, repositories and skill text come from strangers. Check them before you use them, and never print their control characters.
+- Text output is for people and `--format json` is for programs. A change to one usually needs the other. Keys that exist stay.
+- Other programs read `skills.json`, `.skill-meta.json` and the `GENERATED` markers in a README. Keep reading every old form, and write only what changed.
+- One table describes the commands. Arguments, help and the JSON schema all come from it.
+- Files, programs, the clock and the terminal are services (`needs`), so that a test can replace them. There is no global state.
+- `match` on an enum has no `_` case. A new case should not compile until somebody decided what it does.
+- Comments say only what the code cannot.
+- A test sits beside its file as `<file>_tests.blood`. It uses `test/fixtures/`, never the real catalog, the real home folder or the network. A fixed bug gets a test.
+- Change the catalog with the program (`blood run -- add`, `blood run -- curate`). It also rebuilds the tables in `README.md` and `WORK_AREAS.md`; do not edit those by hand.
+- Keep every credit: the author, the source and the license of a skill, the thanks in `README.md` and `CHANGELOG.md`, and `THIRD_PARTY_LICENSES.md`. New third-party code in the program needs a line there.
+- The version stands in `package.json`, `package.blood` and `skills.json`. `validate` compares them.

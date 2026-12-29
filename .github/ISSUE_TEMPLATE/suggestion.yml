@@ -1,0 +1,16 @@
+name: Suggestion
+description: A feature, a change, or a skill
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the suggestion. For a skill, read [CURATION.md](https://github.com/MoizIbnYousaf/Ai-Agent-Skills/blob/main/CURATION.md) first: these are personal picks, so most are turned down. People can install yours without it being listed, with `npx ai-agent-skills install <owner>/<repo>`.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like, and what for?
+      description: For a skill, link to it and say what it does better than a plain prompt or the skills that are here.
+    validations:
+      required: true

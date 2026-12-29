@@ -2,22 +2,48 @@
 
 This package includes work by other people. The rest of it is under the [MIT license](./LICENSE).
 
+## Skills
+
 | Part | Author | License |
 | --- | --- | --- |
 | `skills/backend-development`, `skills/code-documentation`, `skills/database-design`, `skills/llm-application-dev` | [Seth Hobson](https://github.com/wshobson/agents) | MIT |
 | `skills/changelog-generator`, `skills/content-research-writer` | [ComposioHQ](https://github.com/ComposioHQ/awesome-claude-skills) | Apache-2.0 |
 | `skills/verification-agent` | [shersdk](https://github.com/shersdk) | MIT |
-| `vendor/tui` | [Vercel](https://github.com/vercel-labs/tui) | Apache-2.0, full text in `vendor/tui/LICENSE` |
 
 `skills/ask-questions-if-underspecified` follows a post by [thsottiaux](https://github.com/thsottiaux), which did not state a license.
 
 Some of these skills were edited for this library. Skills that install from their authors' repositories are not part of this package and keep their own licenses.
+
+## The program
+
+The program in `bin/` is written in [Blood](https://github.com/anomalyco/blood) and contains parts of its standard library and packages. Those include work by others:
+
+| Part | Author | License |
+| --- | --- | --- |
+| Blood's runtime, standard library and packages | [Anomaly](https://github.com/anomalyco/blood) | MIT |
+| Character data for the width and case of text | [Unicode, Inc.](https://www.unicode.org/) | Unicode License V3 |
+| Table of block characters | Nick Black and [notcurses](https://github.com/dankamongmen/notcurses) contributors | Apache-2.0 |
+| Tables of block characters and image placeholders | Mitchell Hashimoto and [Ghostty](https://github.com/ghostty-org/ghostty) contributors | MIT |
+| Writing decimal numbers | Victor Zverovich, [Żmij](https://github.com/vitaut/zmij) | MIT |
+| Writing decimal numbers | Junekey Jeon, [Dragonbox](https://github.com/jk-jeon/dragonbox) | Apache-2.0 with LLVM exceptions |
+| Mathematical functions | Sun Microsystems, [FDLIBM](https://www.netlib.org/fdlibm/) | FDLIBM notice |
+| The C library, in the programs for Linux | Rich Felker and others, [musl](https://musl.libc.org/) | MIT |
+
+The terminal browser of versions 5.0 to 5.2 was built with [tui](https://github.com/vercel-labs/tui) by Vercel. The browser in version 6 looks and works the same, without it.
 
 ## MIT
 
 Copyright (c) 2024 Seth Hobson (`backend-development`, `code-documentation`, `database-design`, `llm-application-dev`)
 
 Copyright (c) shersdk (`verification-agent`)
+
+Copyright (c) 2026 Anomaly (Blood)
+
+Copyright (c) Mitchell Hashimoto and Ghostty contributors
+
+Copyright (c) 2025 Victor Zverovich (Żmij)
+
+Copyright (c) 2005-2020 Rich Felker, et al. (musl)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -37,7 +63,80 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+## Unicode License V3
+
+```text
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 1991-2026 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
+```
+
+## FDLIBM
+
+```text
+Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+
+Developed at SunPro, a Sun Microsystems, Inc. business.
+Permission to use, copy, modify, and distribute this software
+is freely granted, provided that this notice is preserved.
+```
+
+```text
+Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+
+Developed at SunSoft, a Sun Microsystems, Inc. business.
+Permission to use, copy, modify, and distribute this
+software is freely granted, provided that this notice
+is preserved.
+```
+
+```text
+Copyright 2004 Sun Microsystems, Inc.  All Rights Reserved.
+
+Permission to use, copy, modify, and distribute this
+software is freely granted, provided that this notice
+is preserved.
+```
+
 ## Apache License 2.0
+
+For ComposioHQ's skills, notcurses and Dragonbox.
 
 ```text
                                  Apache License

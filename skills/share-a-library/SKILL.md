@@ -1,8 +1,6 @@
 ---
 name: share-a-library
 description: Use when a managed library is ready to publish to GitHub and hand to teammates as an install command. Run the GitHub publishing steps, then return the exact shareable install command.
-category: workflow
-version: 4.1.0
 ---
 
 # Share A Library
@@ -15,15 +13,17 @@ Turn a finished local library into a real shared artifact with a repo URL and an
 
 - You are already inside a managed library workspace.
 - The library has been sanity-checked.
-- `npx ai-agent-skills build-docs` has already run, or you run it now before publishing.
+- You know whether the repo should be private or public. Ask if the user has not said. Notes, sources and house copies in the library become visible to everyone who can open the repo.
 
 ## Workflow
 
-1. Regenerate docs if needed.
+1. Check the library and its sources.
 
 ```bash
-npx ai-agent-skills build-docs
+npx ai-agent-skills validate --sources
 ```
+
+If it says that `README.md` or `WORK_AREAS.md` is out of date, run `npx ai-agent-skills build-docs`.
 
 2. Publish the workspace to GitHub.
 
@@ -31,8 +31,10 @@ npx ai-agent-skills build-docs
 git init
 git add .
 git commit -m "Initialize skills library"
-gh repo create <owner>/<repo> --public --source=. --remote=origin --push
+gh repo create <owner>/<repo> --private --source=. --remote=origin --push
 ```
+
+Use `--public` in place of `--private` only when the user wants everyone to see it. Teammates can install from a private repo when their Git has access to it.
 
 3. Return the exact shareable install command.
 
@@ -59,6 +61,6 @@ npx ai-agent-skills install <owner>/<repo> -p
 
 Return:
 
-- the repo URL
+- the repo URL, and whether it is private or public
 - whether you shared a collection or the whole library
 - the exact install command to hand to teammates

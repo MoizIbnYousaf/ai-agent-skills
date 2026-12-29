@@ -11,7 +11,7 @@ npx ai-agent-skills curate frontend-design --collection starter-pack
 npx ai-agent-skills curate review
 ```
 
-Naming a collection that does not exist yet creates it.
+Naming a collection that does not exist yet creates it. `curate review` lists the skills that need another look, and `curate <name> --remove --dry-run` shows what taking one out would do.
 
 The main fields to keep sharp are:
 

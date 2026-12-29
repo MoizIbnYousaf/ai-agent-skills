@@ -6,14 +6,14 @@ House copies stay flat under `skills/<name>/`. The catalog holds the real struct
 
 ## Frontend
 
-30 skills. Interfaces, design systems, browser work, and product polish.
+24 skills. Interfaces, design systems, browser work, and product polish.
 
 | Branch | Skills | Source |
 | --- | --- | --- |
 | Components | `shadcn`, `ask-sonner`, `pick-ui-library` | shadcn-ui, emilkowalski |
 | Design Engineering | `figma`, `emil-design-eng`, `ask-emil`, `learn-taste`, `mobile-native`, `ui-research` | openai, emilkowalski |
 | Implementation | `frontend-design`, `figma-implement-design` | anthropics, openai |
-| Motion | `animate`, `animate-expo`, `animation-performance`, `animation-vocabulary`, `apple-design`, `choreograph`, `find-animation-opportunities`, `gestures`, `improve-animations`, `interrupt-ui`, `remove-animations`, `review-animations` | emilkowalski |
+| Motion | `animate-expo`, `animation-vocabulary`, `apple-design`, `choreograph`, `gestures`, `improve-animations` | emilkowalski |
 | Quality | `webapp-testing`, `playwright`, `userinterface-wiki`, `break-ui`, `fix-layout-shift` | anthropics, openai, raphaelsalaja, emilkowalski |
 | Visual Systems | `canvas-design`, `brand-guidelines` | anthropics |
 
@@ -82,16 +82,16 @@ House copies stay flat under `skills/<name>/`. The catalog holds the real struct
 
 ## Marketing
 
-51 skills. Brand, strategy, copy, distribution, creative, SEO, conversion, and growth work.
+43 skills. Brand, strategy, copy, distribution, creative, SEO, conversion, and growth work.
 
 | Branch | Skills | Source |
 | --- | --- | --- |
-| Conversion | `page-cro`, `conversion-flow-cro`, `conversion-tracking`, `attribution`, `ab-testing` | MoizIbnYousaf |
+| Conversion | `page-cro`, `conversion-flow-cro`, `conversion-tracking`, `ab-testing` | MoizIbnYousaf |
 | Copy & Content | `direct-response-copy`, `seo-content`, `lead-magnet` | MoizIbnYousaf |
 | Creative | `creative`, `image-gen`, `higgsfield-generate`, `brand-kit-playground`, `frontend-slides`, `video-content`, `remotion-video`, `text-to-speech` | MoizIbnYousaf |
-| Distribution | `content-atomizer`, `email-sequences`, `newsletter`, `send-email`, `social-campaign`, `typefully`, `postiz` | MoizIbnYousaf |
-| Foundation | `cmo`, `brand-voice`, `positioning-angles`, `audience-research`, `competitive-intel`, `landscape-scan`, `mktg-setup`, `document-review`, `create-skill` | MoizIbnYousaf |
+| Distribution | `email-sequences`, `send-email`, `social-campaign`, `postiz` | MoizIbnYousaf |
+| Foundation | `cmo`, `brand-voice`, `positioning-angles`, `audience-research`, `competitive-intel`, `landscape-scan`, `marketing-setup`, `document-review`, `create-skill` | MoizIbnYousaf |
 | Growth | `ads`, `churn-prevention`, `referral-program`, `free-tool-strategy`, `lead-generation`, `marketing-loops`, `startup-launcher` | MoizIbnYousaf |
 | Knowledge | `marketing-psychology` | MoizIbnYousaf |
-| SEO | `seo-audit`, `ai-seo`, `competitor-alternatives`, `off-page-seo`, `openseo`, `seo-machine` | MoizIbnYousaf |
-| Strategy | `keyword-research`, `launch-strategy`, `pricing-strategy`, `marketing-brief`, `reverse-engineer-marketing` | MoizIbnYousaf |
+| SEO | `seo-audit`, `ai-seo`, `off-page-seo`, `openseo` | MoizIbnYousaf |
+| Strategy | `pricing-strategy`, `reverse-engineer-marketing`, `marketing-teardown` | MoizIbnYousaf |

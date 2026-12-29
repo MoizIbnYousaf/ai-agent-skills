@@ -1,48 +1,42 @@
-name: Bug Report
-description: Report an issue with a skill or install flow
-title: '[Bug] '
+name: Bug report
+description: Something does not work
 labels: ['bug']
 body:
-  - type: input
-    id: skill
+  - type: textarea
+    id: what
     attributes:
-      label: Skill Name
-      description: Which skill has the issue?
-      placeholder: e.g., frontend-design
+      label: What happened, and what did you expect?
     validations:
       required: true
-
-  - type: textarea
-    id: description
-    attributes:
-      label: What happened?
-      description: Describe the bug
-    validations:
-      required: true
-
-  - type: textarea
-    id: expected
-    attributes:
-      label: Expected behavior
-      description: What should have happened?
-
-  - type: input
-    id: agent
-    attributes:
-      label: Agent
-      description: Which AI agent are you using?
-      placeholder: e.g., Claude Code, Cursor, Amp
 
   - type: input
     id: command
     attributes:
       label: Command
-      description: What command did you run?
-      placeholder: e.g., npx ai-agent-skills install frontend-design --agent cursor
+      placeholder: npx ai-agent-skills install frontend-design --agent cursor
+    validations:
+      required: true
 
   - type: textarea
-    id: logs
+    id: output
     attributes:
-      label: Relevant logs
-      description: Any error messages or output
+      label: Output
+      description: All of it, without anything private.
       render: shell
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What `npx ai-agent-skills version` says.
+    validations:
+      required: true
+
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: The system and the kind of processor, and your terminal if it is about the browser.
+      placeholder: macOS 15.5 on Apple silicon, Ghostty
+    validations:
+      required: true
