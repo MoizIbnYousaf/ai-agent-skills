@@ -38,7 +38,13 @@ priv fn bring_here(source: Source, also: Vec<str>) -> Download
     Download { source: source.clone(), path: whole }
 }
 
-priv fn has_folder(place: Download) -> bool needs { std.sys.Fs } { place.source.folder.is_empty() || skills.core.is_folder(std.path.join(place.path, place.source.folder)) }
+/// Whether the folder that the source names is there. In somebody else's repository it can be a link to any place on this
+/// computer: then it is not.
+priv fn has_folder(place: Download) -> bool needs { std.sys.Fs } {
+    if place.source.folder.is_empty() { return true }
+    let path = std.path.join(place.path, place.source.folder)
+    skills.core.is_folder(path) && (place.source.place is .Folder { .. } || skills.core.is_below(path, place.path))
+}
 
 priv fn look_into(place: Download) -> Opened needs { std.sys.Fs, skills.core.Interrupt } fails { skills.core.Problem } {
     let Download { source, path: root } = place.clone()

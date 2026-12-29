@@ -105,6 +105,7 @@ test "a link in somebody else's repository leads nowhere, in a folder of one's o
         s.commit(folder)?
         provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never, skills.core.Progress.Silent, Downloads.Git } {
             assert names_in(open(source_at("beta/tools")?, [])?.skills) == "fine"
+            assert (try open(source_at("beta/tools/skills")?, [])) is .Err(p) && p.message == "Subpath \"skills\" not found in repository"
             assert names_in(open(source_at("../upstream/beta/tools")?, [])?.skills) == "secret fine linked"
         }
     }
