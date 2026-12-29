@@ -87,26 +87,25 @@ priv fn put_in_place(copy: str, target: str) needs { std.sys.Fs } fails { std.sy
     remove_tree(aside)
 }
 
-/// Whether both folders hold the same skill: the same files with the same bytes. Links, empty folders, permissions and
-/// what other tools left there do not count.
-pub fn is_same_skill(a: str, b: str) -> bool needs { std.sys.Fs, Interrupt } fails { Problem } {
-    let (left, right) = (files_of(a)?, files_of(b)?)
+/// Whether `copy` still holds what `source` does: the same files with the same bytes. Links, empty folders, permissions
+/// and what other tools left there do not count, nor does the folder that `copy` is in, when `source` holds it.
+pub fn is_same_skill(source: str, copy: str) -> bool needs { std.sys.Fs, Interrupt } fails { Problem } {
+    let (left, right) = (files_of(source, std.path.parent(copy) ?? "")?, files_of(copy, "")?)
     if left.len() != right.len() { return false }
     for i in 0..left.len() {
         if left[i].path != right[i].path || left[i].size != right[i].size { return false }
     }
     for e in left {
         try {
-            if std.sys.Fs.read(std.path.join(a, e.path))? != std.sys.Fs.read(std.path.join(b, e.path))? { return false }
+            if std.sys.Fs.read(std.path.join(source, e.path))? != std.sys.Fs.read(std.path.join(copy, e.path))? { return false }
         } catch { io => fail file_problem("read", io.path, io.kind) }
     }
     true
 }
 
-priv fn files_of(folder: str) -> Vec<Entry> needs { std.sys.Fs, Interrupt } fails { Problem } {
-    let out: Vec<Entry> = []
-    for e in walk(folder, { e => belongs(e, .Agent) })? { if e.kind == .File { out.push(e.clone()) } }
-    out
+priv fn files_of(folder: str, except: str) -> Vec<Entry> needs { std.sys.Fs, Interrupt } fails { Problem } {
+    let wanted = walk(folder, { e => belongs(e, .Agent) && (e.kind != .Dir || !is_same_place(std.path.join(folder, e.path), except)) })?
+    [e.clone() for e in wanted if e.kind == .File]
 }
 
 /// Deletes the skill in `path`: only a real folder, strictly inside `folder`, that holds a `SKILL.md`.

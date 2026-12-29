@@ -17,7 +17,7 @@ pub fn Format.named(name: str) -> Format fails { Problem } {
 /// Prints `a`: a program gets all of it on standard output, a person gets problems and warnings on standard error.
 pub fn Answer.print(a: Answer, command: str, format: Format) needs { std.sys.Env, std.sys.Stdio } {
     match format {
-        .Json => std.sys.Stdio.write_out(a.json(command)) ?? ()
+        .Json => write(1, a.json(command))
         .Text => {
             let (out, err) = (Ink.of(1), Ink.of(2))
             for s in a.said {
@@ -45,7 +45,12 @@ priv fn Ink.of(stream: i32) -> Ink needs { std.sys.Env, std.sys.Stdio } { Ink { 
 /// Nothing but our own styles steers the terminal, wherever the line came from.
 priv fn Ink.write(i: Ink, line: str) needs { std.sys.Stdio } {
     let ready = if i.is_coloured { coloured(terminal.sanitize(line)) } else { clean(line) }
-    if i.stream == 1 { std.sys.Stdio.write_out("$ready\n") ?? () } else { std.sys.Stdio.write_err_bytes("$ready\n") ?? () }
+    write(i.stream, "$ready\n")
+}
+
+/// A reader who has gone, as in `| head`, is no reason to stop half-way.
+priv fn write(stream: i32, s: str) needs { std.sys.Stdio } {
+    if stream == 1 { std.sys.Stdio.write_out_no_sigpipe(s) ?? () } else { std.sys.Stdio.write_err_bytes_no_sigpipe(s) ?? () }
 }
 
 /// FORCE_COLOR decides first (`0` is off), then NO_COLOR, then whether the stream is a terminal.

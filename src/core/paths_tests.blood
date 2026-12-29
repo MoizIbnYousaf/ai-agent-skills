@@ -26,6 +26,9 @@ test "links are followed to tell what is inside a folder" {
         std.sys.Fs.symlink("$t/ab", "$t/a/out")?
         assert is_below("$t/a/b", "$t/a") && is_below("$t/a/not/yet", "$t/a")
         assert !is_below("$t/a", "$t/a") && !is_below("$t/ab", "$t/a") && !is_below("$t/a/out", "$t/a") && !is_below("$t/a/../ab", "$t/a")
+        check_output("$t/a", "$t/a")?
+        check_output("$t/a/new/deep", "$t/a")?
+        assert (try check_output("$t/a/out/new", "$t/a")) is .Err(p) && p.message == "Output path \"$t/a/out/new\" escapes the allowed root \"$t/a\"."
         assert is_same_place("$t/a/out", "$t/ab") && !is_same_place("$t/a", "$t/ab")
     }
 }
