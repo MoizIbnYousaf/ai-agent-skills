@@ -1,0 +1,62 @@
+/// Skills that do not work without other skills.
+namespace skills.catalog
+
+/// These skills and everything that they need, each one after what it needs. Only what is asked for has to be in order:
+/// a mistake somewhere else in the catalog stops nobody.
+pub fn Catalog.install_order(c: Catalog, names: Vec<str>) -> Vec<Skill> fails { skills.core.Problem } {
+    let order: Vec<Skill> = []
+    for name in names { c.add_in_order(c.wanted(name)?, [], mut order)? }
+    order
+}
+
+/// `trail` is the way from the skill that was asked for to this one.
+priv fn Catalog.add_in_order(c: Catalog, skill: Skill, trail: Vec<str>, mut order: Vec<Skill>) fails { skills.core.Problem } {
+    if order.any({ s => s.name == skill.name }) { return }
+    let way = trail.clone()
+    way.push(skill.name.clone())
+    for name in skill.depends_on {
+        if way.contains(name) { fail skills.core.Problem { code: .Catalog, message: cycle_text(way, name) } }
+        let .Some(needed) = c.find(name) else { fail skills.core.Problem { code: .Catalog, message: missing_text(skill.name, name) } }
+        c.add_in_order(needed, way, mut order)?
+    }
+    order.push(skill.clone())
+}
+
+/// The skills that need this one, by name.
+pub fn Catalog.needed_by(c: Catalog, name: str) -> Vec<str> {
+    let out = [s.name.clone() for s in c.skills if s.depends_on.contains(name)]
+    out.sort()
+    out
+}
+
+/// Everything that is wrong with what the skills need.
+priv fn dependency_mistakes(c: Catalog) -> Vec<str> {
+    let out: Vec<str> = []
+    for s in c.skills {
+        for name in s.depends_on {
+            if name == s.name { out.push("Skill \"${s.name}\" cannot require itself") } else if !c.has(name) { out.push(missing_text(s.name, name)) }
+        }
+    }
+    let done: Vec<str> = []
+    for s in c.skills { c.find_cycles(s, [], mut done, mut out) }
+    out
+}
+
+priv fn Catalog.find_cycles(c: Catalog, skill: Skill, trail: Vec<str>, mut done: Vec<str>, mut out: Vec<str>) {
+    if done.contains(skill.name) { return }
+    let way = trail.clone()
+    way.push(skill.name.clone())
+    for name in skill.depends_on {
+        if name == skill.name { continue }
+        if way.contains(name) { out.push(cycle_text(way, name)) } else if c.find(name) is .Some(needed) { c.find_cycles(needed, way, mut done, mut out) }
+    }
+    done.push(skill.name.clone())
+}
+
+priv fn missing_text(name: str, needed: str) -> str { "Skill \"$name\" requires unknown skill \"$needed\"" }
+
+/// `way` leads back to `name`, which is in it.
+priv fn cycle_text(way: Vec<str>, name: str) -> str {
+    let from = way.index_of(name) ?? 0
+    "Dependency cycle detected: ${std.text.join(way[from..].to_vec(), " -> ")} -> $name"
+}

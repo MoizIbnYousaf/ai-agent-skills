@@ -1,0 +1,89 @@
+/// `skills.json`: what a library offers.
+namespace skills.catalog
+
+pub struct Catalog {
+    pub library: Library
+    /// The file as it was read, so that saving can see whether somebody else changed it.
+    pub text: str
+    /// All of it, with the keys that this program does not know.
+    pub value: std.json.Value
+    pub version: str
+    pub updated: str
+    pub shelves: Vec<Shelf>
+    pub collections: Vec<Collection>
+    pub skills: Vec<Skill>
+    pub moved: Vec<Move>
+}
+
+/// The largest groups that skills stand in, `workAreas` in the file.
+@derive(Eq, Show)
+pub struct Shelf { pub id: str, pub title: str, pub description: str }
+
+pub fn Catalog.load(library: Library) -> Catalog needs { std.sys.Fs } fails { skills.core.Problem } {
+    try { Catalog.read(library, skills.core.read_text(library.skills_json())?)? } catch { p => fail skills.core.Problem {
+        code: .Catalog, message: "Failed to load skills.json: ${p.message}", hint: .Some("Fix ${library.skills_json()}, or restore it from Git.")
+    } }
+}
+
+pub fn Catalog.read(library: Library, text: str) -> Catalog fails { skills.core.Problem } {
+    let value = skills.core.parse_json(text)?
+    if !(value is .Object { .. }) { fail skills.core.problem("it is not a JSON object") }
+    Catalog.of(library, text, value)
+}
+
+/// The catalog that `value` describes. `text` is the file that it came from.
+priv fn Catalog.of(library: Library, text: str, value: std.json.Value) -> Catalog {
+    Catalog {
+        library: library.clone()
+        text: text.clone()
+        version: word(value, "version")
+        updated: word(value, "updated")
+        shelves: [read_shelf(s) for s in skills.core.items_at(value, "workAreas")]
+        collections: [read_collection(s) for s in skills.core.items_at(value, "collections")]
+        skills: [Skill.read(s) for s in skills.core.items_at(value, "skills")]
+        moved: read_moves(value)
+        value: value.clone()
+    }
+}
+
+priv fn read_shelf(value: std.json.Value) -> Shelf {
+    Shelf { id: word(value, "id"), title: word(value, "title"), description: word(value, "description") }
+}
+
+pub fn Catalog.find(c: Catalog, name: str) -> Option<Skill> {
+    for s in c.skills { if s.name == name { return .Some(s.clone()) } }
+    .None
+}
+
+pub fn Catalog.has(c: Catalog, name: str) -> bool { c.skills.any({ s => s.name == name }) }
+
+/// How many skills the library keeps copies of. The others come from their authors.
+pub fn Catalog.kept(c: Catalog) -> u64 { c.skills.filter({ s => s.tier == .House }).len() }
+
+/// Where the files of a skill are.
+@derive(Eq, Show)
+pub enum Files {
+    /// In the library, in this folder.
+    Kept { folder: str }
+    /// The library should have them in this folder, and does not.
+    Missing { folder: str }
+    /// With their author.
+    Elsewhere
+}
+
+/// A folder that is there counts, whatever the entry says. One that leads out of the library is refused.
+pub fn Catalog.files(c: Catalog, skill: Skill) -> Files needs { std.sys.Fs } fails { skills.core.Problem } {
+    let folder = std.path.normalize("${c.library.root}/${skill.folder()}")
+    if skills.core.kind_at(folder).is_some() {
+        if !skills.core.is_below(folder, c.library.root) { fail skills.core.problem("The library entry for \"${skill.name}\" points outside the library: $folder") }
+        return .Kept(folder)
+    }
+    if skill.tier == .Upstream && !skill.source.is_empty() { .Elsewhere } else { .Missing(folder) }
+}
+
+/// The skill with this name. When there is none, the problem says where it went or what was meant.
+pub fn Catalog.wanted(c: Catalog, name: str) -> Skill fails { skills.core.Problem } {
+    if c.find(name) is .Some(found) { return found }
+    if c.moved_to(name) is .Some(to) { fail skills.core.Problem { code: .Skill, message: moved_text(name, to), hint: .Some("Get it with `${install_command(to)}`.") } }
+    fail skills.core.Problem { code: .Skill, message: "Skill \"$name\" not found.", hint: suggestion(name, [s.name.clone() for s in c.skills]) }
+}

@@ -1,0 +1,73 @@
+namespace skills.catalog
+
+/// A catalog as versions 3 and 4 wrote it, with fields that are missing and mistakes that people make by hand.
+priv fn old_catalog() -> Catalog needs { std.sys.Fs } fails { skills.core.Problem } {
+    Catalog.read(Library.bundled("/library"), skills.core.read_text("test/fixtures/catalogs/old.json")?)?
+}
+
+priv fn names_of(skills: Vec<Skill>) -> str { std.text.join([s.name.clone() for s in skills], " ") }
+
+test "a field that an old entry does not have gets its usual value" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        let pdf = c.wanted("pdf")?
+        assert (pdf.tier, pdf.origin, pdf.trust, pdf.sync) == (.House, .Authored, .Verified, .Authored)
+        assert pdf.is_verified() && pdf.folder() == "skills/pdf" && pdf.install_source == ""
+        let forms = c.wanted("pdf-forms")?
+        assert (forms.tier, forms.origin, forms.trust, forms.sync) == (.Upstream, .Curated, .Listed, .Snapshot)
+        assert forms.install_source == "acme/skills" && forms.path == "" && forms.depends_on == ["pdf"]
+        let animate = c.wanted("animate")?
+        assert (animate.trust, animate.sync) == (.Reviewed, .Adapted)
+        assert c.wanted("ui-research")?.sync == .Mirror
+        assert c.wanted("loop")?.category == .None && c.wanted("animate")?.category == .Some(.Creative)
+        assert c.kept() == 1 && c.skills.len() == 9 && c.version == "4.2.0"
+    }
+}
+
+test "a file that cannot be read says which one and why" {
+    provide { std.sys.Host } {
+        assert (try Catalog.read(Library.bundled("/library"), "{\n  \"skills\": [}")) is .Err(p) && p.message.contains("line 2")
+        assert (try Catalog.load(Library.bundled("/nowhere"))) is .Err(p) && p.code == .Catalog && p.message.starts_with("Failed to load skills.json: Could not read /nowhere/skills.json")
+        assert Catalog.read(Library.bundled("/library"), "{\"skills\": 3, \"collections\": null}")?.skills.is_empty()
+        assert (try Catalog.read(Library.bundled("/library"), "[]")) is .Err(_)
+    }
+}
+
+test "a skill that is not there leads to the one that was meant or that it became" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert (try c.wanted("animte")) is .Err(p) && p.message == "Skill \"animte\" not found." && p.hint == .Some("Did you mean: animate?")
+        assert (try c.wanted("fade")) is .Err(p) && p.message == "fade is now part of animate." && p.hint == .Some("Get it with `npx ai-agent-skills install animate`.")
+        assert (try c.wanted("quite-different")) is .Err(p) && p.hint == .None && p.code == .Skill
+    }
+}
+
+test "the files of a skill are in its library when they are there, whatever its entry says" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let c = Catalog.load(Library.bundled(s.library))?
+        assert c.files(c.wanted("release-notes")?)? == .Kept("${s.library}/skills/release-notes")
+        assert c.files(c.wanted("log-reader")?)? == .Elsewhere
+        s.write("library/skills/log-reader/SKILL.md", "here")?
+        assert c.files(c.wanted("log-reader")?)? == .Kept("${s.library}/skills/log-reader")
+        assert c.files(Skill { name: "lost" })? == .Missing("${s.library}/skills/lost")
+        for path in [".", "skills/..", "..", "../home"] {
+            assert (try c.files(Skill { name: "odd", path: path.clone(), tier: .Upstream, source: "a/b" })) is .Err(p) && p.message.starts_with("The library entry for \"odd\" points outside the library: ")
+        }
+        std.sys.Fs.symlink(s.home, "${s.library}/skills/link")?
+        assert (try c.files(Skill { name: "link" })) is .Err(_)
+    }
+}
+
+test "a library of one's own is a folder with a catalog and settings" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        assert Library.own(s.library).is_none()
+        s.write("library/.ai-agent-skills/config.json", "{\"libraryName\": \"Our Team\", \"librarySlug\": \"our-team\"}")?
+        assert Library.own(s.library) is .Some(l) && l.kind is .Own { name, slug } && name == "Our Team" && slug == "our-team"
+        s.write("library/.ai-agent-skills/config.json", "{ broken")?
+        assert Library.own(s.library) is .Some(l) && l.kind is .Own { name, .. } && name == ""
+    }
+}

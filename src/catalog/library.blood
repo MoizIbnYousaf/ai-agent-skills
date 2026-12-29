@@ -1,0 +1,36 @@
+namespace skills.catalog
+
+/// A folder with a `skills.json`.
+pub struct Library { pub root: str, pub kind: Library.Kind }
+
+pub enum Library.Kind {
+    /// The one that comes with this program, or a checkout of it.
+    Bundled
+    /// One that somebody made with `init-library`. Its name and short name are "" when its settings do not say them.
+    Own { name: str, slug: str }
+}
+
+const SETTINGS: str = ".ai-agent-skills/config.json"
+
+pub fn Library.bundled(root: str) -> Library { Library { root: root.clone(), kind: .Bundled } }
+
+/// The library that somebody made in exactly this folder, or `.None`.
+pub fn Library.own(root: str) -> Option<Library> needs { std.sys.Fs } {
+    if !skills.core.is_file("$root/skills.json") || !skills.core.is_file("$root/$SETTINGS") { return .None }
+    // Without readable settings it is still a library, only one without a name.
+    let settings = try { skills.core.parse_json(skills.core.read_text("$root/$SETTINGS")?)? } catch { skills.core.Problem { .. } => .Null }
+    let name = skills.core.text_at(settings, "libraryName") ?? ""
+    let slug = skills.core.text_at(settings, "librarySlug") ?? ""
+    .Some(Library { root: root.clone(), kind: .Own { name, slug } })
+}
+
+pub fn Library.is_own(l: Library) -> bool {
+    match l.kind {
+        .Own { .. } => true
+        .Bundled => false
+    }
+}
+
+pub fn Library.skills_json(l: Library) -> str { "${l.root}/skills.json" }
+pub fn Library.readme(l: Library) -> str { "${l.root}/README.md" }
+pub fn Library.work_areas(l: Library) -> str { "${l.root}/WORK_AREAS.md" }

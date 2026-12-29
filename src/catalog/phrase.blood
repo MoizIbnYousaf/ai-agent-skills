@@ -1,0 +1,74 @@
+/// Words in a text, whatever their capitals.
+namespace skills.catalog
+
+/// A part of a text, in bytes.
+@derive(Copy, Eq, Show)
+pub struct Span { pub start: u64, pub end: u64 }
+
+/// A text, and the same text in small letters with every letter in the same place.
+pub struct Phrase { pub text: str, pub small: str }
+
+pub fn Phrase.of(text: str) -> Phrase {
+    let small = std.text.lower(text)
+    Phrase { text: text.clone(), small: if small.len() == text.len() { small } else { lower_in_place(text) } }
+}
+
+/// Small letters, except for the few that would take more or less room than their capitals.
+priv fn lower_in_place(text: str) -> str {
+    let out = ""
+    for c in text.chars() {
+        let (letter, small) = (std.text.from_scalar(c), std.text.from_scalar(std.text.lower_char(c)))
+        out.push(if small.len() == letter.len() { small } else { letter })
+    }
+    out
+}
+
+/// Whether `word` is one of its words.
+pub fn Phrase.has(p: Phrase, word: str) -> bool {
+    let from: u64 = 0
+    while p.next_start(word, from) is .Some(at) {
+        let end = at + word.len()
+        if end == p.small.len() || !is_letter(std.text.decode_char(p.small, end).c) { return !word.contains("-") }
+        from = end
+    }
+    false
+}
+
+/// Where a word of it starts with `word`.
+pub fn Phrase.starting(p: Phrase, word: str) -> Option<u64> { p.next_start(word, 0) }
+
+/// Where `word` is, also in the middle of a word.
+pub fn Phrase.inside(p: Phrase, word: str) -> Option<u64> { (try p.small.find(word)).ok() }
+
+priv fn Phrase.next_start(p: Phrase, word: str, first: u64) -> Option<u64> {
+    let from = first
+    while (try p.small.find_from(word, from)) is .Ok(at) {
+        if p.starts_word(at) || !is_letter(std.text.decode_char(word, 0).c) { return .Some(at) }
+        from = at + 1
+    }
+    .None
+}
+
+/// Whether no letter stands before `at`.
+pub fn Phrase.starts_word(p: Phrase, at: u64) -> bool {
+    at == 0 || !is_letter(std.text.decode_char(p.small, p.small.floor_char_boundary(at - 1)).c)
+}
+
+priv fn is_letter(c: std.text.Char) -> bool { std.text.is_alphanumeric(c) }
+
+/// All of it behind a short word that says what it is: `tag expo`.
+pub fn Phrase.reason(p: Phrase, kind: str, word: str) -> Option<Reason> {
+    let before = kind.len() + 1
+    let at = p.starting(word) ?? p.inside(word) ?? 0
+    .Some(Reason { text: "$kind ${p.text}", word: .Some(Span { start: before + at, end: before + at + word.len() }) })
+}
+
+/// The text from a word or two before `word`.
+pub fn Phrase.excerpt(p: Phrase, word: str) -> Reason {
+    let at = p.starting(word) ?? p.inside(word) ?? 0
+    if at < 14 { return Reason { text: p.text.clone(), word: .Some(Span { start: at, end: at + word.len() }) } }
+    let space = p.text.find_from(" ", p.text.floor_char_boundary(at - 12)) ?? at
+    let from = if space < at { space + 1 } else { at }
+    let start = "…".len() + at - from
+    Reason { text: "…${p.text[from..]}", word: .Some(Span { start, end: start + word.len() }) }
+}

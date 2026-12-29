@@ -1,0 +1,57 @@
+/// Which skills the curators back most, and which ones stand near each other.
+namespace skills.catalog
+
+/// The skills with those first that the curators back most. Being in a collection counts more than everything else, and
+/// skills that count the same keep the order in which the collections have them.
+pub fn Catalog.by_curation(c: Catalog, skills: Vec<Skill>) -> Vec<Skill> {
+    let places = places_in(c)
+    let ranked = [(rank_of(s, places), s.clone()) for s in skills]
+    ranked.sort_by { a, b => a.0.before(b.0) }
+    [s for (_, s) in move ranked]
+}
+
+/// How much the curators back a skill. The higher one of two comes first.
+priv struct Rank { score: u64, place: u64, title: str }
+
+priv fn Rank.before(a: Rank, b: Rank) -> Ordering {
+    if a.score != b.score { return b.score.cmp(a.score) }
+    if a.place != b.place { return a.place.cmp(b.place) }
+    skills.core.collate(a.title, b.title)
+}
+
+priv fn rank_of(s: Skill, places: Map<str, u64>) -> Rank {
+    let score: u64 = match s.origin {
+        .Authored => 240
+        .Adapted => 160
+        .Curated => 80
+    }
+    let place = places.get_cloned(s.name)
+    if place.is_some() { score += 1000 }
+    if s.featured { score += 400 }
+    if s.is_verified() { score += 360 } else if s.featured { score += 180 }
+    Rank { score, place: place ?? 0, title: title_of(s.name) }
+}
+
+/// Where each skill stands when all collections are put one after the other.
+priv fn places_in(c: Catalog) -> Map<str, u64> {
+    let places: Map<str, u64> = Map.new()
+    for k in c.collections { for name in k.skills { if !places.contains(name) { places.insert(name.clone(), places.len()) } } }
+    places
+}
+
+/// Skills to look at next: from the same shelf first, then from the same collections.
+pub fn Catalog.similar(c: Catalog, skill: Skill, most: u64) -> Vec<Skill> {
+    let companions: Vec<str> = []
+    for k in c.collections_with(skill.name) { for name in k.skills { companions.push(name.clone()) } }
+    let near = [(closeness(s, skill, companions), s.clone()) for s in c.by_curation(c.skills) if s.name != skill.name && (s.shelf == skill.shelf || companions.contains(s.name))]
+    near.sort_by { a, b => b.0.cmp(a.0) }
+    [s.clone() for (_, s) in near[..std.num.min(most, near.len())]]
+}
+
+priv fn closeness(s: Skill, to: Skill, companions: Vec<str>) -> u64 {
+    let total: u64 = 0
+    if s.shelf == to.shelf { total += 2000 }
+    if companions.contains(s.name) { total += 1400 }
+    if s.source == to.source { total += 250 }
+    total
+}

@@ -1,0 +1,99 @@
+namespace skills.catalog
+
+/// One entry of `skills.json`, with the values that a missing or unknown field stands for.
+pub struct Skill {
+    pub name: str
+    pub description: str = ""
+    /// `.None` when the entry names no category that there is.
+    pub category: Option<Category> = .None
+    /// The id of its shelf, `workArea` in the file.
+    pub shelf: str = ""
+    pub branch: str = ""
+    pub author: str = ""
+    /// The repository it came from, `owner/repo`.
+    pub source: str = ""
+    pub license: str = ""
+    pub tier: Tier = .House
+    /// What to give to `install` to get it from its author: `owner/repo/folder`.
+    pub install_source: str = ""
+    pub source_url: str = ""
+    /// Its folder in the library as the entry says it, or "". See `Skill.folder`.
+    pub path: str = ""
+    /// The skills that it does not work without, `requires` in the file.
+    pub depends_on: Vec<str> = []
+    pub tags: Vec<str> = []
+    pub labels: Vec<str> = []
+    pub featured: bool = false
+    pub origin: Origin = .Curated
+    pub trust: Trust = .Listed
+    pub sync: SyncMode = .Snapshot
+    pub why_here: str = ""
+    pub notes: str = ""
+    pub last_verified: str = ""
+    pub last_curated: str = ""
+    pub last_updated: str = ""
+}
+
+/// The repository of the library that comes with this program.
+pub const OWN_REPOSITORY: str = "MoizIbnYousaf/Ai-Agent-Skills"
+
+pub fn Skill.read(entry: std.json.Value) -> Skill {
+    let name = word(entry, "name")
+    let source = word(entry, "source")
+    let featured = skills.core.flag_at(entry, "featured") ?? false
+    let is_verified = skills.core.flag_at(entry, "verified") ?? false
+    let origin = Origin.named(word(entry, "origin")) ?? (if source == OWN_REPOSITORY { .Authored } else { .Curated })
+    let tier = Tier.named(word(entry, "tier")) ?? (if skills.core.flag_at(entry, "vendored") == .Some(false) { .Upstream } else { .House })
+    let install_source = word(entry, "installSource").trim()
+    Skill {
+        description: word(entry, "description")
+        category: Category.named(word(entry, "category"))
+        shelf: word(entry, "workArea")
+        branch: word(entry, "branch")
+        author: word(entry, "author")
+        license: word(entry, "license")
+        install_source: if install_source.is_empty() && tier == .Upstream { source.clone() } else { install_source }
+        source_url: word(entry, "sourceUrl")
+        path: skills.core.text_at(entry, "path") ?? (if tier == .House { "skills/$name" } else { "" })
+        depends_on: tidy(skills.core.texts_at(entry, "requires"))
+        tags: skills.core.texts_at(entry, "tags")
+        labels: skills.core.texts_at(entry, "labels")
+        trust: Trust.named(word(entry, "trust")) ?? (if is_verified { .Verified } else if featured { .Reviewed } else { .Listed })
+        sync: SyncMode.named(word(entry, "syncMode")) ?? usual_sync(origin)
+        why_here: word(entry, "whyHere")
+        notes: word(entry, "notes")
+        last_verified: word(entry, "lastVerified")
+        last_curated: word(entry, "lastCurated")
+        last_updated: word(entry, "lastUpdated")
+        name, source, featured, origin, tier
+    }
+}
+
+/// The text at `key`, or "".
+priv fn word(value: std.json.Value, key: str) -> str { skills.core.text_at(value, key) ?? "" }
+
+priv fn usual_sync(origin: Origin) -> SyncMode {
+    match origin {
+        .Authored => .Authored
+        .Adapted => .Adapted
+        .Curated => .Snapshot
+    }
+}
+
+/// The items without spaces around them, without empty and repeated ones.
+pub fn tidy(items: Vec<str>) -> Vec<str> {
+    let out: Vec<str> = []
+    for item in items {
+        let plain = item.trim()
+        if !plain.is_empty() && !out.contains(plain) { out.push(plain) }
+    }
+    out
+}
+
+pub fn Skill.is_verified(s: Skill) -> bool { s.trust == .Verified }
+
+/// Where its files are, or would be, below the library.
+pub fn Skill.folder(s: Skill) -> str {
+    let said = s.path.trim().replace("\\", "/")
+    if said.is_empty() { "skills/${s.name}" } else { said }
+}

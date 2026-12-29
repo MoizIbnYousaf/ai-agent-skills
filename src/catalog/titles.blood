@@ -1,0 +1,41 @@
+/// Names of skills, shelves, branches and repositories as a person reads them.
+namespace skills.catalog
+
+const WORDS: [str; 14] = ["AI", "CI", "Docs", "DOCX", "Figma", "Jira", "LLMs", "MCP", "OpenAI", "PDF", "PPTX", "QA", "UI", "XLSX"]
+
+/// `pdf-tools` as `PDF Tools`.
+pub fn title_of(slug: str) -> str { std.text.join([title_of_word(w) for w in slug.split("-") if !w.is_empty()], " ") }
+
+priv fn title_of_word(word: str) -> str {
+    for known in WORDS { if std.text.eq_ignore_ascii_case(known, word) { return known.clone() } }
+    let first = std.text.next_grapheme(word, 0)
+    "${std.text.upper(word[..first])}${word[first..]}"
+}
+
+/// Who wrote the skills in a repository. For one that is not listed here, its owner's name on GitHub.
+const AUTHORS: [(str, str); 11] = [
+    ("cursor/plugins", "Lauren Tan"),
+    ("emilkowalski/skills", "Emil Kowalski"),
+    ("mattpocock/skills", "Matt Pocock"),
+    ("MoizIbnYousaf/Ai-Agent-Skills", "Moiz"),
+    ("MoizIbnYousaf/marketing-cli", "Moiz"),
+    ("anthropics/skills", "Anthropic"),
+    ("anthropics/claude-code", "Anthropic Claude Code"),
+    ("openai/skills", "OpenAI"),
+    ("wshobson/agents", "wshobson"),
+    ("ComposioHQ/awesome-claude-skills", "Composio"),
+    ("shadcn-ui/ui", "shadcn"),
+]
+
+pub fn author_of(source: str) -> str {
+    for (repository, author) in AUTHORS { if repository == source { return author.clone() } }
+    source.split("/")[0].clone()
+}
+
+/// The title that the catalog gives a shelf. One that it does not list is named after its id.
+pub fn Catalog.shelf_title(c: Catalog, id: str) -> str {
+    for shelf in c.shelves { if shelf.id == id && !shelf.title.is_empty() { return shelf.title.clone() } }
+    if id.trim().is_empty() { "Other" } else { title_of(id) }
+}
+
+pub fn branch_title(branch: str) -> str { if branch.trim().is_empty() { "Misc" } else { title_of(branch) } }

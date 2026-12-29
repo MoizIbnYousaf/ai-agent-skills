@@ -1,0 +1,40 @@
+namespace skills.catalog
+
+test "the skills that the curators back most come first" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert names_of(c.select(Filter {})?.skills) == "pdf animate code-review loop page-builder pdf-forms remotion-video security-code-review ui-research"
+    }
+}
+
+test "a filter keeps what fits, whatever the capitals" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert names_of(c.select(Filter { category: .Some("Document") })?.skills) == "pdf pdf-forms"
+        assert names_of(c.select(Filter { shelf: .Some("FRONTEND"), category: .Some("development") })?.skills) == "code-review page-builder security-code-review"
+        assert names_of(c.select(Filter { shelf: .Some("attic-rooms") })?.skills) == "remotion-video"
+        assert names_of(c.select(Filter { tags: ["springs", "FORMS"] })?.skills) == "pdf animate"
+        assert c.select(Filter { tags: ["none"] })?.skills.is_empty()
+        let set = c.select(Filter { collection: .Some("web-product"), category: .Some("creative") })?
+        assert names_of(set.skills) == "animate" && set.collection is .Some(k) && k.title == "Build Apps" && set.note.is_some()
+        assert names_of(c.select(Filter { collection: .Some("docs-and-research") })?.skills) == "pdf code-review"
+    }
+}
+
+test "a filter that names nothing is a mistake" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert (try c.select(Filter { category: .Some("documents") })) is .Err(p) && p.message == "Unknown category \"documents\"" && p.hint == .Some("Did you mean: document? Expected one of: development, document, creative, business, productivity.")
+        assert (try c.select(Filter { shelf: .Some("kitchen") })) is .Err(p) && p.message == "Unknown work area \"kitchen\"" && p.hint == .Some("Expected one of: frontend, docs, attic-rooms.")
+        assert (try c.select(Filter { collection: .Some("nope") })) is .Err(p) && p.code == .Collection
+    }
+}
+
+test "similar skills stand on the same shelf, then in the same collections" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert names_of(c.similar(c.wanted("code-review")?, 3)) == "animate page-builder security-code-review"
+        assert names_of(c.similar(c.wanted("pdf")?, 9)) == "pdf-forms code-review"
+        assert c.similar(c.wanted("remotion-video")?, 9).is_empty()
+    }
+}

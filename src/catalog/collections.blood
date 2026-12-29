@@ -1,0 +1,70 @@
+/// Sets of skills that go together, and the names that they had in older versions.
+namespace skills.catalog
+
+@derive(Eq, Show)
+pub struct Collection {
+    pub id: str
+    pub title: str
+    pub description: str
+    /// The names of its skills, in the order in which somebody should meet them.
+    pub skills: Vec<str>
+}
+
+priv fn read_collection(value: std.json.Value) -> Collection {
+    let id = word(value, "id")
+    Collection {
+        title: skills.core.text_at(value, "title") ?? title_of(id)
+        description: word(value, "description")
+        skills: skills.core.texts_at(value, "skills")
+        id
+    }
+}
+
+/// Where to start in it.
+pub fn Collection.first(c: Collection) -> Vec<str> { [name.clone() for name in c.skills[..std.num.min(3, c.skills.len())]] }
+
+/// Its skills, in its own order. Names that the catalog does not have are left out.
+pub fn Catalog.skills_in(c: Catalog, collection: Collection) -> Vec<Skill> {
+    let out: Vec<Skill> = []
+    for name in collection.skills { if c.find(name) is .Some(s) { out.push(s) } }
+    out
+}
+
+pub fn Catalog.collections_with(c: Catalog, name: str) -> Vec<Collection> { c.collections.filter({ k => k.skills.contains(name) }) }
+
+/// An id that a collection had before 5.0, and the one it has now, or "".
+priv struct OldId { id: str, now: str, more: str = "" }
+
+const OLD_IDS: [OldId; 7] = [
+    OldId { id: "web-product", now: "build-apps" },
+    OldId { id: "mobile-expo", now: "build-apps", more: " Use tags like \"expo\" when you want the mobile slice." },
+    OldId { id: "backend-systems", now: "build-systems" },
+    OldId { id: "quality-workflows", now: "test-and-debug" },
+    OldId { id: "docs-files", now: "docs-and-research" },
+    OldId { id: "business-research", now: "" },
+    OldId { id: "creative-media", now: "" },
+]
+
+/// A collection that somebody asked for, and a line for them when it had another id.
+pub struct FoundCollection { pub collection: Collection, pub note: Option<str> }
+
+/// Finds a collection by its id, also by the one that it had in an older version.
+pub fn Catalog.collection(c: Catalog, id: str) -> FoundCollection fails { skills.core.Problem } {
+    if c.collection_with_id(id) is .Some(collection) { return FoundCollection { collection, note: .None } }
+    for old in OLD_IDS {
+        if old.id != id { continue }
+        if old.now.is_empty() { fail collection_problem("Collection \"$id\" is no longer a top-level collection. Use search or tags for those skills.") }
+        let .Some(collection) = c.collection_with_id(old.now) else {
+            fail collection_problem("Collection \"$id\" now maps to \"${old.now}\", but that collection is missing from skills.json.")
+        }
+        return FoundCollection { collection, note: .Some("Collection \"$id\" now maps to \"${old.now}\".${old.more}") }
+    }
+    fail unknown("collection", id, [k.id.clone() for k in c.collections], .Collection, "Run `npx ai-agent-skills collections` to inspect valid collection ids.")
+}
+
+priv fn Catalog.collection_with_id(c: Catalog, id: str) -> Option<Collection> {
+    for k in c.collections { if k.id == id { return .Some(k.clone()) } }
+    .None
+}
+
+priv fn collection_problem(message: str) -> skills.core.Problem { skills.core.Problem { code: .Collection, message: message.clone() } }
