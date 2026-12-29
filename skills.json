@@ -1,7 +1,7 @@
 {
-  "version": "5.2.0",
-  "updated": "2026-12-21",
-  "total": 225,
+  "version": "6.0.0",
+  "updated": "2026-12-29",
+  "total": 211,
   "workAreas": [
     {
       "id": "frontend",
@@ -144,23 +144,18 @@
         "audience-research",
         "competitive-intel",
         "landscape-scan",
-        "mktg-setup",
+        "marketing-setup",
         "document-review",
         "create-skill",
-        "keyword-research",
-        "launch-strategy",
         "pricing-strategy",
-        "marketing-brief",
         "reverse-engineer-marketing",
+        "marketing-teardown",
         "direct-response-copy",
         "seo-content",
         "lead-magnet",
-        "content-atomizer",
         "email-sequences",
-        "newsletter",
         "send-email",
         "social-campaign",
-        "typefully",
         "postiz",
         "creative",
         "image-gen",
@@ -172,14 +167,11 @@
         "text-to-speech",
         "seo-audit",
         "ai-seo",
-        "competitor-alternatives",
         "off-page-seo",
         "openseo",
-        "seo-machine",
         "page-cro",
         "conversion-flow-cro",
         "conversion-tracking",
-        "attribution",
         "ab-testing",
         "ads",
         "churn-prevention",
@@ -262,25 +254,19 @@
       "description": "Emil Kowalski's skills for motion, polish and interface craft.",
       "skills": [
         "emil-design-eng",
-        "animate",
         "animate-expo",
-        "animation-performance",
         "animation-vocabulary",
         "apple-design",
         "ask-emil",
         "ask-sonner",
         "break-ui",
         "choreograph",
-        "find-animation-opportunities",
         "fix-layout-shift",
         "gestures",
         "improve-animations",
-        "interrupt-ui",
         "learn-taste",
         "mobile-native",
         "pick-ui-library",
-        "remove-animations",
-        "review-animations",
         "ui-research",
         "write-swift"
       ]
@@ -321,6 +307,72 @@
         "wait-what",
         "writing-for-agents"
       ]
+    }
+  ],
+  "moved": [
+    {
+      "from": "emilkowalski/skills/skills/animate",
+      "to": "emil-design-eng"
+    },
+    {
+      "from": "emilkowalski/skills/skills/review-animations",
+      "to": "improve-animations"
+    },
+    {
+      "from": "emilkowalski/skills/skills/find-animation-opportunities",
+      "to": "improve-animations"
+    },
+    {
+      "from": "emilkowalski/skills/skills/remove-animations",
+      "to": "improve-animations"
+    },
+    {
+      "from": "emilkowalski/skills/skills/interrupt-ui",
+      "to": "improve-animations"
+    },
+    {
+      "from": "emilkowalski/skills/skills/animation-performance",
+      "to": "improve-animations"
+    },
+    {
+      "from": "MoizIbnYousaf/marketing-cli/skills/mktg-setup",
+      "to": "marketing-setup"
+    },
+    {
+      "from": "MoizIbnYousaf/marketing-cli/skills/keyword-research",
+      "to": "seo-content"
+    },
+    {
+      "from": "MoizIbnYousaf/marketing-cli/skills/competitor-alternatives",
+      "to": "seo-content"
+    },
+    {
+      "from": "MoizIbnYousaf/marketing-cli/skills/seo-machine",
+      "to": "seo-content"
+    },
+    {
+      "from": "MoizIbnYousaf/marketing-cli/skills/launch-strategy",
+      "to": "startup-launcher"
+    },
+    {
+      "from": "MoizIbnYousaf/marketing-cli/skills/content-atomizer",
+      "to": "social-campaign"
+    },
+    {
+      "from": "MoizIbnYousaf/marketing-cli/skills/typefully",
+      "to": "social-campaign"
+    },
+    {
+      "from": "MoizIbnYousaf/marketing-cli/skills/newsletter",
+      "to": "email-sequences"
+    },
+    {
+      "from": "MoizIbnYousaf/marketing-cli/skills/attribution",
+      "to": "conversion-tracking"
+    },
+    {
+      "from": "MoizIbnYousaf/marketing-cli/skills/marketing-brief",
+      "to": "cmo"
     }
   ],
   "skills": [
@@ -520,7 +572,7 @@
       "branch": "Files & Docs",
       "author": "anthropics",
       "source": "anthropics/skills",
-      "license": "Apache-2.0",
+      "license": "Not stated",
       "featured": true,
       "verified": true,
       "origin": "curated",
@@ -1062,7 +1114,7 @@
     },
     {
       "name": "emil-design-eng",
-      "description": "Use when the task needs sharper UI polish, motion judgment, spacing, or design-engineering craft.",
+      "description": "Build and polish UI motion and the invisible details that make an interface feel great. Decides whether something should animate, then picks the tool, properties, easing, duration, and exit, and writes it. Use when adding or changing an animation, transition, hover or press state, when polishing a popover, dropdown, tooltip, modal, toast, button, or card, or when asked what would make a component or page feel better. For React Native use animate-expo.",
       "category": "development",
       "workArea": "frontend",
       "branch": "Design Engineering",
@@ -2107,7 +2159,7 @@
     },
     {
       "name": "cmo",
-      "description": "Senior marketing operator and orchestrator across the full marketing playbook: brand memory, strategy, copy, SEO, ads, email, social, launches, and video. Answers: what should we do next, which skill fits this goal, and is the plan ready to ship? For a standalone brief, see marketing-brief. For recurring scheduled jobs, see marketing-loops.",
+      "description": "Run project marketing from goal to measured result: diagnose bottlenecks, pick one move, draft 1-page marketing briefs, ship, and measure. Use for: grow this, next steps, marketing brief. For schedules, see marketing-loops.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Foundation",
@@ -2115,11 +2167,11 @@
       "source": "MoizIbnYousaf/marketing-cli",
       "license": "MIT",
       "tags": [
-        "marketing",
         "cmo",
         "what should I do",
         "marketing plan",
-        "next steps"
+        "next steps",
+        "marketing brief"
       ],
       "featured": true,
       "verified": false,
@@ -2137,7 +2189,7 @@
     },
     {
       "name": "brand-voice",
-      "description": "Define, extract, or auto-scrape a brand voice profile into brand/voice-profile.md. Answers: why does our copy sound generic or inconsistent, and what tone rules should every channel follow? Run first for a new project. For visual style and image prompts, see creative. For auditing all brand files, see document-review.",
+      "description": "Capture how the brand sounds in brand/voice-profile.md from existing writing, site copy, or Q&A so copy stops sounding generic or AI-written. Answers: how do we write? For spoken audio, see text-to-speech.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Foundation",
@@ -2166,7 +2218,7 @@
     },
     {
       "name": "positioning-angles",
-      "description": "Find sharp differentiation angles, value propositions, and messaging hooks so a product stands out in a crowded market. Answers: why should a buyer pick us over the default alternative or doing nothing? For persona research first, see audience-research. For pricing and offer structure, see pricing-strategy.",
+      "description": "Develop differentiated positioning angles with proof and headlines, recommend one, and write brand/positioning.md. Use for: value prop, what makes us different. For buyers, see audience-research. For copy, see direct-response-copy.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Foundation",
@@ -2195,7 +2247,7 @@
     },
     {
       "name": "audience-research",
-      "description": "Build buyer personas, ICP profiles, and switching-dynamics maps from research. Answers: who should we sell to first, what triggers them to switch, and where do they hang out? Writes brand/audience.md. For finding a named prospect CSV, see lead-generation. For crafting the value hook, see positioning-angles.",
+      "description": "Discover who buys, what triggers their search, where they gather, and the exact words they use; writes brand/audience.md with sourced quotes. Answers: who is our buyer? For outbound lists, see lead-generation.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Foundation",
@@ -2225,7 +2277,7 @@
     },
     {
       "name": "competitive-intel",
-      "description": "Produce a structured competitor snapshot, positioning gap map, and landscape matrix. Answers: who else solves this, where are rivals crowded, and how are we different? For a dated teardown of how one competitor actually grew, see reverse-engineer-marketing. For SEO comparison pages, see competitor-alternatives.",
+      "description": "Map who buyers compare you against: pricing, positioning, customer complaints, and openings; writes brand/competitors.md and tracks changes. For ad/funnel breakdowns, see marketing-teardown. For vs pages, see seo-content.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Foundation",
@@ -2235,8 +2287,9 @@
       "tags": [
         "competitors",
         "competitive analysis",
-        "competitor teardown",
-        "market landscape"
+        "market landscape",
+        "search the web for",
+        "research this company"
       ],
       "featured": true,
       "verified": false,
@@ -2254,7 +2307,7 @@
     },
     {
       "name": "landscape-scan",
-      "description": "Scan the live market landscape to write brand/landscape.md with ecosystem maps, recent shifts, and a Claims Blacklist that gates all content. Answers: what actually changed recently and which claims are safe to make? For deep single-competitor growth teardowns, see reverse-engineer-marketing. For positioning angles, see positioning-angles.",
+      "description": "Research current market ground truth and write brand/landscape.md with a Claims Blacklist to prevent false copy. Use for: market changes, fact-checking claims before launch. For rival pricing, see competitive-intel.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Foundation",
@@ -2283,8 +2336,8 @@
       "labels": []
     },
     {
-      "name": "mktg-setup",
-      "description": "Run the first-run conversational onboarding wizard to initialize brand/ files and cmo-preferences.md when a project has no brand memory yet. Answers: which starter files and integrations should we set up first? For auditing an already-populated brand/, see document-review. For voice-only setup, see brand-voice.",
+      "name": "marketing-setup",
+      "description": "Onboard any shop, business, or app in one short conversation: read the site or repo, establish core brand memory, connect accounts, and ship the first post. Use for: set up marketing, onboard me. After first post, see cmo.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Foundation",
@@ -2293,20 +2346,20 @@
       "license": "MIT",
       "tags": [
         "set up marketing",
+        "set up the marketing for this",
         "start marketing",
-        "marketing wizard",
-        "first time using marketing-cli",
-        "I just installed marketing-cli"
+        "marketing setup",
+        "I just installed this"
       ],
       "featured": true,
       "verified": false,
       "origin": "curated",
       "trust": "reviewed",
       "syncMode": "live",
-      "sourceUrl": "https://github.com/MoizIbnYousaf/marketing-cli/tree/main/skills/mktg-setup",
-      "whyHere": "First-run setup for a project that has no brand files yet.",
+      "sourceUrl": "https://github.com/MoizIbnYousaf/marketing-cli/tree/main/skills/marketing-setup",
+      "whyHere": "First conversation for a project that has no brand files yet.",
       "vendored": false,
-      "installSource": "MoizIbnYousaf/marketing-cli/skills/mktg-setup",
+      "installSource": "MoizIbnYousaf/marketing-cli/skills/marketing-setup",
       "tier": "upstream",
       "distribution": "live",
       "notes": "",
@@ -2314,7 +2367,7 @@
     },
     {
       "name": "document-review",
-      "description": "Audit brand/ files for completeness, freshness, staleness, and cross-file contradictions, returning per-file scores and next-skill fixes. Answers: is our brand memory trustworthy before launching a campaign? For first-time setup, see mktg-setup. For editing individual voice rules, see brand-voice.",
+      "description": "Read-only audit of brand/ files for staleness, contradictions, unsourced claims, and site drift before building on them. Answers: can we trust our brand notes? For initial setup, see marketing-setup.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Foundation",
@@ -2344,7 +2397,7 @@
     },
     {
       "name": "create-skill",
-      "description": "Author and register a new marketing skill for the mktg playbook with valid frontmatter, brand I/O, and routing metadata. Answers: should this repeated workflow become a reusable skill or stay a one-off prompt? For editing existing brand docs, see document-review. Not for general software coding skills.",
+      "description": "Turn a recurring marketing workflow into a marketing-cli skill: author SKILL.md, register it, and verify with a cold zero-context agent. Answers: skill or one-off prompt? For scheduled jobs, see marketing-loops.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Foundation",
@@ -2373,68 +2426,8 @@
       "labels": []
     },
     {
-      "name": "keyword-research",
-      "description": "Discover, validate, cluster, and prioritize SEO topics and search intent into brand/keyword-plan.md. Answers: what should we write about next and which keywords actually deserve a page? Prefer openseo for measured volume and KD when connected. For building a batch page roadmap, see seo-machine. For writing one article, see seo-content.",
-      "category": "business",
-      "workArea": "marketing",
-      "branch": "Strategy",
-      "author": "MoizIbnYousaf",
-      "source": "MoizIbnYousaf/marketing-cli",
-      "license": "MIT",
-      "tags": [
-        "keywords",
-        "keyword research",
-        "SEO topics",
-        "content topics",
-        "six circles"
-      ],
-      "featured": true,
-      "verified": false,
-      "origin": "curated",
-      "trust": "reviewed",
-      "syncMode": "live",
-      "sourceUrl": "https://github.com/MoizIbnYousaf/marketing-cli/tree/main/skills/keyword-research",
-      "whyHere": "Decides which topics deserve a page before anyone writes one.",
-      "vendored": false,
-      "installSource": "MoizIbnYousaf/marketing-cli/skills/keyword-research",
-      "tier": "upstream",
-      "distribution": "live",
-      "notes": "",
-      "labels": []
-    },
-    {
-      "name": "launch-strategy",
-      "description": "Plan a product launch, feature announcement, beta rollout, or go-to-market sequence with pre-launch, launch-day, and post-launch phases. Answers: is this ready for a big launch or a soft release, and which channels move first? For directory submission packs, see startup-launcher. For drafting a formal launch brief, see marketing-brief.",
-      "category": "business",
-      "workArea": "marketing",
-      "branch": "Strategy",
-      "author": "MoizIbnYousaf",
-      "source": "MoizIbnYousaf/marketing-cli",
-      "license": "MIT",
-      "tags": [
-        "launch",
-        "product launch",
-        "go to market",
-        "Product Hunt plan",
-        "launch plan"
-      ],
-      "featured": true,
-      "verified": false,
-      "origin": "curated",
-      "trust": "reviewed",
-      "syncMode": "live",
-      "sourceUrl": "https://github.com/MoizIbnYousaf/marketing-cli/tree/main/skills/launch-strategy",
-      "whyHere": "Sequences a launch into before, during and after, and says when a soft release is the better call.",
-      "vendored": false,
-      "installSource": "MoizIbnYousaf/marketing-cli/skills/launch-strategy",
-      "tier": "upstream",
-      "distribution": "live",
-      "notes": "",
-      "labels": []
-    },
-    {
       "name": "pricing-strategy",
-      "description": "Design pricing tiers, value metrics, packaging, freemium vs paid models, SaaS offers, guarantees, and ethical scarcity without inflated bonuses. Answers: how much should we charge, is discounting hurting retention, and what offer lowers buyer risk? For cancel/dunning saves, see churn-prevention. For positioning hooks, see positioning-angles.",
+      "description": "Design or revise pricing: tiers, value metrics, freemium vs trial, price increases, discounts, and guarantees using real competitor math. Answers: what should we charge? For churn/dunning, see churn-prevention.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Strategy",
@@ -2463,38 +2456,8 @@
       "labels": []
     },
     {
-      "name": "marketing-brief",
-      "description": "Draft clean-room marketing briefs using 4 templates: launch brief, executive one-pager, creative/video brief, and rollout/ramp plan. Uses [TO FILL OUT] markers, epistemic tags, and dedup sweeps instead of invented facts. Answers: is message direction clear enough to brief execution? For full GTM sequencing, see launch-strategy.",
-      "category": "business",
-      "workArea": "marketing",
-      "branch": "Strategy",
-      "author": "MoizIbnYousaf",
-      "source": "MoizIbnYousaf/marketing-cli",
-      "license": "MIT",
-      "tags": [
-        "marketing brief",
-        "launch brief",
-        "campaign brief",
-        "creative brief",
-        "one-pager"
-      ],
-      "featured": false,
-      "verified": false,
-      "origin": "curated",
-      "trust": "reviewed",
-      "syncMode": "live",
-      "sourceUrl": "https://github.com/MoizIbnYousaf/marketing-cli/tree/main/skills/marketing-brief",
-      "whyHere": "Marks unknown facts as blanks to fill, instead of inventing them.",
-      "vendored": false,
-      "installSource": "MoizIbnYousaf/marketing-cli/skills/marketing-brief",
-      "tier": "upstream",
-      "distribution": "live",
-      "notes": "",
-      "labels": []
-    },
-    {
       "name": "reverse-engineer-marketing",
-      "description": "Reconstruct how a competitor grew with a dated log of moves vs traffic from public data, archives, job posts, reviews, and funnels, using teardown.mjs. Answers: what actually moved their growth curve and where are they weak? For a quick positioning snapshot, see competitive-intel. For comparison pages, see competitor-alternatives.",
+      "description": "Reconstruct how a company grew over time from archives, sitemaps, pricing history, ads, and reviews, and turn its winning plays into an action plan. For current brand canvases, see marketing-teardown.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Strategy",
@@ -2503,7 +2466,6 @@
       "license": "MIT",
       "tags": [
         "reverse engineer",
-        "teardown",
         "how competitor grew",
         "growth teardown",
         "competitor moves"
@@ -2523,8 +2485,38 @@
       "labels": []
     },
     {
+      "name": "marketing-teardown",
+      "description": "Find comparable brands, dissect their offer, ads, search, AI answers, posts, and emails on one canvas, and build a prioritized move plan. For longitudinal growth history, see reverse-engineer-marketing.",
+      "category": "business",
+      "workArea": "marketing",
+      "branch": "Strategy",
+      "author": "MoizIbnYousaf",
+      "source": "MoizIbnYousaf/marketing-cli",
+      "license": "MIT",
+      "tags": [
+        "marketing teardown",
+        "teardown",
+        "tear down",
+        "brands like ours",
+        "find references"
+      ],
+      "featured": false,
+      "verified": false,
+      "origin": "curated",
+      "trust": "reviewed",
+      "syncMode": "live",
+      "sourceUrl": "https://github.com/MoizIbnYousaf/marketing-cli/tree/main/skills/marketing-teardown",
+      "whyHere": "Takes comparable brands apart on one canvas and ends in a ranked plan.",
+      "vendored": false,
+      "installSource": "MoizIbnYousaf/marketing-cli/skills/marketing-teardown",
+      "tier": "upstream",
+      "distribution": "live",
+      "notes": "",
+      "labels": []
+    },
+    {
       "name": "direct-response-copy",
-      "description": "Write or edit persuasive copy for landing pages, headlines, CTAs, sales pages, cold emails, and social hooks. Answers: why isn't this draft converting and what sharper claim earns the click? For multi-email automation flows, see email-sequences. For ranking SEO articles, see seo-content.",
+      "description": "Write or edit copy that drives action: landing pages, homepages, headlines, sales pages, one-off emails, and cold emails using verified proof. For email series, see email-sequences. For search articles, see seo-content.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Copy & Content",
@@ -2554,7 +2546,7 @@
     },
     {
       "name": "seo-content",
-      "description": "Write human-sounding, SEO-optimized blog posts, guides, and landing pages with live SERP gap analysis, anti-AI-slop rules, and schema markup. Answers: what angle beats page-one results without sounding synthetic? For choosing topics first, see keyword-research. For multi-page batch roadmaps, see seo-machine.",
+      "description": "Research keywords (brand/keyword-plan.md), plan multi-page SEO roadmaps, write/refresh SERP-gap articles, and build fair competitor/alternatives comparison pages. Answers: what to target and write next? For site faults, see seo-audit.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Copy & Content",
@@ -2584,7 +2576,7 @@
     },
     {
       "name": "lead-magnet",
-      "description": "Create high-converting opt-in assets (ebooks, checklists, templates, toolkits, quizzes) with landing page, thank-you page, and follow-up sequence. Answers: will this incentive attract buyers or freebie hunters? For interactive calculators/widgets, see free-tool-strategy. For outbound prospect CSVs, see lead-generation.",
+      "description": "Create a high-value free opt-in (checklist, template, price guide, mini-lesson) plus its signup page, thank-you page, and delivery flow. Answers: what earns an email? For calculators/tools, see free-tool-strategy.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Copy & Content",
@@ -2613,38 +2605,8 @@
       "labels": []
     },
     {
-      "name": "content-atomizer",
-      "description": "Repurpose one long-form asset (blog, podcast, video, or newsletter) into native posts across X, LinkedIn, Instagram, Reddit, TikTok, YouTube, Threads, and Bluesky. Answers: which hooks deserve a thread vs carousel vs short post? For end-to-end campaign scheduling, see social-campaign. For posting directly, see typefully or postiz.",
-      "category": "business",
-      "workArea": "marketing",
-      "branch": "Distribution",
-      "author": "MoizIbnYousaf",
-      "source": "MoizIbnYousaf/marketing-cli",
-      "license": "MIT",
-      "tags": [
-        "repurpose",
-        "atomize",
-        "social posts",
-        "content distribution",
-        "cross-post"
-      ],
-      "featured": true,
-      "verified": false,
-      "origin": "curated",
-      "trust": "reviewed",
-      "syncMode": "live",
-      "sourceUrl": "https://github.com/MoizIbnYousaf/marketing-cli/tree/main/skills/content-atomizer",
-      "whyHere": "Turns one long piece into posts written for each platform.",
-      "vendored": false,
-      "installSource": "MoizIbnYousaf/marketing-cli/skills/content-atomizer",
-      "tier": "upstream",
-      "distribution": "live",
-      "notes": "",
-      "labels": []
-    },
-    {
       "name": "email-sequences",
-      "description": "Build automated email flows (welcome, nurture, launch, re-engagement, onboarding) with subject lines, body copy, timing, and QA checks. Answers: what cadence moves leads to action without triggering spam complaints? For sending via Resend API, see send-email. For editorial issues, see newsletter. For cancel/dunning flows, see churn-prevention.",
+      "description": "Design and write automated email sequences (welcome, onboarding, launch, nurture, win-back) and recurring newsletters (cadence, templates, issues, list growth). For Resend code sends, see send-email. For churn, see churn-prevention.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Distribution",
@@ -2673,37 +2635,8 @@
       "labels": []
     },
     {
-      "name": "newsletter",
-      "description": "Design, write, and grow recurring editorial newsletters on Substack, Beehiiv, Ghost, or ConvertKit with repeatable formats and issue templates. Answers: what reader promise keeps subscribers opening every week? For automated lifecycle sequences, see email-sequences. For transactional Resend sends, see send-email.",
-      "category": "business",
-      "workArea": "marketing",
-      "branch": "Distribution",
-      "author": "MoizIbnYousaf",
-      "source": "MoizIbnYousaf/marketing-cli",
-      "license": "MIT",
-      "tags": [
-        "newsletter",
-        "editorial",
-        "weekly email",
-        "subscriber"
-      ],
-      "featured": false,
-      "verified": false,
-      "origin": "curated",
-      "trust": "reviewed",
-      "syncMode": "live",
-      "sourceUrl": "https://github.com/MoizIbnYousaf/marketing-cli/tree/main/skills/newsletter",
-      "whyHere": "For recurring editorial issues, which need a different approach from automated email.",
-      "vendored": false,
-      "installSource": "MoizIbnYousaf/marketing-cli/skills/newsletter",
-      "tier": "upstream",
-      "distribution": "live",
-      "notes": "",
-      "labels": []
-    },
-    {
       "name": "send-email",
-      "description": "Send transactional, notification, or batch emails via the Resend API with deliverability, domain warm-up, webhooks, and suppression hygiene. Answers: is sending config safe and idempotent before hitting production? For writing automated lifecycle sequences, see email-sequences. For editorial newsletters, see newsletter.",
+      "description": "Send transactional or campaign email via Resend: single sends, broadcasts, webhooks, bounces, SPF/DKIM/DMARC, and spam fixes. Answers: safe from duplicates and deliverable? For sequences or newsletters, see email-sequences.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Distribution",
@@ -2731,7 +2664,7 @@
     },
     {
       "name": "social-campaign",
-      "description": "Orchestrate an end-to-end social campaign from goal to voice-calibrated copy, slop audit, visuals, human gates, and scheduled publishing across Postiz or Typefully. Answers: is each post native to its channel and ready for approval? For atomizing one long-form asset, see content-atomizer. For raw scheduling only, see postiz or typefully.",
+      "description": "Plan, atomize from long-form sources, write, lint, and schedule social campaigns via direct accounts, Typefully (X threads & cross-posts), or Postiz. Answers: channel-ready and approved? For Postiz-only channels, see postiz.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Distribution",
@@ -2760,36 +2693,8 @@
       "labels": []
     },
     {
-      "name": "typefully",
-      "description": "Draft, schedule, and manage X/Twitter posts, threads, and cross-posts (LinkedIn, Threads, Bluesky, Mastodon) via Typefully. Answers: should this ship as a single post or thread, and is the draft verified before scheduling? For other channels via Postiz, see postiz. For full campaign planning, see social-campaign.",
-      "category": "business",
-      "workArea": "marketing",
-      "branch": "Distribution",
-      "author": "MoizIbnYousaf",
-      "source": "MoizIbnYousaf/marketing-cli",
-      "license": "MIT",
-      "tags": [
-        "schedule post",
-        "publish to social",
-        "typefully"
-      ],
-      "featured": true,
-      "verified": false,
-      "origin": "curated",
-      "trust": "reviewed",
-      "syncMode": "live",
-      "sourceUrl": "https://github.com/MoizIbnYousaf/marketing-cli/tree/main/skills/typefully",
-      "whyHere": "Drafts and schedules X posts and threads through Typefully.",
-      "vendored": false,
-      "installSource": "MoizIbnYousaf/marketing-cli/skills/typefully",
-      "tier": "upstream",
-      "distribution": "live",
-      "notes": "",
-      "labels": []
-    },
-    {
       "name": "postiz",
-      "description": "Schedule and publish social posts across 30+ channels via a hosted or self-hosted Postiz instance (LinkedIn, Reddit, Bluesky, Threads, Instagram, TikTok, YouTube, Pinterest, Discord, Slack). Answers: is this draft formatted for the target channel and safe to schedule? For X threads via Typefully, see typefully. For campaign creation, see social-campaign.",
+      "description": "Schedule finished posts across 30+ channels via hosted or self-hosted Postiz (LinkedIn pages, Reddit, TikTok, Instagram, YouTube, Discord). Answers: complete and safe to schedule? For full campaigns or Typefully, see social-campaign.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Distribution",
@@ -2819,7 +2724,7 @@
     },
     {
       "name": "creative",
-      "description": "Generate creative briefs, ad copy variants, AI image prompts, video scripts, and storyboards across 5 modes (product photos, video, social graphics, talking heads, ad creative). Answers: what creative concepts test distinct hypotheses? For rendering images, see image-gen or higgsfield-generate. For live ad spend, see ads.",
+      "description": "Turn a goal into production-ready creative briefs, divergent ad concepts, copy variants, image prompts, and video scripts/storyboards. Answers: what exactly should we make? For image gen, see image-gen or higgsfield-generate.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Creative",
@@ -2849,7 +2754,7 @@
     },
     {
       "name": "image-gen",
-      "description": "Generate brand-grounded blog headers, hero visuals, social graphics, product shots, banners, and thumbnails via Gemini Nano Banana image models using brand/creative-kit.md. Answers: does this image match our visual identity and aspect ratio? For Higgsfield video or avatar models, see higgsfield-generate. For briefs only, see creative.",
+      "description": "Generate on-brand still images (headers, heroes, banners, thumbnails) or edit one element while keeping the rest pixel-identical. Answers: does this fit our brand? For concepts, see creative. For AI video, see higgsfield-generate.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Creative",
@@ -2861,7 +2766,7 @@
         "create image",
         "blog header",
         "social graphic",
-        "product shot"
+        "need an image"
       ],
       "featured": true,
       "verified": false,
@@ -2879,7 +2784,7 @@
     },
     {
       "name": "higgsfield-generate",
-      "description": "Generate AI images or videos via Higgsfield (30+ models including Soul, Seedance, Kling, Veo, GPT Image, Nano Banana) and Marketing Studio avatar ads. Answers: which model and aspect ratio fit this brief? For Gemini Nano Banana images, see image-gen. For creative concepts and scripts first, see creative.",
+      "description": "Generate AI video, product shots, animated photos, or AI-presenter ads with Higgsfield (Seedance, Kling, Veo, Soul, Marketing Studio). Answers: which model fits and what will it cost? For still images, see image-gen.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Creative",
@@ -2888,10 +2793,10 @@
       "license": "MIT",
       "tags": [
         "higgsfield",
-        "generate an image",
-        "make a video",
         "image-to-video",
-        "img2vid"
+        "img2vid",
+        "animate this photo",
+        "create an ad"
       ],
       "featured": false,
       "verified": false,
@@ -2909,7 +2814,7 @@
     },
     {
       "name": "brand-kit-playground",
-      "description": "Generate a live interactive HTML brand playground previewing palette, typography, logo, voice, social card, and OG image as tokens change. Answers: does our brand system look cohesive before we ship assets? For defining voice rules, see brand-voice. For producing finished graphics, see image-gen or creative.",
+      "description": "Preview brand colors, fonts, logo, and voice in an interactive browser page (header, posts, link cards) to test contrast and cohesion before shipping. For creating the kit first, see creative. For tone, see brand-voice.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Creative",
@@ -2939,7 +2844,7 @@
     },
     {
       "name": "frontend-slides",
-      "description": "Build zero-dependency, animation-rich single-file HTML slide decks from scratch or by converting PowerPoint files. Answers: how should a pitch deck, investor deck, conference talk, or demo-day story pace visually across slides? For interactive brand token previews, see brand-kit-playground. For video output, see video-content or remotion-video.",
+      "description": "Build single-file HTML slide decks for the browser with keyboard nav, speaker notes, and PDF export: pitch decks, talks, demos, or PowerPoint conversions. For slide videos, see video-content or remotion-video.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Creative",
@@ -2969,7 +2874,7 @@
     },
     {
       "name": "video-content",
-      "description": "Assemble static PNG slides or assets into platform-ready videos via a three-tier pipeline (ffmpeg Quick, ffmpeg Enhanced Ken Burns, or Remotion handoff), with craft and QA checks. Answers: does this need fast ffmpeg stitching or custom React motion? For brand-new Remotion compositions, see remotion-video. For encode/loudnorm/50 MiB checks, use mktg media.",
+      "description": "Produce videos from existing assets: clip talks/webinars, assemble slides/screenshots, edit demos, caption, and run mktg media checks. Answers: ready to publish? For code animation, see remotion-video. For AI footage, see higgsfield-generate.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Creative",
@@ -2999,7 +2904,7 @@
     },
     {
       "name": "remotion-video",
-      "description": "Build a new programmatic marketing video in React/Remotion from a brief (launch reels, animated stat cards, SaaS UI demos, captioned clips). Answers: does this video need custom React motion graphics or simple slide stitching? Delegates Remotion API rules to the official Remotion plugin and QA/encode to mktg media. For static PNG slides, see video-content.",
+      "description": "Build programmatic marketing videos in React and Remotion from a brief: launch reels, animated stats, product demos, and burned-in captions. Answers: ready for full render? For editing clips or slides, see video-content.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Creative",
@@ -3029,7 +2934,7 @@
     },
     {
       "name": "text-to-speech",
-      "description": "Generate voiceovers, narration, and multi-language audio via ElevenLabs TTS. Answers: which voice profile, pacing, and pronunciation fixes sound natural for this script? For assembling audio into a finished video, see video-content or remotion-video. For writing the script first, see creative.",
+      "description": "Choose a brand spoken voice and generate ElevenLabs voiceovers and narration with pacing and pronunciation checks. Answers: does it sound natural aloud? For video assembly, see video-content or remotion-video.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Creative",
@@ -3059,7 +2964,7 @@
     },
     {
       "name": "seo-audit",
-      "description": "Audit and diagnose technical SEO issues, crawlability, site architecture, internal linking, and schema markup. Answers: why isn't this site ranking, why did traffic drop, and which technical fix comes first? For AI search citations, see ai-seo. For writing articles, see seo-content. For keyword discovery, see keyword-research.",
+      "description": "Diagnose why a site fails to rank or lost organic traffic and prioritize technical fixes: crawling, indexing, architecture, links, redirects, and schema. For AI answers, see ai-seo. For keywords/pages, see seo-content.",
       "category": "business",
       "workArea": "marketing",
       "branch": "SEO",
@@ -3089,7 +2994,7 @@
     },
     {
       "name": "ai-seo",
-      "description": "Build, measure, or audit Answer Engine Optimization across ChatGPT, Perplexity, Claude, Gemini, Google AI Overviews, and Copilot. Answers: what does AI say about us, why are competitors cited instead of us, and is llms.txt or crawler access blocking citations? For classic rankings and technical audits, see seo-audit. For blog drafts, see seo-content.",
+      "description": "Audit and improve whether ChatGPT, Claude, Gemini, Perplexity, and Google AI answers cite you instead of rivals (AEO/GEO). Answers: what does AI say about us and why? For Google site faults, see seo-audit.",
       "category": "business",
       "workArea": "marketing",
       "branch": "SEO",
@@ -3118,38 +3023,8 @@
       "labels": []
     },
     {
-      "name": "competitor-alternatives",
-      "description": "Create honest 'X vs Y' and 'X alternatives' SEO pages with comparison tables and FAQPage/ItemList schema. Answers: which rival keywords are worth targeting and how do we compare fairly without sounding biased? For internal competitor research first, see competitive-intel. For general blog posts, see seo-content.",
-      "category": "business",
-      "workArea": "marketing",
-      "branch": "SEO",
-      "author": "MoizIbnYousaf",
-      "source": "MoizIbnYousaf/marketing-cli",
-      "license": "MIT",
-      "tags": [
-        "alternatives page",
-        "vs page",
-        "comparison page",
-        "x vs y page",
-        "competitor alternatives"
-      ],
-      "featured": false,
-      "verified": false,
-      "origin": "curated",
-      "trust": "reviewed",
-      "syncMode": "live",
-      "sourceUrl": "https://github.com/MoizIbnYousaf/marketing-cli/tree/main/skills/competitor-alternatives",
-      "whyHere": "Builds comparison pages that stay fair to the other product.",
-      "vendored": false,
-      "installSource": "MoizIbnYousaf/marketing-cli/skills/competitor-alternatives",
-      "tier": "upstream",
-      "distribution": "live",
-      "notes": "",
-      "labels": []
-    },
-    {
       "name": "off-page-seo",
-      "description": "Run link-building campaigns via directories, listicle placements, guest posts, and digital PR to raise domain authority. Answers: how do we earn real backlinks safely and raise our KD ceiling beyond on-page work? For technical site fixes, see seo-audit. For directory launch packs, see startup-launcher.",
+      "description": "Earn off-site visibility and backlinks: maps, reviews, directories, app stores, listicle placements, guest posts, and outreach with verified targets. For technical site faults, see seo-audit. For launch day, see startup-launcher.",
       "category": "business",
       "workArea": "marketing",
       "branch": "SEO",
@@ -3179,7 +3054,7 @@
     },
     {
       "name": "openseo",
-      "description": "Query OpenSEO as the measured SEO data plane for keyword volume, KD, SERPs, ranked keywords, backlinks, local SEO, Search Console, GA4, and site audits. Answers: what do real metrics say vs guesses? When disconnected, continue with qualitative research and mark numeric metrics unknown. For writing content, see seo-content.",
+      "description": "Run native mktg seo first (CWV --render, IndexNow, metrics, opportunities, cannibalization, local grids, HTML reports) and connect hosted OpenSEO only when requested. For keywords/content, see seo-content.",
       "category": "business",
       "workArea": "marketing",
       "branch": "SEO",
@@ -3191,7 +3066,7 @@
         "search volume",
         "serp results",
         "ranked keywords",
-        "backlinks"
+        "rank tracker"
       ],
       "featured": false,
       "verified": false,
@@ -3208,38 +3083,8 @@
       "labels": []
     },
     {
-      "name": "seo-machine",
-      "description": "Run a multi-phase, resumable organic-traffic engine that plans and ships a batch roadmap of landing pages (use-cases, playbooks, /for/ pages, roundups) with persistent state. Answers: what order should pages ship to compound traffic fastest? For a single article, see seo-content. For technical fixes, see seo-audit.",
-      "category": "business",
-      "workArea": "marketing",
-      "branch": "SEO",
-      "author": "MoizIbnYousaf",
-      "source": "MoizIbnYousaf/marketing-cli",
-      "license": "MIT",
-      "tags": [
-        "build organic traffic",
-        "rank in google",
-        "seo machine",
-        "seo roadmap",
-        "programmatic SEO"
-      ],
-      "featured": false,
-      "verified": false,
-      "origin": "curated",
-      "trust": "reviewed",
-      "syncMode": "live",
-      "sourceUrl": "https://github.com/MoizIbnYousaf/marketing-cli/tree/main/skills/seo-machine",
-      "whyHere": "Plans and ships pages in batches, and can resume where it stopped.",
-      "vendored": false,
-      "installSource": "MoizIbnYousaf/marketing-cli/skills/seo-machine",
-      "tier": "upstream",
-      "distribution": "live",
-      "notes": "",
-      "labels": []
-    },
-    {
       "name": "page-cro",
-      "description": "Audit an existing landing page for conversion rate optimization, scoring hero, CTA, proof, objections, and form friction 1-10 with concrete before/after rewrites. Answers: why isn't this page converting and which P0 fix matters most? For multi-step signup/checkout flows, see conversion-flow-cro. For A/B test sizing and stopping rules, see ab-testing.",
+      "description": "Audit why visitors leave a page (homepage, landing, pricing, product, form, popup) without acting, pick the top fix, and write ready-to-use copy. For multi-step flows, see conversion-flow-cro. For tests, see ab-testing.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Conversion",
@@ -3269,7 +3114,7 @@
     },
     {
       "name": "conversion-flow-cro",
-      "description": "Audit and optimize multi-step flows (signup, onboarding, upgrade, checkout) by mapping friction, drop-off, and copy/UX fixes. Answers: where are users stalling and should we cut a step or rewrite microcopy? For single landing pages, see page-cro. For test sizing and stopping rules, see ab-testing.",
+      "description": "Find and fix drop-offs in multi-step flows: signup, checkout, booking, onboarding, trial-to-paid, and upgrades. Counts funnel steps and removes friction. For one page, see page-cro. For testing, see ab-testing.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Conversion",
@@ -3299,7 +3144,7 @@
     },
     {
       "name": "conversion-tracking",
-      "description": "Set up, audit, or fix conversion tracking for Google Ads, Meta, GA4, LinkedIn, and TikTok via GTM, pixels, CAPI, Enhanced Conversions, and offline imports. Answers: why are conversions missing, doubled, or firing before success? For attribution modeling and MMM, see attribution. For tracking plans, see cmo.",
+      "description": "Set up, audit, or fix conversion tracking (GA4, GTM, Google Ads, Meta CAPI, Enhanced Conversions) and channel attribution (small-N audits, first-party tracking, MMM, holdouts). For tracking plans, see cmo.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Conversion",
@@ -3328,38 +3173,8 @@
       "labels": []
     },
     {
-      "name": "attribution",
-      "description": "Work out which marketing drives revenue, or decide whether a channel is working, which numbers to trust, or how to credit dark social and podcasts: attribution models, over-claiming platforms, MMM, holdout tests, and self-reported attribution. For tracking plans and UTMs, see cmo. For pixels and CAPI, see conversion-tracking. For AI search blind spots, see ai-seo.",
-      "category": "business",
-      "workArea": "marketing",
-      "branch": "Conversion",
-      "author": "MoizIbnYousaf",
-      "source": "MoizIbnYousaf/marketing-cli",
-      "license": "MIT",
-      "tags": [
-        "attribution",
-        "attribution model",
-        "multi-touch attribution",
-        "first-touch",
-        "last-touch"
-      ],
-      "featured": false,
-      "verified": false,
-      "origin": "curated",
-      "trust": "reviewed",
-      "syncMode": "live",
-      "sourceUrl": "https://github.com/MoizIbnYousaf/marketing-cli/tree/main/skills/attribution",
-      "whyHere": "Helps decide which channel numbers to believe.",
-      "vendored": false,
-      "installSource": "MoizIbnYousaf/marketing-cli/skills/attribution",
-      "tier": "upstream",
-      "distribution": "live",
-      "notes": "",
-      "labels": []
-    },
-    {
       "name": "ab-testing",
-      "description": "Plan, run, or read A/B tests, or answer a judgement call on one: is the result real, can we stop early, which version won, or is this worth testing? Covers sample size, duration, significance, hypotheses, triggered analysis, and ICE experiment backlogs. For tracking setup, see cmo or conversion-tracking. For page-level fixes, see page-cro.",
+      "description": "Plan, run, or read A/B tests: sample size, duration, significance, hypotheses, and ICE backlogs. Answers: is this result real or worth testing? For tracking, see conversion-tracking. For page fixes, see page-cro.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Conversion",
@@ -3389,7 +3204,7 @@
     },
     {
       "name": "ads",
-      "description": "Plan, run, or audit paid ads on Google, Meta, and LinkedIn, or answer judgement calls: are ads worth it, which channel or budget split, why CPA rose, or whether to pause or keep a campaign. Ends with facts, hypotheses, and missing data (labeled MISSING). For ad copy and visuals, see creative. For pixels and CAPI, see conversion-tracking. For landing pages, see page-cro.",
+      "description": "Decide if paid ads pay back, plan or audit Google, Meta, and LinkedIn campaigns, and cut waste without guessing missing data. Answers: pause, scale, or reallocate? For creative, see creative. For pixels, see conversion-tracking.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Growth",
@@ -3419,7 +3234,7 @@
     },
     {
       "name": "churn-prevention",
-      "description": "Design cancel flow UX, dunning email sequences, win-back campaigns, and retention triggers from early warning signals to 90-day win-back. Answers: why are subscribers cancelling, and which save offer avoids discount churn? For pricing tiers or offer design, see pricing-strategy. For general email flows, see email-sequences.",
+      "description": "Keep paying customers: diagnose why users leave, build fair cancel flows, fix failed-payment dunning, and run win-back campaigns. Answers: how do we cut churn? For pricing changes, see pricing-strategy.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Growth",
@@ -3449,7 +3264,7 @@
     },
     {
       "name": "referral-program",
-      "description": "Design viral referral and affiliate programs with one-sided, two-sided, tiered, or milestone incentives, sharing mechanics, and K-factor tracking. Answers: will rewards drive profitable referrals or attract gaming? For launch distribution, see launch-strategy. For pricing and packaging, see pricing-strategy.",
+      "description": "Design customer referral and affiliate programs: start with a manual happy-customer pilot, set unit-economics rewards, abuse guardrails, and tracking. For launch planning, see startup-launcher. For pricing, see pricing-strategy.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Growth",
@@ -3478,7 +3293,7 @@
     },
     {
       "name": "free-tool-strategy",
-      "description": "Plan free tools, calculators, generators, and interactive widgets as engineering-as-marketing assets for search and social sharing. Answers: is this tool worth building vs a guide, and how does it capture leads naturally? For gated PDFs or checklists, see lead-magnet. For SEO page batches, see seo-machine.",
+      "description": "Pick and plan a free interactive tool (calculator, checker, generator, converter) that attracts search traffic and converts leads. Answers: is it worth building? For PDFs/checklists, see lead-magnet.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Growth",
@@ -3506,7 +3321,7 @@
     },
     {
       "name": "lead-generation",
-      "description": "Build enriched, scored ICP prospect lists and CSVs via Exa Agent for outbound research and company discovery. Answers: which companies match our ICP and who should outbound prioritize? Distinct from lead-magnet (gated content that captures inbound emails) and audience-research (persona docs).",
+      "description": "Find and qualify ICP companies from public pages, Firecrawl, or treg, draft targeted outreach messages, and plan reply follow-ups. Answers: who to write to and why now? For opt-in freebies, see lead-magnet.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Growth",
@@ -3536,7 +3351,7 @@
     },
     {
       "name": "marketing-loops",
-      "description": "Design recurring marketing jobs an agent runs on a cadence or trigger: what daily or weekly checks do, state under .mktg/, guardrails, and stop conditions (SEO, ads, churn, outbound triage). Answers: should this check be automated or run manually? For one-off marketing ideas or campaigns, see cmo.",
+      "description": "Set up recurring automated marketing jobs (daily/weekly checks on SEO, ads, churn, outbound, or a weekly owner brief) that alert only when action is needed. For one-off moves, see cmo. For new skills, see create-skill.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Growth",
@@ -3566,7 +3381,7 @@
     },
     {
       "name": "startup-launcher",
-      "description": "Launch a product across 56 platforms (12 deep guides plus full matrix) with tailored copy, submission tracking, and launch-day ops. Answers: which directories and launch communities fit now vs waste effort? For broader GTM sequencing, see launch-strategy. For ongoing backlink outreach, see off-page-seo.",
+      "description": "Plan product launches (tiering, readiness stop-ship gates, owned/rented/borrowed channels, quiet-launch fallback) and execute Product Hunt, Show HN, and directory submissions. For ongoing backlinks, see off-page-seo.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Growth",
@@ -3596,7 +3411,7 @@
     },
     {
       "name": "marketing-psychology",
-      "description": "Apply behavioral psychology, Cialdini's principles, and cognitive biases ethically to sharpen headlines, offers, and conversion assets. Answers: why does a draft feel flat and which mental trigger fits without manipulation? Invoked alongside copy or CRO skills. For full page rewrites, see direct-response-copy or page-cro.",
+      "description": "Diagnose why readers hesitate and apply honest behavioral principles to reduce friction, doubt, and inertia at key decision points. For full rewrites, see direct-response-copy. For page layout, see page-cro.",
       "category": "business",
       "workArea": "marketing",
       "branch": "Knowledge",
@@ -3910,7 +3725,7 @@
       "workArea": "workflow",
       "branch": "Research & Writing",
       "author": "shersdk",
-      "source": "shersdk/skilldex",
+      "source": "MoizIbnYousaf/Ai-Agent-Skills",
       "license": "MIT",
       "tags": [
         "verification",
@@ -3923,14 +3738,14 @@
       "verified": false,
       "origin": "curated",
       "trust": "listed",
-      "syncMode": "mirror",
+      "syncMode": "snapshot",
       "sourceUrl": "https://github.com/MoizIbnYousaf/Ai-Agent-Skills/tree/main/skills/verification-agent",
       "whyHere": "Most “I checked it” claims stop at retrieval. This skill produces a re-runnable record: live-source fetching with provenance, content-addressed cross-checks for when two sources disagree on numbering, and published-string equality checks that catch transcription drift between the record and the page.",
       "tier": "house",
       "vendored": true,
       "distribution": "bundled",
       "installSource": "",
-      "notes": "The author's repository, shersdk/skilldex, is no longer public. This is the copy they contributed here.",
+      "notes": "Written and contributed by shersdk. Their own repository, shersdk/skilldex, is no longer public, so this copy is kept here.",
       "labels": [],
       "path": "skills/verification-agent"
     },
@@ -5443,32 +5258,6 @@
       "path": ""
     },
     {
-      "name": "animate",
-      "description": "Build an animation from scratch, making the decisions in the order that determines whether it feels right — should it animate at all, what purpose, which tool, which properties, which curve and duration, how it interrupts, how it exits.",
-      "category": "development",
-      "workArea": "frontend",
-      "branch": "Motion",
-      "author": "emilkowalski",
-      "source": "emilkowalski/skills",
-      "license": "MIT",
-      "vendored": false,
-      "installSource": "emilkowalski/skills/skills/animate",
-      "tags": [],
-      "featured": false,
-      "verified": false,
-      "origin": "curated",
-      "trust": "listed",
-      "syncMode": "live",
-      "sourceUrl": "https://github.com/emilkowalski/skills/tree/main/skills/animate",
-      "whyHere": "Decides whether something should move before deciding how.",
-      "addedDate": "2026-12-21",
-      "tier": "upstream",
-      "distribution": "live",
-      "notes": "",
-      "labels": [],
-      "path": ""
-    },
-    {
       "name": "animate-expo",
       "description": "Build animations in React Native and Expo, making the decisions in the order that determines whether they feel right — should it animate, which thread it runs on, which properties, spring or timing, how the gesture hands off, how it degrades.",
       "category": "development",
@@ -5487,32 +5276,6 @@
       "syncMode": "live",
       "sourceUrl": "https://github.com/emilkowalski/skills/tree/main/skills/animate-expo",
       "whyHere": "The same decisions for React Native and Expo.",
-      "addedDate": "2026-12-21",
-      "tier": "upstream",
-      "distribution": "live",
-      "notes": "",
-      "labels": [],
-      "path": ""
-    },
-    {
-      "name": "animation-performance",
-      "description": "Keep web animations inside the frame budget — animate composite-only properties, keep motion off the main thread when the page is busy, and find the cause when an animation drops frames.",
-      "category": "development",
-      "workArea": "frontend",
-      "branch": "Motion",
-      "author": "emilkowalski",
-      "source": "emilkowalski/skills",
-      "license": "MIT",
-      "vendored": false,
-      "installSource": "emilkowalski/skills/skills/animation-performance",
-      "tags": [],
-      "featured": false,
-      "verified": false,
-      "origin": "curated",
-      "trust": "listed",
-      "syncMode": "live",
-      "sourceUrl": "https://github.com/emilkowalski/skills/tree/main/skills/animation-performance",
-      "whyHere": "Keeps web animation inside the frame budget.",
       "addedDate": "2026-12-21",
       "tier": "upstream",
       "distribution": "live",
@@ -5677,32 +5440,6 @@
       "path": ""
     },
     {
-      "name": "find-animation-opportunities",
-      "description": "Search a codebase or UI for places that don't animate but should, and reject everything that shouldn't. Read-only; it proposes motion with exact values, it does not implement it.",
-      "category": "development",
-      "workArea": "frontend",
-      "branch": "Motion",
-      "author": "emilkowalski",
-      "source": "emilkowalski/skills",
-      "license": "MIT",
-      "vendored": false,
-      "installSource": "emilkowalski/skills/skills/find-animation-opportunities",
-      "tags": [],
-      "featured": false,
-      "verified": false,
-      "origin": "curated",
-      "trust": "listed",
-      "syncMode": "live",
-      "sourceUrl": "https://github.com/emilkowalski/skills/tree/main/skills/find-animation-opportunities",
-      "whyHere": "Finds where motion would help and rejects the rest.",
-      "addedDate": "2026-12-21",
-      "tier": "upstream",
-      "distribution": "live",
-      "notes": "",
-      "labels": [],
-      "path": ""
-    },
-    {
       "name": "fix-layout-shift",
       "description": "Find and fix every layout shift in an app — content that jumps when fonts, images, or data arrive, buttons that move right before you click them, text that changes width when a number updates, and shifts that happen after interaction, not just on load.",
       "category": "development",
@@ -5756,7 +5493,7 @@
     },
     {
       "name": "improve-animations",
-      "description": "Survey a codebase's animation and motion code as a senior motion advisor, then produce a prioritized audit and self-contained implementation plans for other agents (or cheaper models) to execute.",
+      "description": "Review, audit, and fix motion that already exists, in a diff, a component, or a whole app. Use when asked to review or improve animations, when one is janky, choppy, or drops frames, when asked why it's slow or whether `will-change` helps, when motion jumps, restarts, or ignores clicks if interrupted, when there's too much animation, or to find what should animate and doesn't. For building one new animation use emil-design-eng.",
       "category": "development",
       "workArea": "frontend",
       "branch": "Motion",
@@ -5773,32 +5510,6 @@
       "syncMode": "live",
       "sourceUrl": "https://github.com/emilkowalski/skills/tree/main/skills/improve-animations",
       "whyHere": "Audits the motion in a whole codebase and plans the fixes.",
-      "addedDate": "2026-12-21",
-      "tier": "upstream",
-      "distribution": "live",
-      "notes": "",
-      "labels": [],
-      "path": ""
-    },
-    {
-      "name": "interrupt-ui",
-      "description": "Make every animation interruptible — interrupt each one halfway, find the ones that jump, restart, ignore clicks, or block the page, and fix the cause.",
-      "category": "development",
-      "workArea": "frontend",
-      "branch": "Motion",
-      "author": "emilkowalski",
-      "source": "emilkowalski/skills",
-      "license": "MIT",
-      "vendored": false,
-      "installSource": "emilkowalski/skills/skills/interrupt-ui",
-      "tags": [],
-      "featured": false,
-      "verified": false,
-      "origin": "curated",
-      "trust": "listed",
-      "syncMode": "live",
-      "sourceUrl": "https://github.com/emilkowalski/skills/tree/main/skills/interrupt-ui",
-      "whyHere": "Tests what happens when an animation is cut short.",
       "addedDate": "2026-12-21",
       "tier": "upstream",
       "distribution": "live",
@@ -5877,58 +5588,6 @@
       "syncMode": "live",
       "sourceUrl": "https://github.com/emilkowalski/skills/tree/main/skills/pick-ui-library",
       "whyHere": "A short list of libraries for common interface parts.",
-      "addedDate": "2026-12-21",
-      "tier": "upstream",
-      "distribution": "live",
-      "notes": "",
-      "labels": [],
-      "path": ""
-    },
-    {
-      "name": "remove-animations",
-      "description": "Find the animations an interface doesn't need and remove them — motion on keyboard actions, high-frequency surfaces, functional data, and decoration with no purpose — then clean up what they leave behind.",
-      "category": "development",
-      "workArea": "frontend",
-      "branch": "Motion",
-      "author": "emilkowalski",
-      "source": "emilkowalski/skills",
-      "license": "MIT",
-      "vendored": false,
-      "installSource": "emilkowalski/skills/skills/remove-animations",
-      "tags": [],
-      "featured": false,
-      "verified": false,
-      "origin": "curated",
-      "trust": "listed",
-      "syncMode": "live",
-      "sourceUrl": "https://github.com/emilkowalski/skills/tree/main/skills/remove-animations",
-      "whyHere": "Finds motion that is not needed and takes it out.",
-      "addedDate": "2026-12-21",
-      "tier": "upstream",
-      "distribution": "live",
-      "notes": "",
-      "labels": [],
-      "path": ""
-    },
-    {
-      "name": "review-animations",
-      "description": "Reviews animation and motion code against a high craft bar derived from Emil Kowalski's design engineering philosophy. Default to flagging; approval is earned.",
-      "category": "development",
-      "workArea": "frontend",
-      "branch": "Motion",
-      "author": "emilkowalski",
-      "source": "emilkowalski/skills",
-      "license": "MIT",
-      "vendored": false,
-      "installSource": "emilkowalski/skills/skills/review-animations",
-      "tags": [],
-      "featured": false,
-      "verified": false,
-      "origin": "curated",
-      "trust": "listed",
-      "syncMode": "live",
-      "sourceUrl": "https://github.com/emilkowalski/skills/tree/main/skills/review-animations",
-      "whyHere": "Reviews animation code against a high standard.",
       "addedDate": "2026-12-21",
       "tier": "upstream",
       "distribution": "live",
