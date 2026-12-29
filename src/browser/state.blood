@@ -61,11 +61,11 @@ pub enum Shelf { All, Area { id: str }, Installed }
 @derive(Eq, Show)
 pub struct Filter { pub query: str = "", pub shelf: Shelf = .All, pub set: Option<str> = .None }
 
-/// Places in `library.skills`, except `everywhere`.
 pub struct Found {
     pub rows: Vec<ListRow> = []
-    /// The skills of the rows, in the same order.
-    pub skills: Vec<u64> = []
+    /// The skills of the rows, in the same order, with what to mark in their names and why they are here. `at` is a
+    /// place in `library.skills`, as in `lit`.
+    pub hits: Vec<skills.catalog.Hit> = []
     /// What the words and the set find on every shelf, in the order of the library. These books are lit.
     pub lit: Vec<u64> = []
     /// Each filter above the list, and how many skills it has now.
@@ -77,7 +77,7 @@ pub struct Found {
 }
 
 @derive(Eq, Show)
-pub enum ListRow { Heading { title: str, count: u64, area: Option<str> }, Gap, Skill { at: u64 } }
+pub enum ListRow { Heading { title: str, count: u64, area: Option<str> }, Gap, Skill { hit: u64 } }
 
 pub struct ShelfCount { pub shelf: Shelf, pub title: str, pub count: u64 }
 
@@ -97,7 +97,7 @@ pub enum Stop { Books, Shelf { id: str }, Sets }
 
 @derive(Copy)
 pub struct ListPane {
-    /// The chosen one of `found.skills`.
+    /// The chosen one of `found.hits`.
     pub at: u64 = 0
     pub scroll: Scroll = Scroll {}
     /// A width set by hand.

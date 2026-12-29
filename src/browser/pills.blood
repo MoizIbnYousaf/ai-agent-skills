@@ -1,0 +1,61 @@
+/// One row of choices beside each other. When they do not all fit, it says how many more there are.
+namespace skills.browser
+
+pub struct Pill { pub title: str, pub count: Option<u64> = .None, pub target: Target }
+
+pub struct Pills {
+    pub choices: Vec<Pill>
+    /// The chosen one, which is always in view.
+    pub at: u64 = 0
+    pub has_keys: bool = false
+    /// What a click on `+3 more` does. Without it the next hidden one is chosen.
+    pub more: Option<Target> = .None
+}
+
+/// The columns for `+99 more`, and one free before it.
+const MORE: i64 = 10
+
+/// Which of them are in view, and how far apart they stand.
+@derive(Copy, Eq, Show)
+priv struct Fitting { first: u64, end: u64, gap: i64 }
+
+priv fn Pill.label(p: Pill) -> str { if p.count is .Some(n) { " ${p.title} $n " } else { " ${p.title} " } }
+
+/// The first of them for as long as the chosen one is among them, and else as few hidden before it as possible.
+priv fn fitting(labels: Vec<str>, at: u64, columns: i64) -> Fitting {
+    let count = labels.len()
+    let cells: i64 = 0
+    for label in labels { cells += wide(label) }
+    let between = most(0, count.to_i64() - 1)
+    let gap: i64 = if cells + between > columns { 0 } else { 1 }
+    let room = if cells > columns { columns - MORE } else { columns }
+    let first: u64 = 0
+    while first < at && cells_from(labels, first, at + 1, gap) > room { first += 1 }
+    let end = at + 1
+    while end < count && cells_from(labels, first, end + 1, gap) <= room { end += 1 }
+    Fitting { first, end, gap }
+}
+
+/// The columns that the labels `from` until `to` take.
+priv fn cells_from(labels: Vec<str>, from: u64, to: u64, gap: i64) -> i64 {
+    let sum = (to - from - 1).to_i64() * gap
+    for i in from..to { sum += wide(labels[i]) }
+    sum
+}
+
+pub fn Canvas.pills(mut c: Canvas, r: Rect, pills: Pills, colors: Roles) {
+    if pills.choices.is_empty() { return }
+    let labels = [p.label() for p in pills.choices]
+    let shown = fitting(labels, pills.at, r.w)
+    let x = r.x
+    for i in shown.first..shown.end {
+        let style = if i != pills.at { colors.muted } else if pills.has_keys { colors.button_on } else { colors.pill_on }
+        let place = r.after(x - r.x)
+        x = c.button(place, fit(labels[i], place.w), style, pills.choices[i].target) + shown.gap
+    }
+    let count = pills.choices.len()
+    let hidden = count - (shown.end - shown.first)
+    if hidden == 0 { return }
+    let target = pills.more ?? .MorePills { next: shown.end % count }
+    let _ = c.button(r.after(x + 1 - r.x), "+$hidden more", colors.accent, target)
+}

@@ -1,15 +1,73 @@
-/// What moves on the screen: a number on its way from one value to another.
+/// What moves on the screen: a number on its way from one value to another, by the time alone. Times are milliseconds.
 namespace skills.browser
 
 @derive(Copy, Eq, Show)
 pub enum Curve { Straight, SlowEnd, SlowEnds }
 
-@derive(Copy, Show)
+@derive(Copy, Eq, Show)
 pub struct Move {
     pub from: f64 = 1.0
     pub to: f64 = 1.0
-    /// When it started, and how long it takes, in milliseconds.
     pub began: u64 = 0
     pub takes: u64 = 0
     pub curve: Curve = .SlowEnd
 }
+
+pub fn Move.is_over(m: Move, now: u64) -> bool { now >= m.began + m.takes }
+
+/// Where it is now. When it is over, or takes no time, that is `to`.
+pub fn Move.at(m: Move, now: u64) -> f64 {
+    if m.is_over(now) { return m.to }
+    let t = if now > m.began { (now - m.began).to_f64() / m.takes.to_f64() } else { 0.0 }
+    m.from + (m.to - m.from) * m.curve.at(t)
+}
+
+/// The way that is done at `t`, both from 0 to 1.
+priv fn Curve.at(c: Curve, t: f64) -> f64 {
+    match c {
+        .Straight => t
+        .SlowEnd => 1.0 - cube(1.0 - t)
+        .SlowEnds => if t < 0.5 { 4.0 * cube(t) } else { 1.0 - cube(2.0 - 2.0 * t) / 2.0 }
+    }
+}
+
+priv fn cube(n: f64) -> f64 { n * n * n }
+
+/// Goes on to another value from where it is now. In the middle of the way back it takes only the time that this needs.
+pub fn Move.turn(mut m: Move, to: f64, now: u64) {
+    if m.to == to { return }
+    let at = m.at(now)
+    let whole = std.f64.abs(m.to - m.from)
+    let share = if m.is_over(now) || whole == 0.0 { 1.0 } else { within_unit(std.f64.abs(to - at) / whole) }
+    m = Move { from: at, to, began: now, takes: std.f64.round(m.takes.to_f64() * share).to_u64(), curve: m.curve }
+}
+
+/// A place between two rectangles, in whole cells: `share` 0 is `from`, and 1 is `to`.
+pub fn between(from: Rect, to: Rect, share: f64) -> Rect {
+    Rect { x: part_way(from.x, to.x, share), y: part_way(from.y, to.y, share), w: part_way(from.w, to.w, share), h: part_way(from.h, to.h, share) }
+}
+
+priv fn part_way(from: i64, to: i64, share: f64) -> i64 { std.f64.round(from.to_f64() + (to - from).to_f64() * share).to_i64() }
+
+/// The books come in from the left. The last one starts this long after the first, and each takes `BOOK_COMES`.
+const LAST_BOOK: u64 = 430
+const BOOK_COMES: u64 = 90
+pub const ARRIVAL: u64 = LAST_BOOK + BOOK_COMES
+
+/// How far a book at column `x` has come in, when the first one began at `began`.
+pub fn arrived(began: u64, x: i64, columns: i64, now: u64) -> f64 {
+    let waits = (most(0, x) * LAST_BOOK.to_i64() / most(1, columns)).to_u64()
+    Move { from: 0.0, to: 1.0, began: began + waits, takes: BOOK_COMES, curve: .Straight }.at(now)
+}
+
+/// How high a book stands that is being installed: up and down, or in the middle when nothing may move.
+pub fn pulse(now: u64, may_move: bool) -> f64 {
+    if !may_move { return 0.5 }
+    (1.0 - std.f64.cos(2.0 * std.f64.PI * (now % 900).to_f64() / 900.0)) / 2.0
+}
+
+const SPINNER: [str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
+/// How long each picture of the spinner stays.
+pub const SPINNER_STEP: u64 = 90
+
+pub fn spinner(now: u64) -> str { SPINNER[now / SPINNER_STEP % 10].clone() }

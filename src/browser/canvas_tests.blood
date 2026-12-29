@@ -45,10 +45,10 @@ test "pieces of a row can be clicked, and light up under the pointer" {
     let c = canvas(20, 1)
     c.over = .Some(.Button { action: .Install })
     let base = c.theme.base
-    let end = c.spans(Rect { x: 1, w: 10, h: 1 }, [
-        span("a ", base.text),
-        Span { target: .Some(.Button { action: .Install }), ..span("put", base.accent) },
-        Span { target: .Some(.Button { action: .Undo }), ..span(" undo it", base.accent) },
+    let end = c.pieces(Rect { x: 1, w: 10, h: 1 }, [
+        piece("a ", base.text),
+        Piece { target: .Some(.Button { action: .Install }), ..piece("put", base.accent) },
+        Piece { target: .Some(.Button { action: .Undo }), ..piece(" undo it", base.accent) },
     ])
     assert end == 11
     assert hit_at(c.hits, 3, 0) is .Some(h) && h.target == .Button { action: .Install }
@@ -61,7 +61,7 @@ test "pieces of a row can be clicked, and light up under the pointer" {
 
 test "a piece with an address is a link of the terminal, only as far as it is drawn" {
     let c = canvas(8, 1)
-    let _ = c.spans(Rect { w: 4, h: 1 }, [span("a ", c.theme.base.text), Span { url: "https://example.com", ..span("guide", c.theme.base.link) }])
+    let _ = c.pieces(Rect { w: 4, h: 1 }, [piece("a ", c.theme.base.text), Piece { url: "https://example.com", ..piece("guide", c.theme.base.link) }])
     let linked = [x for x in 0u64..8 if terminal.cell_link(terminal.cell(c.grid, x, 0).a) > 0]
     assert linked == [2, 3]
     assert c.grid.links == ["https://example.com"]
@@ -98,16 +98,12 @@ test "a frame has its title in the top edge, cut where it does not fit" {
     assert inner == Rect { x: 1, y: 1, w: 7, h: 1 }
 }
 
-test "the letters that were searched for are lit, also after a letter of several bytes" {
+test "what a search found is lit, in any order and only once" {
     let c = canvas(20, 1)
     let base = c.theme.base
-    let text = "é👩pdf PDF"
-    let places = places_of(text, "pdf")
-    let _ = c.lit(Rect { w: 20, h: 1 }, text, places, base.text, base.found)
+    let text = "é👩pdf-tools"
+    let _ = c.lit(Rect { w: 20, h: 1 }, text, [skills.catalog.Span { start: 10, end: 14 }, skills.catalog.Span { start: 6, end: 11 }], base.text, base.found)
     assert row_of(c.grid, 0) == text
     let lit = [x for x in 0u64..20 if terminal.cell_style(c.grid, x, 0) == base.found]
-    assert lit == [3, 4, 5, 7, 8, 9]
-    assert places_of("pdf PDF", "PDF") == [(4, 7)]
-    assert places_of("aaa", "aa") == [(0, 2)]
-    assert places_of("abc", "").is_empty()
+    assert lit == [3, 4, 5, 6, 7, 8, 9, 10]
 }

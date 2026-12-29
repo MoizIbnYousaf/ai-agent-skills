@@ -14,16 +14,11 @@ pub struct Library {
     pub sets: Vec<SkillSet> = []
     /// The one with the most skills first.
     pub sources: Vec<Source> = []
+    /// The skills above, ready to be searched.
+    pub index: Option<skills.catalog.Index> = .None
     /// Says whether anything was changed since, by another program.
     pub stamp: str = ""
 }
-
-@derive(Copy, Eq, Show, std.Variants)
-pub enum Trust { Listed, Reviewed, Verified }
-
-/// How a skill came into the library.
-@derive(Copy, Eq, Show, std.Variants)
-pub enum Origin { Live, Mirror, Snapshot, Adapted, Authored }
 
 /// Everything that a page, a row or a book says about one skill. What is not known is empty.
 pub struct Skill {
@@ -40,9 +35,9 @@ pub struct Skill {
     pub source: str = ""
     pub source_title: str = ""
     pub source_url: str = ""
-    pub origin: Option<Origin> = .None
+    pub sync: skills.catalog.SyncMode = .Snapshot
     pub license: str = ""
-    pub trust: Trust = .Listed
+    pub trust: skills.catalog.Trust = .Listed
     /// Days as they are in `skills.json`, like `2026-03-13`.
     pub verified_on: str = ""
     pub added_on: str = ""

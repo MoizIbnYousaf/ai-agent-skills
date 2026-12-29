@@ -11,27 +11,25 @@ pub struct Canvas {
 }
 
 /// A piece of a row.
-pub struct Span {
+pub struct Piece {
     pub text: str
     pub style: terminal.Style
     /// What a click on it does.
     pub target: Option<Target> = .None
     /// The page that the terminal opens from it.
     pub url: str = ""
-    /// Tab stops here.
-    pub is_stop: bool = false
 }
 
-pub fn span(text: str, style: terminal.Style) -> Span { Span { text: text.clone(), style } }
+pub fn piece(text: str, style: terminal.Style) -> Piece { Piece { text: text.clone(), style } }
 
 pub fn wide(s: str) -> i64 { skills.core.width(s).to_i64() }
 
 /// `s` in at most `columns`, with `…` where it was cut.
 pub fn fit(s: str, columns: i64) -> str { skills.core.cut(s, most(0, columns).to_u64()) }
 
-pub fn spans_width(spans: Vec<Span>) -> i64 {
+pub fn width_of(pieces: Vec<Piece>) -> i64 {
     let sum: i64 = 0
-    for s in spans { sum += wide(s.text) }
+    for p in pieces { sum += wide(p.text) }
     sum
 }
 
@@ -47,11 +45,14 @@ priv fn cells_of(c: Canvas, r: Rect) -> ui.tokens.Area {
 }
 
 /// Writes `s` on the first row of `r`, and nothing outside of `r`. Returns the column after it.
-pub fn Canvas.text(mut c: Canvas, r: Rect, s: str, style: terminal.Style) -> i64 {
+pub fn Canvas.text(mut c: Canvas, r: Rect, s: str, style: terminal.Style) -> i64 { c.slid(r, s, 0, style) }
+
+/// The same, with the first `by` columns of `s` left out.
+pub fn Canvas.slid(mut c: Canvas, r: Rect, s: str, by: i64, style: terminal.Style) -> i64 {
     if r.is_empty() { return r.x }
     let clip = cells_of(c, r.row(0))
     terminal.push_clip(mut c.grid, clip)
-    let end = terminal.put_str_signed(mut c.grid, r.x, r.y, s, style)
+    let end = terminal.put_str_signed(mut c.grid, r.x - by, r.y, s, style)
     terminal.pop_clip(mut c.grid)
     least(end, r.right())
 }
@@ -97,12 +98,12 @@ pub fn Canvas.button(mut c: Canvas, r: Rect, s: str, style: terminal.Style, targ
 }
 
 /// Writes pieces beside each other on the first row of `r`. Returns the column after the last one.
-pub fn Canvas.spans(mut c: Canvas, r: Rect, spans: Vec<Span>) -> i64 {
+pub fn Canvas.pieces(mut c: Canvas, r: Rect, pieces: Vec<Piece>) -> i64 {
     let x = r.x
-    for s in spans {
+    for p in pieces {
         let place = r.after(x - r.x)
-        let end = match s.target { .Some(target) => c.button(place, s.text, s.style, target), .None => c.text(place, s.text, s.style) }
-        if !s.url.is_empty() && end > x { c.link(Rect { x, y: r.y, w: end - x, h: 1 }, s.url) }
+        let end = match p.target { .Some(target) => c.button(place, p.text, p.style, target), .None => c.text(place, p.text, p.style) }
+        if !p.url.is_empty() && end > x { c.link(Rect { x, y: r.y, w: end - x, h: 1 }, p.url) }
         x = end
     }
     x
@@ -137,29 +138,22 @@ pub fn Canvas.meter(mut c: Canvas, r: Rect, share: f64, style: terminal.Style, r
 
 pub fn within_unit(n: f64) -> f64 { if n > 0.0 { if n < 1.0 { n } else { 1.0 } } else { 0.0 } }
 
-/// Writes `s`, with the parts at `places` in `lit`. The places are bytes from and to, in order.
-pub fn Canvas.lit(mut c: Canvas, r: Rect, s: str, places: Vec<(u64, u64)>, style: terminal.Style, lit: terminal.Style) -> i64 {
+/// Writes `s` with the parts that a search found in `lit`.
+pub fn Canvas.lit(mut c: Canvas, r: Rect, s: str, found: Vec<skills.catalog.Span>, style: terminal.Style, lit: terminal.Style) -> i64 {
     let x = r.x
     let at: u64 = 0
-    for (from, to) in places {
-        if from < at || to > s.len() { continue }
-        x = c.text(r.after(x - r.x), s[at..from].clone(), style)
-        x = c.text(r.after(x - r.x), s[from..to].clone(), lit)
-        at = to
+    for part in in_order(found) {
+        let start = std.num.max(at, part.start)
+        if start >= part.end { continue }
+        x = c.text(r.after(x - r.x), s[at..start].clone(), style)
+        x = c.text(r.after(x - r.x), s[start..part.end].clone(), lit)
+        at = part.end
     }
     c.text(r.after(x - r.x), s[at..].clone(), style)
 }
 
-/// Where `words` stand in `s`. A capital in them asks for the same letters, and else both cases do.
-pub fn places_of(s: str, words: str) -> Vec<(u64, u64)> {
-    let out: Vec<(u64, u64)> = []
-    if words.is_empty() { return out }
-    let has_capital = words != std.text.ascii_lower_str(words)
-    let text = if has_capital { s.clone() } else { std.text.ascii_lower_str(s) }
-    let from: u64 = 0
-    while (try text.find_from(words, from)).ok() is .Some(at) {
-        from = at + words.len()
-        out.push((at, from))
-    }
+priv fn in_order(parts: Vec<skills.catalog.Span>) -> Vec<skills.catalog.Span> {
+    let out = parts.clone()
+    out.sort_by { a, b => a.start.cmp(b.start) }
     out
 }
