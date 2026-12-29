@@ -96,7 +96,7 @@ pub fn Call.order_source(call: Call, typed: str, bundled: skills.catalog.Catalog
         let items = library.items(chosen, !call.args.has(.NoDeps), bundled)?
         let is_all = !call.args.has(.Collection) && wanted.is_empty() && opened.source.skill.is_none() && chosen.len() > 1
         let is_asked = is_all && !call.args.has(.Yes) && !call.args.has(.DryRun)
-        if is_asked && !confirm("Install all ${chosen.len()} skills from ${library.label}") { return answer.warn("Install cancelled.") }
+        if is_asked && !confirm("Install all ${chosen.len()} skills from ${library.label}", true) { return answer.warn("Install cancelled.") }
         return out.push(Order { title: library.label.clone(), kind: .Shared, items, requested: chosen.len() })
     }
     if call.args.has(.Collection) {

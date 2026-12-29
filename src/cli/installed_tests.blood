@@ -28,9 +28,9 @@ test "everything from a repository goes after a question, or with --yes" {
         let s = full_sandbox()?
         defer s.remove()
         assert person(s, "install acme/skills beta/tools --agent claude,codex")?.code == 0
-        let question = "Uninstall 4 copies: api-review (claude), plain-words (claude), api-review (codex), plain-words (codex)"
+        let question = "Uninstall 4 copies, everything from acme/skills"
         let refused = person(s, "uninstall acme/skills")?
-        assert refused.code == 0 && skills.core.clean(refused.err) == "Nothing was uninstalled.\n"
+        assert refused.code == 0 && skills.core.clean(refused.err) == "\n  api-review (claude)\n  plain-words (claude)\n  api-review (codex)\n  plain-words (codex)\n\nNothing was uninstalled.\n"
         let alone = ran(s, "uninstall acme/skills", .Program, "")?
         assert alone.code == 1 && alone.out.contains("Uninstalling everything from acme/skills needs --yes.")
         assert results_of(ran(s, "uninstall acme/skills/skills/api-review -n", .Program, "")?.out)? == "api-review claude planned, api-review codex planned"
@@ -52,6 +52,7 @@ test "sync reaches every copy, whoever has it, and check finds them all" {
         s.write("upstream/acme/skills/skills/plain-words/SKILL.md", "---\nname: plain-words\n---\nNew.")?
         s.commit("${s.root}/upstream/acme/skills")?
         let found = person(s, "check")?
+        assert skills.core.clean(found.out).contains("  ↑ plain-words (global)      differs from its source\n") && skills.core.clean(found.out).contains("  ? mine      not installed by ai-agent-skills\n")
         assert found.code == 0 && skills.core.clean(found.out).contains("\n3 skill(s) differ from their source. To replace them with the current version:\n  npx ai-agent-skills sync --all --global\n  npx ai-agent-skills sync --all --project\n  npx ai-agent-skills sync --all --agent codex\n")
         assert ran(s, "check --agent codex", .Program, "")?.out.contains("\"checked\": 3")
         assert results_of(ran(s, "sync --all -p", .Program, "")?.out)? == "plain-words project updated"

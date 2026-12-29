@@ -1,8 +1,8 @@
 namespace skills.cli
 
 test "a yes is a yes, nobody there is one too, and anything else is a no" {
-    provide { Person.Away } { assert confirm("Go on?") }
-    provide { Person.Played(true, answers([("Go on?", "y"), ("Stop?", "n")])) } { assert confirm("Go on?") && !confirm("Stop?") && !confirm("What?") }
+    provide { Person.Away } { assert confirm("Go on?", true) }
+    provide { Person.Played(true, answers([("Go on?", "y"), ("Stop?", "n")])) } { assert confirm("Go on?", true) && !confirm("Stop?", true) && !confirm("What?", true) }
 }
 
 priv fn calls(s: skills.testing.Sandbox, line: str) -> Call {

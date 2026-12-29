@@ -6,7 +6,8 @@ pub enum Question {
     Text { title: str, usual: str }
     /// `usual` is where the choice starts.
     Pick { title: str, choices: Vec<Choice>, usual: str }
-    YesNo { title: str }
+    /// `usual` is the answer of somebody who only presses enter.
+    YesNo { title: str, usual: bool }
 }
 
 pub struct Choice { pub id: str, pub title: str }
@@ -36,6 +37,6 @@ pub fn pick(title: str, choices: Vec<Choice>, usual: str) -> str needs { Person 
 }
 
 /// Asks for a yes. When nobody is there to ask, that is the answer. Canceled is a no.
-pub fn confirm(title: str) -> bool needs { Person } { !Person.is_there() || Person.answer(.YesNo { title: title.clone() }) == .Some("y") }
+pub fn confirm(title: str, usual: bool) -> bool needs { Person } { !Person.is_there() || Person.answer(.YesNo { title: title.clone(), usual }) == .Some("y") }
 
 priv fn canceled() -> skills.core.Problem { skills.core.problem("Canceled. Nothing was changed.") }

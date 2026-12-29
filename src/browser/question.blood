@@ -43,10 +43,10 @@ pub fn Asking.press(mut a: Asking, key: Key, columns: i64) {
             if is_enter { a.end(if a.field.text.is_empty() { usual } else { a.field.text.clone() }) } else { let _ = a.field.press(key, text_place(title, columns)) }
         }
         .Pick { choices, .. } => if is_enter { a.end(choices[a.at].id.clone()) } else { a.at = moved(a.at, choices, key) }
-        .YesNo { .. } => {
+        .YesNo { usual, .. } => {
             if !key.is_alone || key.mods & (terminal.MOD_CTRL | terminal.MOD_ALT) != 0 { return }
-            if is_enter || key.code == 'y' || key.code == 'Y' { a.end("y") }
-            if key.code == 'n' || key.code == 'N' { a.end("n") }
+            if key.code == 'y' || key.code == 'Y' || (is_enter && usual) { a.end("y") }
+            if key.code == 'n' || key.code == 'N' || (is_enter && !usual) { a.end("n") }
         }
     }
 }
@@ -88,7 +88,7 @@ priv fn Asking.draw_on(a: Asking, mut c: Canvas) {
     let look = c.theme.base
     let top = c.size().row(0)
     let (mark, style) = if !a.is_over { ("?", look.accent) } else if a.answer.is_some() { ("✔", look.ok) } else { ("✖", look.bad) }
-    let title = match a.question { .Text { title, .. } => title.clone(), .Pick { title, .. } => title.clone(), .YesNo { title } => title.clone() }
+    let title = match a.question { .Text { title, .. } => title.clone(), .Pick { title, .. } => title.clone(), .YesNo { title, .. } => title.clone() }
     let _ = c.pieces(top, [piece(mark, style), piece(" ", look.text), piece(title, look.strong)])
     let place = text_place(title, top.w)
     if a.is_over {
@@ -98,7 +98,7 @@ priv fn Asking.draw_on(a: Asking, mut c: Canvas) {
     match a.question {
         .Text { usual, .. } => c.field(place, a.field, FieldLook { text: look.text, hint: usual.clone(), hint_style: look.muted, has_keys: true })
         .Pick { choices, .. } => a.draw_choices(mut c, choices)
-        .YesNo { .. } => { let _ = c.text(place, "(Y/n)", look.muted) }
+        .YesNo { usual, .. } => { let _ = c.text(place, if usual { "(Y/n)" } else { "(y/N)" }, look.muted) }
     }
 }
 

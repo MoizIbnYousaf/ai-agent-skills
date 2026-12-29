@@ -1,7 +1,7 @@
 /// `uninstall`: skills by name, or everything that came from a repository.
 namespace skills.cli
 
-pub fn Call.uninstall(call: Call, mut answer: skills.core.Answer) needs { std.sys.Env, std.sys.Fs, skills.core.Here, Person } fails { skills.core.Problem } {
+pub fn Call.uninstall(call: Call, mut answer: skills.core.Answer) needs { std.sys.Env, std.sys.Fs, skills.core.Here, skills.core.Progress, Person } fails { skills.core.Problem } {
     let chosen: Vec<skills.install.InstalledCopy> = []
     let from: Vec<str> = []
     for word in skills.catalog.tidy(call.args.words) {
@@ -86,12 +86,13 @@ priv fn not_installed(name: str, place: str, elsewhere: Vec<str>) -> skills.core
 }
 
 /// Asks before everything from a repository goes. Without a person it takes `--yes`.
-pub fn Call.may_uninstall(call: Call, from: Vec<str>, going: Vec<skills.install.InstalledCopy>) -> bool needs { Person } fails { skills.core.Problem } {
+pub fn Call.may_uninstall(call: Call, from: Vec<str>, going: Vec<skills.install.InstalledCopy>) -> bool needs { Person, skills.core.Progress } fails { skills.core.Problem } {
     if call.args.has(.Yes) { return true }
-    let places = [skills.core.clean_line("${c.name} (${c.target.name()})") for c in going]
-    let what = "Uninstall ${skills.core.count_of(going.len(), "copy", "copies")}: ${std.text.join(places, ", ")}"
-    if Person.is_there() { return confirm(what) }
-    fail skills.core.Problem {
-        code: .InvalidFlags, message: "Uninstalling everything from ${std.text.join(from, ", ")} needs --yes.", hint: .Some("$what\nLook first with --dry-run.")
+    let places = std.text.join(["  ${skills.core.clean_line(c.name)} (${c.target.name()})" for c in going], "\n")
+    let everything = "everything from ${std.text.join(from, ", ")}"
+    if Person.is_there() {
+        skills.core.Progress.say("\n$places\n")
+        return confirm("Uninstall ${skills.core.count_of(going.len(), "copy", "copies")}, $everything", false)
     }
+    fail skills.core.Problem { code: .InvalidFlags, message: "Uninstalling $everything needs --yes.", hint: .Some("It would delete:\n$places\nLook first with --dry-run.") }
 }

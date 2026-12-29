@@ -46,10 +46,21 @@ pub fn Call.list_library(call: Call, library: skills.install.SharedLibrary, foun
     call.records(page, "summary", summary_of(library.label, page, found.len()), "skill", items, mut answer)
     if call.args.has(.Fields) { return }
     answer.say("\n${skills.core.bold(library.label)} (${skills.core.count(found.len(), "skill")})\n")
+    let names = widest([s.name.clone() for (s, _) in rows])
+    let shelves = widest([s.shelf.clone() for (s, _) in rows])
     for (s, tier) in page.items(rows) {
-        answer.say("  ${skills.core.green(skills.core.clean_line(s.name))}\t${skills.core.dim(tier)}\t${skills.core.clean_line(s.shelf)}\t${safe_line(s.why_here)}")
+        let name = skills.core.pad(skills.core.green(skills.core.clean_line(s.name)), names)
+        let shelf = skills.core.pad(skills.core.clean_line(s.shelf), shelves)
+        answer.say("  $name  ${skills.core.dim(skills.core.pad(tier, 8))}  $shelf  ${safe_line(s.why_here)}")
     }
     tell_part(page, found.len(), mut answer)
+}
+
+/// How many cells the longest of these takes.
+priv fn widest(texts: Vec<str>) -> u64 {
+    let out: u64 = 0
+    for text in texts { out = std.num.max(out, skills.core.width(skills.core.clean_line(text))) }
+    out
 }
 
 priv fn summary_of(source: str, page: skills.core.Page, total: u64) -> Vec<(str, std.json.Value)> {

@@ -46,18 +46,21 @@ test "a choice from a list that is longer than its rows" {
 }
 
 test "yes and no need one key, and a paste is no answer" {
-    let question: skills.cli.Question = .YesNo { title: "Install all 3 skills" }
+    let question: skills.cli.Question = .YesNo { title: "Install all 3 skills", usual: true }
     assert seen_question(asking(question)) == "? Install all 3 skills (Y/n)"
     for (k, answer, shown) in [(ENTER, "y", "Yes"), (key('Y'), "y", "Yes"), (key('n'), "n", "No")] {
         let a = pressed(question, [k])
         assert a.answer == .Some(answer.clone()) && seen_question(a) == "✔ Install all 3 skills $shown"
     }
+    let careful: skills.cli.Question = .YesNo { title: "Delete it", usual: false }
+    assert seen_question(asking(careful)) == "? Delete it (y/N)"
+    assert pressed(careful, [ENTER]).answer == .Some("n") && pressed(careful, [key('y')]).answer == .Some("y")
     assert !pressed(question, [Key { code: 'y', is_alone: false }, ctrl('y'), key('x'), key(terminal.KEY_UP)]).is_over
 }
 
 test "escape and ctrl+c cancel every question" {
     let text: skills.cli.Question = .Text { title: "Notes", usual: "x" }
-    for question in [text, shelves(), .YesNo { title: "Go on?" }] {
+    for question in [text, shelves(), .YesNo { title: "Go on?", usual: true }] {
         for k in [key(terminal.KEY_ESCAPE), ctrl('c')] {
             let a = pressed(question, [k])
             assert a.is_over && a.answer.is_none() && seen_question(a).starts_with("✖ ")

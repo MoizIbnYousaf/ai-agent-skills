@@ -49,7 +49,7 @@ pub fn Call.carry_out(call: Call, orders: Vec<Order>, targets: Vec<skills.instal
             hint: .Some("Run the source again with --dry-run or --list to inspect the install plan and failing source.")
         })
     }
-    if completed + failed > 0 { put_results(results, mut answer) }
+    put_results(results, mut answer)
 }
 
 /// Says in one line what came of a skill, and why when it is not in every target. Returns whether it is.
@@ -58,7 +58,9 @@ priv fn tell_item(item: skills.install.Item, outcomes: Vec<skills.install.Outcom
     let problems: Vec<skills.core.Problem> = []
     for o in outcomes { if o.problem() is .Some(p) && !problems.contains(p) { problems.push(p) } }
     let name = skills.core.clean_line(item.name)
-    answer.say(if problems.is_empty() { "  ${skills.core.green("✓")} $name" } else { "  ${skills.core.red("✗")} $name" })
+    let arrived = [o.target.name() for o in outcomes if o.problem().is_none()]
+    let but = if arrived.is_empty() { "" } else { skills.core.dim(" (installed in ${std.text.join(arrived, ", ")})") }
+    answer.say(if problems.is_empty() { "  ${skills.core.green("✓")} $name" } else { "  ${skills.core.red("✗")} $name$but" })
     for p in problems { answer.failed(about(item.name, p)) }
     for link in outcomes[0].skipped { answer.warn("Skipping symlink: $link") }
     problems.is_empty()

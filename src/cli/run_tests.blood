@@ -29,7 +29,7 @@ layer Person.Played(is_there: bool, move answers: Map<str, str>): Person {
         match question {
             .Text { title, usual } => if answers.get_cloned(title) is .Some(text) { .Some(if text.is_empty() { usual.clone() } else { text }) } else { .None }
             .Pick { title, .. } => answers.get_cloned(title)
-            .YesNo { title } => answers.get_cloned(title)
+            .YesNo { title, .. } => answers.get_cloned(title)
         }
     }
 }
