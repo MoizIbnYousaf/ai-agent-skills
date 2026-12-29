@@ -1,0 +1,166 @@
+/// Texts as a person sees them: how wide they are, where they break, how they sort and read.
+namespace skills.core
+
+/// How many cells of a terminal `s` takes. Styles take none.
+pub fn width(s: str) -> u64 { ui.tokens.str_width_with(unstyled(s), .Unicode) }
+
+/// `s` in at most `cells` cells, with `…` at the end when something is left out.
+pub fn cut(s: str, cells: u64) -> str { ui.tokens.fit_with(s, cells, .Right, .Unicode) }
+
+/// `s` and as many spaces as it needs to take `cells` cells.
+pub fn pad(s: str, cells: u64) -> str {
+    let used = width(s)
+    if used >= cells { s.clone() } else { "$s${" ".repeat(cells - used)}" }
+}
+
+/// `text` in lines of at most `cells` cells, broken at spaces and never at a hyphen or a slash.
+pub fn wrap(text: str, cells: u64) -> Vec<str> { [text[l.start..l.end].clone().replace("\t", " ") for l in wrapped(text, cells)] }
+
+/// Where a line of a wrapped text starts and ends, in bytes.
+@derive(Copy, Eq, Show)
+pub struct Line { pub start: u64, pub end: u64 }
+
+/// The lines of `wrap` as places in `text`, for text whose parts look different. Empty text has no lines.
+pub fn wrapped(text: str, cells: u64) -> Vec<Line> {
+    let out: Vec<Line> = []
+    if text.is_empty() { return out }
+    let at: u64 = 0
+    for paragraph in text.split("\n") {
+        wrap_paragraph(text, at, at + paragraph.len(), std.num.max(1, cells), mut out)
+        at += paragraph.len() + 1
+    }
+    out
+}
+
+priv fn wrap_paragraph(text: str, from: u64, to: u64, room: u64, mut out: Vec<Line>) {
+    let start = from
+    let used: u64 = 0
+    // The last place where the line may break, and the cells before it.
+    let rest = from
+    let before: u64 = 0
+    let last: u32 = 0
+    let at = from
+    while at < to {
+        let end = std.num.min(std.text.next_grapheme(text, at), to)
+        let first: u32 = std.text.decode_char(text, at).c
+        let cells = if is_gap(first) { 1 } else { ui.tokens.str_width_with(text[at..end], .Unicode) }
+        if breaks_between(last, first) { rest = at; before = used }
+        if used + cells > room && at > start {
+            if is_gap(first) {
+                out.push(trimmed(text, start, at))
+                start = end
+                rest = end
+                used = 0
+                before = 0
+                at = end
+                last = 0
+                continue
+            }
+            if rest <= start { rest = at; before = used }
+            out.push(trimmed(text, start, rest))
+            start = rest
+            used -= before
+            before = 0
+        }
+        used += cells
+        at = end
+        last = first
+        if is_gap(first) { rest = at; before = used }
+    }
+    if start < to || start == from { out.push(trimmed(text, start, to)) }
+}
+
+priv fn is_gap(c: u32) -> bool { c == ' ' || c == '\t' || c == '\r' }
+
+/// The line without the spaces at its end.
+priv fn trimmed(text: str, start: u64, end: u64) -> Line {
+    let to = end
+    while to > start && is_gap(text.byte(to - 1).to_u32()) { to -= 1 }
+    Line { start, end: to }
+}
+
+/// Chinese, Japanese and Korean have no spaces: a line may break between two of their characters, but not before a
+/// closing mark or after an opening one.
+priv fn breaks_between(a: u32, b: u32) -> bool {
+    is_cjk(a) && is_cjk(b) && !"、。，．！？：；）」』】〉》〕］｝ー々".contains(std.text.from_scalar(b)) && !"（「『【〈《〔［｛".contains(std.text.from_scalar(a))
+}
+
+priv fn is_cjk(c: u32) -> bool {
+    (c >= 0x2E80 && c < 0xA4D0) || (c >= 0xAC00 && c < 0xD7B0) || (c >= 0xF900 && c < 0xFB00) || (c >= 0xFF00 && c < 0xFFF0) || (c >= 0x20000 && c < 0x40000)
+}
+
+/// `1 skill`, `2 skills`.
+pub fn count(n: u64, one: str) -> str { count_of(n, one, "${one}s") }
+
+/// `1 copy`, `2 copies`, for a word whose plural is not an s away.
+pub fn count_of(n: u64, one: str, many: str) -> str { "$n ${if n == 1 { one } else { many }}" }
+
+/// `a`, `a and b`, `a, b, and c`.
+pub fn listed(items: Vec<str>) -> str {
+    let n = items.len()
+    match n {
+        0 => ""
+        1 => items[0].clone()
+        2 => "${items[0]} and ${items[1]}"
+        _ => "${std.text.join(items[..(n - 1)].to_vec(), ", ")}, and ${items[n - 1]}"
+    }
+}
+
+/// The parts of a value such as `a, b,,c`: trimmed, without empty and repeated ones.
+pub fn comma_list(value: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for part in value.split(",") {
+        let item = part.trim()
+        if !item.is_empty() && !out.contains(item) { out.push(item) }
+    }
+    out
+}
+
+/// `s` without what could steer a terminal: escape sequences, control characters, marks that turn the direction of
+/// writing, and our own marks of style. Line breaks stay, a tab becomes a space.
+pub fn clean(s: str) -> str { unstyled(terminal.sanitize(s)) }
+
+/// `clean`, in one line and with single spaces.
+pub fn clean_line(s: str) -> str { std.text.join([w.clone() for w in clean(s).replace("\n", " ").split(" ") if !w.is_empty()], " ") }
+
+// Sorting
+
+/// The order of `localeCompare`, in which the documents and lists of 5.x are sorted: marks, digits, then letters without
+/// regard to accents and capitals. These decide only between words that are otherwise the same.
+pub fn collate(a: str, b: str) -> Ordering {
+    let (x, y) = (letters(a), letters(b))
+    let n = std.num.min(x.len(), y.len())
+    for i in 0..n {
+        let order = x[i].rank.cmp(y[i].rank)
+        if order != .Equal { return order }
+    }
+    if x.len() != y.len() { return x.len().cmp(y.len()) }
+    for i in 0..n {
+        let order = x[i].accent.cmp(y[i].accent)
+        if order != .Equal { return order }
+    }
+    for i in 0..n {
+        let order = x[i].capital.cmp(y[i].capital)
+        if order != .Equal { return order }
+    }
+    .Equal
+}
+
+@derive(Copy)
+priv struct Letter { rank: u32, accent: u32, capital: u32 }
+
+const MARKS_IN_ORDER: str = " _-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$0123456789"
+
+/// The letters U+00C0 to U+017F without their accents.
+const BARE_LETTERS: str = "AAAAAAACEEEEIIIIDNOOOOO*OUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuytyAaAaAaCcCcCcCcDdDdEeEeEeEeEeGgGgGgGgHhHhIiIiIiIiIiIiJjKkkLlLlLlLlLlNnNnNnnNnOoOoOoOoRrRrRrSsSsSsSsTtTtTtUuUuUuUuUuUuWwYyYZzZzZzs"
+
+priv fn letters(s: str) -> Vec<Letter> { [letter(c) for c in s.chars()] }
+
+priv fn letter(c: u32) -> Letter {
+    let bare = if c >= 0xC0 && c < 0x180 { BARE_LETTERS.byte((c - 0xC0).to_u64()).to_u32() } else { c }
+    let accent = if bare == c { 0 } else { c }
+    if bare >= 'a' && bare <= 'z' { return Letter { rank: 100 + bare - 'a', accent, capital: 0 } }
+    if bare >= 'A' && bare <= 'Z' { return Letter { rank: 100 + bare - 'A', accent, capital: 1 } }
+    for i in 0..MARKS_IN_ORDER.len() { if MARKS_IN_ORDER.byte(i).to_u32() == bare { return Letter { rank: 1 + i.to_u32(), accent, capital: 0 } } }
+    Letter { rank: 1000 + bare, accent, capital: 0 }
+}

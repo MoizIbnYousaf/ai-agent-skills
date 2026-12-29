@@ -1,0 +1,59 @@
+/// Styles are marks inside a text. Only `Out` turns them into colours, so that no other text can steer the terminal, and
+/// text for a pipe or for JSON simply loses them.
+namespace skills.core
+
+@derive(Copy, Eq)
+pub enum Style { Bold, Dim, Red, Green, Yellow, Blue, Magenta, Cyan }
+
+/// The marks are characters that Unicode keeps for use inside a program: one that starts each style, one that ends any.
+const FIRST_MARK: u32 = 0xFDD0
+const END_MARK: str = "\u{FDDF}"
+
+pub fn styled(style: Style, s: str) -> str {
+    let i: u32 = match style { .Bold => 0, .Dim => 1, .Red => 2, .Green => 3, .Yellow => 4, .Blue => 5, .Magenta => 6, .Cyan => 7 }
+    "${std.text.from_scalar(FIRST_MARK + i)}$s$END_MARK"
+}
+
+pub fn bold(s: str) -> str { styled(.Bold, s) }
+pub fn dim(s: str) -> str { styled(.Dim, s) }
+pub fn red(s: str) -> str { styled(.Red, s) }
+pub fn green(s: str) -> str { styled(.Green, s) }
+pub fn yellow(s: str) -> str { styled(.Yellow, s) }
+pub fn blue(s: str) -> str { styled(.Blue, s) }
+pub fn magenta(s: str) -> str { styled(.Magenta, s) }
+pub fn cyan(s: str) -> str { styled(.Cyan, s) }
+
+const CODES: [str; 8] = ["1", "2", "31", "32", "33", "34", "35", "36"]
+
+priv fn is_mark(c: u32) -> bool { c >= FIRST_MARK && c < FIRST_MARK + 16 }
+
+/// `s` without its styles.
+pub fn unstyled(s: str) -> str {
+    if !s.contains("\u{FDDF}") && !has_mark(s) { return s.clone() }
+    let out = std.text.with_capacity(s.len())
+    for c in s.chars() { if !is_mark(c) { out.push(std.text.from_scalar(c)) } }
+    out
+}
+
+priv fn has_mark(s: str) -> bool {
+    for c in s.chars() { if is_mark(c) { return true } }
+    false
+}
+
+/// `s` with colour codes for a terminal. A style inside another one gives way to it again where it ends.
+pub fn coloured(s: str) -> str {
+    let out = std.text.with_capacity(s.len() + 16)
+    let open: Vec<str> = []
+    for c in s.chars() {
+        if !is_mark(c) { out.push(std.text.from_scalar(c)); continue }
+        let i = (c - FIRST_MARK).to_u64()
+        if i < CODES.len() {
+            open.push(CODES[i].clone())
+            out.push("\x1b[${CODES[i]}m")
+        } else if open.try_pop().is_some() {
+            out.push("\x1b[0m")
+            for code in open { out.push("\x1b[${code}m") }
+        }
+    }
+    out
+}

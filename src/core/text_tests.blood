@@ -1,0 +1,68 @@
+namespace skills.core
+
+test "text breaks at spaces, and never at a hyphen or a slash" {
+    assert wrap("one two-three four/five", 9) == ["one", "two-three", "four/five"]
+    assert wrap("one  two", 20) == ["one  two"]
+    assert wrap("one two", 3) == ["one", "two"]
+    assert wrap("one two ", 4) == ["one", "two"]
+}
+
+test "a word that is too long is cut, and line breaks stay" {
+    assert wrap("abcdefgh ij", 3) == ["abc", "def", "gh", "ij"]
+    assert wrap("a\n\nb", 10) == ["a", "", "b"]
+    assert wrap("", 10).is_empty()
+    assert wrap("a\tb", 10) == ["a b"]
+}
+
+test "an indent stays, and Chinese breaks between characters" {
+    assert wrap("  two words", 7) == ["  two", "words"]
+    assert wrap("日本語です。", 6) == ["日本語", "です。"]
+    assert wrap("日本語。です", 6) == ["日本", "語。で", "す"]
+}
+
+test "the lines are places in the text" {
+    let text = "one two\nthree"
+    assert [text[l.start..l.end].clone() for l in wrapped(text, 4)] == ["one", "two", "thre", "e"]
+}
+
+test "a cut text says so" {
+    assert cut("frontend-design", 9) == "frontend…"
+    assert cut("short", 9) == "short"
+    assert cut("日本語", 4) == "日…"
+}
+
+test "padding counts cells, not styles" {
+    assert width(green("日本")) == 4
+    assert unstyled(pad(bold("ab"), 4)) == "ab  "
+    assert pad("abcd", 2) == "abcd"
+}
+
+test "numbers and lists read as sentences" {
+    assert count(1, "skill") == "1 skill"
+    assert count(0, "skill") == "0 skills"
+    assert count_of(2, "copy", "copies") == "2 copies"
+    assert listed([]) == ""
+    assert listed(["a"]) == "a"
+    assert listed(["a", "b"]) == "a and b"
+    assert listed(["a", "b", "c"]) == "a, b, and c"
+    assert comma_list(" a, b,,a ,c") == ["a", "b", "c"]
+}
+
+test "text from others cannot steer the terminal" {
+    assert clean("a\x1b[31mb\x1b]0;title\x07c\u{202E}d\r\n\te") == "abcd\n e"
+    assert clean(bold("x")) == "x"
+    assert clean_line("  a\n\n b\t\x07c ") == "a b c"
+}
+
+test "sorting follows localeCompare" {
+    let names = ["b", "B", "a-b", "a b", "ab", "Zed", "éclair", "eclair", "edge", "10", "2", "_x", "a/b", "AvdLee/x", "andrewgleave/y"]
+    names.sort_by { a, b => collate(a, b) }
+    assert names == ["_x", "10", "2", "a b", "a-b", "a/b", "ab", "andrewgleave/y", "AvdLee/x", "b", "B", "eclair", "éclair", "edge", "Zed"]
+    assert collate("same", "same") == .Equal
+    assert collate("ab", "abc") == .Less
+}
+
+test "a style inside another gives way to it again" {
+    assert coloured(red("a${bold("b")}c")) == "\x1b[31ma\x1b[1mb\x1b[0m\x1b[31mc\x1b[0m"
+    assert unstyled(red("a${bold("b")}c")) == "abc"
+}
