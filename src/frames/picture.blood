@@ -1,0 +1,134 @@
+/// A screen of version 5.2.0 as `spec/frames` keeps it, and where a new screen is not like it.
+namespace skills.frames
+
+@derive(std.Json)
+pub struct Picture {
+    pub theme: str
+    pub background: Option<str>
+    pub columns: u64
+    pub rows: u64
+    /// Column and row.
+    pub cursor: Option<Vec<u64>>
+    pub text: Vec<str>
+    pub styles: Vec<Look>
+    /// For each row: from which column, how many columns, and which of the styles.
+    pub runs: Vec<Vec<Vec<u64>>>
+}
+
+@derive(std.Json)
+pub struct Look {
+    @std.Json(default)
+    pub fg: Option<str>
+    @std.Json(default)
+    pub bg: Option<str>
+    @std.Json(default)
+    pub bold: bool
+    @std.Json(default)
+    pub dim: bool
+    @std.Json(default)
+    pub italic: bool
+    @std.Json(default)
+    pub underline: bool
+    @std.Json(default)
+    pub inverse: bool
+    @std.Json(default)
+    pub strikethrough: bool
+    @std.Json(default)
+    pub link: Option<str>
+}
+
+const ATTRIBUTES: [(terminal.Attr, str); 6] = [
+    (terminal.ATTR_BOLD, "bold"), (terminal.ATTR_DIM, "dim"), (terminal.ATTR_ITALIC, "italic"), (terminal.ATTR_UNDERLINE, "underline"),
+    (terminal.ATTR_REVERSE, "inverse"), (terminal.ATTR_STRIKE, "strikethrough"),
+]
+
+/// `#7aa2ff on default bold`. For a space only what can be seen of it.
+priv fn Look.words(l: Look, is_space: bool) -> str {
+    let marks: Vec<str> = []
+    for (is_on, name) in [(l.bold, "bold"), (l.dim, "dim"), (l.italic, "italic"), (l.underline, "underline"), (l.inverse, "inverse"), (l.strikethrough, "strikethrough")] {
+        if is_on { marks.push(name.clone()) }
+    }
+    look_words(l.fg ?? "default", l.bg ?? "default", marks, is_space)
+}
+
+priv fn style_words(s: terminal.Style, is_space: bool) -> str {
+    look_words(color_name(s.fg), color_name(s.bg), [name.clone() for (attr, name) in ATTRIBUTES if terminal.attr_has(s.attr, attr)], is_space)
+}
+
+priv fn look_words(fg: str, bg: str, marks: Vec<str>, is_space: bool) -> str {
+    let seen = if is_space { marks.filter({ m => m != "bold" && m != "dim" && m != "italic" }) } else { marks.clone() }
+    let color = if is_space && !seen.contains("underline") { "space" } else { fg.clone() }
+    std.text.join(["$color on $bg", std.text.join(seen, " ")], " ").trim_end().clone()
+}
+
+priv fn color_name(c: terminal.Color) -> str {
+    match c {
+        .Default => "default"
+        .Ansi { idx } | .Palette { idx } => "$idx"
+        .Rgb { r, g, b } => "#${hex_byte(r)}${hex_byte(g)}${hex_byte(b)}"
+    }
+}
+
+const DIGITS: str = "0123456789abcdef"
+
+priv fn hex_byte(b: u8) -> str { "${DIGITS[(b / 16).to_u64()..(b / 16).to_u64() + 1]}${DIGITS[(b % 16).to_u64()..(b % 16).to_u64() + 1]}" }
+
+priv fn row_text(g: terminal.Grid, y: u64) -> str {
+    let out = ""
+    for x in 0..g.cols { out.push(terminal.cell_text(g, x, y)) }
+    out.trim_end().clone()
+}
+
+/// Every difference in a line of its own: the text of rows, then each look that became another, then the cursor.
+pub fn Picture.differences(p: Picture, g: terminal.Grid) -> Vec<str> {
+    let out: Vec<str> = []
+    for y in 0..p.rows {
+        // 5.2.0 left the space before the sign of a text that was cut.
+        let old = (p.text.get_cloned(y) ?? "").replace(" …", "… ")
+        let new = row_text(g, y)
+        if old.trim_end() != new { out.push("text $y: \"${old.trim_end()}\" is \"$new\"") }
+    }
+    for change in p.changed_looks(g) { out.push(change.clone()) }
+    let new_cursor = if g.cursor_visible { "${g.cursor_col},${g.cursor_row}" } else { "none" }
+    let old_cursor = match p.cursor { .Some(at) => "${at[0]},${at[1]}", .None => "none" }
+    if new_cursor != old_cursor { out.push("cursor $old_cursor is $new_cursor") }
+    out
+}
+
+/// Looks are compared only where the same character stands.
+priv fn Picture.changed_looks(p: Picture, g: terminal.Grid) -> Vec<str> {
+    let counts: std.OrderedMap<str, (u64, str)> = std.OrderedMap.new()
+    for y in 0..std.num.min(p.rows, p.runs.len()) {
+        let old = cells_of(p.text.get_cloned(y) ?? "", p.columns)
+        for run in p.runs[y] {
+            for x in run[0]..std.num.min(run[0] + run[1], p.columns) {
+                let shown = terminal.cell_text(g, x, y).clone()
+                if old[x] != shown { continue }
+                let is_space = shown == " "
+                let before = p.styles[run[2]].words(is_space)
+                let after = style_words(terminal.cell_style(g, x, y), is_space)
+                if before == after { continue }
+                let change = "look $before is $after"
+                let (count, first) = counts.get_cloned(change) ?? (0, "$x,$y")
+                counts.insert(change, (count + 1, first))
+            }
+        }
+    }
+    let out: Vec<str> = []
+    counts.for_each { change, found => out.push("$change (${found.0} from ${found.1})") }
+    out
+}
+
+/// What stands in each cell. The second cell of a wide character is empty.
+priv fn cells_of(text: str, columns: u64) -> Vec<str> {
+    let out: Vec<str> = []
+    let at: u64 = 0
+    while at < text.len() {
+        let end = std.text.next_grapheme(text, at)
+        let shown = text[at..end].clone()
+        for i in 0..skills.core.width(shown) { out.push(if i == 0 { shown.clone() } else { "" }) }
+        at = end
+    }
+    for _ in out.len()..std.num.max(columns, out.len()) { out.push(" ") }
+    out
+}

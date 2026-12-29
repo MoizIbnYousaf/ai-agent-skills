@@ -1,0 +1,39 @@
+namespace skills.frames
+
+priv fn small_picture() -> Picture {
+    let text = "{\"theme\":\"dark\",\"background\":\"#000000\",\"columns\":6,\"rows\":2,\"cursor\":[1,0],\"text\":[\"ab …\",\"日c\"],\"styles\":[{\"fg\":\"#ffffff\",\"bg\":\"default\",\"bold\":true},{\"fg\":\"default\",\"bg\":\"default\"}],\"runs\":[[[0,2,0],[2,4,1]],[[0,6,1]]]}"
+    std.json.decode<Picture>(text) ?? Picture { theme: "", background: .None, columns: 0, rows: 0, cursor: .None, text: [], styles: [], runs: [] }
+}
+
+test "a screen like the picture has no differences" {
+    let g = terminal.new_grid(6, 2)
+    let _ = terminal.put_str(mut g, 0, 0, "ab", terminal.style_full(.Rgb { r: 255, g: 255, b: 255 }, .Default, terminal.ATTR_BOLD))
+    let _ = terminal.put_str(mut g, 2, 0, "…", terminal.default_style())
+    let _ = terminal.put_str(mut g, 0, 1, "日c", terminal.default_style())
+    terminal.set_cursor(mut g, 1, 0, true)
+    assert small_picture().differences(g).is_empty()
+}
+
+test "a difference says where it is, and how often a look changed" {
+    let g = terminal.new_grid(6, 2)
+    let _ = terminal.put_str(mut g, 0, 0, "ab…", terminal.default_style())
+    assert small_picture().differences(g) == [
+        "text 1: \"日c\" is \"\"", "look #ffffff on default bold is default on default (2 from 0,0)", "cursor 1,0 is none",
+    ]
+}
+
+test "a pattern takes any text for a star" {
+    assert is_like("home.80x24.dark text 3: x", "home.*.dark text *")
+    assert is_like("abc", "*") && is_like("abc", "abc") && is_like("abcabc", "a*bc")
+    assert !is_like("abc", "ab") && !is_like("abc", "b*") && !is_like("aba", "ab*ba") && !is_like("a x b", "a*y*b")
+}
+
+test "a file of accepted differences has its reasons beside them" {
+    assert patterns_in("# why\nhome.* cursor *\n\n  list.* text 1: *\n") == ["home.* cursor *", "list.* text 1: *"]
+}
+
+test "each scene has a name of its own" {
+    let names = [s.name.clone() for s in scenes()]
+    for i in 0..names.len() { assert !names[i + 1..].to_vec().contains(names[i]) }
+    assert names.len() == 97
+}

@@ -1,0 +1,37 @@
+/// The library of version 5.2.0, as the scenes open it.
+namespace skills.frames
+
+const INSTALLED: [str; 3] = ["frontend-design", "webapp-testing", "shadcn"]
+
+priv fn folder_of(skill: str) -> str { "~/.claude/skills/$skill" }
+
+priv fn copies_of(opened: Opened) -> Vec<skills.browser.InstalledCopy> {
+    let out: Vec<skills.browser.InstalledCopy> = []
+    if !opened.has_copies { return out }
+    for skill in INSTALLED {
+        let folder = folder_of(skill)
+        out.push(skills.browser.InstalledCopy {
+            skill: skill.clone(), place: .In { scope: .Global }, short_folder: folder.clone(), folder, is_ours: opened.copies != .NotOurs, source: [skill.clone()]
+        })
+        if opened.copies == .OursAndLinked {
+            let linked = "~/.codex/skills/$skill"
+            out.push(skills.browser.InstalledCopy {
+                skill: skill.clone(), place: .For { agent: .Codex }, short_folder: linked.clone(), folder: linked, is_ours: true, is_link: true, source: [skill.clone()]
+            })
+        }
+    }
+    out
+}
+
+/// The day on which the pictures were made.
+const TODAY: str = "2026-12-28"
+
+priv fn library_for(catalog: skills.catalog.Catalog, opened: Opened) -> skills.browser.Library needs { std.sys.Fs } {
+    let whole = catalog.clone()
+    if opened.is_workspace { whole.library.kind = .Own { name: "Team library", slug: "" } }
+    if opened.skills is .Some(count) {
+        let first = whole.by_curation(whole.skills)
+        whole.skills = first[..std.num.min(count, first.len())].to_vec()
+    }
+    skills.browser.library_of(whole, copies_of(opened), opened.is_workspace, TODAY)
+}
