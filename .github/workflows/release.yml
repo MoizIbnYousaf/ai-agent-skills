@@ -1,0 +1,158 @@
+name: Release
+
+# A tag such as v6.0.0 builds, tests and packs, and leaves a draft release on GitHub. Nothing reaches npm until somebody
+# approves the last job. For that, the repository needs an environment named npm with required reviewers, and the package
+# on npmjs.com needs this workflow and that environment as its trusted publisher.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  TARBALL: ai-agent-skills.tgz
+
+jobs:
+  versions:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The tag, the three version numbers and the changelog agree
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          wrong=
+          while read -r file found; do
+            [ "$found" = "$version" ] || { echo "::error::$file says ${found:-nothing}, the tag $version" && wrong=yes; }
+          done <<END
+          package.json $(jq -r .version package.json)
+          skills.json $(jq -r .version skills.json)
+          package.blood $(sed -nE 's/^ *version: "([^"]*)".*/\1/p' package.blood)
+          END
+          grep -qF "## [$version]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no [$version]" && wrong=yes; }
+          [ -z "$wrong" ]
+
+  build:
+    needs: versions
+    strategy:
+      matrix:
+        include:
+          - os: macos-15
+            platforms: darwin-arm64 darwin-x64
+          - os: ubuntu-24.04
+            platforms: linux-arm64 linux-x64
+          - os: windows-latest
+            platforms: win32-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/blood
+      - run: blood check
+      - run: blood test
+      - run: scripts/build.sh ${{ matrix.platforms }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: programs-${{ matrix.os }}
+          path: bin/*/*
+
+  pack:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: programs-*
+          merge-multiple: true
+          path: bin
+      # Artifacts forget which files may be started.
+      - run: |
+          chmod 755 bin/*/*
+          npm pack
+          mv ai-agent-skills-*.tgz "$TARBALL"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tarball
+          path: ${{ env.TARBALL }}
+
+  try:
+    needs: pack
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarball
+      - run: node --test test/package.test.js
+
+  draft:
+    needs: try
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarball
+      # The npm tarball, and for people without npm one archive per system: the program with the library it reads.
+      - run: |
+          version=${GITHUB_REF_NAME#v}
+          mkdir out
+          cp "$TARBALL" "out/ai-agent-skills-$version.tgz"
+          tar -xzf "$TARBALL"
+          for folder in package/bin/*/; do
+            platform=$(basename "$folder")
+            name=ai-agent-skills-$version-$platform
+            tar -czf "out/$name.tar.gz" -C package --transform "s,^,$name/," \
+              "bin/$platform" skills skills.json LICENSE THIRD_PARTY_LICENSES.md
+          done
+          (cd out && sha256sum -- * >SHA256SUMS.txt && cat SHA256SUMS.txt)
+          awk -v start="## [$version]" 'index($0, "## [") == 1 { on = index($0, start) == 1; next } on' CHANGELOG.md >notes.md
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md out/*
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  npm:
+    needs: draft
+    runs-on: ubuntu-24.04
+    environment: npm
+    permissions:
+      actions: read
+      id-token: write
+    steps:
+      # GitHub makes an environment that does not exist, and one without reviewers asks nobody.
+      - run: |
+          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/npm" \
+            --jq '[.protection_rules[] | select(.type == "required_reviewers")] | length')
+          [ "$reviewers" -gt 0 ] || { echo '::error::The environment npm has no required reviewers.' && exit 1; }
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarball
+      - run: npm publish "./$TARBALL" --tag ${{ contains(github.ref_name, '-') && 'next' || 'latest' }}

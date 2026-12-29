@@ -12,6 +12,7 @@
     "bin/cli.js",
     "bin/*/ai-agent-skills",
     "bin/*/ai-agent-skills.exe",
+    "bin/*/vcruntime140.dll",
     "skills/",
     "skills.json",
     "THIRD_PARTY_LICENSES.md"

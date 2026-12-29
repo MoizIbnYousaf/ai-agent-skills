@@ -1,0 +1,39 @@
+name: Blood
+description: Installs the Blood compiler that package.blood names, and the linker for Linux. For another version, change every number here.
+runs:
+  using: composite
+  steps:
+    - if: runner.os != 'Windows'
+      shell: bash
+      run: |
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64) host=linux-x86_64 sha256=48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6 ;;
+          Linux-ARM64) host=linux-arm64 sha256=5dfb7513c951b806aa32caf6c2bfedefd07e509571634624f5f27062ad219870 ;;
+          macOS-ARM64) host=macos-arm64 sha256=d057a989731a975d68da322a5cee546b72dff5a0553ae9a7df0bf3cdbe2bf028 ;;
+          *) echo "::error::There is no Blood compiler for $RUNNER_OS-$RUNNER_ARCH." && exit 1 ;;
+        esac
+        mkdir "$RUNNER_TEMP/blood"
+        cd "$RUNNER_TEMP/blood"
+        curl -fsSL --retry 3 -o ../blood.tar.gz \
+          "https://github.com/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-$host.tar.gz"
+        echo "$sha256  ../blood.tar.gz" | shasum -a 256 -c -
+        tar -xzf ../blood.tar.gz
+        pwd >> "$GITHUB_PATH"
+        ./blood --version
+        if [ "$RUNNER_OS" = Linux ]; then
+          sudo apt-get update -qq
+          sudo apt-get install -qq --no-install-recommends lld
+        fi
+
+    - if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        $installer = "$env:RUNNER_TEMP\install-blood.ps1"
+        curl.exe -fsSL --retry 3 -o $installer https://raw.githubusercontent.com/anomalyco/blood/v0.0.26/tools/install/install.ps1
+        if ((Get-FileHash $installer).Hash -ne '1c80c4dfb0140b60b75ca2821d3651321e045806b4325b7913be9db40be9d156') {
+          throw 'The Blood installer is not the one that was checked.'
+        }
+        & $installer -Version 0.0.26 -NoPathUpdate -InstallRoot "$env:RUNNER_TEMP\blood" `
+          -ExpectedSha256 99ce754484151e748bb0a02d67c5e2889c25ba56f1b1a805a28bc4d96d3f3cbb
+        "$env:RUNNER_TEMP\blood\bin" >> $env:GITHUB_PATH
+        & "$env:RUNNER_TEMP\blood\bin\blood.exe" --version

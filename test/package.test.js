@@ -54,7 +54,7 @@ before(() => {
     npm('npm', ['pack', '--pack-destination', folder], root);
     tarball = path.join(folder, `ai-agent-skills-${version}.tgz`);
   }
-  // Windows has the same tar as macOS. Run beside the file, because GNU tar reads C: as the name of another machine.
+  // Beside the file, because GNU tar takes C: for the name of another machine.
   files = execFileSync('tar', ['-tvzf', path.basename(tarball)], { cwd: path.dirname(tarball), encoding: 'utf8' })
     .split(/\r?\n/)
     .filter(Boolean)
@@ -69,8 +69,8 @@ after(() => fs.rmSync(folder, { recursive: true, force: true }));
 
 test('the package holds what it should, and nothing else', () => {
   const names = files.map(({ name }) => name);
-  const programs = names.filter((name) => /^bin\/[^/]+\/ai-agent-skills(\.exe)?$/.test(name));
-  const platforms = programs.map((name) => name.split('/')[1]).sort();
+  const programs = names.filter((name) => /^bin\/[^/]+\/(ai-agent-skills(\.exe)?|vcruntime140\.dll)$/.test(name));
+  const platforms = [...new Set(programs.map((name) => name.split('/')[1]))].sort();
   if (process.env.TARBALL) assert.deepEqual(platforms, PLATFORMS);
   else assert.ok(platforms.includes(machine), `No program for ${machine}. Run scripts/build.sh first.`);
 

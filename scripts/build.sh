@@ -26,19 +26,20 @@ if [ $# = 0 ]; then
   esac
 fi
 
-# Prints a folder with musl, which static Linux programs are linked with. It comes from Rust's archive for such programs:
-# the same file for every machine that builds, at an address that stays.
+# Sets sysroot to a folder with musl, which static Linux programs are linked with. It comes from Rust's archive for such
+# programs: the same file for every machine that builds, at an address that stays. Not for use in $(...), where Bash goes
+# on after a failure, such as an archive with another hash.
 musl() {
   local arch=$1 sha256=$2 version=1.101.0
   local name=rust-std-$version-$arch-unknown-linux-musl
   local folder=${XDG_CACHE_HOME:-$HOME/.cache}/ai-agent-skills-build/$name
-  command -v ld.lld >/dev/null || { echo 'Building for Linux needs ld.lld.' >&2 && return 1; }
+  command -v ld.lld >/dev/null || { echo 'Building for Linux needs ld.lld.' >&2 && exit 1; }
   if [ ! -d "$folder" ]; then
     local new lib from
     mkdir -p "$(dirname "$folder")"
     new=$(mktemp -d "$folder.XXXXXX")
     curl -fsSL --retry 3 -o "$new/archive" "https://static.rust-lang.org/dist/$name.tar.xz"
-    echo "$sha256  $new/archive" | shasum -a 256 -c - >&2
+    echo "$sha256  $new/archive" | shasum -a 256 -c -
     tar -xJf "$new/archive" -C "$new" --strip-components 5 "$name/rust-std-$arch-unknown-linux-musl/lib/rustlib"
     lib=$new/usr/lib/$arch-linux-musl
     mkdir -p "$lib"
@@ -51,7 +52,7 @@ musl() {
     rm -r "$new/archive" "$from"
     mv "$new" "$folder"
   fi
-  echo "$folder"
+  sysroot=$folder
 }
 
 for platform; do
@@ -62,11 +63,11 @@ for platform; do
     darwin-x64) target=x86_64-apple-darwin ;;
     linux-x64)
       target=x86_64-unknown-linux-musl
-      sysroot=$(musl x86_64 51845309afbdfe1f5b4139f82c9843ad848ad3f909a54feb7ed5f5d28f60d368)
+      musl x86_64 51845309afbdfe1f5b4139f82c9843ad848ad3f909a54feb7ed5f5d28f60d368
       ;;
     linux-arm64)
       target=aarch64-unknown-linux-musl
-      sysroot=$(musl aarch64 3202ef1435128e17bfea24abbd542467c1028b9769682b9868f0142b37c85b74)
+      musl aarch64 3202ef1435128e17bfea24abbd542467c1028b9769682b9868f0142b37c85b74
       ;;
     win32-x64)
       target=x86_64-pc-windows-msvc
@@ -78,5 +79,9 @@ for platform; do
   # Any processor of the kind will do, not only new ones. Blood strips the program itself, and Apple's linker signs it.
   (cd "$package" &&
     BLOOD_CPU=generic BLOOD_MUSL_SYSROOT=$sysroot blood build --opt z --lto full --target "$target" -o "$out")
+  # Microsoft's C runtime is on most Windows machines, but not part of Windows. A copy beside the program is enough.
+  if [ "$platform" = win32-x64 ] && grep -qi 'vcruntime140\.dll' "$out"; then
+    cp "$SYSTEMROOT/System32/vcruntime140.dll" "$(dirname "$out")"
+  fi
 done
 ls -l "$package"/bin/*/*
