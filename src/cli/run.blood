@@ -144,7 +144,7 @@ priv fn Call.answer(call: Call, mut answer: skills.core.Answer) -> Next
         .Info => call.info(mut answer)?
         .Preview => call.preview(mut answer)?
         .Catalog => fail call.later()
-        .Curate => fail call.later()
+        .Curate => call.curate(mut answer)?
         .Vendor => fail call.later()
         .Check => fail call.later()
         .Doctor => fail call.later()

@@ -3,12 +3,11 @@ namespace skills.source
 
 /// Where others can get `folder`, or `.None`. Its uncommitted changes are not there, but its author is.
 pub fn cloned_from(folder: str) -> Option<Source> needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } {
-    let (inside_it, address) = try {
-        (git(["-C", folder.clone(), "rev-parse", "--show-prefix"])?.trim(), git(["-C", folder.clone(), "config", "--get", "remote.origin.url"])?.trim())
-    } catch { _ => return .None }
-    let found = Source.parse(over_https(address))?
+    let inside_it = (try git(["-C", folder.clone(), "rev-parse", "--show-prefix"])).ok()?
+    let address = (try git(["-C", folder.clone(), "config", "--get", "remote.origin.url"])).ok()?
+    let found = Source.parse(over_https(address.trim()))?
     if !found.is_public() { return .None }
-    try { .Some(found.at(.None, inside_it)?) } catch { skills.core.Problem { .. } => .None }
+    try { .Some(found.at(.None, inside_it.trim())?) } catch { skills.core.Problem { .. } => .None }
 }
 
 /// Whether the source says nothing about this computer: a folder on it is a private matter, however it is written.

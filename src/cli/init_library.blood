@@ -20,7 +20,7 @@ pub fn Call.init_library(call: Call, mut answer: skills.core.Answer)
         .None => data.push(("import", .Null))
         .Some(found) => {
             answer.say("")
-            let done = skills.library.import(library, found, call.args.has(.AutoClassify), false)?
+            let done = skills.library.import(library, found, call.args.has(.AutoClassify))?
             tell_import(done, mut answer)
             for (key, value) in import_json(done) { if key != "command" { data.push((key.clone(), value.clone())) } }
         }

@@ -45,14 +45,14 @@ test "skills of the library's own folder stay where they are" {
         std.sys.Fs.symlink(s.project, "${s.root}/link")?
         let contents = Contents.of("${s.root}/link")?
         provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Interrupt.Never } {
-            assert import(l, contents, true, true)?.is_in_place && skills.catalog.Catalog.load(l)?.skills.is_empty()
-            let done = import(l, contents, true, false)?
+            assert try_import(l, contents, true)?.is_in_place && skills.catalog.Catalog.load(l)?.skills.is_empty()
+            let done = import(l, contents, true)?
             assert done.skills.len() == 1 && done.skills[0].is_sure
             let e = skills.catalog.Catalog.load(l)?.wanted("expo-app")?
             assert (e.shelf.clone(), e.branch.clone(), e.path.clone()) == ("mobile", "Mobile / Imported", "expo-app") && (e.source.clone(), e.author.clone(), e.source_url.clone()) == ("mine", "workspace", "")
             assert (e.origin, e.sync, e.trust) == (.Authored, .Authored, .Listed) && e.tags == ["a", "b"] && e.labels == ["imported"]
             assert e.why_here == "Keeps expo-app in the mobile shelf because it helps with testing expo-app." && e.notes == "Imported in place from expo-app."
-            assert told(import(l, contents, true, false)?.known) == ["expo-app expo-app: Skill already exists in the workspace catalog."]
+            assert told(import(l, contents, true)?.known) == ["expo-app expo-app: Skill already exists in the workspace catalog."]
         }
     }
 }
@@ -66,7 +66,7 @@ test "a copy says where others can get it, and never where it was on this comput
         s.write("project/skills/taken/mine.txt", "")?
         std.sys.Fs.symlink("/etc", "${s.home}/from/skills/two/link")?
         provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Interrupt.Never } {
-            let done = import(l, Contents.of("${s.home}/from")?, false, false)?
+            let done = import(l, Contents.of("${s.home}/from")?, false)?
             assert [k.entry.name.clone() for k in done.skills] == ["one", "two"] && done.notes[0] == "Skipping symlink: two/link"
             assert told(done.known) == ["taken skills/taken: Destination already exists at skills/taken."]
             assert s.names("project/skills")? == "one one/SKILL.md taken taken/mine.txt two two/SKILL.md"
@@ -77,7 +77,7 @@ test "a copy says where others can get it, and never where it was on this comput
             write_skill(s, "home/from/skills/three", "three", "")?
             s.git("${s.home}/from", ["init", "-q"])?
             s.git("${s.home}/from", ["remote", "add", "origin", "https://github.com/acme/skills.git"])?
-            let _ = import(l, Contents.of("${s.home}/from")?, false, false)?
+            let _ = import(l, Contents.of("${s.home}/from")?, false)?
             let three = skills.catalog.Catalog.load(l)?.wanted("three")?
             assert three.source == "acme/skills" && three.author == "acme" && three.source_url == "https://github.com/acme/skills/tree/HEAD/skills/three" && three.notes.starts_with("Copied from acme/skills.")
         }
@@ -93,7 +93,7 @@ test "an import that cannot be saved leaves no copies" {
         s.write("project/skills.json", r#"{"workAreas":[],"collections":[{"id":"x","skills":["later"]}],"skills":{}}"#)?
         s.write("project/README.md/file", "")?
         provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Interrupt.Never } {
-            assert (try import(l, Contents.of("${s.home}/from")?, false, false)) is .Err(_)
+            assert (try import(l, Contents.of("${s.home}/from")?, false)) is .Err(_)
             assert s.names("project/skills")? == ""
         }
     }

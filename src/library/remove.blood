@@ -1,0 +1,42 @@
+/// `curate --remove`: takes a skill out of a library, and deletes only what the library itself has put there.
+namespace skills.library
+
+/// What becomes of the files when a skill leaves the library. `folder` is below the library.
+@derive(Eq, Show)
+pub enum FilesAfter {
+    /// The library has none: they are with their author, or missing.
+    None
+    Deleted { folder: str }
+    /// They were there before the library, or are somebody else's.
+    Kept { folder: str }
+}
+
+/// What `remove` would do with the files of `skill`. A library from somebody else can point anywhere, so only a real folder
+/// in `skills` that holds this one skill is ours to delete.
+pub fn files_after(c: skills.catalog.Catalog, skill: skills.catalog.Skill) -> FilesAfter needs { std.sys.Fs } {
+    let folder = std.path.normalize(skill.folder())
+    let path = std.path.join(c.library.root, folder)
+    if skills.core.entry_at(path).is_none() || skill.tier == .Upstream { return .None }
+    let is_ours = is_nested(folder) && skills.core.entry_at(path) == .Some(.Dir) && skills.core.is_file("$path/SKILL.md")
+        && skills.core.is_below(path, "${c.library.root}/skills") && !c.skills.any({ s => s.name != skill.name && is_in(std.path.normalize(s.folder()), folder) })
+    if is_ours { .Deleted(folder) } else { .Kept(folder) }
+}
+
+priv fn is_in(path: str, folder: str) -> bool { path == folder || path.starts_with("$folder/") }
+
+/// What `remove` did. `notes` are about the documents of the library.
+pub struct Removed { pub files: FilesAfter, pub notes: Vec<str> }
+
+/// The entry goes first: files that nothing leads to are better than an entry without files.
+pub fn remove(library: skills.catalog.Library, name: str) -> Removed
+    needs { std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
+{
+    library.hold() {
+        let c = skills.catalog.Catalog.load(library)?
+        let next = c.without_skill(name, skills.catalog.today())?
+        let files = if c.find(name) is .Some(skill) { files_after(c, skill) } else { FilesAfter.None }
+        let notes = next.save()?
+        if files is .Deleted { folder } { skills.core.remove_skill("${library.root}/$folder", "${library.root}/skills")? }
+        Removed { files, notes }
+    }?
+}

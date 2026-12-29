@@ -10,11 +10,12 @@ pub fn Call.import(call: Call, mut answer: skills.core.Answer)
     let typed = call.args.operand()
     let folder = if typed.is_empty() { call.library.root.clone() } else { skills.core.absolute(typed)? }
     let contents = skills.library.Contents.of(folder)?
-    let done = skills.library.import(call.library, contents, call.args.has(.AutoClassify), call.args.has(.DryRun))?
-    if call.args.has(.DryRun) { answer.say("\n${skills.core.bold("Dry Run")} (no changes made)\n") }
+    let (is_trial, by_words) = (call.args.has(.DryRun), call.args.has(.AutoClassify))
+    if is_trial { answer.say("\n${skills.core.bold("Dry Run")} (no changes made)\n") }
+    let done = if is_trial { skills.library.try_import(call.library, contents, by_words)? } else { skills.library.import(call.library, contents, by_words)? }
     tell_import(done, mut answer)
     let data = import_json(done)
-    if call.args.has(.DryRun) { data.push(("dryRun", skills.core.flag(true))) }
+    if is_trial { data.push(("dryRun", skills.core.flag(true))) }
     answer.set_data(skills.core.object(data))
 }
 

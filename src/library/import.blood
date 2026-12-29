@@ -18,17 +18,23 @@ pub struct Import {
 pub struct Imported { pub entry: skills.catalog.Skill, pub folder: str, pub is_sure: bool }
 
 /// Imports `contents` into `library`. With `by_words` each skill goes to the shelf that its words name; the others wait on
-/// one shelf for a curator. A trial changes nothing.
-pub fn import(library: skills.catalog.Library, contents: Contents, by_words: bool, is_trial: bool) -> Import
+/// one shelf for a curator.
+pub fn import(library: skills.catalog.Library, contents: Contents, by_words: bool) -> Import
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
 {
-    if is_trial { return plan(skills.catalog.Catalog.load(library)?, contents, by_words) }
     library.hold() {
         let c = skills.catalog.Catalog.load(library)?
         let out = plan(c, contents, by_words)
         out.carry_out(c)?
         out
     }?
+}
+
+/// The same, without a change to anything.
+pub fn try_import(library: skills.catalog.Library, contents: Contents, by_words: bool) -> Import
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
+{
+    plan(skills.catalog.Catalog.load(library)?, contents, by_words)
 }
 
 priv fn plan(c: skills.catalog.Catalog, contents: Contents, by_words: bool) -> Import

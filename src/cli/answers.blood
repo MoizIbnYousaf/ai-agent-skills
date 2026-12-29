@@ -70,7 +70,11 @@ priv fn Command.forms(c: Command) -> Vec<Form> {
         .Vendor => [messages, dry_run, found]
         .Uninstall => [results]
         .Sync => [results]
-        .Curate => [messages, dry_run]
+        .Curate => [
+            .Document("$MESSAGES, reviews: [{name, workArea, branch, reasons: [string]}]")
+            .Document("$DRY_RUN, skill: object, changes: object")
+            .Document("$DRY_RUN, skillName, remove: boolean")
+        ]
         // With --installed there is a summary for each place, of the kind `scope`.
         .List => [.Records {
             summary: "kind: summary|scope, scope, path, $PAGING, $FILTERS, collection: {id, title, description}?"

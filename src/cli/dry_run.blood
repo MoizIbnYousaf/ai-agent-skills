@@ -11,3 +11,8 @@ pub fn Call.would(call: Call, actions: Vec<skills.core.Action>, more: Vec<(str, 
 priv fn action(kind: str, target: str, detail: str) -> skills.core.Action {
     skills.core.Action { kind: kind.clone(), target: .Some(target.clone()), detail: if detail.is_empty() { .None } else { .Some(detail.clone()) } }
 }
+
+/// `Agent Engineering / Docs`.
+priv fn placement(c: skills.catalog.Catalog, s: skills.catalog.Skill) -> str {
+    std.text.join([part.clone() for part in [c.shelf_title(s.shelf), s.branch.clone()] if !part.is_empty()], " / ")
+}
