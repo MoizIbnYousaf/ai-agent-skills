@@ -9,6 +9,7 @@ priv struct CameFrom { source: str, page: str }
 /// named: without a source that others can reach, the skill is one of the library's own.
 priv fn came_from(source: Option<skills.source.Source>, folder: str, l: skills.catalog.Library) -> CameFrom {
     let .Some(s) = source else { return CameFrom { source: slug_of(l), page: "" } }
+    if !s.is_public() { return CameFrom { source: slug_of(l), page: "" } }
     match s.repository() {
         .Some(repository) => {
             let at = skills.catalog.Address { repository, ref: (s.ref ?? "").clone(), folder: std.path.join(s.folder, folder) }

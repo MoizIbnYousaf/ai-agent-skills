@@ -98,3 +98,10 @@ test "an import that cannot be saved leaves no copies" {
         }
     }
 }
+
+test "an entry never names a place on this computer" {
+    let l = skills.catalog.Library { root: "/x/mine", kind: .Own { name: "", slug: "mine" } }
+    for typed in ["file:///home/ada/repo", "/home/ada/repo"] { assert came_from(skills.source.Source.parse(typed), "skills/a", l) == CameFrom { source: "mine", page: "" } }
+    assert came_from(skills.source.Source.parse("https://ada:key@host.dev/team/repo.git"), "a", l).source == "https://host.dev/team/repo.git"
+    assert came_from(skills.source.Source.parse("acme/skills"), "a", l) == CameFrom { source: "acme/skills", page: "https://github.com/acme/skills/tree/HEAD/a" }
+}

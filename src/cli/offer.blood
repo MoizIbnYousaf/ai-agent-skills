@@ -8,8 +8,7 @@ pub fn Call.list_offer(call: Call, source: Option<skills.source.Source>, c: skil
     let all: Vec<(str, str)> = []
     match source {
         .None => {
-            let ours = skills.catalog.Catalog.load(skills.catalog.Library.bundled(skills.core.package_root()?))?
-            let skill = one_of_ours(ours, call.args.operand())?
+            let skill = one_of_ours(our_catalog()?, call.args.operand())?
             all.push((skill.name.clone(), skill.description.clone()))
         }
         .Some(s) => {
@@ -22,7 +21,7 @@ pub fn Call.list_offer(call: Call, source: Option<skills.source.Source>, c: skil
     answer.say("\n${skills.core.bold("Available skills in $title")} (${all.len()} found)\n")
     for (name, description) in all {
         answer.say("  ${skills.core.green(safe_line(name))}${if c.has(name) { " ${skills.core.dim("(already in catalog)")}" } else { "" }}")
-        if !description.is_empty() { answer.say("    ${skills.core.dim(safe_line(description))}") }
+        if !description.is_empty() { answer.say("    ${skills.core.dim(skills.core.cut(safe_line(description), 90))}") }
     }
     answer.say("")
     answer.put("skills", skills.core.list([skills.core.object([("name", skills.core.text(name)), ("description", safe_text(description)), ("isInLibrary", skills.core.flag(c.has(name)))]) for (name, description) in all]))

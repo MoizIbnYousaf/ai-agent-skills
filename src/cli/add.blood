@@ -67,9 +67,14 @@ priv fn Call.one_of(call: Call, opened: skills.source.Opened) -> skills.source.F
 priv fn Call.new_of_ours(call: Call) -> skills.library.Addition
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
 {
-    let all = skills.catalog.Catalog.load(skills.catalog.Library.bundled(skills.core.package_root()?))?
+    let all = our_catalog()?
     let skill = one_of_ours(all, call.args.operand())?
     if call.wants_copy() { skills.library.Addition.copy_of_ours(skill, all)? } else { skills.library.Addition.of_ours(skill) }
+}
+
+/// The library that comes with this program.
+priv fn our_catalog() -> skills.catalog.Catalog needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { skills.core.Problem } {
+    skills.catalog.Catalog.load(skills.catalog.Library.bundled(skills.core.package_root()?))?
 }
 
 priv fn one_of_ours(all: skills.catalog.Catalog, name: str) -> skills.catalog.Skill fails { skills.core.Problem } {
