@@ -48,15 +48,20 @@ priv struct Before { bytes: Vec<u8>, mode: u32 }
 priv fn stage(d: Draft) -> Staged needs { std.sys.Fs, std.sys.Process } fails { Problem } {
     try {
         let real = std.sys.Fs.resolve(d.path)?
+        let old = entry_at(real)
+        if old is .Some(kind) && kind != .File { fail problem("Could not save ${d.path}: it is not a file") }
         let folder = std.path.parent(real) ?? "/"
         let name = std.path.file_name(real) ?? "file"
         std.sys.Fs.make_dir_all(folder)?
         tidy_up_beside(folder, name)
-        let before: Option<Before> = if is_file(real) { .Some(Before { bytes: std.sys.Fs.read(real)?, mode: mode_of(real)? }) } else { .None }
+        let before: Option<Before> = if old.is_some() { .Some(Before { bytes: std.sys.Fs.read(real)?, mode: mode_of(real)? }) } else { .None }
         let beside = half_path(folder, name, std.sys.Process.pid().to_u64())
         write_new(beside, std.bytes.of_str(d.text), if before is .Some(b) { .Some(b.mode) } else { .None })?
         Staged { path: d.path.clone(), real, beside, before }
-    } catch { e => fail file_problem("save", d.path, e.kind) }
+    } catch {
+        std.sys.IoError { kind, .. } => fail file_problem("save", d.path, kind)
+        Problem { code, message, hint } => fail Problem { code, message, hint }
+    }
 }
 
 /// Undoes a replacement as well as it can: this only runs when the disk already refused something.
