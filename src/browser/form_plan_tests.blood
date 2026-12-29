@@ -1,0 +1,27 @@
+namespace skills.browser
+
+priv fn text_form(facts: Vec<Fact>) -> Form { Form { purpose: .AddFromCollection, fields: [FormField { fact, answer: .Text(Field {}) } for fact in facts], buttons: [.Add] } }
+
+test "labels stand before the fields, and above them where there is little room" {
+    let form = text_form([.Name, .Why, .Notes])
+    assert form.plan(50) == FormPlan { places: [FieldPlace { y: 0, rows: 1 }, FieldPlace { y: 1, rows: 3 }, FieldPlace { y: 4, rows: 2 }], rows: 6, is_wide: true }
+    assert form.plan(49) == FormPlan { places: [FieldPlace { y: 0, rows: 2 }, FieldPlace { y: 2, rows: 4 }, FieldPlace { y: 6, rows: 3 }], rows: 9, is_wide: false }
+}
+
+test "the form scrolls until all of the field with the keys is in view" {
+    let form = text_form([.Name, .Why, .Notes])
+    form.scroll.fit(4, form.plan(60).rows)
+    form.at = 2
+    form.follow(60)
+    assert form.scroll.at == 2
+    form.at = 0
+    form.follow(60)
+    assert form.scroll.at == 0
+}
+
+test "every fact has a name, and a note unless its choices have them" {
+    for fact in Fact.values() {
+        assert !fact.label().is_empty()
+        assert fact.note().is_empty() == (fact == .Shelf || fact == .Trust)
+    }
+}

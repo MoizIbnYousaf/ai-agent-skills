@@ -1,0 +1,21 @@
+namespace skills.browser
+
+const TREE: [str; 5] = ["SKILL.md", "docs/guide.md", "docs/api/calls.md", "run.sh", "docs/api/errors.md"]
+
+priv fn shown_tree(closed: Vec<str>) -> Vec<str> {
+    [
+        "${"  ".repeat(row.depth.to_u64())}${if row.is_folder { if row.is_open { "- " } else { "+ " } } else { "" }}${row.label}"
+        for row in file_rows([name.clone() for name in TREE], closed)
+    ]
+}
+
+test "a folder stands where its first file is, with all of its files under it" {
+    assert shown_tree([]) == ["SKILL.md", "- docs/", "  guide.md", "  - api/", "    calls.md", "    errors.md", "run.sh"]
+}
+
+test "a closed folder hides everything in it" {
+    assert shown_tree(["docs/api"]) == ["SKILL.md", "- docs/", "  guide.md", "  + api/", "run.sh"]
+    assert shown_tree(["docs"]) == ["SKILL.md", "+ docs/", "run.sh"]
+}
+
+test "every folder is known, also one in another" { assert folders_of([name.clone() for name in TREE]) == ["docs", "docs/api"] }

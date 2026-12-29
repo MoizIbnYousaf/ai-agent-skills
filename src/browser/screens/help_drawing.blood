@@ -32,7 +32,10 @@ pub fn Canvas.help(mut c: Canvas, mut s: State) {
         c.help_row(place, help.rows[i.to_u64()], i.to_u64(), keys, help.at == .Some(i.to_u64()))
     }
     let hints: Vec<Hint> = []
-    if help.scroll.last() > 0 { hints.push(Hint { keys: [HintKey { name: "↑", target: .Hint { action: .Up } }, HintKey { name: "↓", target: .Hint { action: .Down } }], label: "scroll" }) }
+    if help.scroll.last() > 0 {
+        hints.push(hint("↑", "up", .Hint { action: .Up }))
+        hints.push(hint("↓", "down", .Hint { action: .Down }))
+    }
     hints.push(hint("esc", "close", .DialogHint { key: .Back }))
     let _ = c.hints(r.row(down + 1), last_that_fit(hints, r.w), c.theme.overlay)
     c.bar(edge_of_panel(Rect { h: down, ..r }), help.scroll, .Help, c.theme.overlay.muted, .None)

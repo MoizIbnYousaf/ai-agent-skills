@@ -2,14 +2,18 @@
 namespace skills.browser
 
 const DIALOG_COLUMNS: i64 = 72
-const FORM_COLUMNS: i64 = 84
 /// The most rows of a menu with tabs, which keeps its size from tab to tab.
 const TAB_ROWS: i64 = 12
 /// The rows of the body that a long note cannot take.
 const LEAST_BODY: i64 = 3
 
-/// The columns of the text in a dialog of this kind, in a window of this width.
-pub fn Body.columns(b: Body, window: i64) -> i64 { least(if b is .Form(_) { FORM_COLUMNS } else { DIALOG_COLUMNS }, window - 2) - 2 * PANEL_SIDE }
+/// The columns of its text, between the sides of the panel.
+priv fn Body.columns(b: Body, window: Window) -> i64 {
+    match b {
+        .Form(_) => window.form_columns()
+        .Menu(_) | .Boxes(_) | .Line(_) => least(DIALOG_COLUMNS, window.columns - 2) - 2 * PANEL_SIDE
+    }
+}
 
 /// The rows that it would like to have.
 priv fn Body.rows(b: Body, columns: i64) -> i64 {
@@ -30,8 +34,8 @@ pub fn Canvas.dialog(mut c: Canvas, mut s: State) {
     if s.dialogs.open.is_empty() { return }
     let last = s.dialogs.open.len() - 1
     let d = s.dialogs.open[last].clone()
-    let columns = d.body.columns(c.size().w)
-    let space = c.size().h - PANEL_FRAME
+    let columns = d.body.columns(s.window)
+    let space = s.window.rows - PANEL_FRAME
     let wanted = d.body.rows(columns)
     let tab_rows: i64 = if d.body is .Menu(menu) && menu.pages.len() > 1 { 2 } else { 0 }
     let note_rows = least(skills.core.wrapped(d.note, columns.to_u64()).len().to_i64(), most(1, space - tab_rows - least(wanted, LEAST_BODY) - 1))

@@ -1,0 +1,75 @@
+namespace skills.browser
+
+priv fn option(value: str, note: str) -> FormOption { FormOption { value: value.clone(), label: value.clone(), note: note.clone() } }
+
+/// A form with one field of each kind.
+priv fn small_form() -> Form {
+    Form {
+        purpose: .Edit { skill: "pdf" }
+        fields: [
+            FormField { fact: .Shelf, answer: .Select { options: [option("Web", "Pages."), option("Papers", "Files and texts."), option("Phones", "")], at: .Some(1), list: .None } }
+            FormField { fact: .Why, answer: .Text(Field { is_tall: true, ..field("One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one twenty-two twenty-three twenty-four twenty-five twenty-six twenty-seven twenty-eight") }) }
+            FormField { fact: .Labels, answer: .Text(Field {}) }
+            FormField { fact: .Trust, answer: .OneOf { options: [option("listed", "Nobody looked yet."), option("verified", "Somebody ran it.")], at: 1 } }
+            FormField { fact: .Featured, answer: .Switch { is_on: true } }
+        ]
+        buttons: [.Save, .RemoveFromLibrary]
+    }
+}
+
+priv fn drawn_form(form: Form, columns: u64, rows: u64) -> (str, Canvas, State) {
+    let (c, s) = drawn_dialog(Dialog { title: "Edit pdf", body: .Form(form.clone()) }, columns, rows)
+    (std.text.join(screen_of(c), "\n"), c, s)
+}
+
+test "a form shows every kind of answer, the note of the one with the keys, and its buttons" {
+    let (screen, c, _) = drawn_form(small_form(), 90, 20)
+    assert screen.contains("▌ Shelf          Papers ▾")
+    assert screen.contains("Labels         empty")
+    assert screen.contains("Trust          ○ listed  ◉ verified")
+    assert screen.contains("Featured       ━━● yes")
+    assert screen.contains("Files and texts.")
+    assert screen.contains("[ Save ] [ Remove from the library ]")
+    assert screen.contains("tab next   ctrl+s save   esc cancel")
+    assert targets_of(c).contains(.FormOption { part: 3, option: 0 })
+    assert targets_of(c).contains(.FormPart { at: 6 })
+}
+
+test "a long answer shows its start until it has the keys, and then its end" {
+    let form = small_form()
+    let (before, _, _) = drawn_form(form, 90, 20)
+    assert before.contains("Why it is here One two three")
+    assert !before.contains("twenty-eight")
+    form.at = 1
+    let (after, _, s) = drawn_form(form, 90, 20)
+    assert after.contains("twenty-eight")
+    assert s.window.field.h == 3
+}
+
+test "the open list lies over the fields under it and marks what is chosen" {
+    let form = small_form()
+    form.fields[0].answer = .Select { options: [option("Web", ""), option("Papers", ""), option("Phones", "")], at: .Some(1), list: .Some(OpenList { at: 2 }) }
+    let (screen, c, _) = drawn_form(form, 90, 20)
+    assert screen.contains("Papers ▴")
+    assert screen.contains("  Web") && screen.contains("✓ Papers") && screen.contains("  Phones")
+    assert !screen.contains("One two three")
+    assert targets_of(c).contains(.FormOption { part: 0, option: 2 })
+}
+
+test "a wrong answer says why" {
+    let form = small_form()
+    form.at = 2
+    form.fields[2].error = "Required"
+    let (screen, _, _) = drawn_form(form, 90, 20)
+    assert screen.contains("▌ Labels !")
+    assert screen.contains("Required")
+}
+
+test "the buttons stay inside a narrow panel" {
+    let (screen, _, _) = drawn_form(small_form(), 40, 24)
+    let row = screen.split("\n").filter({ line => line.contains("Remove from the library") })
+    assert row.len() == 1
+    assert row[0].trim_end().ends_with("│")
+    assert row[0].contains(" Save   Remove from the library ")
+    assert screen.contains("Shelf") && screen.contains("Papers ▾")
+}

@@ -1,0 +1,97 @@
+namespace skills.browser
+
+/// A dialog on a screen of its own, as lines of text.
+priv fn drawn_dialog(d: Dialog, columns: u64, rows: u64) -> (Canvas, State) {
+    let s = opened(Library {}, Start {})
+    s.window = Window { columns: columns.to_i64(), rows: rows.to_i64() }
+    s.dialogs.open = [d.clone()]
+    let c = canvas(columns, rows)
+    c.dialog(mut s)
+    (c, s)
+}
+
+priv fn screen_of(c: Canvas) -> Vec<str> { [row_of(c.grid, y) for y in 0..c.grid.rows] }
+
+priv fn menu_of(labels: Vec<str>, note: str) -> Menu { Menu { pages: [MenuPage { rows: [MenuRow { label: label.clone(), note: note.clone() } for label in labels] }] } }
+
+/// Everything that can be clicked, from the back to the front.
+priv fn targets_of(c: Canvas) -> Vec<Target> { [hit.target.clone() for hit in c.hits] }
+
+test "a menu has its title, its note, its rows with their numbers, and its keys" {
+    let (c, _) = drawn_dialog(Dialog { title: "Remove pdf?", note: "It comes from ada/skills.", body: .Menu(menu_of(["Remove it", "Keep it"], "~/pdf")) }, 60, 12)
+    let screen = screen_of(c)
+    assert screen[1].trim().starts_with("╭ Remove pdf? ───")
+    assert screen[3].contains("│  It comes from ada/skills.")
+    assert screen[5].contains("│ ▌ Remove it  ~/pdf") && screen[5].ends_with("1   │")
+    assert screen[6].contains("│   Keep it    ~/pdf") && screen[6].ends_with("2   │")
+    assert screen[8].contains("⏎ choose   esc cancel")
+    assert targets_of(c).contains(.DialogRow { at: 1 })
+    assert targets_of(c).contains(.DialogHint { key: .Back })
+    assert c.hits[0].target == .Outside
+}
+
+test "a menu row leaves a free column before its number" {
+    let labels: Vec<str> = ["Add a skill from AI Agent Skills", "Add a skill from a repository"]
+    let (c, _) = drawn_dialog(Dialog { title: "Team library", body: .Menu(menu_of(labels, "with its description")) }, 40, 12)
+    assert screen_of(c)[5].contains("… 1") || screen_of(c)[4].contains("… 1") || screen_of(c)[3].contains("… 1")
+}
+
+test "a note that is too long ends in a sign and leaves room for the answers" {
+    let (c, _) = drawn_dialog(Dialog { title: "Why", note: "word ".repeat(200).trim().clone(), body: .Menu(menu_of(["Yes", "No"], "")) }, 40, 12)
+    let screen = std.text.join(screen_of(c), "\n")
+    assert screen.contains("…")
+    assert screen.contains("Yes") && screen.contains("No")
+}
+
+test "a long menu shows the row that is on, and a bar at the edge" {
+    let menu = menu_of(["Row $i" for i in 1..=30], "")
+    menu.at = 29
+    let (c, s) = drawn_dialog(Dialog { title: "Many", body: .Menu(menu) }, 60, 16)
+    let screen = std.text.join(screen_of(c), "\n")
+    assert screen.contains("▌ Row 30")
+    assert screen.contains("┃")
+    assert !screen.contains("Row 1 ")
+    assert s.dialogs.open[0].body is .Menu(m) && m.scroll.at > 0
+}
+
+/// The row with the lower edge of the panel.
+priv fn last_row(c: Canvas) -> Option<u64> { screen_of(c).find_index({ row => row.contains("╰") }) }
+
+test "a menu with tabs keeps its size from tab to tab" {
+    let menu = Menu { pages: [MenuPage { title: "Shelves", rows: [MenuRow { label: "Row $i", note: "$i", meter: .Some(0.5) } for i in 0..8] }, MenuPage { title: "Sets", rows: [MenuRow { label: "One" }] }] }
+    let (first, _) = drawn_dialog(Dialog { title: "Numbers", body: .Menu(menu.clone()) }, 80, 24)
+    menu.page = 1
+    let (second, _) = drawn_dialog(Dialog { title: "Numbers", body: .Menu(menu) }, 80, 24)
+    assert last_row(first) == last_row(second)
+    assert std.text.join(screen_of(first), "\n").contains("█")
+    assert targets_of(first).contains(.DialogTab { at: 1 })
+    assert std.text.join(screen_of(first), "\n").contains("tab next")
+}
+
+test "boxes show what is ticked" {
+    let rows: Vec<AgentRow> = [AgentRow { agent: .Claude, label: "Claude Code", folder: "~/.claude/skills", is_checked: true }, AgentRow { agent: .Codex, label: "Codex", folder: "~/.codex/skills" }]
+    let (c, _) = drawn_dialog(Dialog { title: "Install pdf", body: .Boxes(Boxes { wanted: .One { skill: "pdf" }, rows }) }, 60, 12)
+    let screen = std.text.join(screen_of(c), "\n")
+    assert screen.contains("▌ [✓] Claude Code  ~/.claude/skills")
+    assert screen.contains("  [ ] Codex        ~/.codex/skills")
+    assert screen.contains("space check   ⏎ install   esc cancel")
+}
+
+test "one line of text takes the cursor" {
+    let line = Line {}
+    line.field.text = "ada/skills"
+    let (c, s) = drawn_dialog(Dialog { title: "Which repository?", body: .Line(line) }, 60, 12)
+    assert std.text.join(screen_of(c), "\n").contains("› ada/skills")
+    assert s.window.field.w > 40
+}
+
+test "a dialog over another one leads back to it" {
+    let s = opened(Library {}, Start {})
+    s.window = Window { columns: 60, rows: 12 }
+    s.dialogs.open = [Dialog { title: "First", body: .Menu(menu_of(["One"], "")) }, Dialog { title: "Second", body: .Menu(menu_of(["Two"], "")) }]
+    let c = canvas(60, 12)
+    c.dialog(mut s)
+    let screen = std.text.join(screen_of(c), "\n")
+    assert screen.contains("Second") && !screen.contains("First")
+    assert screen.contains("esc back")
+}

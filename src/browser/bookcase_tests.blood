@@ -1,0 +1,69 @@
+namespace skills.browser
+
+/// A library with one list of counts for each shelf: how many books every branch of it has.
+priv fn shelves_of(counts: Vec<Vec<u64>>) -> Library {
+    let l = Library {}
+    for area in 0..counts.len() {
+        let branches: Vec<Branch> = []
+        for branch in 0..counts[area].len() {
+            let names: Vec<str> = ["book-$area-$branch-$i" for i in 0..counts[area][branch]]
+            for name in names { l.skills.push(Skill { name: name.clone(), area: "shelf-$area", area_title: "Shelf $area" }) }
+            branches.push(Branch { id: "$branch", title: "Branch $branch", skills: names })
+        }
+        l.areas.push(Area { id: "shelf-$area", title: "Shelf $area", branches })
+    }
+    l
+}
+
+priv fn books_in(lines: Vec<BookLine>) -> u64 {
+    let sum: u64 = 0
+    for line in lines { sum += line.books.len() }
+    sum
+}
+
+test "a shelf that is too long goes on in the next line, and no book is left out" {
+    let l = shelves_of([[90, 10], [5]])
+    let lines = l.lines(40)
+    assert books_in(lines) == 105
+    assert [line.area for line in lines] == [0, 0, 0, 1]
+    assert [line.is_first for line in lines] == [true, false, false, true]
+    assert [line.is_last for line in lines] == [false, false, true, true]
+    for line in lines { for book in line.books { assert book.x + book.w <= 40 } }
+}
+
+test "all books are as thick as the longest shelf allows, and never thicker than four" {
+    assert shelves_of([[10], [2]]).lines(100)[0].books[1].x == 4
+    assert shelves_of([[40], [2]]).lines(100)[1].books[1].x == 2
+    assert shelves_of([[400], [2]]).lines(100)[4].books[1].x == 1
+}
+
+test "the gaps between branches go when that saves a line" {
+    let with_room = shelves_of([[3, 3]]).lines(25)
+    assert [book.x for book in with_room[0].books] == [0, 4, 8, 13, 17, 21]
+    let tight = shelves_of([[5, 5]]).lines(10)
+    assert tight.len() == 1
+    assert tight[0].books[5].x == 5
+}
+
+test "a shelf without books has no line and no label" {
+    let l = shelves_of([[2], [], [1]])
+    assert [line.area for line in l.lines(40)] == [0, 2]
+    l.areas[1].title = "A very long name that nobody reads"
+    assert l.label_columns(100) == 11
+}
+
+test "a library without books has no lines" {
+    assert shelves_of([]).lines(80).is_empty()
+    assert shelves_of([[]]).lines(80).is_empty()
+}
+
+test "a shelf that is out turns its pages, and gives the branches room for their names" {
+    let l = shelves_of([[30, 2, 2]])
+    let pages = l.pages(0, 60)
+    assert pages.len() == 2
+    assert books_in(pages) == 34
+    for page in pages { for book in page.books { assert book.x + book.w <= 60 } }
+    let one = shelves_of([[1, 1, 1]]).pages(0, 60)
+    assert [book.x for book in one[0].books] == [0, 10, 20]
+    assert [book.x for book in shelves_of([[1, 1, 1]]).pages(0, 20)[0].books] == [0, 4, 8]
+}

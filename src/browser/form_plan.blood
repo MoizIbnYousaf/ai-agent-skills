@@ -72,3 +72,10 @@ pub fn Fact.rows(f: Fact) -> i64 {
         .Name | .Shelf | .Group | .Tags | .Labels | .Trust | .Featured => 1
     }
 }
+
+const FORM_COLUMNS: i64 = 84
+/// The columns of a dialog that its fields cannot have.
+const FORM_SIDES: i64 = 6
+
+/// The columns of a form in this window.
+pub fn Window.form_columns(w: Window) -> i64 { least(FORM_COLUMNS, w.columns - 2) - FORM_SIDES }
