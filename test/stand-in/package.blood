@@ -1,0 +1,6 @@
+Package {
+    name: "standin"
+    version: "0.0.0"
+    toolchain: "0.0.26"
+    entry: "standin.main"
+}

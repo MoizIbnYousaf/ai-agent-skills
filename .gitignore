@@ -2,6 +2,7 @@
 /out
 /.blood/
 bin/*/
+/test/stand-in/bin/
 
 # npm
 node_modules/
