@@ -28,7 +28,7 @@ pub fn Catalog.select(c: Catalog, f: Filter) -> Selection fails { skills.core.Pr
         all = all.filter { s => s.category == .Some(category) }
     }
     if f.shelf is .Some(id) {
-        let ids = c.shelf_ids()
+        let ids = c.shelf_ids().filter { known => !known.is_empty() }
         if !ids.any({ known => std.text.eq_fold(known, id) }) { fail unknown("work area", id, ids, .InvalidInput, "Expected one of: ${std.text.join(ids, ", ")}.") }
         all = all.filter { s => std.text.eq_fold(s.shelf, id) }
     }
@@ -38,16 +38,6 @@ pub fn Catalog.select(c: Catalog, f: Filter) -> Selection fails { skills.core.Pr
         .None => Selection { skills: all, collection: .None, note: .None }
     }
 }
-
-/// The shelves of the catalog, and after them those that only its skills name.
-pub fn Catalog.shelf_ids(c: Catalog) -> Vec<str> {
-    let ids = [s.id.clone() for s in c.shelves]
-    for s in c.skills { if !s.shelf.is_empty() && !ids.contains(s.shelf) { ids.push(s.shelf.clone()) } }
-    ids
-}
-
-/// Whether skills can stand on this shelf. A library that lists none takes them all.
-pub fn Catalog.has_shelf(c: Catalog, id: str) -> bool { c.shelves.is_empty() || c.shelves.any({ s => s.id == id }) }
 
 /// The problem with a value that is not one of `names`. `hint` says where to look when nothing is near.
 priv fn unknown(kind: str, typed: str, names: Vec<str>, code: skills.core.Problem.Code, hint: str) -> skills.core.Problem {

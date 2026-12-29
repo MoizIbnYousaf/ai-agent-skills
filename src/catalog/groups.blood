@@ -1,0 +1,63 @@
+/// The skills of a catalog in groups: by shelf, by the headings on a shelf, and by where they came from.
+namespace skills.catalog
+
+/// The skills under one heading of a shelf, `branch` in the file.
+pub struct Branch { pub id: str, pub title: str, pub skills: Vec<Skill> }
+
+/// The ids of all shelves: the ones that the catalog lists, then those that only its skills name. "" is among them when a
+/// skill names none.
+pub fn Catalog.shelf_ids(c: Catalog) -> Vec<str> {
+    let ids = [s.id.clone() for s in c.shelves]
+    for s in c.skills { if !ids.contains(s.shelf) { ids.push(s.shelf.clone()) } }
+    ids
+}
+
+/// A shelf with the skills on it. `is_listed` is false for one that only skills name.
+pub struct FullShelf { pub shelf: Shelf, pub is_listed: bool, pub skills: Vec<Skill> }
+
+/// Every shelf with those of `skills` that stand on it, in the order in which they come. It can be empty.
+pub fn Catalog.on_shelves(c: Catalog, skills: Vec<Skill>) -> Vec<FullShelf> {
+    let out: Vec<FullShelf> = []
+    for id in c.shelf_ids() {
+        let on_it = skills.filter { s => s.shelf == id }
+        match c.shelves.find_index({ s => s.id == id }) {
+            .Some(at) => out.push(FullShelf { shelf: c.shelves[at].clone(), is_listed: true, skills: on_it })
+            .None => out.push(FullShelf { shelf: Shelf { id: id.clone(), title: c.shelf_title(id), description: "" }, is_listed: false, skills: on_it })
+        }
+    }
+    out
+}
+
+/// Whether skills can stand on this shelf. A library that lists none takes them all.
+pub fn Catalog.has_shelf(c: Catalog, id: str) -> bool { c.shelves.is_empty() || c.shelves.any({ s => s.id == id }) }
+
+/// The headings on a shelf, the one with the most skills first. The skills that the curators back most come first.
+pub fn Catalog.branches(c: Catalog, shelf: str) -> Vec<Branch> {
+    let out = branches_of(c.by_curation(c.skills.filter({ s => s.shelf == shelf })))
+    out.sort_by { a, b => if a.skills.len() != b.skills.len() { b.skills.len().cmp(a.skills.len()) } else { skills.core.collate(a.title, b.title) } }
+    out
+}
+
+/// These skills under their headings, in the order in which they come.
+priv fn branches_of(all: Vec<Skill>) -> Vec<Branch> {
+    let out: Vec<Branch> = []
+    for s in all {
+        if out.find_index({ b => b.id == s.branch }) is .Some(at) { out[at].skills.push(s.clone()) } else { out.push(Branch { id: s.branch.clone(), title: branch_title(s.branch), skills: [s.clone()] }) }
+    }
+    out
+}
+
+/// A repository, and how many skills came from it.
+@derive(Eq, Show)
+pub struct SkillSource { pub repository: str, pub skills: u64 }
+
+/// Where the skills came from, the largest first.
+pub fn Catalog.sources(c: Catalog) -> Vec<SkillSource> {
+    let out: Vec<SkillSource> = []
+    for s in c.skills {
+        if s.source.is_empty() { continue }
+        if out.find_index({ o => o.repository == s.source }) is .Some(at) { out[at].skills += 1 } else { out.push(SkillSource { repository: s.source.clone(), skills: 1 }) }
+    }
+    out.sort_by { a, b => if a.skills != b.skills { b.skills.cmp(a.skills) } else { skills.core.collate(a.repository, b.repository) } }
+    out
+}

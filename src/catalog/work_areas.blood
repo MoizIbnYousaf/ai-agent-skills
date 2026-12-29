@@ -13,20 +13,10 @@ pub fn Catalog.work_areas(c: Catalog) -> str {
 priv fn Catalog.shelf_part(c: Catalog, shelf: Shelf) -> str {
     let on_it = c.skills.filter { s => s.shelf == shelf.id }
     let about = if shelf.description.is_empty() { "" } else { " ${shelf.description}" }
-    let rows: Vec<Vec<str>> = [[cell(b.id), code_list([s.name.clone() for s in b.skills]), cell(std.text.join(credits(b.skills), ", "))] for b in branches_of(on_it)]
+    let branches = branches_of(on_it)
+    branches.sort_by { a, b => skills.core.collate(a.id, b.id) }
+    let rows: Vec<Vec<str>> = [[cell(b.id), code_list([s.name.clone() for s in b.skills]), cell(std.text.join(credits(b.skills), ", "))] for b in branches]
     "## ${shelf.title}\n\n${skills.core.count(on_it.len(), "skill")}.$about\n\n${table(["Branch", "Skills", "Source"], rows)}\n"
-}
-
-/// The skills under one heading of a shelf.
-priv struct Group { id: str, skills: Vec<Skill> }
-
-priv fn branches_of(on_it: Vec<Skill>) -> Vec<Group> {
-    let out: Vec<Group> = []
-    for s in on_it {
-        if out.find_index({ g => g.id == s.branch }) is .Some(at) { out[at].skills.push(s.clone()) } else { out.push(Group { id: s.branch.clone(), skills: [s.clone()] }) }
-    }
-    out.sort_by { a, b => skills.core.collate(a.id, b.id) }
-    out
 }
 
 /// Who wrote them, each one once.
