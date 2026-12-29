@@ -1,0 +1,49 @@
+/// Where things are: the home folder, the current one, and the package that this program came in.
+namespace skills.core
+
+/// The folder that a command works in. Tests give one of their own.
+pub service Here default Here.Process { fn folder() -> str fails { Problem }; }
+
+pub layer Here.Process: Here needs { std.sys.Fs } {
+    fn folder() -> str fails { Problem } { std.sys.Fs.resolve(".") catch { _ => fail problem("The current folder does not exist any more.") } }
+}
+
+pub layer Here.At(move folder: str): Here { fn folder() -> str { folder.clone() } }
+
+pub fn home() -> str needs { std.sys.Env } fails { Problem } {
+    let .Some(found) = std.sys.home_dir() else { fail problem("Your home folder is not known. Set HOME to it.") }
+    found
+}
+
+/// `path` as a whole path: `~` is the home folder, and anything else starts from the current one.
+pub fn absolute(path: str) -> str needs { std.sys.Env, Here } fails { Problem } {
+    if path == "~" || path.starts_with("~/") { return std.path.normalize("${home()?}${path[1..]}") }
+    // An absolute path stays itself when it is joined.
+    std.path.normalize(std.path.join(Here.folder()?, path))
+}
+
+/// The folder with `skills.json` and `skills/` that this program came in: two folders above the file that runs, once
+/// every link to it is followed. `AI_AGENT_SKILLS_ROOT` says otherwise.
+pub fn package_root() -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { Problem } {
+    if std.sys.Env.var_non_empty("AI_AGENT_SKILLS_ROOT") is .Some(root) { return root }
+    let real = try { std.sys.Fs.resolve(std.sys.Process.self_path()?)? } catch { e => fail file_problem("find", "the folder of this program", e.kind) }
+    let bin = std.path.parent(std.path.parent(real) ?? "/") ?? "/"
+    std.path.parent(bin) ?? "/"
+}
+
+/// `folder/name`, for a name that comes from outside. One that would lead anywhere else is refused.
+pub fn child(folder: str, name: str) -> str fails { Problem } {
+    let is_plain = !name.is_empty() && name != "." && name != ".." && !name.contains("/") && !name.contains("\\") && !name.contains("\0")
+    if !is_plain { fail problem("Invalid skill name: \"$name\" contains path characters") }
+    std.path.join(folder, name)
+}
+
+/// Whether `path` is below `folder` once every link is followed. A folder is not below itself. Neither has to exist.
+pub fn is_below(path: str, folder: str) -> bool needs { std.sys.Fs } {
+    try { std.path.is_under_in(std.path.host_flavor(), std.sys.Fs.resolve(path)?, std.sys.Fs.resolve(folder)?) } catch { std.sys.IoError { .. } => false }
+}
+
+/// Whether both lead to the same place once every link is followed.
+pub fn is_same_place(a: str, b: str) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.resolve(a)? == std.sys.Fs.resolve(b)? } catch { std.sys.IoError { .. } => false }
+}

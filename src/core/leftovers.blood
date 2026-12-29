@@ -1,0 +1,34 @@
+/// What a run that was killed leaves beside the skills.
+namespace skills.core
+
+/// Repairs what a killed run left in `folder`: a skill that had stepped aside comes back when nothing took its place, and
+/// other halves are removed. What a program that still runs is working on is left alone.
+pub fn tidy_up(folder: str) needs { std.sys.Fs, std.sys.Process } {
+    let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(folder) ?? []
+    for entry in entries {
+        let .Some(half) = half_of(entry.name) else { continue }
+        if is_running(half.pid) { continue }
+        let path = std.path.join(folder, entry.name)
+        let place = std.path.join(folder, half.skill)
+        if half.is_old && entry_at(place).is_none() { std.sys.Fs.rename(path, place) ?? () } else { remove_tree(path) }
+    }
+}
+
+/// A folder on its way in or out: `.NAME.new-PID` or `.NAME.old-PID`, the names that 5.x gave them too.
+priv struct Half { skill: str, is_old: bool, pid: u64 }
+
+priv fn half_of(name: str) -> Option<Half> {
+    if !name.starts_with(".") { return .None }
+    for (mark, is_old) in [(".new-", false), (".old-", true)] {
+        let at = name.rfind(mark) ?? 0
+        if at < 2 { continue }
+        let pid: Option<u64> = try std.num.parse_u64(name[(at + mark.len())..])
+        if pid is .Some(n) { return .Some(Half { skill: name[1..at].clone(), is_old, pid: n }) }
+    }
+    .None
+}
+
+priv fn is_running(pid: u64) -> bool needs { std.sys.Process } {
+    if pid == std.sys.Process.pid().to_u64() { return false }
+    match try std.sys.Process.kill(pid, 0) { .Ok(_) => true, .Err(e) => e.code == std.os.EPERM }
+}

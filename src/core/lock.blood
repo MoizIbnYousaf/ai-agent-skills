@@ -1,0 +1,29 @@
+namespace skills.core
+
+/// Only one command at a time changes a library. The others wait for it.
+pub linear struct Lock { priv held: Option<std.os.Fd> }
+
+/// Locks `folder` itself, so that no file stays behind. After `patience` it gives up.
+pub fn Lock.take(folder: str, patience: std.time.Duration) -> Lock needs { std.sys.Fs, std.sys.Clock, Interrupt } fails { Problem } {
+    let end = std.sys.Clock.now() + patience.ns.to_u64()
+    // Where a folder cannot be opened or locked, comparing a file before it is replaced has to do.
+    let fd = try { std.sys.Fs.open(folder, .Read)? } catch { std.sys.IoError { .. } => return Lock { held: .None } }
+    errdefer std.sys.Fs.close_quiet(move fd)
+    while true {
+        match try std.sys.Fs.lock(fd, .ExclusiveNonBlocking) {
+            .Ok(_) => break
+            .Err(e) => {
+                if e.kind != .WouldBlock { std.sys.Fs.close_quiet(move fd); return Lock { held: .None } }
+                if std.sys.Clock.now() >= end { fail Problem { message: "Another command is changing the library in $folder.", hint: .Some("Try again when it is done.") } }
+                go_on()?
+                std.sys.Clock.sleep(std.time.millis(20))
+            }
+        }
+    }
+    Lock { held: .Some(move fd) }
+}
+
+pub fn Lock.release(move l: Lock) needs { std.sys.Fs } {
+    let Lock { held } = move l
+    if move held is .Some(fd) { std.sys.Fs.close_quiet(move fd) }
+}

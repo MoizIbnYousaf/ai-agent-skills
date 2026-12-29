@@ -1,0 +1,118 @@
+/// The folder of one skill: copying it into place whole or not at all, comparing two copies, and deleting one.
+namespace skills.core
+
+/// The file that says where an installed skill came from.
+pub const RECORD: str = ".skill-meta.json"
+
+/// The most bytes that one skill may hold.
+pub const SKILL_LIMIT: u64 = 50 * 1024 * 1024
+
+/// Who gets the copy of a skill. A library is made to be published, so files such as `.env` at the top of a skill, and
+/// the `metadata.json` of other installers, stay behind.
+@derive(Copy, Eq, Show)
+pub enum CopyFor { Agent, Library }
+
+/// Whether `entry` belongs to a skill, and not to the tools that were at work in its folder.
+pub fn belongs(entry: Entry, reader: CopyFor) -> bool {
+    for name in [".git", ".github", "node_modules", ".DS_Store", "__pycache__", "__pypackages__"] { if entry.name == name { return false } }
+    if entry.depth > 0 { return true }
+    if entry.name == RECORD { return false }
+    match reader {
+        .Agent => true
+        .Library => !entry.name.starts_with(".") && entry.name != "metadata.json"
+    }
+}
+
+/// Copies the skill in `from` to the new folder `to` and returns the links it left out, as links can lead anywhere.
+/// `except` is a folder that is not gone into: a project can hold the folder that its own skill is installed into.
+priv fn copy_skill(from: str, to: str, reader: CopyFor, except: str) -> Vec<str> needs { std.sys.Fs, Interrupt } fails { Problem } {
+    let entries = walk(from, { e => belongs(e, reader) && (e.kind != .Dir || std.path.join(from, e.path) != except) })?
+    let total: u64 = 0
+    for e in entries { total += e.size }
+    if total > SKILL_LIMIT { fail problem("Skill exceeds maximum size of ${SKILL_LIMIT / 1024 / 1024}MB") }
+    let skipped: Vec<str> = []
+    try {
+        std.sys.Fs.make_dir_all(to)?
+        for e in entries {
+            go_on()?
+            let target = std.path.join(to, e.path)
+            match e.kind {
+                .Dir => std.sys.Fs.create_dir(target)?
+                .File => { let _ = std.sys.Fs.copy_file(std.path.join(from, e.path), target)? }
+                .Symlink => skipped.push(e.path.clone())
+                .Other => ()
+            }
+        }
+    } catch {
+        std.sys.IoError { kind, path } => fail file_problem("copy", path, kind)
+        Problem { code, message, hint } => fail Problem { code, message, hint }
+    }
+    skipped
+}
+
+/// Puts a copy of the skill in `source` at `destination`, over what is there, and returns the links that were left out.
+/// The copy is made beside it, given to `finish`, and then takes its place in one step: whenever this stops, a whole
+/// folder is at `destination`, the old or the new one.
+pub fn replace_skill(source: str, destination: str, reader: CopyFor, finish: str -> () fails E) -> Vec<str>
+    needs { std.sys.Fs, std.sys.Process, Interrupt } fails { Problem, E }
+{
+    let folder = std.path.parent(destination) ?? "."
+    let (from, parent) = try {
+        std.sys.Fs.make_dir_all(folder)?
+        (std.sys.Fs.resolve(source)?, std.sys.Fs.resolve(folder)?)
+    } catch { e => fail file_problem("open", e.path, e.kind) }
+    let name = std.path.file_name(destination) ?? ""
+    let target = std.path.join(parent, name)
+    if entry_at(target) == .Some(.Dir) && (from == target || is_below(from, target)) {
+        fail problem("$source is inside $destination, the folder it would replace")
+    }
+    tidy_up(parent)
+    let copy = std.path.join(parent, ".$name.new-${std.sys.Process.pid()}")
+    defer remove_tree(copy)
+    let skipped = copy_skill(from, copy, reader, parent)?
+    finish(copy)?
+    try { put_in_place(copy, target)? } catch { e => fail file_problem("replace", destination, e.kind) }
+    skipped
+}
+
+/// Moves `copy` to `target`. What was at `target` ends up at `copy`.
+priv fn put_in_place(copy: str, target: str) needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    if entry_at(target).is_none() { return std.sys.Fs.rename(copy, target)? }
+    let swapped = try { std.sys.Fs.exchange(copy, target)?; true } catch { std.sys.IoError { .. } => false }
+    if swapped { return }
+    // Some systems cannot swap. Then the old one steps aside first, and comes back when the new one does not fit.
+    let aside = copy.replace(".new-", ".old-")
+    std.sys.Fs.rename(target, aside)?
+    try { std.sys.Fs.rename(copy, target)? } catch { e => { std.sys.Fs.rename(aside, target)?; fail e } }
+    remove_tree(aside)
+}
+
+/// Whether both folders hold the same skill: the same files with the same bytes. Links, empty folders, permissions and
+/// what other tools left there do not count.
+pub fn is_same_skill(a: str, b: str) -> bool needs { std.sys.Fs, Interrupt } fails { Problem } {
+    let (left, right) = (files_of(a)?, files_of(b)?)
+    if left.len() != right.len() { return false }
+    for i in 0..left.len() {
+        if left[i].path != right[i].path || left[i].size != right[i].size { return false }
+    }
+    for e in left {
+        try {
+            if std.sys.Fs.read(std.path.join(a, e.path))? != std.sys.Fs.read(std.path.join(b, e.path))? { return false }
+        } catch { io => fail file_problem("read", io.path, io.kind) }
+    }
+    true
+}
+
+priv fn files_of(folder: str) -> Vec<Entry> needs { std.sys.Fs, Interrupt } fails { Problem } {
+    let out: Vec<Entry> = []
+    for e in walk(folder, { e => belongs(e, .Agent) })? { if e.kind == .File { out.push(e.clone()) } }
+    out
+}
+
+/// Deletes the skill in `path`: only a real folder, strictly inside `folder`, that holds a `SKILL.md`.
+pub fn remove_skill(path: str, folder: str) needs { std.sys.Fs } fails { Problem } {
+    if entry_at(path) != .Some(.Dir) { fail problem("$path is not a folder, so nothing was deleted.") }
+    if !is_below(path, folder) { fail problem("$path is not inside $folder, so nothing was deleted.") }
+    if !is_file(std.path.join(path, "SKILL.md")) { fail problem("$path holds no SKILL.md, so nothing was deleted.") }
+    try { std.sys.Fs.remove_tree(path)? } catch { e => fail file_problem("delete", path, e.kind) }
+}

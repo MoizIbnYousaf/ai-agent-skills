@@ -1,0 +1,54 @@
+/// The one walk through a folder, and folders of our own.
+namespace skills.core
+
+/// Something in a folder. `path` starts below the folder and has `/` on every system, `depth` is 0 at the top, and
+/// `size` counts for files only.
+pub struct Entry { pub path: str, pub name: str, pub depth: u64, pub kind: std.sys.FileKind, pub size: u64 = 0 }
+
+/// Everything in `root` that `keep` wants, by name, each folder before what is in it. A folder that is not kept is not
+/// gone into, and neither is a link: it comes as a link.
+pub fn walk(root: str, keep: Entry -> bool) -> Vec<Entry> needs { std.sys.Fs, Interrupt } fails { Problem } {
+    let out: Vec<Entry> = []
+    walk_into(root, "", 0, keep, mut out)?
+    out
+}
+
+priv fn walk_into(folder: str, prefix: str, depth: u64, keep: Entry -> bool, mut out: Vec<Entry>) needs { std.sys.Fs, Interrupt } fails { Problem } {
+    go_on()?
+    let listing = try { std.sys.Fs.list_lossless(folder)? } catch { e => fail file_problem("read", folder, e.kind) }
+    if !listing.invalid.is_empty() { fail problem("Could not read $folder: it holds a file name that is not text") }
+    for found in listing.entries {
+        let path = std.path.join(folder, found.name)
+        let size = if found.kind == .File { size_of(path)? } else { 0 }
+        let entry = Entry { path: "$prefix${found.name}", name: found.name.clone(), depth, kind: found.kind, size }
+        if !keep(entry) { continue }
+        let below = "${entry.path}/"
+        out.push(entry)
+        if found.kind == .Dir { walk_into(path, below, depth + 1, keep, mut out)? }
+    }
+}
+
+priv fn size_of(path: str) -> u64 needs { std.sys.Fs } fails { Problem } {
+    try { std.sys.Fs.stat(path)?.len } catch { e => fail file_problem("read", path, e.kind) }
+}
+
+/// Removes a folder of our own with everything in it. Nothing is said when that fails: the system clears its temporary
+/// folder by itself, and the rest is tidied up by the next run.
+pub fn remove_tree(path: str) needs { std.sys.Fs } { std.sys.Fs.remove_tree(path) ?? () }
+
+/// A new folder of our own in the system's temporary folder, which only this user can read. The caller removes it.
+pub fn temporary_folder(prefix: str) -> str needs { std.sys.Env, std.sys.Fs } fails { Problem } {
+    let base = std.sys.temp_dir()
+    for _ in 0..16 {
+        let (pid, seed) = std.sys.Fs.temp_seed(prefix)
+        let path = std.os.temp_name_in(std.path.host_flavor(), base, prefix, pid, seed)
+        try {
+            std.sys.Fs.create_dir_mode(path, 0o700)?
+            return path
+        } catch {
+            std.sys.IoError { kind: .Exists, .. } => ()
+            e => fail file_problem("make a folder in", base, e.kind)
+        }
+    }
+    fail problem("Could not make a folder in $base: every name is taken")
+}

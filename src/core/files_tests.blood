@@ -1,0 +1,76 @@
+namespace skills.core
+
+test "a saved file is whole, keeps its permissions, and a link stays a link" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("files-")?
+        defer remove_tree(t)
+        save("$t/new/deep.json", "one")?
+        assert std.sys.Fs.stat("$t/new/deep.json")?.mode & 0o777 == 0o644
+        std.sys.Fs.write("$t/private", std.bytes.of_str("old"))?
+        std.sys.Fs.symlink("$t/private", "$t/link")?
+        save("$t/link", "new")?
+        assert entry_at("$t/link") == .Some(.Symlink)
+        assert read_text("$t/private")? == "new"
+        assert std.sys.Fs.stat("$t/private")?.mode & 0o777 == 0o600
+        assert [e.name.clone() for e in std.sys.Fs.list(t)?] == ["link", "new", "private"]
+    }
+}
+
+test "files that belong together change together" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("files-")?
+        defer remove_tree(t)
+        save("$t/a", "a1")?
+        save("$t/b", "b1")?
+        std.sys.Fs.make_dir_all("$t/taken/full")?
+        let r = try save_all([Draft { path: "$t/a", text: "a2" }, Draft { path: "$t/new", text: "n" }, Draft { path: "$t/taken", text: "x" }])
+        assert r is .Err(p) && p.message.starts_with("Could not save $t/taken: ")
+        assert read_text("$t/a")? == "a1"
+        assert [e.name.clone() for e in std.sys.Fs.list(t)?] == ["a", "b", "taken"]
+        save_all([Draft { path: "$t/a", text: "a2", was: .Some("a1") }, Draft { path: "$t/b", text: "b2" }])?
+        assert read_text("$t/a")? == "a2"
+        assert read_text("$t/b")? == "b2"
+    }
+}
+
+test "a file that somebody else changed is not replaced" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("files-")?
+        defer remove_tree(t)
+        save("$t/a", "theirs")?
+        let r = try save_all([Draft { path: "$t/a", text: "mine", was: .Some("before") }])
+        assert r is .Err(p) && p.message == "$t/a was changed by somebody else in the meantime."
+        assert read_text("$t/a")? == "theirs"
+        assert std.sys.Fs.list(t)?.len() == 1
+    }
+}
+
+test "what is missing or is not text says so" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("files-")?
+        defer remove_tree(t)
+        assert read_text_if_there("$t/none")?.is_none()
+        assert (try read_text("$t/none")) is .Err(p) && p.message == "Could not read $t/none: No such file or directory"
+        std.sys.Fs.write("$t/bytes", [0xff, 0xfe])?
+        assert (try read_text("$t/bytes")) is .Err(p) && p.message.ends_with("it is not text")
+        std.sys.Fs.symlink("$t/gone", "$t/broken")?
+        assert kind_at("$t/broken").is_none() && entry_at("$t/broken") == .Some(.Symlink)
+    }
+}
+
+test "one command at a time changes a library" {
+    provide { std.sys.Host, Interrupt.Never } {
+        let t = temporary_folder("lock-")?
+        defer remove_tree(t)
+        let first = Lock.take(t, std.time.seconds(1))?
+        let waited = refused(t)
+        Lock.release(move first)
+        assert waited == "Another command is changing the library in $t."
+        assert refused(t) == ""
+        assert std.sys.Fs.list(t)?.is_empty()
+    }
+}
+
+priv fn refused(folder: str) -> str needs { std.sys.Fs, std.sys.Clock, Interrupt } {
+    try { Lock.release(move Lock.take(folder, std.time.millis(30))?); "" } catch { p => p.message.clone() }
+}

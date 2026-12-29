@@ -52,4 +52,4 @@ pub fn Problem.Code.name(c: Problem.Code) -> str {
 pub fn problem(message: str) -> Problem { Problem { message: message.clone() } }
 
 /// What the system said about a file: `Could not write /a/b: permission denied`.
-pub fn file_problem(doing: str, path: str, e: std.sys.IoError) -> Problem { problem("Could not $doing $path: ${e.kind.message()}") }
+pub fn file_problem(doing: str, path: str, why: std.sys.IoKind) -> Problem { problem("Could not $doing $path: ${why.message()}") }

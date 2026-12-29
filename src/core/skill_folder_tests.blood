@@ -1,0 +1,160 @@
+namespace skills.core
+
+priv fn write(path: str, text: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all(std.path.parent(path) ?? "/")?
+    std.sys.Fs.write_atomic(path, text)?
+}
+
+priv fn names(folder: str) -> str needs { std.sys.Fs, Interrupt } fails { Problem } { std.text.join([e.path.clone() for e in walk(folder, { _ => true })?], " ") }
+
+test "a walk goes by name, folders first, never through a link, and not where it is not wanted" {
+    provide { std.sys.Host, Interrupt.Never } {
+        let t = temporary_folder("walk-")?
+        defer remove_tree(t)
+        write("$t/b/c/d", "123")?
+        write("$t/b/a", "")?
+        write("$t/a", "x")?
+        std.sys.Fs.symlink("$t/b", "$t/z")?
+        let all = walk(t, { _ => true })?
+        assert [e.path.clone() for e in all] == ["a", "b", "b/a", "b/c", "b/c/d", "z"]
+        assert all[4].depth == 2 && all[4].size == 3 && all[4].name == "d"
+        assert all[5].kind == .Symlink
+        assert [e.path.clone() for e in walk(t, { e => e.name != "c" && e.depth < 2 })?] == ["a", "b", "b/a", "z"]
+        assert (try walk("$t/none", { _ => true })) is .Err(p) && p.message.starts_with("Could not read $t/none: ")
+    }
+}
+
+test "a skill is replaced whole, without links and leftovers of tools" {
+    provide { std.sys.Host, Interrupt.Never } {
+        let t = temporary_folder("skill-")?
+        defer remove_tree(t)
+        write("$t/src/SKILL.md", "new")?
+        write("$t/src/scripts/run.sh", "#!/bin/sh")?
+        write("$t/src/scripts/__pycache__/x.pyc", "x")?
+        write("$t/src/.env", "secret")?
+        write("$t/src/.git/HEAD", "ref")?
+        std.sys.Fs.make_dir_all("$t/src/empty")?
+        std.sys.Fs.symlink("/etc/passwd", "$t/src/passwd")?
+        write("$t/skills/pdf/SKILL.md", "old")?
+        write("$t/skills/pdf/gone.md", "old")?
+        assert replace_skill("$t/src", "$t/skills/pdf", .Agent, { copy => save("$copy/$RECORD", "{}")? })? == ["passwd"]
+        assert names("$t/skills")? == "pdf pdf/.env pdf/.skill-meta.json pdf/SKILL.md pdf/empty pdf/scripts pdf/scripts/run.sh"
+        let _ = replace_skill("$t/src", "$t/library/skills/pdf", .Library, { _ => () })?
+        assert names("$t/library/skills")? == "pdf pdf/SKILL.md pdf/empty pdf/scripts pdf/scripts/run.sh"
+    }
+}
+
+test "when the last step fails, the old skill is still there" {
+    provide { std.sys.Host, Interrupt.Never } {
+        let t = temporary_folder("skill-")?
+        defer remove_tree(t)
+        write("$t/src/SKILL.md", "new")?
+        write("$t/skills/pdf/SKILL.md", "old")?
+        assert (try replace_skill("$t/src", "$t/skills/pdf", .Agent, { _ => fail problem("no") })) is .Err(_)
+        assert names("$t/skills")? == "pdf pdf/SKILL.md"
+        assert read_text("$t/skills/pdf/SKILL.md")? == "old"
+    }
+}
+
+test "a link at the destination is replaced, not followed" {
+    provide { std.sys.Host, Interrupt.Never } {
+        let t = temporary_folder("skill-")?
+        defer remove_tree(t)
+        write("$t/src/SKILL.md", "new")?
+        write("$t/mine/SKILL.md", "mine")?
+        std.sys.Fs.make_dir_all("$t/skills")?
+        std.sys.Fs.symlink("$t/mine", "$t/skills/pdf")?
+        let _ = replace_skill("$t/src", "$t/skills/pdf", .Agent, { _ => () })?
+        assert entry_at("$t/skills/pdf") == .Some(.Dir)
+        assert read_text("$t/mine/SKILL.md")? == "mine"
+        assert names("$t/skills")? == "pdf pdf/SKILL.md"
+    }
+}
+
+test "a project that is a skill installs into itself, but never over a folder it is in" {
+    provide { std.sys.Host, Interrupt.Never } {
+        let t = temporary_folder("skill-")?
+        defer remove_tree(t)
+        write("$t/SKILL.md", "x")?
+        let _ = replace_skill(t, "$t/.agents/skills/me", .Agent, { _ => () })?
+        assert names("$t/.agents/skills/me")? == ".agents SKILL.md"
+        write("$t/.agents/skills/me/inner/SKILL.md", "y")?
+        assert (try replace_skill("$t/.agents/skills/me/inner", "$t/.agents/skills/me", .Agent, { _ => () })) is .Err(p) && p.message.contains("the folder it would replace")
+        assert (try replace_skill("$t/.agents/skills/me", "$t/.agents/skills/me", .Agent, { _ => () })) is .Err(_)
+        assert read_text("$t/.agents/skills/me/inner/SKILL.md")? == "y"
+    }
+}
+
+test "a skill has a limit for all of its files together" {
+    provide { std.sys.Host, Interrupt.Never } {
+        let t = temporary_folder("skill-")?
+        defer remove_tree(t)
+        write("$t/src/SKILL.md", "x")?
+        write("$t/src/deep/b", "")?
+        grow("$t/src/a.bin", SKILL_LIMIT / 2)?
+        grow("$t/src/deep/b", SKILL_LIMIT / 2)?
+        assert (try replace_skill("$t/src", "$t/skills/big", .Agent, { _ => () })) is .Err(p) && p.message == "Skill exceeds maximum size of 50MB"
+        assert names("$t/skills")? == ""
+    }
+}
+
+/// Makes a file that only looks large.
+priv fn grow(path: str, size: u64) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open(path, .ReadWriteCreate)?
+    let grown = try std.sys.Fs.truncate(fd, size)
+    std.sys.Fs.close(move fd)?
+    grown?
+}
+
+test "two copies are the same when their files are" {
+    provide { std.sys.Host, Interrupt.Never } {
+        let t = temporary_folder("same-")?
+        defer remove_tree(t)
+        write("$t/a/SKILL.md", "x")?
+        write("$t/a/r/one.md", "1")?
+        write("$t/b/SKILL.md", "x")?
+        write("$t/b/r/one.md", "1")?
+        write("$t/b/$RECORD", "{}")?
+        write("$t/b/r/__pycache__/x", "x")?
+        assert is_same_skill("$t/a", "$t/b")?
+        write("$t/b/r/one.md", "2")?
+        assert !is_same_skill("$t/a", "$t/b")?
+        write("$t/b/r/one.md", "1")?
+        write("$t/b/two.md", "")?
+        assert !is_same_skill("$t/a", "$t/b")?
+    }
+}
+
+test "only a skill strictly inside the folder is deleted" {
+    provide { std.sys.Host, Interrupt.Never } {
+        let t = temporary_folder("remove-")?
+        defer remove_tree(t)
+        write("$t/library/SKILL.md", "x")?
+        write("$t/library/skills/pdf/SKILL.md", "x")?
+        write("$t/library/notes/todo.md", "x")?
+        write("$t/other/SKILL.md", "x")?
+        std.sys.Fs.symlink("$t/other", "$t/library/skills/link")?
+        for path in ["$t/library/.", "$t/library", "$t/library/../other", "$t/library/skills/link", "$t/library/notes", "$t/library/none"] {
+            assert (try remove_skill(path, "$t/library")) is .Err(p) && p.message.ends_with("so nothing was deleted.")
+        }
+        remove_skill("$t/library/skills/pdf", "$t/library")?
+        assert names(t)? == "library library/SKILL.md library/notes library/notes/todo.md library/skills library/skills/link other other/SKILL.md"
+    }
+}
+
+test "what a killed run left is repaired, and a running one is left alone" {
+    provide { std.sys.Host, Interrupt.Never } {
+        let t = temporary_folder("tidy-")?
+        defer remove_tree(t)
+        // No process has this number: it is above what the systems give out.
+        write("$t/.pdf.old-99999999/SKILL.md", "came back")?
+        write("$t/.docx.old-99999999/SKILL.md", "old")?
+        write("$t/docx/SKILL.md", "new")?
+        write("$t/.half.new-99999999/SKILL.md", "half")?
+        write("$t/.busy.new-1/SKILL.md", "somebody works on it")?
+        write("$t/.my.new-ideas/SKILL.md", "not ours")?
+        tidy_up(t)
+        assert names(t)? == ".busy.new-1 .busy.new-1/SKILL.md .my.new-ideas .my.new-ideas/SKILL.md docx docx/SKILL.md pdf pdf/SKILL.md"
+        assert read_text("$t/pdf/SKILL.md")? == "came back"
+    }
+}
