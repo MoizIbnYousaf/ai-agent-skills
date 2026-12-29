@@ -82,7 +82,32 @@ test "a catalog is saved with its documents, and what somebody else wrote stays"
         s.write("library/WORK_AREAS.md", "Mine.\n")?
         s.write("library/README.md", "Mine too.\n")?
         let notes = Catalog.load(Library.bundled(s.library))?.save()?
-        assert notes == ["README.md has no place for the numbers, the shelves, the collections, and the sources. `npx ai-agent-skills build-docs` adds it.", "WORK_AREAS.md is not from this program, so it stays as it is. `npx ai-agent-skills build-docs` replaces it."]
+        assert notes == ["README.md has no place for these parts: Numbers, Shelves, Collections, Sources. `npx ai-agent-skills build-docs` adds them.", "WORK_AREAS.md is not from this program, so it stays as it is. `npx ai-agent-skills build-docs` replaces it."]
         assert s.read("library/WORK_AREAS.md")? == "Mine.\n" && s.read("library/README.md")? == "Mine too.\n"
     }
+}
+
+test "somebody who asks for the documents gets both, whatever was there" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let c = Catalog.load(Library.bundled(s.library))?
+        s.write("library/WORK_AREAS.md", "Mine.\n")?
+        for readme in ["# Mine\n\n\n", "", "Text\n${Section.Shelves.empty()}"] {
+            s.write("library/README.md", readme)?
+            c.write_documents()?
+            assert c.documents()? == Documents { is_readme_current: true, is_work_areas_current: true }
+        }
+        skills.core.remove_file("${s.library}/README.md")
+        c.write_documents()?
+        assert c.documents()? == Documents { is_readme_current: true, is_work_areas_current: true }
+    }
+}
+
+test "a README gets only the sections that it does not have" {
+    let whole = with_all_sections("# Mine\n\n")
+    assert whole.starts_with("# Mine\n\n## Managed Library\n\nThis repo is initialized") && whole.ends_with("### Sources\n\n${Section.Sources.empty()}\n")
+    assert missing_sections(whole).is_empty() && with_all_sections(whole) == whole
+    let some = with_all_sections(Section.Stats.empty())
+    assert some.split("library-stats:start").len() == 2 && some.contains("### Shelves\n\n${Section.Shelves.empty()}")
 }

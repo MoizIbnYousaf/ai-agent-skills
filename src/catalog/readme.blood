@@ -15,13 +15,13 @@ priv fn Section.mark(s: Section) -> str {
     }
 }
 
-/// What the section shows, in a sentence.
-pub fn Section.title(s: Section) -> str {
+/// What the section shows.
+pub fn Section.heading(s: Section) -> str {
     match s {
-        .Stats => "the numbers"
-        .Shelves => "the shelves"
-        .Collections => "the collections"
-        .Sources => "the sources"
+        .Stats => "Numbers"
+        .Shelves => "Shelves"
+        .Collections => "Collections"
+        .Sources => "Sources"
     }
 }
 
@@ -41,6 +41,16 @@ priv fn Section.place(s: Section, readme: str) -> Option<Span> {
 
 /// The sections that a README has no place for.
 pub fn missing_sections(readme: str) -> Vec<Section> { Section.all().filter { s => s.place(readme).is_none() } }
+
+/// `readme` with a place at its end for every section that it has none for.
+pub fn with_all_sections(readme: str) -> str {
+    let missing = missing_sections(readme)
+    if missing.is_empty() { return readme.clone() }
+    let parts: Vec<str> = ["## Managed Library\n\nThis repo is initialized as an `ai-agent-skills` workspace.\n\nUse `ai-agent-skills` to keep the catalog, shelf docs, and house copies in sync."]
+    if !readme.is_empty() { parts = [readme.trim_end(), parts[0].clone()] }
+    for s in missing { parts.push(if s == .Stats { s.empty() } else { "### ${s.heading()}\n\n${s.empty()}" }) }
+    whole_lines(std.text.join(parts, "\n\n"))
+}
 
 /// `readme` with its sections as the catalog has them now. Sections that it has no place for are left out.
 pub fn Catalog.readme(c: Catalog, readme: str) -> str {

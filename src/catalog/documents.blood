@@ -19,7 +19,7 @@ pub fn Catalog.save(c: Catalog) -> Vec<str> needs { std.sys.Fs, std.sys.Process 
         .Some(old) => {
             drafts.push(skills.core.Draft { path: c.library.readme(), text: c.readme(old), was: .Some(old.clone()) })
             let missing = missing_sections(old)
-            if !missing.is_empty() { notes.push("README.md has no place for ${skills.core.listed([s.title() for s in missing])}. `npx ai-agent-skills build-docs` adds it.") }
+            if !missing.is_empty() { notes.push("README.md has no place for these parts: ${std.text.join([s.heading() for s in missing], ", ")}. `npx ai-agent-skills build-docs` adds them.") }
         }
         .None => notes.push("There is no README.md. `npx ai-agent-skills build-docs` writes one.")
     }
@@ -31,4 +31,15 @@ pub fn Catalog.save(c: Catalog) -> Vec<str> needs { std.sys.Fs, std.sys.Process 
     }
     skills.core.save_all(drafts)?
     notes
+}
+
+/// Writes both documents new from the catalog, for somebody who asked for them: a README gets a place for each part that
+/// it has none for, and `WORK_AREAS.md` is replaced whoever wrote it.
+pub fn Catalog.write_documents(c: Catalog) needs { std.sys.Fs, std.sys.Process } fails { skills.core.Problem } {
+    let readme = skills.core.read_text_if_there(c.library.readme())?
+    let work_areas = skills.core.read_text_if_there(c.library.work_areas())?
+    skills.core.save_all([
+        skills.core.Draft { path: c.library.readme(), text: c.readme(with_all_sections(readme ?? "")), was: readme.clone() }
+        skills.core.Draft { path: c.library.work_areas(), text: c.work_areas(), was: work_areas }
+    ])?
 }
