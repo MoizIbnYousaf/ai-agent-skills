@@ -47,7 +47,7 @@ priv fn catalog_of(library: Library, text: str, value: std.json.Value) -> Catalo
 }
 
 priv fn read_shelf(value: std.json.Value) -> Shelf {
-    Shelf { id: word(value, "id"), title: word(value, "title"), description: word(value, "description") }
+    Shelf { id: word(value, "id"), title: title_in(value), description: word(value, "description") }
 }
 
 pub fn Catalog.find(c: Catalog, name: str) -> Option<Skill> {

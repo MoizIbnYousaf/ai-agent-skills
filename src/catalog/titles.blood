@@ -34,8 +34,14 @@ pub fn author_of(source: str) -> str {
 
 /// The title that the catalog gives a shelf. One that it does not list is named after its id.
 pub fn Catalog.shelf_title(c: Catalog, id: str) -> str {
-    for shelf in c.shelves { if shelf.id == id && !shelf.title.is_empty() { return shelf.title.clone() } }
+    for shelf in c.shelves { if shelf.id == id { return shelf.title.clone() } }
     if id.trim().is_empty() { "Other" } else { title_of(id) }
 }
 
 pub fn branch_title(branch: str) -> str { if branch.trim().is_empty() { "Misc" } else { title_of(branch) } }
+
+/// The title of a shelf or a collection. One without a title is named after its id.
+priv fn title_in(entry: std.json.Value) -> str {
+    let title = word(entry, "title")
+    if title.trim().is_empty() { title_of(word(entry, "id")) } else { title }
+}

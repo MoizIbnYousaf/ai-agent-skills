@@ -32,3 +32,8 @@ test "a command can be pasted into a shell" {
     assert author_command(Skill { source: OWN_REPOSITORY, ..s.clone() }).is_none() && author_command(Skill { source_url: "", ..s.clone() }).is_none()
     assert author_command(Skill { tier: .House, ..s.clone() }).is_none() && author_command(Skill { source: "https://example.com/a", ..s.clone() }).is_none()
 }
+
+test "a shelf or a collection without a title is named after its id" {
+    let c = Catalog.read(Library.bundled("/library"), "{\"workAreas\":[{\"id\":\"web-ui\"}],\"collections\":[{\"id\":\"qa-pack\",\"title\":\" \"}]}")?
+    assert c.shelves[0].title == "Web UI" && c.shelf_title("web-ui") == "Web UI" && c.collections[0].title == "QA Pack"
+}
