@@ -3,7 +3,6 @@ name: llm-application-dev
 description: Building applications with Large Language Models - prompt engineering, RAG patterns, and LLM integration. Use for AI-powered features, chatbots, or LLM-based automation.
 source: wshobson/agents
 license: MIT
-version: 4.1.0
 ---
 
 # LLM Application Development
@@ -68,10 +67,9 @@ const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 async function chat(messages: Message[]): Promise<string> {
   const response = await openai.chat.completions.create({
-    model: 'gpt-4',
+    model: 'gpt-6.3-astra',
     messages,
-    temperature: 0.7,
-    max_tokens: 500,
+    max_completion_tokens: 2000,
   });
 
   return response.choices[0].message.content ?? '';
@@ -101,7 +99,7 @@ async function chat(prompt: string): Promise<string> {
 ```typescript
 async function* streamChat(prompt: string) {
   const stream = await openai.chat.completions.create({
-    model: 'gpt-4',
+    model: 'gpt-6.3-astra',
     messages: [{ role: 'user', content: prompt }],
     stream: true,
   });

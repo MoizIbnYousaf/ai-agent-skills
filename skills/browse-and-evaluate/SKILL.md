@@ -1,8 +1,6 @@
 ---
 name: browse-and-evaluate
 description: Use when exploring the ai-agent-skills catalog to find, compare, and evaluate skills before installing. Always use --fields to limit output size and --dry-run before committing to an install.
-category: workflow
-version: 4.1.0
 ---
 
 # Browse And Evaluate
@@ -13,7 +11,7 @@ Find the right skill for a task without flooding the context window or installin
 
 ## Guardrails
 
-- Always use `--fields` on list/search/info to keep output small. Default: `--fields name,tier,workArea,description`.
+- Always use `--fields` on list/search/info to keep output small, for example `--fields name,tier,workArea,description`.
 - Always use `--dry-run` before installing anything.
 - Never install more than 3 skills at once without explicit user confirmation.
 - Prefer `--format json` in non-interactive pipelines. The CLI defaults to JSON when stdout is not a TTY.
@@ -53,6 +51,8 @@ npx ai-agent-skills install <skill-name>
 
 ## Gotchas
 
-- The `preview` command sanitizes skill content to strip prompt injection patterns. If content looks truncated, check if suspicious patterns were removed.
-- Collection installs pull multiple skills. Always `--list` or `--dry-run` a collection before installing.
-- Upstream (non-vendored) skills require a network fetch at install time. Use `--dry-run` to verify the source is reachable.
+- `preview` hides lines that look like prompt injection and says so. Treat that as a reason to read the file at its source before you install it.
+- `preview` shows the whole file only for copies kept in the library. For the others it shows the description and the source, so read the skill in its author's repository.
+- Collection installs pull multiple skills. Always look with `--list` or `--dry-run` first. Neither installs anything.
+- Skills that are not copies kept in the library are downloaded from their authors when you install them. A dry run shows the plan, not whether the download will work.
+- When a skill was merged into another one, `info` and `install` name the one it is part of now.

@@ -3,7 +3,6 @@ name: database-design
 description: Database schema design, optimization, and migration patterns for PostgreSQL, MySQL, and NoSQL databases. Use for designing schemas, writing migrations, or optimizing queries.
 source: wshobson/agents
 license: MIT
-version: 4.1.0
 ---
 
 # Database Design
@@ -71,7 +70,7 @@ CREATE INDEX idx_orders_covering ON orders(user_id) INCLUDE (total, status);
 ```sql
 -- Check index usage
 SELECT
-  schemaname, tablename, indexname,
+  schemaname, relname, indexrelname,
   idx_scan, idx_tup_read, idx_tup_fetch
 FROM pg_stat_user_indexes
 ORDER BY idx_scan DESC;
@@ -89,20 +88,23 @@ ORDER BY seq_tup_read DESC;
 
 ### Safe Migration Template
 ```sql
--- Always use transactions
+-- 1. Change the schema in a short transaction
 BEGIN;
 
 -- Add column with default (non-blocking in PG 11+)
 ALTER TABLE users ADD COLUMN status VARCHAR(20) DEFAULT 'active';
 
--- Create index concurrently (doesn't lock table)
-CREATE INDEX CONCURRENTLY idx_users_status ON users(status);
+COMMIT;
 
--- Backfill data in batches
+-- 2. Backfill in batches, each in its own transaction, so that no lock is held for long
+--    (only needed for a column that was added without a default)
 UPDATE users SET status = 'active' WHERE status IS NULL AND id BETWEEN 1 AND 10000;
 
-COMMIT;
+-- 3. Create the index concurrently (doesn't block writes)
+CREATE INDEX CONCURRENTLY idx_users_status ON users(status);
 ```
+
+PostgreSQL refuses `CREATE INDEX CONCURRENTLY` inside a transaction block. Many migration tools wrap each migration in one, so give the index a migration of its own with that turned off. If the build fails, it leaves an invalid index behind: drop it, then try again.
 
 ### Zero-Downtime Migrations
 ```
@@ -163,7 +165,8 @@ ALTER TABLE products ADD CONSTRAINT chk_price_positive
 -- Unique constraint
 ALTER TABLE users ADD CONSTRAINT uniq_users_email UNIQUE (email);
 
--- Exclusion constraint (no overlapping ranges)
+-- Exclusion constraint (no overlapping ranges); the equality on room_id needs btree_gist
+CREATE EXTENSION IF NOT EXISTS btree_gist;
 ALTER TABLE reservations ADD CONSTRAINT excl_no_overlap
   EXCLUDE USING gist (room_id WITH =, tsrange(start_time, end_time) WITH &&);
 ```

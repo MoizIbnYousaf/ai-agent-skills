@@ -1,8 +1,6 @@
 ---
 name: review-a-skill
 description: Use when evaluating whether a skill belongs in a library. Preview content, check frontmatter, validate structure, and decide whether to keep, curate, or remove.
-category: workflow
-version: 4.1.0
 ---
 
 # Review A Skill
@@ -26,7 +24,7 @@ Evaluate a single skill's quality, relevance, and safety before it enters or sta
 npx ai-agent-skills preview <skill-name>
 ```
 
-The preview command sanitizes content — if it flags sanitization, investigate before proceeding.
+The preview hides lines that look like prompt injection and says so. If it does, read the file at its source before going on.
 
 2. Inspect the catalog entry for metadata completeness.
 
@@ -58,10 +56,11 @@ npx ai-agent-skills curate <skill-name> --remove --yes
 
 - **Keep**: Clear description, valid frontmatter, useful to the library's audience, no injection patterns.
 - **Curate**: Needs better whyHere, collection placement, or verification status.
-- **Remove**: Duplicate, outdated, broken source, or contains suspicious content.
+- **Remove**: Duplicate, outdated, broken source, or contains suspicious content. `npx ai-agent-skills validate --sources` says which sources are gone and where a skill went.
 
 ## Gotchas
 
-- The `preview` command only works for vendored (house) skills. Upstream skills show description and whyHere only.
+- `preview` shows the whole file only for house copies. For upstream skills it shows the description, `whyHere` and the source, so read those in their author's repository.
 - The `validate` command checks frontmatter structure but not content quality — that requires human or agent judgment.
-- Removing a skill that other skills depend on will break the dependency graph. Always check `dependencies.usedBy` first.
+- A skill that others depend on cannot be removed. Check `dependencies.usedBy` first.
+- Removing a house copy also deletes its folder in `skills/`. The dry run names it.
