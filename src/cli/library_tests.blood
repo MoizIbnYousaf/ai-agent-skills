@@ -45,3 +45,36 @@ test "build-docs writes both documents, also in a checkout of this program" {
         assert read_out(there, "build-docs")?.starts_with("Failed to build docs: Failed to load skills.json: ")
     }
 }
+
+test "init-library makes a library and says what comes next" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let dry = data_of(s, "init-library team --areas mobile --dry-run")?
+        assert dry.contains(r#""actions":[{"type":"create-workspace","target":"Create workspace team","detail":"~/project/team"},{"type":"seed-work-areas","target":"Seed work areas","detail":"mobile"},{"type":"seed-collections","target":"Seed collections","detail":"none"}],"command":"init-library","libraryName":"team""#)
+        assert dry.ends_with(r#""workAreas":["mobile"],"collections":[],"import":null}"#) && s.names("project")? == ""
+        let text = read_out(s, "init-library team --areas mobile")?
+        assert text.starts_with("Created library workspace: team\nPath: ~/project/team\n\nNext steps:\n") && text.contains("add frontend-design --area mobile ") && text.contains("gh repo create <owner>/team --private ")
+        assert read_out(s, "init-library team")? == "Workspace already initialized at ~/project/team\n"
+        let piped = ran(s, "init-library --json", .Program, r#"{"name":"C# Skills","areas":["code"],"collections":[{"id":"first","skills":["x"]}]}"#)?.out.replace(s.root, "~")
+        assert piped.contains(r#""config": "~/project/c-skills/.ai-agent-skills/config.json""#) && piped.contains("starts without x")
+    }
+}
+
+test "init-library takes the skills of the current folder along" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("project/skills/expo-app/SKILL.md", "---\nname: expo-app\ndescription: Use when building Expo apps.\n---\n")?
+        s.write("project/skills/odd/SKILL.md", "---\nname: Odd_One\ndescription: x\n---\n")?
+        assert data_of(s, "init-library mine --import --dry-run")?.contains(r#""import":{"rootDir":"~/project","discovered":1,"skipped":1,"failed":0}"#)
+        let data = data_of(s, "init-library mine --import --auto-classify")?
+        assert data.starts_with(r#"{"libraryName":"mine","librarySlug":"mine","targetDir":"~/project/mine","files":"#) && data.contains(r#""workAreas":["#)
+        assert data.contains(r#""rootDir":"~/project","discoveredCount":2,"importedCount":1,"copiedCount":1,"inPlaceCount":0,"autoClassifiedCount":1"#)
+        assert s.names("project/mine/skills")? == ".gitkeep expo-app expo-app/SKILL.md"
+        let again = read_out(standing_in(s, "project/mine"), "import ..")?
+        assert again.starts_with("Imported 0 of 2 skills as copies in skills/, from ~/project\n\nSkipped Invalid Names\n  Odd_One - Invalid skill name")
+        assert again.contains("Skipped Duplicates\n  expo-app - Skill already exists in the workspace catalog.\n") && !again.contains("Next steps")
+        assert read_out(s, "import")?.ends_with("Hint: run npx ai-agent-skills init-library . --import from the root of an existing skill repo.\n")
+    }
+}

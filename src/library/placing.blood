@@ -1,0 +1,131 @@
+/// Where an imported skill belongs, guessed from its words: a shelf, a group on it, and the reason.
+namespace skills.library
+
+/// `is_sure` when the words of the skill chose the shelf, and nobody has to look at it again.
+priv struct Place { shelf: str, branch: str, why_here: str, is_sure: bool }
+
+/// The place of `skill`, which comes together with `all`. Without `by_words`, or when they do not tell, it waits for a curator
+/// on the shelf for work, or else on the first one.
+priv fn place_for(skill: Importable, all: Vec<Importable>, c: skills.catalog.Catalog, by_words: bool) -> Place {
+    let found: Option<str> = if by_words { best_shelf(skill, c.shelves) } else { .None }
+    let waiting = if c.has_shelf("workflow") { "workflow" } else { c.shelves[0].id.clone() }
+    let shelf = (found ?? waiting).clone()
+    let title = c.shelf_title(shelf)
+    Place { shelf, branch: branch_for(skill.name, title, all), why_here: reason_for(skill, title, found.is_some()), is_sure: found.is_some() }
+}
+
+/// The shelf whose words `skill` uses most, or `.None` when none is clearly ahead.
+priv fn best_shelf(skill: Importable, shelves: Vec<skills.catalog.Shelf>) -> Option<str> {
+    let name = spaced(skill.name)
+    let words: Vec<str> = [skill.description.clone(), skill.front.body.clone()]
+    for key in ["tags", "labels"] { for word in skill.front.texts(key) { words.push(word.clone()) } }
+    let text = spaced(std.text.join(words, " "))
+    let scores = [(shelf.id.clone(), score(shelf, name, text)) for shelf in shelves]
+    scores.sort_by { a, b => b.1.cmp(a.1) }
+    let second = if scores.len() > 1 { scores[1].1 } else { 0 }
+    if scores.is_empty() || scores[0].1 < second + CLEAR_LEAD { .None } else { .Some(scores[0].0.clone()) }
+}
+
+const CLEAR_LEAD: u64 = 2
+
+/// Each word of the shelf counts as often as the text has it, five times in the name of a skill, and ten times at its start.
+priv fn score(shelf: skills.catalog.Shelf, name: str, text: str) -> u64 {
+    let sum: u64 = 0
+    for word in words_of(shelf) { sum += times(text, word) + if name.starts_with(" $word ") { 10 } else { 5 * times(name, word) } }
+    for p in PREFIXES { if p.shelf == shelf.id && name.starts_with(" ${p.start} ") { sum += 10 } }
+    sum
+}
+
+/// `text` in small letters, with one space around each word. So `react-native` is found as `react native`, and `ios` not in
+/// `scenarios`.
+priv fn spaced(text: str) -> str {
+    let out = " "
+    for c in std.text.lower(text).chars() {
+        if std.text.is_alphanumeric(std.text.Char(c)) { out.push(std.text.from_scalar(c)) } else if !out.ends_with(" ") { out.push(" ") }
+    }
+    if out.ends_with(" ") { out } else { "$out " }
+}
+
+/// How often `text` has `word`, also with an `s` at its end.
+priv fn times(text: str, word: str) -> u64 {
+    let sum: u64 = 0
+    for form in [" $word ", " ${word}s "] {
+        let from: u64 = 0
+        while (try text.find_from(form, from)) is .Ok(at) {
+            sum += 1
+            from = at + form.len() - 1
+        }
+    }
+    sum
+}
+
+/// The words of the shelf's own id and title, and those that skills use on the shelves which people name most.
+priv fn words_of(shelf: skills.catalog.Shelf) -> Vec<str> {
+    let out = [w.clone() for w in spaced("${shelf.id} ${shelf.title}").split(" ") if w.len() > 2]
+    let usual: Vec<str> = match shelf.id {
+        "frontend" => ["react", "css", "design", "component", "interface", "animation", "accessibility", "figma", "ui", "web", "webapp", "browser", "chrome", "playwright"]
+        "backend" => ["api", "server", "database", "sql", "postgres", "supabase", "schema", "auth", "security", "cloud"]
+        "mobile" => ["react native", "expo", "ios", "android", "simulator", "testflight", "swift", "swiftui", "xcode"]
+        "workflow" => ["git", "github", "pull request", "commit", "changelog", "release", "deploy", "ship", "shipping", "ota", "planning", "issue", "write", "docs", "document", "pdf", "spreadsheet"]
+        "agent-engineering" => ["mcp", "prompt", "llm", "claude", "subagent", "orchestrate", "orchestration", "tooling", "eval", "compound"]
+        "browser" => ["chrome", "playwright"]
+        "app-store" => ["testflight", "metadata", "submission", "review"]
+        "research" => ["exa", "firecrawl", "competitive", "intel"]
+        "personal" => ["resume", "calendar", "job"]
+        _ => []
+    }
+    for word in usual { out.push(word.clone()) }
+    skills.catalog.tidy(out)
+}
+
+/// What the start of a name says in many collections of skills: `gh-` is GitHub.
+priv struct Prefix { start: str, shelf: str, branch: str }
+
+const PREFIXES: [Prefix; 6] = [
+    Prefix { start: "ha", shelf: "halaali", branch: "Halaali / Ops" },
+    Prefix { start: "ply", shelf: "browser", branch: "Browser / Profile" },
+    Prefix { start: "asc", shelf: "app-store", branch: "App Store / Submission" },
+    Prefix { start: "ce", shelf: "agent-engineering", branch: "Agent Engineering / Compound" },
+    Prefix { start: "gh", shelf: "workflow", branch: "Workflow / GitHub" },
+    Prefix { start: "my", shelf: "personal", branch: "" },
+]
+
+/// The group for a skill: skills whose names start with the same word belong together.
+priv fn branch_for(name: str, shelf_title: str, all: Vec<Importable>) -> str {
+    let words = name.split("-")
+    for p in PREFIXES {
+        if p.start != words[0] { continue }
+        if !p.branch.is_empty() { return p.branch.clone() }
+        return "Personal / ${if words.len() > 1 { skills.catalog.title_of(words[1]) } else { "Imported" }}"
+    }
+    let family = all.filter { s => s.name.split("-")[0] == words[0] }
+    "$shelf_title / ${if family.len() > 1 { skills.catalog.title_of(words[0]) } else { "Imported" }}"
+}
+
+/// Why the skill is there, from what it says about itself. A curator can say it better.
+priv fn reason_for(skill: Importable, shelf_title: str, is_sure: bool) -> str {
+    let purpose = purpose_of(skill.description)
+    if is_sure { "Keeps ${skill.name} in the ${std.text.lower(shelf_title)} shelf because it helps with $purpose." }
+    else { "Imported into the library because it helps with $purpose; shelf placement still needs review." }
+}
+
+/// The most columns of a description that a reason repeats.
+const LONGEST_PURPOSE: u64 = 160
+
+/// `Use this skill when testing forms. It ...` becomes `testing forms`.
+priv fn purpose_of(description: str) -> str {
+    let line = skills.core.clean_line(description)
+    let first = line[..line.find(". ") ?? line.len()].clone().trim_matches(".?!")
+    for start in ["use this skill when ", "use this when ", "use when ", "use this skill for ", "use for "] {
+        if std.text.lower(first).starts_with(start) { first = first[start.len()..].trim(); break }
+    }
+    skills.core.cut(in_a_sentence(first), LONGEST_PURPOSE)
+}
+
+/// With a small letter at the start, unless the word is one such as `PDF`.
+priv fn in_a_sentence(text: str) -> str {
+    let end = std.text.next_grapheme(text, 0)
+    let (first, rest) = (text[..end].clone(), text[end..].clone())
+    let is_name = !rest.is_empty() && std.text.is_ascii_upper(rest.byte(0))
+    if is_name { text.clone() } else { "${std.text.lower(first)}$rest" }
+}

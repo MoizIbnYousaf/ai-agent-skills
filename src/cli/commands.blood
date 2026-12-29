@@ -236,7 +236,7 @@ pub fn Command.info(c: Command) -> CommandInfo {
         .InitLibrary => CommandInfo {
             name: "init-library", group: .Library
             about: "Start a library of your own."
-            operand: .Some(Operand { name: "name", is_required: true, input: .Name, asks: "Please provide a workspace name.", keys: ["name"] })
+            operand: .Some(Operand { name: "name", is_required: true, input: .Text, asks: "Please provide a workspace name.", keys: ["name"] })
             flags: [.Areas, .Import, .AutoClassify, .DryRun, .Json]
             keys: ["workAreas", "areas", "collections", "importPath"]
             forms: ["init-library <name>"]

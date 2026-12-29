@@ -1,0 +1,100 @@
+namespace skills.library
+
+/// An empty library with two shelves, in the project of the sandbox.
+priv fn new_library(s: skills.testing.Sandbox) -> skills.catalog.Library needs { std.sys.Fs } fails { std.sys.IoError, NotFound } {
+    s.write("project/.ai-agent-skills/config.json", r#"{"libraryName":"Mine","librarySlug":"mine"}"#)?
+    s.write("project/skills.json", r#"{"total":0,"workAreas":[{"id":"workflow","title":"Workflow"},{"id":"mobile","title":"Mobile"}],"collections":[],"skills":[]}"#)?
+    library_in(s.project)?
+}
+
+priv fn library_in(folder: str) -> skills.catalog.Library needs { std.sys.Fs } fails { NotFound } {
+    if skills.catalog.Library.own(folder) is .Some(l) { l } else { fail NotFound {} }
+}
+
+priv fn write_skill(s: skills.testing.Sandbox, folder: str, name: str, more: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    s.write("$folder/SKILL.md", "---\nname: $name\ndescription: Use when testing $name.\n$more---\n\nBody of $folder.\n")?
+}
+
+priv fn told(all: Vec<LeftOut>) -> Vec<str> { ["${l.name} ${l.folder}: ${l.reason}" for l in all] }
+
+test "a folder holds skills at its top and in its folder for them" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        for folder in ["b", "a", "skills/b", "z", ".hidden", "node_modules"] { write_skill(s, "home/from/$folder", if folder == "z" { "a" } else { std.path.file_name(folder)? }, "")? }
+        write_skill(s, "home/from/colon", "ce:brainstorm", "")?
+        s.write("home/from/plain/SKILL.md", "# No name\n")?
+        s.write("home/from/nameless/SKILL.md", "---\ndescription: x\n---\n")?
+        s.write("home/from/notes/README.md", "")?
+        let found = Contents.of("${s.home}/from")?
+        assert [k.folder.clone() for k in found.skills] == ["a", "skills/b"] && found.count() == 7
+        assert told(found.repeated) == ["a z: Duplicate skill name. Kept a.", "b b: Duplicate skill name. Preferred nested skills/ copy at skills/b."]
+        assert told(found.bad_names) == ["ce:brainstorm colon: Invalid skill name: \"ce:brainstorm\" must be lowercase alphanumeric with hyphens"]
+        assert told(found.unreadable) == [" nameless: SKILL.md frontmatter must include name and description.", " plain: Could not parse SKILL.md frontmatter."]
+        assert (try Contents.of("${s.home}/gone")) is .Err(p) && p.message == "Import path not found: ${s.home}/gone"
+    }
+}
+
+test "skills of the library's own folder stay where they are" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let l = new_library(s)?
+        write_skill(s, "project/expo-app", "expo-app", "tags: [a, b]\n")?
+        // The way that leads there does not matter.
+        std.sys.Fs.symlink(s.project, "${s.root}/link")?
+        let contents = Contents.of("${s.root}/link")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Interrupt.Never } {
+            assert import(l, contents, true, true)?.is_in_place && skills.catalog.Catalog.load(l)?.skills.is_empty()
+            let done = import(l, contents, true, false)?
+            assert done.skills.len() == 1 && done.skills[0].is_sure
+            let e = skills.catalog.Catalog.load(l)?.wanted("expo-app")?
+            assert (e.shelf.clone(), e.branch.clone(), e.path.clone()) == ("mobile", "Mobile / Imported", "expo-app") && (e.source.clone(), e.author.clone(), e.source_url.clone()) == ("mine", "workspace", "")
+            assert (e.origin, e.sync, e.trust) == (.Authored, .Authored, .Listed) && e.tags == ["a", "b"] && e.labels == ["imported"]
+            assert e.why_here == "Keeps expo-app in the mobile shelf because it helps with testing expo-app." && e.notes == "Imported in place from expo-app."
+            assert told(import(l, contents, true, false)?.known) == ["expo-app expo-app: Skill already exists in the workspace catalog."]
+        }
+    }
+}
+
+test "a copy says where others can get it, and never where it was on this computer" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let l = new_library(s)?
+        for name in ["one", "two", "taken"] { write_skill(s, "home/from/skills/$name", name, "")? }
+        s.write("project/skills/taken/mine.txt", "")?
+        std.sys.Fs.symlink("/etc", "${s.home}/from/skills/two/link")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Interrupt.Never } {
+            let done = import(l, Contents.of("${s.home}/from")?, false, false)?
+            assert [k.entry.name.clone() for k in done.skills] == ["one", "two"] && done.notes[0] == "Skipping symlink: two/link"
+            assert told(done.known) == ["taken skills/taken: Destination already exists at skills/taken."]
+            assert s.names("project/skills")? == "one one/SKILL.md taken taken/mine.txt two two/SKILL.md"
+            assert !s.read("project/skills.json")?.contains(s.root)
+            let one = skills.catalog.Catalog.load(l)?.wanted("one")?
+            assert one.notes == "Copied from another folder. Needs work area review." && one.source == "mine" && one.author == "unknown" && one.origin == .Curated && one.labels == ["imported", "needs-curation"]
+
+            write_skill(s, "home/from/skills/three", "three", "")?
+            s.git("${s.home}/from", ["init", "-q"])?
+            s.git("${s.home}/from", ["remote", "add", "origin", "https://github.com/acme/skills.git"])?
+            let _ = import(l, Contents.of("${s.home}/from")?, false, false)?
+            let three = skills.catalog.Catalog.load(l)?.wanted("three")?
+            assert three.source == "acme/skills" && three.author == "acme" && three.source_url == "https://github.com/acme/skills/tree/HEAD/skills/three" && three.notes.starts_with("Copied from acme/skills.")
+        }
+    }
+}
+
+test "an import that cannot be saved leaves no copies" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let l = new_library(s)?
+        write_skill(s, "home/from/one", "one", "")?
+        s.write("project/skills.json", r#"{"workAreas":[],"collections":[{"id":"x","skills":["later"]}],"skills":{}}"#)?
+        s.write("project/README.md/file", "")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Interrupt.Never } {
+            assert (try import(l, Contents.of("${s.home}/from")?, false, false)) is .Err(_)
+            assert s.names("project/skills")? == ""
+        }
+    }
+}

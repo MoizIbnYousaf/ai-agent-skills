@@ -28,6 +28,16 @@ pub fn Catalog.with_skill(c: Catalog, skill: Skill, said: Said, collections: Vec
     c.edited(entries, c.sets_with(new.name, ids, []), today)?
 }
 
+/// The catalog with more skills at its end, which already say all that a curator would.
+pub fn Catalog.with_skills(c: Catalog, new: Vec<Skill>, today: str) -> Catalog fails { skills.core.Problem } {
+    let entries = skills.core.items_at(c.value, "skills")
+    for s in new {
+        if c.has(s.name) { fail skills.core.problem("Skill \"${s.name}\" already exists in the catalog") }
+        entries.push(Skill { added: today.clone(), last_curated: "${today}T00:00:00Z", ..s.clone() }.entry())
+    }
+    c.edited(entries, skills.core.list(skills.core.items_at(c.value, "collections")), today)?
+}
+
 /// The catalog after a curator said something about a skill, put it in the collections `join` and took it out of `leave`.
 pub fn Catalog.with_changes(c: Catalog, name: str, said: Said, join: Vec<str>, leave: Vec<str>, today: str) -> Catalog fails { skills.core.Problem } {
     let at = c.place_of(name)?

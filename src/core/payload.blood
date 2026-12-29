@@ -96,8 +96,9 @@ priv fn check_values(value: std.json.Value, path: str, key: str) fails { Problem
 
 priv fn input_at(key: str) -> Input {
     if key == "source" { return .Source }
-    let names: [str; 15] = [
-        "name", "skill", "skillFilter", "collection", "removeFromCollection", "collectionRemove", "workArea", "area",
+    // A command that takes a `name` checks it like the word after the command: a library may be called `C# Skills`.
+    let names: [str; 14] = [
+        "skill", "skillFilter", "collection", "removeFromCollection", "collectionRemove", "workArea", "area",
         "category", "trust", "ref", "id", "workAreas", "collections", "skills",
     ]
     if is_one_of(key, names[..]) { .Name } else { .Text }

@@ -1,0 +1,105 @@
+/// `import`: takes the skills of a folder into a library.
+namespace skills.library
+
+/// What an import does, or did.
+pub struct Import {
+    pub contents: Contents
+    /// The skills are in the library's own folder and stay where they are.
+    pub is_in_place: bool
+    pub skills: Vec<Imported> = []
+    /// Skills whose names are taken.
+    pub known: Vec<LeftOut> = []
+    pub failed: Vec<LeftOut> = []
+    /// What a person should know: about links that were left out, and the documents of the library.
+    pub notes: Vec<str> = []
+}
+
+/// `folder` is where it was found. `is_sure` when its words chose the shelf, and nobody has to look at it again.
+pub struct Imported { pub entry: skills.catalog.Skill, pub folder: str, pub is_sure: bool }
+
+/// Imports `contents` into `library`. With `by_words` each skill goes to the shelf that its words name; the others wait on
+/// one shelf for a curator. A trial changes nothing.
+pub fn import(library: skills.catalog.Library, contents: Contents, by_words: bool, is_trial: bool) -> Import
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
+{
+    if is_trial { return plan(skills.catalog.Catalog.load(library)?, contents, by_words) }
+    library.hold() {
+        let c = skills.catalog.Catalog.load(library)?
+        let out = plan(c, contents, by_words)
+        out.carry_out(c)?
+        out
+    }?
+}
+
+priv fn plan(c: skills.catalog.Catalog, contents: Contents, by_words: bool) -> Import
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt }
+{
+    let out = Import { contents: contents.clone(), is_in_place: skills.core.is_same_place(contents.root, c.library.root) }
+    let source: Option<skills.source.Source> = if out.is_in_place { .None } else { skills.source.cloned_from(contents.root) }
+    for skill in contents.skills {
+        let taken = if c.has(skill.name) { "Skill already exists in the workspace catalog." }
+            else if !out.is_in_place && skills.core.entry_at("${c.library.root}/skills/${skill.name}").is_some() { "Destination already exists at skills/${skill.name}." }
+            else { "" }
+        if !taken.is_empty() { out.known.push(LeftOut { name: skill.name.clone(), folder: skill.folder.clone(), reason: taken }); continue }
+        let place = place_for(skill, contents.skills, c, by_words)
+        let entry = if out.is_in_place { own_entry(skill, place, slug_of(c.library)) } else { copied_entry(skill, place, came_from(source, skill.folder, c.library)) }
+        out.skills.push(Imported { entry, folder: skill.folder.clone(), is_sure: place.is_sure })
+    }
+    out
+}
+
+/// What lies in the library's own folder was written by its owner, and stays there.
+priv fn own_entry(skill: Importable, place: Place, slug: str) -> skills.catalog.Skill {
+    let entry = placed_entry(skill, place, CameFrom { source: slug.clone(), page: "" }, skill.folder, "Imported in place from ${skill.folder}.")
+    skills.catalog.Skill { origin: .Authored, sync: .Authored, author: if entry.author == "unknown" { "workspace" } else { entry.author.clone() }, ..entry }
+}
+
+/// A copy is somebody else's work.
+priv fn copied_entry(skill: Importable, place: Place, from: CameFrom) -> skills.catalog.Skill {
+    placed_entry(skill, place, from, "skills/${skill.name}", "Copied from ${if from.page.is_empty() { "another folder" } else { from.source }}.")
+}
+
+priv fn placed_entry(skill: Importable, place: Place, from: CameFrom, path: str, note: str) -> skills.catalog.Skill {
+    let labels: Vec<str> = ["imported"]
+    if !place.is_sure { labels.push(skills.catalog.NEEDS_CURATION.clone()) }
+    skills.catalog.Skill {
+        shelf: place.shelf.clone(), branch: place.branch.clone(), why_here: place.why_here.clone(), labels
+        tags: skills.catalog.tidy(skill.front.texts("tags")), notes: if place.is_sure { note.clone() } else { "$note Needs work area review." }
+        ..skills.catalog.Skill.kept_copy(skill.name, skill.front.for_catalog(), from.source, from.page, path)
+    }
+}
+
+/// Copies the skills and saves the catalog. When it cannot be saved, or somebody stops it, the copies go again.
+priv fn Import.carry_out(mut i: Import, c: skills.catalog.Catalog)
+    needs { std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
+{
+    let copies: Vec<str> = []
+    try {
+        if !i.is_in_place { i.copy_all(c.library, mut copies)? }
+        if i.skills.is_empty() { return }
+        for note in c.with_skills([s.entry.clone() for s in i.skills], skills.catalog.today())?.save()? { i.notes.push(note.clone()) }
+    } catch { p => {
+        for copy in copies { skills.core.remove_tree(copy) }
+        fail p
+    } }
+}
+
+/// One skill that cannot be copied does not keep the others out.
+priv fn Import.copy_all(mut i: Import, l: skills.catalog.Library, mut copies: Vec<str>)
+    needs { std.sys.Fs, std.sys.Process, skills.core.Interrupt } fails { skills.core.Problem }
+{
+    let here: Vec<Imported> = []
+    for s in i.skills {
+        skills.core.go_on()?
+        let to = "${l.root}/${s.entry.path}"
+        try {
+            for link in skills.core.replace_skill("${i.contents.root}/${s.folder}", to, .Library, { _ => () })? { i.notes.push("Skipping symlink: ${s.entry.name}/$link") }
+            copies.push(to)
+            here.push(s.clone())
+        } catch { p => {
+            if p.code == .Interrupted { fail p }
+            i.failed.push(LeftOut { name: s.entry.name.clone(), folder: s.folder.clone(), reason: "Copy failed: ${p.message}" })
+        } }
+    }
+    i.skills = here
+}

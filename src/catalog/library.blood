@@ -32,5 +32,6 @@ pub fn Library.is_own(l: Library) -> bool {
 }
 
 pub fn Library.skills_json(l: Library) -> str { "${l.root}/skills.json" }
+pub fn Library.settings(l: Library) -> str { "${l.root}/$SETTINGS" }
 pub fn Library.readme(l: Library) -> str { "${l.root}/README.md" }
 pub fn Library.work_areas(l: Library) -> str { "${l.root}/WORK_AREAS.md" }

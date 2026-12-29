@@ -1,0 +1,73 @@
+/// What a folder holds that could come into a library: the skills right in it and those in its `skills` folder.
+namespace skills.library
+
+/// A skill that `import` can take. `folder` is below the folder that was looked through.
+pub struct Importable { pub name: str, pub description: str, pub folder: str, pub front: skills.source.FrontMatter }
+
+/// A folder that stays behind, and why. `name` is "" when the skill does not say one that can be read.
+@derive(Eq, Show)
+pub struct LeftOut { pub name: str = "", pub folder: str, pub reason: str }
+
+pub struct Contents {
+    pub root: str
+    /// Each name once, sorted.
+    pub skills: Vec<Importable> = []
+    pub bad_names: Vec<LeftOut> = []
+    pub repeated: Vec<LeftOut> = []
+    pub unreadable: Vec<LeftOut> = []
+}
+
+/// Looks through `root`. When a name is there twice, the one in `skills` counts, and else the first one.
+pub fn Contents.of(root: str) -> Contents needs { std.sys.Fs } fails { skills.core.Problem } {
+    if skills.core.kind_at(root).is_none() { fail skills.core.problem("Import path not found: $root") }
+    let out = Contents { root: root.clone() }
+    for folder in skill_folders(root) {
+        match read(root, folder) {
+            .Err(reason) => out.unreadable.push(LeftOut { folder: folder.clone(), reason })
+            .Ok(skill) => match try skills.core.check_skill_name(skill.name) {
+                .Err(p) => out.bad_names.push(LeftOut { name: skill.name.clone(), folder: folder.clone(), reason: p.message })
+                .Ok(_) => out.take(skill)
+            }
+        }
+    }
+    out.skills.sort_by { a, b => skills.core.collate(a.name, b.name) }
+    out
+}
+
+/// How many folders with a `SKILL.md` there are.
+pub fn Contents.count(c: Contents) -> u64 { c.skills.len() + c.bad_names.len() + c.repeated.len() + c.unreadable.len() }
+
+priv fn Contents.take(mut c: Contents, skill: Importable) {
+    let .Some(at) = c.skills.find_index({ s => s.name == skill.name }) else { return c.skills.push(skill.clone()) }
+    let first = c.skills[at].folder.clone()
+    if is_nested(skill.folder) && !is_nested(first) {
+        c.repeated.push(LeftOut { name: skill.name.clone(), folder: first, reason: "Duplicate skill name. Preferred nested skills/ copy at ${skill.folder}." })
+        c.skills[at] = skill.clone()
+    } else {
+        c.repeated.push(LeftOut { name: skill.name.clone(), folder: skill.folder.clone(), reason: "Duplicate skill name. Kept $first." })
+    }
+}
+
+/// Whether a folder is one of those in `skills`.
+pub fn is_nested(folder: str) -> bool { folder.starts_with("skills/") }
+
+priv fn skill_folders(root: str) -> Vec<str> needs { std.sys.Fs } {
+    let out = [f.clone() for f in folders_in(root) if !skills.core.is_one_of(f, ["node_modules", "dist", "build", "skills"])]
+    for f in folders_in("$root/skills") { out.push("skills/$f") }
+    [f.clone() for f in out if skills.core.kind_at("$root/$f/SKILL.md").is_some()]
+}
+
+/// The visible folders in `folder` by name. One that is missing or cannot be read has none.
+priv fn folders_in(folder: str) -> Vec<str> needs { std.sys.Fs } {
+    let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(folder) ?? []
+    [e.name.clone() for e in entries if e.kind == .Dir && !e.name.starts_with(".")]
+}
+
+/// The skill in `folder`, or what keeps it from being one.
+priv fn read(root: str, folder: str) -> Result<Importable, str> needs { std.sys.Fs } {
+    let text = try { skills.core.read_text("$root/$folder/SKILL.md")? } catch { p => return .Err("Unreadable SKILL.md: ${p.message}") }
+    let .Some(front) = skills.source.FrontMatter.parse(text) else { return .Err("Could not parse SKILL.md frontmatter.") }
+    let (name, description) = ((front.text("name") ?? "").trim(), (front.text("description") ?? "").trim())
+    if name.is_empty() || description.is_empty() { return .Err("SKILL.md frontmatter must include name and description.") }
+    .Ok(Importable { name, description, folder: folder.clone(), front })
+}

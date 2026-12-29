@@ -1,0 +1,121 @@
+/// `import`: takes the skills of a folder into a library.
+namespace skills.cli
+
+pub fn Call.import(call: Call, mut answer: skills.core.Answer)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt } fails { skills.core.Problem }
+{
+    try { skills.library.check_own(call.library, "import")? } catch { p => {
+        fail skills.core.Problem { hint: .Some("${p.hint ?? ""}\nHint: run npx ai-agent-skills init-library . --import from the root of an existing skill repo."), ..p }
+    } }
+    let typed = call.args.operand()
+    let folder = if typed.is_empty() { call.library.root.clone() } else { skills.core.absolute(typed)? }
+    let contents = skills.library.Contents.of(folder)?
+    let done = skills.library.import(call.library, contents, call.args.has(.AutoClassify), call.args.has(.DryRun))?
+    if call.args.has(.DryRun) { answer.say("\n${skills.core.bold("Dry Run")} (no changes made)\n") }
+    tell_import(done, mut answer)
+    let data = import_json(done)
+    if call.args.has(.DryRun) { data.push(("dryRun", skills.core.flag(true))) }
+    answer.set_data(skills.core.object(data))
+}
+
+// For a person
+
+priv fn tell_import(done: skills.library.Import, mut answer: skills.core.Answer) {
+    let what = "${done.skills.len()} of ${skills.core.count(done.contents.count(), "skill")}"
+    answer.say("${skills.core.bold("Imported $what")} ${if done.is_in_place { "in place, in" } else { "as copies in skills/, from" }} ${done.contents.root}")
+    for shelf in shelves_of(done) {
+        answer.say("  ${skills.core.cyan(shelf)}: ${first_few([s.entry.name.clone() for s in done.skills if s.entry.shelf == shelf])}")
+    }
+    let waiting = [s.entry.name.clone() for s in done.skills if !s.is_sure]
+    if !waiting.is_empty() { answer.say("  ${skills.core.yellow("Still to be placed:")} ${first_few(waiting)}") }
+    tell_left_out("Skipped Invalid Names", done.contents.bad_names, mut answer)
+    tell_left_out("Skipped Duplicates", known_names(done), mut answer)
+    tell_left_out("Failed", done.contents.unreadable, mut answer)
+    for f in done.failed { answer.failed(skills.core.problem("${f.name}: ${f.reason}")) }
+    for note in done.notes { answer.warn(note) }
+    if !done.skills.is_empty() { answer.say(next_steps(shelves_of(done), waiting)) }
+}
+
+/// The most names in one place. A folder can hold hundreds of skills.
+const FEW: u64 = 10
+
+priv fn first_few(names: Vec<str>) -> str {
+    let shown = std.text.join(names[..std.num.min(FEW, names.len())].to_vec(), ", ")
+    if names.len() > FEW { "$shown, and ${names.len() - FEW} more" } else { shown }
+}
+
+priv fn tell_left_out(title: str, all: Vec<skills.library.LeftOut>, mut answer: skills.core.Answer) {
+    if all.is_empty() { return }
+    answer.say("\n${skills.core.bold(title)}")
+    for l in all[..std.num.min(FEW, all.len())] { answer.say("  ${skills.core.yellow(if l.name.is_empty() { l.folder } else { l.name })} ${skills.core.dim("- ${l.reason}")}") }
+    if all.len() > FEW { answer.say(skills.core.dim("  ...and ${all.len() - FEW} more")) }
+}
+
+/// The shelves that got something, each one once.
+priv fn shelves_of(done: skills.library.Import) -> Vec<str> { skills.catalog.tidy([s.entry.shelf.clone() for s in done.skills]) }
+
+priv fn next_steps(shelves: Vec<str>, waiting: Vec<str>) -> str {
+    let lines: Vec<str> = ["\n${skills.core.bold("Next steps")}"]
+    for shelf in shelves[..std.num.min(4, shelves.len())] { lines.push("  npx ai-agent-skills list --area $shelf") }
+    lines.push("  npx ai-agent-skills browse")
+    if !waiting.is_empty() { lines.push("  npx ai-agent-skills curate ${waiting[0]} --area <shelf> --branch \"<branch>\" --why \"<why it belongs>\"") }
+    std.text.join(lines, "\n")
+}
+
+// For a program
+
+/// Names that were there twice, in the folder or in the library.
+priv fn known_names(done: skills.library.Import) -> Vec<skills.library.LeftOut> {
+    let out = done.contents.repeated.clone()
+    for k in done.known { out.push(k.clone()) }
+    out
+}
+
+/// What an import came to. Several counts follow from the lists, and programs read them all.
+pub fn import_json(done: skills.library.Import) -> Vec<(str, std.json.Value)> {
+    let copies = if done.is_in_place { 0 } else { done.skills.len() }
+    let waiting = done.skills.filter({ s => !s.is_sure }).len()
+    let (bad_names, known) = (done.contents.bad_names.clone(), known_names(done))
+    let skipped = bad_names.clone()
+    for k in known { skipped.push(k.clone()) }
+    let failures = [failure_json(f) for f in done.contents.unreadable]
+    for f in done.failed { failures.push(failure_json(f)) }
+    let distribution = [(shelf.clone(), skills.core.number(done.skills.filter({ s => s.entry.shelf == shelf }).len())) for shelf in shelves_of(done)]
+    [
+        ("command", skills.core.text("import"))
+        ("rootDir", skills.core.text(done.contents.root))
+        ("discoveredCount", skills.core.number(done.contents.count()))
+        ("importedCount", skills.core.number(done.skills.len()))
+        ("copiedCount", skills.core.number(copies))
+        ("inPlaceCount", skills.core.number(done.skills.len() - copies))
+        ("autoClassifiedCount", skills.core.number(done.skills.len() - waiting))
+        ("fallbackWorkflowCount", skills.core.number(waiting))
+        ("needsCurationCount", skills.core.number(waiting))
+        ("skippedInvalidNameCount", skills.core.number(bad_names.len()))
+        ("skippedDuplicateCount", skills.core.number(known.len()))
+        ("failedCount", skills.core.number(failures.len()))
+        ("distribution", skills.core.object(distribution))
+        ("imported", skills.core.list([imported_json(s, !done.is_in_place) for s in done.skills]))
+        ("skipped", skills.core.list([left_out_json(l) for l in skipped]))
+        ("skippedInvalidNames", skills.core.list([left_out_json(l) for l in bad_names]))
+        ("skippedDuplicates", skills.core.list([left_out_json(l) for l in known]))
+        ("failures", skills.core.list(failures))
+        ("skippedCount", skills.core.number(skipped.len()))
+    ]
+}
+
+priv fn imported_json(s: skills.library.Imported, is_copy: bool) -> std.json.Value {
+    skills.core.object([
+        ("name", skills.core.text(s.entry.name)), ("path", skills.core.text(s.entry.path)), ("workArea", skills.core.text(s.entry.shelf))
+        ("copied", skills.core.flag(is_copy)), ("autoClassified", skills.core.flag(s.is_sure)), ("needsCuration", skills.core.flag(!s.is_sure))
+    ])
+}
+
+priv fn left_out_json(l: skills.library.LeftOut) -> std.json.Value {
+    skills.core.object([("name", skills.core.text(l.name)), ("path", skills.core.text(l.folder)), ("reason", skills.core.text(l.reason))])
+}
+
+priv fn failure_json(l: skills.library.LeftOut) -> std.json.Value {
+    let layout = if skills.library.is_nested(l.folder) { "nested" } else { "flat" }
+    skills.core.object([("path", skills.core.text(l.folder)), ("layout", skills.core.text(layout)), ("reason", skills.core.text(l.reason))])
+}

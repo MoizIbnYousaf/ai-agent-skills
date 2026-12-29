@@ -24,12 +24,12 @@ const FOUND: str = "kind: item, skill: {name, tier, workArea?, branch?, whyHere?
 const LIBRARY: str = "libraryName, librarySlug, targetDir, files: {config, readme, skillsJson, workAreas}, workAreas: [string]"
 
 const IMPORTED: str = """
-    rootDir, discoveredCount: integer, importedCount: integer, copiedCount: integer, inPlaceCount: integer,
+    dryRun: boolean?, rootDir, discoveredCount: integer, importedCount: integer, copiedCount: integer, inPlaceCount: integer,
     autoClassifiedCount: integer, fallbackWorkflowCount: integer, needsCurationCount: integer, skippedCount: integer,
     skippedInvalidNameCount: integer, skippedDuplicateCount: integer, failedCount: integer, distribution: object,
     imported: [{name, path, workArea, copied: boolean, autoClassified: boolean, needsCuration: boolean}],
     skipped: [{name?, path, reason}], skippedInvalidNames: [{name?, path, reason}],
-    skippedDuplicates: [{name?, path, reason}], failures: [{path, reason}]
+    skippedDuplicates: [{name?, path, reason}], failures: [{path, layout: flat|nested, reason}]
     """
 
 const DESCRIPTION: str = """
@@ -90,10 +90,10 @@ priv fn Command.forms(c: Command) -> Vec<Form> {
         .Validate => [.Document("target, ok: boolean, skillDir?, summary: {name, description, totalSize: integer, skillMdSize: integer}?, errors: [string], warnings: [string]")]
         .Init => [.Document("name, targetDir, skillMdPath"), .Document("$DRY_RUN, name, targetDir, skillMdPath")]
         .InitLibrary => [
-            .Document("$LIBRARY, import: {rootDir, discovered: integer, skipped: integer, failed: integer}?")
+            .Document("$LIBRARY, import: object?")
             // With --import.
             .Document("$LIBRARY, $IMPORTED")
-            dry_run
+            .Document("$DRY_RUN, libraryName, librarySlug, targetDir, workAreas: [string], collections: [string], import: {rootDir, discovered: integer, skipped: integer, failed: integer}?")
         ]
         .Import => [.Document(IMPORTED)]
         .BuildDocs => [
