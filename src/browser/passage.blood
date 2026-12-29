@@ -1,0 +1,59 @@
+/// Text whose parts look different, and how it breaks into lines.
+namespace skills.browser
+
+pub struct Passage { pub text: str = "", priv parts: Vec<Part> = [] }
+
+/// From `start` on, in bytes, the text looks and works like this.
+priv struct Part { start: u64, style: terminal.Style, target: Option<Target>, url: str }
+
+pub fn passage(text: str, style: terminal.Style) -> Passage {
+    let p = Passage {}
+    p.add(piece(text, style))
+    p
+}
+
+/// Adds words. Several spaces are one, and none at the start of a line. A line break stays.
+pub fn Passage.add(mut p: Passage, words: Piece) {
+    p.parts.push(Part { start: p.text.len(), style: words.style, target: words.target.clone(), url: words.url.clone() })
+    let is_first = true
+    for word in skills.core.clean(words.text).split(" ") {
+        let is_after_gap = p.text.is_empty() || p.text.ends_with(" ") || p.text.ends_with("\n")
+        if !is_first && !is_after_gap { p.text.push(" ") }
+        p.text.push(word)
+        is_first = false
+    }
+}
+
+pub fn Passage.join(mut p: Passage, other: Passage) {
+    for i in 0..other.parts.len() { p.add(other.part_in(i, other.parts[i].start, other.text.len())) }
+}
+
+/// The columns that its longest line takes.
+pub fn Passage.width(p: Passage) -> i64 {
+    let widest: i64 = 0
+    for line in p.text.split("\n") { widest = most(widest, wide(line)) }
+    widest
+}
+
+/// The lines of at most `columns`. They break only where the text has a space, also where its look changes.
+pub fn Passage.lines(p: Passage, columns: i64) -> Vec<Vec<Piece>> {
+    [p.pieces(line) for line in skills.core.wrapped(p.text, most(1, columns).to_u64())]
+}
+
+priv fn Passage.pieces(p: Passage, line: skills.core.Line) -> Vec<Piece> {
+    let out: Vec<Piece> = []
+    for i in 0..p.parts.len() {
+        let found = p.part_in(i, line.start, line.end)
+        if !found.text.is_empty() { out.push(found) }
+    }
+    out
+}
+
+/// What of part `i` is between `from` and `to`.
+priv fn Passage.part_in(p: Passage, i: u64, from: u64, to: u64) -> Piece {
+    let part = p.parts[i].clone()
+    let end = if i + 1 < p.parts.len() { p.parts[i + 1].start } else { p.text.len() }
+    let start = std.num.max(part.start, from)
+    let stop = std.num.max(start, std.num.min(end, to))
+    Piece { text: p.text[start..stop].clone(), style: part.style, target: part.target, url: part.url }
+}

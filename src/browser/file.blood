@@ -10,21 +10,10 @@ pub struct FileKey { pub skill: str, pub folder: str = "", pub path: str = MAIN_
 
 pub enum SkillFile {
     Loading
-    Ready(FileText)
+    /// `is_installed` when it comes from a copy that is installed on this computer.
+    Ready { file: skills.source.FileText, is_installed: bool }
     Failed { reason: str }
 }
-
-pub struct FileText {
-    pub content: Content
-    /// Some of its lines look like orders to an agent.
-    pub is_suspicious: bool = false
-    /// Only its start is here.
-    pub is_cut: bool = false
-    /// It comes from a copy that is installed on this computer.
-    pub is_installed: bool = false
-}
-
-pub enum Content { Markdown { text: str }, Code { text: str } }
 
 /// The names of all files of a skill.
 pub struct Listing {
