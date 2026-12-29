@@ -1,0 +1,39 @@
+/// How high the books of the bookcase are drawn, and where a board lies under them.
+namespace skills.browser
+
+@derive(Copy, Eq, Show)
+pub enum Boards { UnderEveryLine, UnderEveryShelf, None }
+
+@derive(Copy, Eq, Show)
+pub struct CaseLook {
+    /// The rows of a line of books.
+    pub rows: i64
+    pub boards: Boards
+    /// The height of a verified, a reviewed and a listed book, in half rows.
+    pub verified: i64
+    pub reviewed: i64
+    pub listed: i64
+    /// How far the chosen book rises, in eighths of a row.
+    pub lift: i64
+}
+
+/// From the smallest to the best. With the first one the bookcase scrolls when it does not fit.
+pub const FLAT: CaseLook = CaseLook { rows: 1, boards: .None, verified: 2, reviewed: 2, listed: 1, lift: 0 }
+pub const FLAT_SHELVES: CaseLook = CaseLook { boards: .UnderEveryShelf, lift: 4, ..FLAT }
+pub const FLAT_LINES: CaseLook = CaseLook { boards: .UnderEveryLine, ..FLAT_SHELVES }
+pub const TWO_HIGH: CaseLook = CaseLook { rows: 2, boards: .UnderEveryLine, verified: 4, reviewed: 3, listed: 2, lift: 6 }
+pub const THREE_HIGH: CaseLook = CaseLook { rows: 3, boards: .UnderEveryLine, verified: 5, reviewed: 4, listed: 3, lift: 8 }
+pub const FOUR_HIGH: CaseLook = CaseLook { rows: 4, boards: .UnderEveryLine, verified: 7, reviewed: 5, listed: 3, lift: 8 }
+pub const FIVE_HIGH: CaseLook = CaseLook { rows: 5, boards: .UnderEveryLine, verified: 9, reviewed: 7, listed: 5, lift: 8 }
+
+pub fn CaseLook.has_board(l: CaseLook, line: BookLine) -> bool {
+    match l.boards { .UnderEveryLine => true, .UnderEveryShelf => line.is_last, .None => false }
+}
+
+pub fn CaseLook.rows_of(l: CaseLook, lines: Vec<BookLine>) -> i64 {
+    lines.len().to_i64() * l.rows + lines.filter({ line => l.has_board(line) }).len().to_i64()
+}
+
+pub fn CaseLook.height(l: CaseLook, trust: skills.catalog.Trust) -> i64 {
+    match trust { .Verified => l.verified, .Reviewed => l.reviewed, .Listed => l.listed }
+}

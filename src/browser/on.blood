@@ -11,14 +11,17 @@ pub fn State.book_on(s: State) -> Option<u64> {
     .None
 }
 
-/// The skill that the keys are about: the book on the shelves, or the row of the list or of the results.
-pub fn State.skill_on(s: State) -> Option<view Skill> {
-    if s.mode == .Home && !s.is_searching() {
-        let .Some(at) = s.book_on() else { return .None }
-        return s.library.skills.get_view(at)
-    }
+/// The skill that the keys are about: the book on the shelves, or the row of the list or of the results. A place in
+/// `library.skills`.
+pub fn State.place_on(s: State) -> Option<u64> {
+    if s.mode == .Home && !s.is_searching() { return s.book_on() }
     let .Some(hit) = s.found.hits.get_view(s.list.at) else { return .None }
-    s.library.skills.get_view(hit.at)
+    .Some(hit.at)
+}
+
+pub fn State.skill_on(s: State) -> Option<view Skill> {
+    let .Some(at) = s.place_on() else { return .None }
+    s.library.skills.get_view(at)
 }
 
 /// The shelf whose name is on, or the one of the chosen book. A place in `library.areas`.

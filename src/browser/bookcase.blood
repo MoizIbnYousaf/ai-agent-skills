@@ -36,7 +36,7 @@ pub fn Library.books(l: Library) -> Vec<Book> {
 /// The room for the names of the shelves and their counts, left of the books.
 pub fn Library.label_columns(l: Library, columns: i64) -> i64 {
     let longest: i64 = 0
-    for area in l.areas { longest = most(longest, wide("${area.title} ${area.count()}")) }
+    for area in l.areas { if area.count() > 0 { longest = most(longest, wide("${area.title} ${area.count()}")) } }
     least(longest + 2, if columns < 60 { 14 } else { 24 })
 }
 
@@ -46,7 +46,7 @@ pub fn Area.count(a: Area) -> u64 {
     sum
 }
 
-/// The bookcase in `columns`. All books are as thick as the longest shelf allows.
+/// The bookcase in `columns`, without the shelves that are empty. All books are as thick as the longest shelf allows.
 pub fn Library.lines(l: Library, columns: i64) -> Vec<BookLine> {
     let books = l.books()
     let thickness = THICKEST
@@ -57,6 +57,7 @@ pub fn Library.lines(l: Library, columns: i64) -> Vec<BookLine> {
     let out: Vec<BookLine> = []
     for area in 0..l.areas.len() {
         let own = books.filter({ b => b.area == area })
+        if own.is_empty() { continue }
         for line in lines_of(area, own, l.areas[area].branches.len().to_i64(), columns, most(1, thickness)) { out.push(line.clone()) }
     }
     out

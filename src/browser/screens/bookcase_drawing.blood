@@ -1,0 +1,162 @@
+/// The library as a bookcase: the name of each shelf, and a spine for each of its skills.
+namespace skills.browser
+
+/// The bookcase of this frame.
+pub struct Case {
+    pub lines: Vec<BookLine>
+    /// The room for the names of the shelves.
+    pub labels: i64
+    pub look: CaseLook
+    /// One for each skill of the library.
+    pub poses: Vec<Pose>
+    /// The row above it is free.
+    pub has_room_above: bool
+}
+
+/// Where the shelves and the books were drawn, by their places in the library.
+pub struct DrawnCase { pub books: Map<u64, Rect> = Map.new(), pub shelves: Map<u64, Rect> = Map.new(), pub lines_in_view: u64 = 0 }
+
+/// A name over a book, which is drawn after all books.
+struct NameTag { place: StandingBook, area: u64, top: i64, at: Standing }
+
+pub fn Canvas.bookcase(mut c: Canvas, r: Rect, s: State, case: Case) -> DrawnCase {
+    let area = Rect { w: r.w - case.labels - 1, ..r.after(case.labels) }
+    let scroll = case.scroll(s, r.h)
+    let drawn = DrawnCase { lines_in_view: scroll.rows.to_u64() }
+    let tags: Vec<NameTag> = []
+    let y = r.y
+    let has_room = case.has_room_above
+    c.wheel(r, .Shelves)
+    for at in scroll.at..(scroll.at + scroll.rows) {
+        let line = case.lines[at.to_u64()].clone()
+        let is_top = at == scroll.at
+        let standing = Standing { r: Rect { y, h: case.look.rows, ..area }, look: case.look, has_board: case.look.has_board(line), has_room, is_top }
+        if line.is_first || is_top { c.shelf_label(Rect { x: r.x, w: case.labels, ..standing.r }, s, case, line.area) }
+        c.hit(standing.r, .ShelfName { area: s.library.areas[line.area].id.clone() })
+        c.fill(Rect { x: area.x - 1, w: area.w + 2, ..standing.r }, c.theme.inside.surface)
+        if line.is_last { c.featured_names(standing, s, case, line) }
+        if !drawn.shelves.contains(line.area) { drawn.shelves.insert(line.area, standing.r) }
+        for book in line.books {
+            let top = c.standing_book(standing, s, case, line.area, book)
+            drawn.books.insert(book.skill, standing.of(book))
+            let pose = case.poses.get_view(book.skill) ?? continue
+            if pose.is_over || (pose.is_on && !s.is_shelf_chosen()) { tags.push(NameTag { place: book, area: line.area, top, at: standing }) }
+        }
+        y += case.look.rows
+        has_room = standing.has_board
+        if standing.has_board {
+            c.board(Rect { y, h: 1, ..area }, s, case, line)
+            y += 1
+        }
+    }
+    // The one under the pointer is in front of the chosen one.
+    for tag in tags { if !case.poses[tag.place.skill].is_over { c.tag(tag, s, true) } }
+    for tag in tags { if case.poses[tag.place.skill].is_over { c.tag(tag, s, case.poses[tag.place.skill].is_on) } }
+    c.bar(Rect { x: area.right(), w: 1, ..r }, scroll, .Shelves, c.theme.base.muted, .None)
+    drawn
+}
+
+/// The lines in view, with the chosen one in the middle where not all of them fit.
+priv fn Case.scroll(case: Case, s: State, rows: i64) -> Scroll {
+    let total = case.lines.len().to_i64()
+    if case.look.rows_of(case.lines) <= rows { return Scroll { rows: total, total } }
+    let fits = rows / case.look.rows
+    let chosen = case.lines.find_index({ line => case.has_chosen(s, line) }) ?? 0
+    let scroll = Scroll { rows: fits, total }
+    scroll.go(chosen.to_i64() - fits / 2)
+    scroll
+}
+
+priv fn Case.has_chosen(case: Case, s: State, line: BookLine) -> bool {
+    if s.home.stop is .Shelf { id } { s.library.areas[line.area].id == id } else { line.books.any({ book => case.poses[book.skill].is_on }) }
+}
+
+pub fn State.is_shelf_chosen(s: State) -> bool { if s.home.stop is .Shelf { .. } { true } else { false } }
+
+priv fn Standing.of(at: Standing, book: StandingBook) -> Rect { Rect { x: at.r.x + book.x, w: book.w, ..at.r } }
+
+priv fn Canvas.standing_book(mut c: Canvas, at: Standing, s: State, case: Case, area: u64, book: StandingBook) -> i64 {
+    let skill = s.library.skills[book.skill].clone()
+    let share = match s.moves.arrival { .Some(all) => arrived(all.began, book.x, at.r.w, s.now), .None => 1.0 }
+    let pose = case.poses[book.skill].clone()
+    let top = c.book(at, book, skill, area, pose, share)
+    let r = at.of(book)
+    if pose.is_lit { c.sign_on_book(r, s, pose, at.has_board, at.look.height(skill.trust) > 1) }
+    c.hit(r, .Book { skill: skill.name.clone() })
+    top
+}
+
+/// `7`, or `2 of 7` while not every book is lit.
+priv fn Case.count(case: Case, s: State, area: u64) -> (u64, str) {
+    let total = s.library.areas[area].count()
+    let lit = case.lit_on(area)
+    (lit, if s.found.lit.len() == s.library.skills.len() { "$total" } else { "$lit of $total" })
+}
+
+pub fn Case.lit_on(case: Case, area: u64) -> u64 {
+    let sum: u64 = 0
+    for line in case.lines { if line.area == area { for book in line.books { if case.poses[book.skill].is_lit { sum += 1 } } } }
+    sum
+}
+
+/// The name of a shelf and its count. In a flat bookcase the count is at the end of the same row.
+priv fn Canvas.shelf_label(mut c: Canvas, r: Rect, s: State, case: Case, area: u64) {
+    let base = c.theme.base.clone()
+    let target: Target = .ShelfName { area: s.library.areas[area].id.clone() }
+    let (lit, count) = case.count(s, area)
+    let style = if lit == 0 { base.faint } else { with(base.hue(area), terminal.ATTR_BOLD) }
+    if s.home.stop == (.Shelf { id: s.library.areas[area].id.clone() }) { style = with(style, terminal.ATTR_REVERSE) }
+    if c.over == .Some(target.clone()) { style = under_pointer(style) }
+    let room = Rect { w: r.w - 2, ..r }
+    let title = s.library.areas[area].title.clone()
+    if r.h == 1 {
+        let number = count.split(" ")[0].clone()
+        let _ = c.fitted(Rect { w: room.w - wide(number) - 1, ..room }, title, style)
+        c.right(room, number, base.faint)
+    } else {
+        let _ = c.fitted(room.row(r.h - 2), title, style)
+        let _ = c.text(room.row(r.h - 1), count, if lit == 0 { base.faint } else { base.muted })
+    }
+    c.hit(Rect { w: r.w - 1, ..r }, target)
+}
+
+/// The board under a line of books, with a mark under each that is installed, changed or on its way.
+priv fn Canvas.board(mut c: Canvas, r: Rect, s: State, case: Case, line: BookLine) {
+    let board = c.theme.board
+    let _ = c.text(Rect { x: r.x - 1, w: r.w + 2, ..r }, "▔".repeat((r.w + 2).to_u64()), board)
+    for book in line.books {
+        let pose = case.poses[book.skill].clone()
+        let place = Rect { x: r.x + book.x, w: book.w, ..r }
+        if pose.is_lit && pose.sign_below() is .Some(sign) {
+            let glyph = if sign == (.Is { mark: .Installed }) { board_mark(book.w) } else { s.sign_glyph(sign) }
+            let _ = c.text(place, glyph, on(c.theme.sign(sign), board))
+        } else if pose.is_on {
+            let _ = c.text(place, "▔".repeat(book.w.to_u64()), on(c.theme.paper(), board))
+        }
+    }
+}
+
+/// The name of a book above its spine, or beside the top of it where no row above is free.
+priv fn Canvas.tag(mut c: Canvas, tag: NameTag, s: State, is_on: bool) {
+    let row = most(tag.top - 1, tag.at.r.y - (if tag.at.has_room { 1 } else { 0 }))
+    // The case reaches one column further than its books on both sides.
+    let case = Rect { x: tag.at.r.x - 1, y: row, w: tag.at.r.w + 2, h: 1 }
+    let book = tag.at.of(tag.place)
+    let label = " ${s.library.skills[tag.place.skill].name} "
+    let place = if row < tag.top { case.with_end(least(book.x - 1, case.right() - wide(label))) } else { case.beside(book, wide(label)) }
+    let inside = c.theme.inside.clone()
+    let style = if is_on { inside.strong } else { with(inside.hue(tag.area), terminal.ATTR_BOLD) }
+    let is_above_case = row < tag.at.r.y && tag.at.is_top
+    let _ = c.fitted(place, label, if is_above_case { on(style, c.theme.base.surface) } else { style })
+}
+
+/// From column `x` to the end of `r`, or all of it when `x` is before it.
+priv fn Rect.with_end(r: Rect, x: i64) -> Rect { r.after(most(0, x - r.x)) }
+
+/// The room for `columns` right of `book`, or left of it, or on the side that has more.
+priv fn Rect.beside(r: Rect, book: Rect, columns: i64) -> Rect {
+    let right = r.with_end(book.right())
+    let left = Rect { w: book.x - r.x, ..r }
+    if columns <= right.w || (columns > left.w && right.w >= left.w) { return right }
+    left.with_end(left.right() - columns)
+}
