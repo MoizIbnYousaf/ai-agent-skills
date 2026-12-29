@@ -15,6 +15,13 @@ pub fn home() -> str needs { std.sys.Env } fails { Problem } {
     found
 }
 
+/// Whether `text` is written as a path, and not as a name or an address: `.`, `../lib`, `~/skills`, `/a/b`, `C:\x`.
+pub fn is_path(text: str) -> bool {
+    if is_one_of(text, [".", "..", "~"]) { return true }
+    for start in ["./", ".\\", "../", "/", "~/"] { if text.starts_with(start) { return true } }
+    text.len() > 2 && std.text.is_ascii_alpha(text.byte(0)) && text.byte(1) == ':' && (text.byte(2) == '/' || text.byte(2) == '\\')
+}
+
 /// `path` as a whole path: `~` is the home folder, and anything else starts from the current one.
 pub fn absolute(path: str) -> str needs { std.sys.Env, Here } fails { Problem } {
     if path == "~" || path.starts_with("~/") { return std.path.normalize("${home()?}${path[1..]}") }

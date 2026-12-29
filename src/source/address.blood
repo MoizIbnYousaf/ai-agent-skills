@@ -1,0 +1,74 @@
+/// What an address for git, a branch and an owner may look like, and an address that can be shown.
+namespace skills.source
+
+const LONGEST_ADDRESS: u64 = 2048
+
+/// Whether git can be given `address`: `https://host/repo`, also with `http`, `ssh`, `git` and `file`, or `git@host:repo`.
+pub fn is_git_address(address: str) -> bool {
+    if address.len() > LONGEST_ADDRESS || has_control(address) || has_any(address, " `$\\\"<>|^{}?#") { return false }
+    if address.contains("://") {
+        for scheme in ["https://", "http://", "ssh://", "git://", "file://"] {
+            if address.len() > scheme.len() && std.text.ascii_lower_str(address).starts_with(scheme) { return true }
+        }
+        return false
+    }
+    let colon = address.find(":") ?? 0
+    let at = address.find("@") ?? address.len()
+    at < colon && colon + 1 < address.len() && is_word(address[..at], "-_.") && is_word(address[(at + 1)..colon], "-_.")
+}
+
+/// Whether git allows the name for a branch or a tag.
+pub fn is_ref(name: str) -> bool {
+    !name.is_empty() && !name.starts_with("-") && !name.starts_with("/") && !name.ends_with("/") && !name.contains("..") && !has_control(name) && !has_any(name, " ~^:?*[\\")
+}
+
+/// Whether `s` has only letters, digits and `marks`, and is no `.` or `..`.
+priv fn is_word(s: str, marks: str) -> bool {
+    for b in std.bytes.of_str(s) { if !std.text.is_ascii_alnum(b) && !marks.contains(std.text.from_scalar(b.to_u32())) { return false } }
+    !s.is_empty() && s != "." && s != ".."
+}
+
+priv fn has_any(s: str, marks: str) -> bool {
+    for c in s.chars() { if marks.contains(std.text.from_scalar(c)) { return true } }
+    false
+}
+
+priv fn has_control(s: str) -> bool {
+    for b in std.bytes.of_str(s) { if b < 0x20 || b == 0x7f { return true } }
+    false
+}
+
+/// `address` as it can be shown and saved: without a password. Over HTTPS the user can itself be a key, so it goes too;
+/// ssh needs it to connect.
+pub fn without_password(address: str) -> str {
+    let .Some(from) = after_scheme(address) else { return address.clone() }
+    let slash = address.find_from("/", from) ?? address.len()
+    let host = address[from..slash].clone()
+    // A password with a slash in it reaches into the path. Then the host seems to have a port that is no number.
+    let end = if host.contains("@") || !has_odd_port(host) { slash } else { address.len() }
+    let at = address[..end].rfind("@") ?? from
+    if at <= from { return address.clone() }
+    let scheme = address[..from].clone()
+    let user = address[from..at].clone()
+    let kept = if std.text.eq_ignore_ascii_case(scheme, "ssh://") { "${user.split(":")[0]}@" } else { "" }
+    "$scheme$kept${address[(at + 1)..]}"
+}
+
+priv fn after_scheme(address: str) -> Option<u64> {
+    let found: Option<u64> = try address.find("://")
+    if found is .Some(at) { .Some(at + 3) } else { .None }
+}
+
+priv fn has_odd_port(host: str) -> bool {
+    let colon = host.rfind(":") ?? host.len()
+    if colon == host.len() || host.ends_with("]") { return false }
+    for b in std.bytes.of_str(host[(colon + 1)..]) { if !std.text.is_ascii_digit(b) { return true } }
+    false
+}
+
+/// `text` with every address in it made safe to show. Git repeats in its messages what it was given.
+pub fn without_passwords(text: str) -> str {
+    let lines: Vec<str> = []
+    for line in text.split("\n") { lines.push(std.text.join([without_password(word) for word in line.split(" ")], " ")) }
+    std.text.join(lines, "\n")
+}

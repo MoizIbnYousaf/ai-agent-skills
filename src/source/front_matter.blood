@@ -1,0 +1,130 @@
+/// The lines at the top of a SKILL.md, between two `---`, in which a skill says its name and what it is for.
+namespace skills.source
+
+pub struct FrontMatter {
+    priv fields: Vec<(str, Field)>
+    /// The text after it.
+    pub body: str
+    /// What is wrong with its YAML. `name` and `description` are then read as well as they can be.
+    pub trouble: Option<str> = .None
+}
+
+/// What holds more than texts means nothing to us, and is left out.
+@derive(Eq, Show)
+priv enum Field { Text { text: str }, List { items: Vec<str> } }
+
+const LONGEST: u64 = 1_000_000
+
+/// Takes the front matter off `file`. `.None` when it has none: then all of it is text.
+pub fn FrontMatter.parse(file: str) -> Option<FrontMatter> {
+    // Some editors put a mark before the first line.
+    let raw = file.strip_prefix("\u{feff}") ?? file.clone()
+    let first = line_end(raw, 0)
+    if raw[..first].trim_end() != "---" { return .None }
+    let start = std.num.min(first + 1, raw.len())
+    let at = start
+    while at < raw.len() {
+        let end = line_end(raw, at)
+        if raw[at..end].trim_end() == "---" { return read_block(raw[start..at], raw[std.num.min(end + 1, raw.len())..]) }
+        at = end + 1
+    }
+    .None
+}
+
+priv fn line_end(s: str, from: u64) -> u64 { s.find_from("\n", from) ?? s.len() }
+
+priv fn read_block(head: str, body: str) -> Option<FrontMatter> {
+    let options = yaml.Options { allow_duplicate_keys: false, validate_aliases: true, max_input_bytes: LONGEST }
+    let doc = try { yaml.parse_with(head, options)? } catch {
+        yaml.Error { line, msg, .. } => {
+            let fields = read_by_line(head)
+            return if fields.is_empty() { .None } else { .Some(FrontMatter { fields, body: body.trim(), trouble: .Some("line ${line + 1}: $msg") }) }
+        }
+    }
+    let .Some(root) = doc.root_id() else { return .Some(FrontMatter { fields: [], body: body.trim() }) }
+    if doc.is_null(root) { return .Some(FrontMatter { fields: [], body: body.trim() }) }
+    if doc.kind(root) != .Map { return .None }
+    .Some(FrontMatter { fields: read_map(doc, root), body: body.trim() })
+}
+
+priv fn read_map(doc: yaml.Doc, root: yaml.NodeId) -> Vec<(str, Field)> {
+    let out: Vec<(str, Field)> = []
+    let parts = children(doc, root)
+    for i in 0..(parts.len() / 2) {
+        let (key, value) = (text_at(doc, parts[2 * i]), parts[2 * i + 1])
+        let .Some(name) = key else { continue }
+        let list = doc.resolve(value) ?? value
+        if text_at(doc, value) is .Some(text) { out.push((name, .Text { text })) }
+        else if doc.kind(list) == .Seq { out.push((name, .List { items: texts_in(doc, list) })) }
+    }
+    out
+}
+
+priv fn texts_in(doc: yaml.Doc, list: yaml.NodeId) -> Vec<str> {
+    let out: Vec<str> = []
+    for item in children(doc, list) { if text_at(doc, item) is .Some(text) { out.push(text) } }
+    out
+}
+
+/// What is directly in a list, or the keys and values of a map in turn.
+priv fn children(doc: yaml.Doc, parent: yaml.NodeId) -> Vec<yaml.NodeId> {
+    let out: Vec<yaml.NodeId> = []
+    let next = doc.first_child(parent)
+    while next is .Some(id) {
+        out.push(id)
+        next = doc.next_child(parent, id)
+    }
+    out
+}
+
+/// A text as it is written, also a number or a date. `.None` for null and for what holds more.
+priv fn text_at(doc: yaml.Doc, id: yaml.NodeId) -> Option<str> {
+    let real = doc.resolve(id) ?? id
+    if doc.is_null(real) { return .None }
+    let .Some(found) = doc.as_str(real) else { return .None }
+    .Some(found.trim())
+}
+
+/// Reads `key: value` lines that are no YAML, such as `description: Use when: a page is slow`. Indented lines go on with
+/// the value before them.
+priv fn read_by_line(head: str) -> Vec<(str, Field)> {
+    let found: Vec<(str, str)> = []
+    for line in head.lines() {
+        let last = found.len()
+        if line.starts_with(" ") || line.starts_with("\t") { if last > 0 { found[last - 1].1.push(" ${line.trim()}") } }
+        else if !line.starts_with("#") && !line.starts_with("-") {
+            let colon = line.find(":") ?? 0
+            if colon > 0 { found.push((line[..colon].trim(), line[(colon + 1)..].trim())) }
+        }
+    }
+    [(key.clone(), unquoted(value)) for (key, value) in found if !value.is_empty()]
+}
+
+/// The value without its quotes, or without the mark of a text of several lines.
+priv fn unquoted(value: str) -> Field {
+    let text = value.trim()
+    for quote in ["\"", "'"] {
+        if text.len() > 1 && text.starts_with(quote) && text.ends_with(quote) { return .Text { text: text[1..(text.len() - 1)].clone() } }
+    }
+    for mark in [">-", ">+", ">", "|-", "|+", "|"] { if text.starts_with("$mark ") { return .Text { text: text[mark.len()..].trim() } } }
+    .Text { text }
+}
+
+/// The text of a field, or `.None` when it is missing, empty or something else.
+pub fn FrontMatter.text(f: FrontMatter, key: str) -> Option<str> {
+    if f.field(key) is .Some(.Text { text }) && !text.is_empty() { .Some(text.clone()) } else { .None }
+}
+
+/// The texts of a field that is a list, or one text with commas.
+pub fn FrontMatter.texts(f: FrontMatter, key: str) -> Vec<str> {
+    match f.field(key) {
+        .Some(.List { items }) => items.clone()
+        .Some(.Text { text }) => skills.core.comma_list(text)
+        .None => []
+    }
+}
+
+priv fn FrontMatter.field(f: FrontMatter, key: str) -> Option<Field> {
+    for (name, field) in f.fields { if name == key { return .Some(field.clone()) } }
+    .None
+}

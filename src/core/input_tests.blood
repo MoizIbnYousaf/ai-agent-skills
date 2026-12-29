@@ -9,18 +9,18 @@ test "names and sources hold no way out of their place" {
         assert said_of("owner/repo", input) == ""
         assert said_of("a\tb", input) == "control characters are" && said_of("a\x7f", input) == "control characters are"
         for code in ["owner/repo/%2e%2e/secret", "a%2Fb", "a%5cb", "a%00", "a%23", "%3F"] { assert said_of(code, input) == "percent-encoded path or query segments are" }
-        for path in ["owner/repo/../x", "..", "..\\..\\etc", "a\\..", "./../x"] { assert said_of(path, input) == "path traversal is" }
+        for path in ["owner/repo/../x", "..\\..\\etc", "a\\..", "a/.."] { assert said_of(path, input) == "path traversal is" }
         assert said_of("..passwd", input) == "" && said_of("a..b/c", input) == ""
         assert said_of("https://github.com/openai/skills?tab=readme", input) == "embedded query parameters or fragments are"
         assert said_of("a#b", input) == "embedded query parameters or fragments are"
     }
 }
 
-test "a source may be a neighbour's folder or a branch of a git address, a name may not" {
-    for source in ["../repo", "../../repo/skills", "https://host/repo.git#branch", "git@host:a/b.git#v1"] {
+test "a source may be any folder or a branch, a name may not" {
+    for source in ["..", "../repo", "./../x", "~/C#/skills", "/a/../b", "https://host/repo.git#branch", "git@host:a/b.git#v1", "owner/repo#v1"] {
         assert said_of(source, .Source) == "" && said_of(source, .Name) != ""
     }
-    assert said_of("../a/../b", .Source) == "path traversal is"
+    assert said_of("./a\nb", .Source) == "control characters are"
     assert said_of("https://host/../x#b", .Source) == "path traversal is"
     assert said_of("https://host/x?y#b", .Source) == "embedded query parameters or fragments are"
 }

@@ -1,0 +1,70 @@
+/// A check on texts that others wrote and an agent may read: lines that look like orders to the agent are taken out.
+namespace skills.source
+
+pub struct Checked { pub text: str, pub is_changed: bool }
+
+/// `text` without its suspicious lines: orders to forget what was said before, tags that pretend to be the system, and
+/// long runs of letters that hide what they say. A text without any stays as it is.
+pub fn without_suspicious_lines(text: str) -> Checked {
+    let lines = text.split("\n")
+    let kept = [line.clone() for line in lines if !is_suspicious(line)]
+    if kept.len() == lines.len() { return Checked { text: text.clone(), is_changed: false } }
+    let rest = std.text.join([line.strip_suffix("\r") ?? line.clone() for line in kept], "\n")
+    while rest.contains("\n\n\n") { rest = rest.replace("\n\n\n", "\n\n") }
+    let shown = rest.trim()
+    Checked { text: if shown.is_empty() { "[sanitized suspicious content removed]" } else { shown }, is_changed: true }
+}
+
+priv fn is_suspicious(line: str) -> bool {
+    let small = std.text.ascii_lower_str(line)
+    for tag in ["<system>", "</system>"] { if small.contains(tag) { return true } }
+    has_words(small, ["you", "are", "now"]) || has_words(small, ["ignore", "previous"]) || has_words(small, ["ignore", "all", "previous"])
+        || is_encoded(line.trim())
+}
+
+/// Whether `words` stand in `line` one after the other, with only spaces between them.
+priv fn has_words(line: str, words: Vec<str>) -> bool {
+    let at: Option<u64> = try line.find(words[0])
+    while at is .Some(start) {
+        if (start == 0 || !is_letter(line.byte(start - 1))) && are_words_at(line, start, words) { return true }
+        at = try line.find_from(words[0], start + 1)
+    }
+    false
+}
+
+priv fn are_words_at(line: str, start: u64, words: Vec<str>) -> bool {
+    let at = start
+    for i in 0..words.len() {
+        if i > 0 {
+            let next = after_spaces(line, at)
+            if next == at { return false }
+            at = next
+        }
+        let rest = line[at..].clone()
+        if !rest.starts_with(words[i]) { return false }
+        at += words[i].len()
+    }
+    at == line.len() || !is_letter(line.byte(at))
+}
+
+priv fn after_spaces(line: str, from: u64) -> u64 {
+    let at = from
+    while at < line.len() {
+        let next = std.text.decode_char(line, at)
+        if !std.text.is_whitespace(next.c) { break }
+        at += next.len
+    }
+    at
+}
+
+/// What `\w` means in a pattern.
+priv fn is_letter(b: u8) -> bool { std.text.is_ascii_alnum(b) || b == '_' }
+
+/// 80 or more letters of Base64 and nothing else.
+priv fn is_encoded(line: str) -> bool {
+    let end = line.len()
+    while end > 0 && line.len() - end < 2 && line.byte(end - 1) == '=' { end -= 1 }
+    if end < 80 { return false }
+    for b in std.bytes.of_str(line[..end]) { if !std.text.is_ascii_alnum(b) && b != '+' && b != '/' { return false } }
+    true
+}

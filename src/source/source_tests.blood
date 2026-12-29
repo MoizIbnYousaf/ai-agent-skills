@@ -1,0 +1,111 @@
+namespace skills.source
+
+/// `text` in one line: the place, `#ref`, `:folder` and `@skill`.
+priv fn read(text: str) -> str {
+    let .Some(s) = Source.parse(text) else { return "a name" }
+    let place = match s.place { .Folder { path } => "folder $path", .GitHub { owner, repo } => "github $owner $repo", .Git { address } => "git $address" }
+    "$place${if s.ref is .Some(r) { " #$r" } else { "" }}${if s.folder.is_empty() { "" } else { " :${s.folder}" }}${if s.skill is .Some(k) { " @$k" } else { "" }}"
+}
+
+test "every way to write a repository on GitHub" {
+    for (text, means) in [
+        ("o/r", "github o r"),
+        (" o/r/ ", "github o r"),
+        ("vercel/next.js", "github vercel next.js"),
+        ("o/r.git", "github o r"),
+        ("o/r.js/a/b/", "github o r.js :a/b"),
+        ("o/r/a\\b", "github o r :a/b"),
+        ("o/r#v1.2", "github o r #v1.2"),
+        ("o/r@name", "github o r @name"),
+        ("o/r@My Skill", "github o r @My Skill"),
+        ("o/r@skills/a", "github o r @skills/a"),
+        ("o/r@name#dev", "github o r #dev @name"),
+        ("o/r/a@b", "github o r :a@b"),
+        ("o/r/tree/main/a", "github o r #main :a"),
+        ("github.com/o/r", "github o r"),
+        ("https://github.com/o/r.git", "github o r"),
+        ("https://github.com/o/r.git/", "github o r"),
+        ("http://www.github.com/o/r/", "github o r"),
+        ("https://GitHub.com/O/r", "github O r"),
+        ("https://github.com/o/r@name", "github o r @name"),
+        ("https://github.com/o/r.git#feature/x", "github o r #feature/x"),
+        ("https://github.com/o/r/a/b", "github o r :a/b"),
+        ("https://github.com/o/r/tree/main", "github o r #main"),
+        ("https://github.com/o/r/tree/main/", "github o r #main"),
+        ("https://github.com/o/r/tree/HEAD/a", "github o r :a"),
+        ("https://github.com/o/r/tree/main/skills/my%20skill/", "github o r #main :skills/my skill"),
+        ("https://github.com/o/r/blob/main/skills/a/SKILL.md", "github o r #main :skills/a"),
+        ("https://github.com/o/r/blob/main/SKILL.md#usage", "github o r #main"),
+        ("https://github.com/o/r/blob/main", "github o r #main"),
+    ] { assert read(text) == means }
+}
+
+test "every way to write another address and a folder" {
+    for (text, means) in [
+        ("https://gitlab.com/group/sub/r.git", "git https://gitlab.com/group/sub/r.git"),
+        ("https://h:8443/~u/x+y.git#v1", "git https://h:8443/~u/x+y.git #v1"),
+        ("https://h/r.git/skills/a#v1", "git https://h/r.git #v1 :skills/a"),
+        ("https://key@github.com/o/r", "git https://key@github.com/o/r"),
+        ("git@github.com:o/r.git", "git git@github.com:o/r.git"),
+        ("me@h:r#dev", "git me@h:r #dev"),
+        ("ssh://git@github.com/o/r.git", "git ssh://git@github.com/o/r.git"),
+        ("file:///x/r", "git file:///x/r"),
+        (".", "folder ."), ("..", "folder .."), ("~", "folder ~"), ("../x/y", "folder ../x/y"), ("/x y/#z", "folder /x y/#z"), ("C:\\x", "folder C:\\x"),
+    ] { assert read(text) == means }
+}
+
+test "everything else is a name, also what would lead out of a repository" {
+    for text in [
+        "", "pdf", "best-practices", "o/", "o r/x", "a.b/c", "@o/r", "o/r@", "o/..", "o/r/../x", "o/r/%2e%2e/x", "o/r/a%0ab",
+        "o/r#", "o/r#-x", "o/r#a b", "https://", "ftp://h/r", "https://h/r?x=1", "https://h/$$(id)", "http://h/`id`", "a:b", "mailto:a@b",
+    ] { assert read(text) == "a name" }
+    assert !is_git_address("https://h/${"a".repeat(2048)}")
+}
+
+test "a password is never shown, and what ssh needs stays" {
+    for (address, shown) in [
+        ("https://bob:s3cret@h/r.git", "https://h/r.git"),
+        ("https://key@h:8443/r", "https://h:8443/r"),
+        ("https://bob:s3cret@127.0.0.1:99999/r.git", "https://127.0.0.1:99999/r.git"),
+        ("https://bob:s3/cr@et@h/r", "https://h/r"),
+        ("ssh://git:pw@example.com/r.git", "ssh://git@example.com/r.git"),
+        ("ssh://git@example.com/r.git", "ssh://git@example.com/r.git"),
+        ("git@example.com:o/r.git", "git@example.com:o/r.git"),
+        ("https://h/@scope/r", "https://h/@scope/r"),
+        ("https://[::1]/@scope", "https://[::1]/@scope"),
+    ] { assert without_password(address) == shown }
+    assert without_passwords("fatal: no 'https://bob:s3cret@h/r.git/'\nsee https://key@h now") == "fatal: no 'https://h/r.git/'\nsee https://h now"
+}
+
+test "a source is written so that it can be read again" {
+    provide { std.sys.Env.Fixed(std.sys.EnvMap.from([("HOME", "/home/ada")])?), skills.core.Here.At("/work") } {
+        for (text, folder, label, written, page) in [
+            ("o/r.js", "", "o/r.js", "o/r.js", "https://github.com/o/r.js/tree/main"),
+            ("github.com/o/r", "skills/a", "o/r", "o/r/skills/a", "https://github.com/o/r/tree/main/skills/a"),
+            ("o/r#v1", "", "o/r", "https://github.com/o/r/tree/v1", "https://github.com/o/r/tree/v1"),
+            ("o/r#v1", "a", "o/r", "https://github.com/o/r/tree/v1/a", "https://github.com/o/r/tree/v1/a"),
+            ("https://bob:pw@h/r.git#v1", "a/b", "https://h/r.git", "https://h/r.git/a/b#v1", "https://h/r.git"),
+            ("./x", "a", "/work/x", "/work/x/a", ""),
+            ("~/x", "", "/home/ada/x", "/home/ada/x", ""),
+        ] {
+            let .Some(s) = Source.parse(text) else { assert false }
+            assert s.label()? == label
+            assert s.written(folder)? == written
+            assert (s.page(folder) ?? "") == page
+            let .Some(again) = Source.parse(written) else { assert false }
+            assert again.folder == folder || again.place is .Folder { .. }
+            assert again.place is .Folder { .. } || again.ref == s.ref
+        }
+    }
+}
+
+test "a record or an option can name another branch and folder, but no way out" {
+    let .Some(s) = Source.parse("o/r/a") else { assert false }
+    let moved = s.at(.Some("v2"), "b/c")?
+    assert moved.ref == .Some("v2") && moved.folder == "b/c"
+    assert (try s.at(.Some("--upload-pack=x"), "")) is .Err(p) && p.message == "\"--upload-pack=x\" cannot be the name of a branch or a tag."
+    assert (try s.at(.None, "a/../../b")) is .Err(p) && p.message == "The folder \"a/../../b\" leads out of its repository."
+    let .Some(here) = Source.parse("./x") else { assert false }
+    assert (try here.at(.Some("v1"), "")) is .Err(p) && p.message == "A folder on this computer has no branches, so \"v1\" cannot be taken from it."
+    assert here.place.name() == "local" && s.place.name() == "github" && s.repository() == .Some("o/r") && here.address() is .None
+}

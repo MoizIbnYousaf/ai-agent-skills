@@ -17,8 +17,8 @@ pub fn check_input(value: str, field: str, input: Input) fails { Problem } {
     match input {
         .Text => return
         .Name => check_segments(value, field)?
-        // The only `..` that a source may have are those that start a path to a neighbour: `../../library`.
-        .Source => check_segments(after_steps_up(without_branch(value)), field)?
+        // Whoever types the path to a folder may lead anywhere with it.
+        .Source => if !is_path(value.trim()) { check_segments(without_branch(value), field)? }
     }
 }
 
@@ -39,17 +39,11 @@ priv fn bad_input(field: str, why: str) -> Problem {
     }
 }
 
-/// `https://host/repo.git#branch` and `git@host:repo#branch` name a branch.
+/// `owner/repo#branch` and `git@host:repo#branch` name a branch. The name of a skill has none.
 priv fn without_branch(source: str) -> str {
-    if !source.contains("://") && !source.starts_with("git@") { return source.clone() }
+    if !source.contains("/") && !source.contains(":") { return source.clone() }
     let at = source.find("#") ?? source.len()
     source[..at].clone()
-}
-
-priv fn after_steps_up(source: str) -> str {
-    let rest = source.clone()
-    while rest.starts_with("../") { rest = rest[3..].clone() }
-    rest
 }
 
 /// Refuses a name that cannot be a skill's folder.
