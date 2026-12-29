@@ -1,0 +1,9 @@
+#!/bin/sh
+# Stands in for git: writes down how it was called, says no when a test wants that, and otherwise lets the real git
+# clone from folders instead of GitHub. No other address is reached.
+echo "$*" >>"$SANDBOX/git.log"
+if [ -f "$SANDBOX/git-says" ]; then
+    cat "$SANDBOX/git-says" >&2
+    exit 128
+fi
+PATH=$REAL_PATH exec git -c "url.$SANDBOX/upstream/.insteadOf=https://github.com/" -c protocol.allow=never -c protocol.file.allow=always "$@"

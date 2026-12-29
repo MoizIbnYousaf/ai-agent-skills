@@ -1,0 +1,157 @@
+{
+  "version": "6.0.0",
+  "updated": "2026-12-01",
+  "total": 4,
+  "workAreas": [
+    {
+      "id": "writing",
+      "title": "Writing",
+      "description": "Texts that people read to the end."
+    },
+    {
+      "id": "code",
+      "title": "Code",
+      "description": "Reviews, logs and interfaces."
+    }
+  ],
+  "collections": [
+    {
+      "id": "first-week",
+      "title": "First Week",
+      "description": "What a new colleague installs first.",
+      "skills": [
+        "release-notes",
+        "plain-words",
+        "api-review"
+      ]
+    },
+    {
+      "id": "on-call",
+      "title": "On Call",
+      "description": "For the night when something breaks.",
+      "skills": [
+        "log-reader"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "release-notes",
+      "description": "Write release notes from a Git history. Use when a version is about to ship.",
+      "category": "productivity",
+      "workArea": "writing",
+      "branch": "Releases",
+      "author": "house",
+      "source": "example/library",
+      "license": "MIT",
+      "tags": [
+        "changelog",
+        "git"
+      ],
+      "featured": true,
+      "verified": true,
+      "origin": "authored",
+      "trust": "verified",
+      "syncMode": "authored",
+      "sourceUrl": "https://github.com/example/library/tree/main/skills/release-notes",
+      "whyHere": "Every release needs notes, and these read like a person wrote them.",
+      "lastVerified": "2026-11-20",
+      "vendored": true,
+      "installSource": "",
+      "tier": "house",
+      "distribution": "bundled",
+      "notes": "",
+      "labels": [],
+      "path": "skills/release-notes",
+      "requires": [
+        "plain-words"
+      ]
+    },
+    {
+      "name": "plain-words",
+      "description": "Replace jargon with plain words. Use when a text is hard to follow.",
+      "category": "productivity",
+      "workArea": "writing",
+      "branch": "Style",
+      "author": "acme",
+      "source": "acme/skills",
+      "license": "MIT",
+      "tags": [
+        "editing"
+      ],
+      "featured": false,
+      "verified": false,
+      "origin": "curated",
+      "trust": "reviewed",
+      "syncMode": "live",
+      "sourceUrl": "https://github.com/acme/skills/tree/main/skills/plain-words",
+      "whyHere": "Short, strict, and it explains each change that it makes.",
+      "vendored": false,
+      "installSource": "acme/skills/skills/plain-words",
+      "tier": "upstream",
+      "distribution": "live",
+      "notes": "",
+      "labels": [],
+      "path": ""
+    },
+    {
+      "name": "api-review",
+      "description": "Review a web API for names, errors and paging. Use before an interface is published.",
+      "category": "development",
+      "workArea": "code",
+      "branch": "Review",
+      "author": "acme",
+      "source": "acme/skills",
+      "license": "MIT",
+      "tags": [
+        "api",
+        "review"
+      ],
+      "featured": false,
+      "verified": false,
+      "origin": "curated",
+      "trust": "listed",
+      "syncMode": "live",
+      "sourceUrl": "https://github.com/acme/skills/tree/main/skills/api-review",
+      "whyHere": "Finds the questions that callers ask later, while names can still change.",
+      "vendored": false,
+      "installSource": "acme/skills/skills/api-review",
+      "tier": "upstream",
+      "distribution": "live",
+      "notes": "",
+      "labels": [
+        "http"
+      ],
+      "path": ""
+    },
+    {
+      "name": "log-reader",
+      "description": "Find the first error in a long log. Use when a service fails and nobody knows why.",
+      "category": "development",
+      "workArea": "code",
+      "branch": "Operations",
+      "author": "beta",
+      "source": "beta/tools",
+      "license": "Apache-2.0",
+      "tags": [
+        "logs"
+      ],
+      "featured": false,
+      "verified": false,
+      "origin": "curated",
+      "trust": "listed",
+      "syncMode": "live",
+      "sourceUrl": "https://github.com/beta/tools/tree/main/log-reader",
+      "whyHere": "Starts at the first error and not at the last, which saves the first hour.",
+      "vendored": false,
+      "installSource": "beta/tools/log-reader",
+      "tier": "upstream",
+      "distribution": "live",
+      "notes": "",
+      "labels": [],
+      "path": "",
+      "reviewedBy": { "name": "Ada", "on": "2026-11-02" }
+    }
+  ],
+  "maintainers": ["ada", "grace"]
+}
