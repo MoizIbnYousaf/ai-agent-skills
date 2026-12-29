@@ -29,6 +29,9 @@ pub fn Rect.below(r: Rect, rows: i64) -> Rect { Rect { x: r.x, y: r.y + least(ro
 /// What is left of `r` after its first `columns`.
 pub fn Rect.after(r: Rect, columns: i64) -> Rect { Rect { x: r.x + least(columns, r.w), y: r.y, w: most(0, r.w - columns), h: r.h } }
 
+/// `r` without its last `rows`.
+pub fn Rect.above(r: Rect, rows: i64) -> Rect { Rect { h: most(0, r.h - rows), ..r } }
+
 /// The part of `r` that is also in `other`.
 pub fn Rect.cut(r: Rect, other: Rect) -> Rect {
     let x = most(r.x, other.x)

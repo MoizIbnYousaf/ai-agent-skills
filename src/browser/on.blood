@@ -3,6 +3,21 @@ namespace skills.browser
 
 pub fn State.is_lit(s: State, skill: u64) -> bool { s.found.lit.contains(skill) }
 
+/// How many skills of a shelf are lit.
+pub fn State.lit_on(s: State, area: u64) -> u64 {
+    let id = s.library.areas[area].id.clone()
+    s.found.lit.filter({ at => s.library.skills[at].area == id }).len()
+}
+
+/// Every book is lit: no words and no set.
+pub fn State.shows_all(s: State) -> bool { s.found.lit.len() == s.library.skills.len() }
+
+/// How many skills a shelf has: `7`, or `2 of 7` while some are not lit.
+pub fn State.count_on(s: State, area: u64) -> str {
+    let total = s.library.areas[area].count()
+    if s.shows_all() { "$total" } else { "${s.lit_on(area)} of $total" }
+}
+
 /// The chosen book, or the first lit one while that is not lit. A place in `library.skills`.
 pub fn State.book_on(s: State) -> Option<u64> {
     let chosen: Option<u64> = if s.home.book is .Some(name) { s.library.at(name) } else { .None }

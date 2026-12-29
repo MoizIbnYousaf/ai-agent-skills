@@ -86,24 +86,12 @@ priv fn Canvas.standing_book(mut c: Canvas, at: Standing, s: State, case: Case, 
     top
 }
 
-/// `7`, or `2 of 7` while not every book is lit.
-priv fn Case.count(case: Case, s: State, area: u64) -> (u64, str) {
-    let total = s.library.areas[area].count()
-    let lit = case.lit_on(area)
-    (lit, if s.found.lit.len() == s.library.skills.len() { "$total" } else { "$lit of $total" })
-}
-
-pub fn Case.lit_on(case: Case, area: u64) -> u64 {
-    let sum: u64 = 0
-    for line in case.lines { if line.area == area { for book in line.books { if case.poses[book.skill].is_lit { sum += 1 } } } }
-    sum
-}
-
 /// The name of a shelf and its count. In a flat bookcase the count is at the end of the same row.
 priv fn Canvas.shelf_label(mut c: Canvas, r: Rect, s: State, case: Case, area: u64) {
     let base = c.theme.base.clone()
     let target: Target = .ShelfName { area: s.library.areas[area].id.clone() }
-    let (lit, count) = case.count(s, area)
+    let lit = s.lit_on(area)
+    let count = s.count_on(area)
     let style = if lit == 0 { base.faint } else { with(base.hue(area), terminal.ATTR_BOLD) }
     if s.home.stop == (.Shelf { id: s.library.areas[area].id.clone() }) { style = with(style, terminal.ATTR_REVERSE) }
     if c.over == .Some(target.clone()) { style = under_pointer(style) }

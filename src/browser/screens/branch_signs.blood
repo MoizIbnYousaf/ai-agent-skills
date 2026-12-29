@@ -1,0 +1,34 @@
+/// What stands above the books of a shelf that is out: the names of its branches.
+namespace skills.browser
+
+/// `word` is the start that all names of the branch share, when it is written here so that the books have room for the
+/// rest of their names.
+@derive(Eq, Show)
+pub struct BranchSign { pub branch: u64, pub x: i64, pub w: i64, pub title: str, pub word: str = "" }
+
+/// The first word of these names, with its hyphen, when all of them begin with it.
+pub fn shared_word(names: Vec<str>) -> str {
+    if names.len() < 3 { return "" }
+    let word = "${names[0].split("-")[0]}-"
+    if names.any({ name => !name.starts_with(word) }) { return "" }
+    word
+}
+
+/// The signs for a page of a shelf, whose books have `rows` for their names.
+pub fn Library.signs(l: Library, page: BookLine, rows: i64, columns: i64) -> Vec<BranchSign> {
+    let out: Vec<BranchSign> = []
+    let names: Vec<Vec<str>> = []
+    for book in page.books {
+        if out.is_empty() || out[out.len() - 1].branch != book.branch {
+            out.push(BranchSign { branch: book.branch, x: book.x, w: 0, title: l.areas[page.area].branches[book.branch].title.clone() })
+            names.push([])
+        }
+        names[out.len() - 1].push(l.skills[book.skill].name.clone())
+    }
+    for i in 0..out.len() {
+        out[i].w = (if i + 1 < out.len() { out[i + 1].x } else { columns + 1 }) - out[i].x - 1
+        let word = if names[i].any({ name => wide(name) > rows }) { shared_word(names[i]) } else { "" }
+        if !word.is_empty() && wide(out[i].title) + wide(word) + 4 <= out[i].w { out[i].word = word }
+    }
+    out
+}

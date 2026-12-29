@@ -1,0 +1,97 @@
+/// One shelf, pulled out over the bookcase. Its books are wide enough to have their names on them.
+namespace skills.browser
+
+/// The rows of it that a name cannot have: its own name, the names of its branches, the board, and one for the chosen
+/// book to rise.
+const SHELF_FRAME: i64 = 4
+/// From this height on a book that was checked less is a whole row lower, and else half a row.
+const TALL_BOOKS: i64 = 12
+
+/// How far the shelf that is out, or on its way back, has come: from 0 to 1.
+pub fn State.pulled(s: State) -> f64 {
+    let is_out = s.shelf_out().is_some()
+    match s.moves.shelf { .Some(way) => way.at(s.now), .None => if is_out { 1.0 } else { 0.0 } }
+}
+
+/// `from` is where the bookcase drew its shelves and books, and empty when nothing of it can be seen any more.
+pub fn Canvas.shelf_out(mut c: Canvas, r: Rect, s: State, area: u64, poses: Vec<Pose>, from: DrawnCase) {
+    let out = s.pulled()
+    let is_out = out >= 1.0
+    let start = from.shelves.lookup(area) ?? Rect { y: r.y + r.h / 2, h: 1, ..r }
+    let box = between(Rect { y: start.y, h: start.h, ..r }, r, out)
+    let books = Rect { x: r.x + 1, w: r.w - 2, ..box }
+    let pages = s.library.pages(area, books.w)
+    let page = pages.find_index({ p => p.books.any({ b => poses[b.skill].is_on }) }) ?? 0
+    c.fill(box, c.theme.inside.surface)
+    let _ = c.text(box.row(box.h - 1), "▔".repeat(box.w.to_u64()), c.theme.board)
+    let highest = r.h - SHELF_FRAME
+    let signs = s.library.signs(pages[page], highest - 2, books.w)
+    if is_out {
+        c.wheel(box, .Books)
+        c.shelf_top(books.row(0), s, area, Turn { page, pages: pages.len() })
+        c.branch_signs(books.row(1), signs)
+    }
+    for book in pages[page].books {
+        let skill = s.library.skills[book.skill].clone()
+        let pose = poses[book.skill].clone()
+        let rise = if is_out { pose.rise } else { 0.0 }
+        let eighths = whole((highest.to_f64() - lower(skill.trust, highest) - (if pose.is_lit { 0.0 } else { 2.0 }) + rise) * 8.0)
+        let was = from.books.lookup(book.skill) ?? Rect { x: books.x + book.x, y: start.y, w: 1, h: 1 }
+        let now = between(was, Rect { x: books.x + book.x, y: 0, w: book.w, h: eighths / 8 }, out)
+        let h = within(now.h, 1, box.h - 1)
+        let look: BookLook = if pose.is_on { .Chosen } else if pose.is_over { .UnderPointer } else if pose.is_lit { .Lit } else { .Unlit }
+        c.titled_book(Rect { x: now.x, y: box.bottom() - 1 - h, w: most(1, now.w), h }, s, TitledBook {
+            style: c.theme.title(area, book.branch, look)
+            is_wide: pose.is_on || pose.is_over || rise > STILL_UP
+            edge: if is_out { eighths % 8 } else { 0 }
+            word: word_of(signs, book.branch)
+            signs: pose.signs.clone()
+            skill
+        })
+        if is_out { c.hit(Rect { x: now.x, w: now.w, ..r.below(2).above(1) }, .Book { skill: s.library.skills[book.skill].name.clone() }) }
+    }
+}
+
+priv fn word_of(signs: Vec<BranchSign>, branch: u64) -> str {
+    for sign in signs { if sign.branch == branch { return sign.word.clone() } }
+    ""
+}
+
+/// How many rows a book is lower for how little it was checked.
+priv fn lower(trust: skills.catalog.Trust, highest: i64) -> f64 {
+    let steps = match trust { .Verified => 0.0, .Reviewed => 1.0, .Listed => 2.0 }
+    if highest >= TALL_BOOKS { steps } else { steps / 2.0 }
+}
+
+@derive(Copy)
+struct Turn { page: u64, pages: u64 }
+
+/// The columns for ` ‹ 1 of 3 › ` and what is free around it.
+const TURN_COLUMNS: i64 = 14
+
+/// The name of the shelf, its pages, and the way back.
+priv fn Canvas.shelf_top(mut c: Canvas, r: Rect, s: State, area: u64, turn: Turn) {
+    let inside = c.theme.inside.clone()
+    let count = s.count_on(area)
+    let close = " esc put back "
+    let end = r.after(r.w - wide(close))
+    let room = r.w - end.w - wide(count) - 2 - (if turn.pages > 1 { TURN_COLUMNS } else { 0 })
+    let x = c.fitted(Rect { w: room, ..r }, s.library.areas[area].title, with(inside.hue(area), terminal.ATTR_BOLD))
+    x = c.text(r.after(x + 1 - r.x), count, inside.muted)
+    let _ = c.button(end, close, inside.accent, .Button { action: .Back })
+    let label = "${turn.page + 1} of ${turn.pages}"
+    let at = end.x - wide(label) - 8
+    if turn.pages < 2 || at <= x { return }
+    let place = r.after(at - r.x)
+    if turn.page > 0 { let _ = c.button(place, " ‹ ", inside.accent, .TurnPage { step: -1 }) } else { let _ = c.text(place, " ‹ ", inside.line) }
+    let next = place.after(c.text(place.after(3), label, inside.muted) - at)
+    if turn.page + 1 < turn.pages { let _ = c.button(next, " › ", inside.accent, .TurnPage { step: 1 }) } else { let _ = c.text(next, " › ", inside.line) }
+}
+
+priv fn Canvas.branch_signs(mut c: Canvas, r: Rect, signs: Vec<BranchSign>) {
+    for sign in signs {
+        let place = Rect { w: sign.w, ..r.after(sign.x) }
+        let end = c.fitted(place, sign.title, c.theme.inside.muted)
+        if !sign.word.is_empty() { let _ = c.text(place.after(end + 1 - place.x), "${sign.word}…", c.theme.inside.faint) }
+    }
+}

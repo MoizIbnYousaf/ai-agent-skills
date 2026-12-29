@@ -32,7 +32,7 @@ priv fn all_texts(t: Theme) -> Vec<(str, terminal.Style)> {
             for branch in 0u64..2 { out.push(("title $hue $branch $look", t.title(hue, branch, look))) }
         }
     }
-    for mark in [Mark.Installed, .Changed, .Picked] { out.push(("seal $mark", t.seal(mark))) }
+    for mark in [Mark.Installed, .Changed, .Picked] { out.push(("seal $mark", t.seal(t.mark(mark)))) }
     out
 }
 

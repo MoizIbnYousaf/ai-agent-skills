@@ -147,11 +147,22 @@ pub fn Theme.mark(t: Theme, mark: Mark) -> terminal.Style {
     }
 }
 
-/// The same mark on a piece of its own, on a book with a name.
-pub fn Theme.seal(t: Theme, mark: Mark) -> terminal.Style {
+/// A sign on a piece in its own color, on a book with a name.
+pub fn Theme.seal(t: Theme, sign: terminal.Style) -> terminal.Style {
     match t.ground {
-        .Mixed(p) => label(p.base, mark_color(p, mark), BOLD)
-        .Named { .. } => with(t.mark(mark), SWAPPED)
+        .Mixed(p) => match sign.fg {
+            .Rgb { r, g, b } => label(p.base, Rgb { r, g, b }, BOLD)
+            .Default | .Ansi { .. } | .Palette { .. } => with(sign, SWAPPED)
+        }
+        .Named { .. } => with(sign, SWAPPED)
+    }
+}
+
+/// The color of a surface as the ink of a glyph beside it, inside the bookcase.
+pub fn Theme.cloth_of(t: Theme, surface: terminal.Style) -> terminal.Style {
+    match t.ground {
+        .Mixed(_) => terminal.style_fg_bg(surface.bg, t.inside.surface.bg)
+        .Named { .. } => terminal.style_full(surface.fg, .Default, terminal.attr_without(surface.attr, SWAPPED))
     }
 }
 
