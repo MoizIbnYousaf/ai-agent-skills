@@ -105,7 +105,7 @@ test "every command says how it is used, and what it needs" {
             assert asked.code == 0 && asked.out.contains("npx ai-agent-skills $name") && asked.out == person(s, "help $name")?.out
             if c.info().operand is .Some(operand) && operand.is_required {
                 let missing = person(s, name)?
-                assert missing.code == 1 && skills.core.clean(missing.err).starts_with("${operand.asks}\nUsage: npx ai-agent-skills $name")
+                assert missing.code == 1 && skills.core.clean(missing.err).starts_with("${operand.asks}\n") && skills.core.clean(missing.err).contains(" npx ai-agent-skills $name")
             }
         }
         assert person(s, "uninstall pdf --dryrun --help")?.code == 0

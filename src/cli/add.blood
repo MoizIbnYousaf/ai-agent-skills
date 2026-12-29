@@ -74,5 +74,5 @@ priv fn Call.new_of_ours(call: Call) -> skills.library.Addition
 
 priv fn one_of_ours(all: skills.catalog.Catalog, name: str) -> skills.catalog.Skill fails { skills.core.Problem } {
     if all.has(name) || all.moved_to(name).is_some() { return all.wanted(name)? }
-    fail skills.core.Problem { code: .Skill, message: "Bundled skill \"$name\" not found.", hint: skills.core.suggestion(name, [s.name.clone() for s in all.skills]) }
+    fail skills.core.Problem { message: "Bundled skill \"$name\" not found.", hint: skills.core.suggestion(name, [s.name.clone() for s in all.skills]) }
 }

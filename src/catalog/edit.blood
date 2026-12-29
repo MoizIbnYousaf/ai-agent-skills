@@ -60,7 +60,7 @@ pub fn Catalog.without_skill(c: Catalog, name: str, today: str) -> Catalog fails
 
 priv fn Catalog.place_of(c: Catalog, name: str) -> u64 fails { skills.core.Problem } {
     let .Some(at) = c.skills.find_index({ s => s.name == name }) else {
-        fail skills.core.Problem { code: .Skill, message: "Skill \"$name\" not found in catalog", hint: skills.core.suggestion(name, [s.name.clone() for s in c.skills]) }
+        fail skills.core.Problem { message: "Skill \"$name\" not found in catalog", hint: skills.core.suggestion(name, [s.name.clone() for s in c.skills]) }
     }
     at
 }

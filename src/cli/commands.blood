@@ -345,6 +345,11 @@ pub fn Command.takes_time(c: Command) -> bool {
 
 /// The problem of a command that lacks what it works on, and how it is typed.
 pub fn Command.usage(c: Command, message: str) -> skills.core.Problem {
+    // These two take so many options that an example says more than the form.
+    if c == .Catalog || c == .Vendor {
+        let examples = std.text.join(["  npx ai-agent-skills $e" for e in c.info().examples], "\n")
+        return skills.core.Problem { message: message.clone(), hint: .Some("\nExamples:\n$examples") }
+    }
     let lines: Vec<str> = []
     for form in c.info().forms { lines.push("${if lines.is_empty() { "Usage:" } else { "      " }} npx ai-agent-skills $form") }
     skills.core.Problem { message: message.clone(), hint: .Some(std.text.join(lines, "\n")) }

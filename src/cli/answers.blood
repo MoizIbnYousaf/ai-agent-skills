@@ -22,6 +22,19 @@ const SKILL: str = """
 
 const FOUND: str = "kind: item, skill: {name, tier, workArea?, branch?, whyHere?, description, relativeDir?, source?}"
 
+/// A skill as skills.json has it.
+const ENTRY_JSON: str = """
+    name, description, category, workArea, branch, author, source, license, tier: house|upstream, distribution: bundled|live,
+    vendored: boolean, installSource, requires: [string], tags: [string], featured: boolean, verified: boolean, origin,
+    trust: listed|reviewed|verified, syncMode, sourceUrl, whyHere, lastVerified, notes, labels: [string], addedDate, lastCurated,
+    path
+    """
+
+const CHANGES: str = """
+    workArea?, branch?, category?, description?, whyHere?, notes?, tags?, labels?, trust?, featured: boolean?, lastVerified?,
+    clearVerified: boolean?, collectionsAdd?, collectionsRemove?
+    """
+
 const LIBRARY: str = "libraryName, librarySlug, targetDir, files: {config, readme, skillsJson, workAreas}, workAreas: [string]"
 
 const IMPORTED: str = """
@@ -58,7 +71,7 @@ priv fn Command.forms(c: Command) -> Vec<Form> {
         item: FOUND
     }
     let listed: Form = .Records { summary: "kind: summary, $PAGING, $FILTERS, collection: {id, title, description}?", item: "kind: item, skill: {$SKILL}" }
-    let added: Vec<Form> = [.Document("$MESSAGES, skills: [{name, description, isInLibrary: boolean}]"), .Document("$DRY_RUN, entry: object, collections: [string]")]
+    let added: Vec<Form> = [.Document("$MESSAGES, skills: [{name, description, isInLibrary: boolean}]"), .Document("$DRY_RUN, entry: {$ENTRY_JSON}, collections: [string]")]
     match c {
         .Browse => [messages]
         .Mcp => [.Mcp]
@@ -72,7 +85,7 @@ priv fn Command.forms(c: Command) -> Vec<Form> {
         .Sync => [results]
         .Curate => [
             .Document("$MESSAGES, reviews: [{name, workArea, branch, reasons: [string]}]")
-            .Document("$DRY_RUN, skill: object, changes: object")
+            .Document("$DRY_RUN, skill: {$ENTRY_JSON}, changes: {$CHANGES}")
             .Document("$DRY_RUN, skillName, remove: boolean")
         ]
         // With --installed there is a summary for each place, of the kind `scope`.
