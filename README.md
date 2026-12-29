@@ -85,7 +85,7 @@ npx ai-agent-skills uninstall anthropics/skills      # remove all that came from
 
 Put `npx ai-agent-skills` in front of each command. Three names appear in two sets, and your agent can hold only one skill per name, so this library lists Matt's `tdd`, `teach` and `prototype`. Matt's beta skills come only from the source.
 
-The marketing shelf comes from [marketing-cli](https://github.com/MoizIbnYousaf/marketing-cli), a separate project of mine. Install all of it with `npx ai-agent-skills mktg`.
+The marketing shelf comes from [marketing-cli](https://github.com/MoizIbnYousaf/marketing-cli), a separate project of mine. Install all of it with `npx ai-agent-skills mktg`. Many of its skills began with other people, above all with [Corey Haines' marketing skills](https://github.com/coreyhaines31/marketingskills), and its [notices](https://github.com/MoizIbnYousaf/marketing-cli/blob/main/THIRD_PARTY_NOTICES.md) name each of them.
 
 ### Collections
 
@@ -208,6 +208,6 @@ Two skills counted under this repository began with other people. [shersdk](http
 
 Bug reports and fixes are welcome. For a new skill, read [CURATION.md](./CURATION.md) first: these are personal picks, so most suggestions are turned down. [AGENTS.md](./AGENTS.md) explains how the code is laid out.
 
-Thanks to [addozhang](https://github.com/addozhang) for Kilo Code support, [modten](https://github.com/modten) for installing from Git addresses, [sraizada42](https://github.com/sraizada42) for the Rovo CLI, and everyone who reported a bug.
+Thanks to [addozhang](https://github.com/addozhang) for Kilo Code support, [modten](https://github.com/modten) for installing from Git addresses, [sraizada42](https://github.com/sraizada42) for the Rovo CLI, u/n00bmechanic13 on Reddit for the right VS Code folder, and everyone who reported a bug or asked for something. The [changelog](./CHANGELOG.md) names more of them.
 
 [MIT license](./LICENSE)

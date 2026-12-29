@@ -2809,7 +2809,7 @@
       "installSource": "MoizIbnYousaf/marketing-cli/skills/higgsfield-generate",
       "tier": "upstream",
       "distribution": "live",
-      "notes": "",
+      "notes": "Higgsfield AI wrote the original (higgsfield-ai/skills). marketing-cli carries a version adapted to it.",
       "labels": []
     },
     {

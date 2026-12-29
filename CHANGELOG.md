@@ -25,7 +25,7 @@ The whole program is new, written in [Blood](https://github.com/anomalyco/blood)
 - `install`, `uninstall` and `sync` take several names, as in `install pdf docx`.
 - `uninstall owner/repo` removes everything that came from a repository, for all agents. It asks first. Thanks to bgeesaman.
 - `--agent` takes several agents, as in `--agent claude,codex`, and `all`. Thanks to maheshrijal.
-- `--agent windsurf`, thanks to g594xz, and `--agent qwen`, thanks to modten. Skills in OpenCode's newer `skills` folder are found too.
+- `--agent windsurf`, thanks to g594xz, and `--agent qwen`, thanks to modten. Skills in OpenCode's newer `skills` folder are found too. Thanks to Back1ng.
 - `validate --sources` confirms that every upstream skill in your library still exists, and says where a missing one went.
 - A library can say where a skill moved. `install animate` now answers that it is part of `emil-design-eng`, and `info`, `check`, `sync` and shared libraries know it too.
 - `install --ref` installs a branch, a tag or a commit.
@@ -47,7 +47,7 @@ The whole program is new, written in [Blood](https://github.com/anomalyco/blood)
 Installing and updating
 - `--list` never installs or adds. It did when you gave it the name of a skill or a collection.
 - `owner/repo@skill` installs that one skill from a shared library too. It installed all of them.
-- Repositories with a dot in their name, such as `vercel/next.js`, work. So do `../folder`, addresses copied from GitHub that end in a slash or in `SKILL.md`, and branches with a slash.
+- Repositories with a dot in their name, such as `vercel/next.js`, work. So do `../folder`, addresses copied from GitHub that end in a slash or in `SKILL.md`, and branches with a slash. Thanks to JtMotoX.
 - Skills from a library in a subfolder can be updated.
 - A skill that moved inside its repository is found again by `sync`.
 - Skills installed from this library before their entry pointed to the author can be updated.
