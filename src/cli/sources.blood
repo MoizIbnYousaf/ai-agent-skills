@@ -1,0 +1,27 @@
+/// `validate --sources`: asks the repositories themselves whether they still have the skills of a catalog.
+namespace skills.cli
+
+/// Downloads each repository once and looks into it. One that does not answer is a finding, and the others go on.
+priv fn check_sources(catalog: skills.catalog.Catalog) -> skills.catalog.Findings needs { std.sys.Fs, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem } {
+    let found = skills.catalog.Findings {}
+    for r in catalog.repositories() {
+        found.add(try { look_into(r)? } catch { p => {
+            if p.code == .Interrupted { fail p }
+            r.unreachable(p.message)
+        } })
+    }
+    found
+}
+
+priv fn look_into(r: skills.catalog.SkillRepository) -> skills.catalog.Findings needs { std.sys.Fs, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem } {
+    let ref: Option<str> = if r.address.ref.is_empty() { .None } else { .Some(r.address.ref.clone()) }
+    let .Some(source) = skills.source.Source.parse(r.address.repository) else { fail skills.core.problem("This is no address of a repository.") }
+    let place = skills.source.Downloads.repository(source.at(ref, "")?, [])?
+    let files = [e.path.clone() for e in skills.core.walk(place.path, { e => e.name != ".git" })? if e.kind == .File]
+    let said: Map<str, str> = Map.new()
+    for s in r.skills {
+        let text = skills.core.read_text(std.path.join(std.path.join(place.path, s.folder), "SKILL.md")) ?? ""
+        if skills.source.front_of(text) is .Some(front) && !front.description.is_empty() { said.insert(s.folder.clone(), front.description) }
+    }
+    r.check(files, { folder => said.get_cloned(folder) })
+}

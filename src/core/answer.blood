@@ -14,7 +14,12 @@ pub struct Answer {
 @derive(Copy, Eq, Show)
 priv enum Level { Log, Success, Info, Warn }
 
-priv enum Said { Line { level: Level, text: str }, Failed { problem: Problem } }
+priv enum Said {
+    Line { level: Level, text: str }
+    Failed { problem: Problem }
+    /// What a check was asked to find. The command did its work, so a person reads it among the results.
+    Found { text: str, problem: Problem }
+}
 
 pub fn Answer.new() -> Answer { Answer {} }
 
@@ -28,9 +33,18 @@ pub fn Answer.warn(mut a: Answer, text: str) { a.said.push(.Line { level: .Warn,
 /// Something went wrong. The command may go on with what is left; the program ends with 1.
 pub fn Answer.failed(mut a: Answer, move p: Problem) { a.said.push(.Failed { problem: p }) }
 
+/// Something is wrong with what was checked, and `line` says so to a person. The program ends with 1 here too.
+pub fn Answer.found(mut a: Answer, line: str, message: str) { a.said.push(.Found { text: line.clone(), problem: problem(message) }) }
+
 pub fn Answer.problems(a: Answer) -> Vec<Problem> {
     let out: Vec<Problem> = []
-    for s in a.said { if s is .Failed { problem: p } { out.push(p.clone()) } }
+    for s in a.said {
+        match s {
+            .Line { .. } => ()
+            .Failed { problem: p } => out.push(p.clone())
+            .Found { problem: p, .. } => out.push(p.clone())
+        }
+    }
     out
 }
 
@@ -117,6 +131,7 @@ priv fn Answer.messages(a: Answer) -> Vec<std.json.Value> {
     for s in a.said {
         match s {
             .Line { level, text: t } => out.push(message(match level { .Log => "log", .Success => "success", .Info => "info", .Warn => "warn" }, t))
+            .Found { text: t, .. } => out.push(message("log", t))
             // A problem with a code of its own stands in `errors` only. The others are told here too, as 5.x did.
             .Failed { problem: p } => if p.code == .Error {
                 out.push(message("error", p.message))

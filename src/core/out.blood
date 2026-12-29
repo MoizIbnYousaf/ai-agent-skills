@@ -26,6 +26,7 @@ pub fn Answer.print(a: Answer, command: str, format: Format) needs { std.sys.Env
                     .Line { level: .Success, text: t } => out.write(green(bold(t)))
                     .Line { level: .Info, text: t } => out.write(cyan(t))
                     .Line { level: .Warn, text: t } => err.write(yellow(t))
+                    .Found { text: t, .. } => out.write(t)
                     .Failed { problem: p } => {
                         err.write(red(p.message))
                         if p.hint is .Some(h) { err.write(dim(h)) }

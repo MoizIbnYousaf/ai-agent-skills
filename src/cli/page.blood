@@ -1,0 +1,46 @@
+/// `--fields`, `--limit` and `--offset`, for a program and for a person.
+namespace skills.cli
+
+/// The part of a list that was asked for. A field that no item has is a mistake: 5.x answered with empty objects.
+pub fn Call.page(call: Call, known: Vec<str>, usual: Vec<str>) -> skills.core.Page fails { skills.core.Problem } {
+    let page = call.args.page(call.command.info().name)?.or_fields(usual)
+    let unknown = [f.clone() for f in page.fields if !known.contains(f)]
+    if !unknown.is_empty() {
+        fail skills.core.Problem {
+            code: .InvalidFlags, message: "Unknown field: ${std.text.join(unknown, ", ")}"
+            hint: .Some("`${call.command.info().name}` has these: ${std.text.join(known, ", ")}.")
+        }
+    }
+    page
+}
+
+/// Adds the items on a page to the answer, after a record of `kind` with the `summary`. With `--fields` a person sees them
+/// too, one in a line.
+pub fn Call.records(call: Call, page: skills.core.Page, kind: str, summary: Vec<(str, std.json.Value)>, key: str, items: Vec<std.json.Value>, mut answer: skills.core.Answer) {
+    answer.record(kind, summary)
+    for item in page.items(items) {
+        let masked = page.masked(item)
+        answer.record("item", [(key.clone(), masked.clone())])
+        if call.args.has(.Fields) { answer.say(item_line(page, masked)) }
+    }
+}
+
+/// The fields of an item in one line.
+priv fn item_line(page: skills.core.Page, item: std.json.Value) -> str { std.text.join([in_line(item.get_view(f)) for f in page.fields], "  ") }
+
+/// `value` as a person reads it.
+priv fn in_line(value: Option<view std.json.Value>) -> str {
+    match value {
+        .None => ""
+        .Some(.Null) => ""
+        .Some(.Str { value: s }) => skills.core.clean_line(s)
+        .Some(v) => if v is .List { .. } { std.text.join([in_line(.Some(i)) for i in skills.core.list_items(v)], ", ") } else { v.encode() }
+    }
+}
+
+/// Says which part of a list this is, when it is not all of it.
+priv fn tell_part(page: skills.core.Page, total: u64, mut answer: skills.core.Answer) {
+    let shown = page.items([i for i in 0..total])
+    if shown.is_empty() { answer.say(skills.core.dim("Nothing here: there are only $total.")) }
+    else if shown.len() < total { answer.say(skills.core.dim("${shown[0] + 1} to ${shown[shown.len() - 1] + 1} of $total.")) }
+}

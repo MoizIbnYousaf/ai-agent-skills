@@ -1,0 +1,64 @@
+/// The folders that a command works on.
+namespace skills.install
+
+/// A place for skills: a scope, or the folder of one agent.
+@derive(Copy, Eq, Show)
+pub enum Target { Scope { scope: Scope }, Agent { agent: Agent } }
+
+pub fn Target.name(t: Target) -> str {
+    match t {
+        .Scope { scope } => scope.name()
+        .Agent { agent } => agent.name()
+    }
+}
+
+pub fn Target.folder(t: Target) -> str needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem } {
+    match t {
+        .Scope { scope } => scope.folder()?
+        .Agent { agent } => agent.folder()?
+    }
+}
+
+/// How a command is told to work on it: `--global`, or `--agent codex`.
+pub fn Target.option(t: Target) -> str {
+    match t {
+        .Scope { scope } => "--${scope.name()}"
+        .Agent { agent } => "--agent ${agent.name()}"
+    }
+}
+
+/// The names of the skills in it.
+pub fn Target.skills(t: Target) -> Vec<str> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } { skills_in(t.folder()?) }
+
+/// The folders in `folder` that hold a `SKILL.md`, by name. A link to one counts. A folder that is not there holds none.
+pub fn skills_in(folder: str) -> Vec<str> needs { std.sys.Fs } {
+    let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(folder) ?? []
+    let names = [e.name.clone() for e in entries if !e.name.starts_with(".") && skills.core.is_file("$folder/${e.name}/SKILL.md")]
+    names.sort_by({ a, b => skills.core.collate(a, b) })
+    names
+}
+
+/// What is installed in the two scopes. Folders of single agents are not looked at.
+pub struct Installed { priv global: Vec<str>, priv project: Vec<str> }
+
+pub fn Installed.read() -> Installed needs { std.sys.Env, std.sys.Fs, skills.core.Here } {
+    Installed { global: Target.skills(.Scope(.Global)) ?? [], project: Target.skills(.Scope(.Project)) ?? [] }
+}
+
+/// The scopes that have the skill.
+pub fn Installed.scopes(i: Installed, name: str) -> Vec<Scope> {
+    let out: Vec<Scope> = []
+    if i.global.contains(name) { out.push(.Global) }
+    if i.project.contains(name) { out.push(.Project) }
+    out
+}
+
+/// `installed globally`, `installed in project` or `installed globally + project`. `.None` when it is in neither.
+pub fn Installed.text(i: Installed, name: str) -> Option<str> {
+    match (i.global.contains(name), i.project.contains(name)) {
+        (true, true) => .Some("installed globally + project")
+        (true, false) => .Some("installed globally")
+        (false, true) => .Some("installed in project")
+        (false, false) => .None
+    }
+}

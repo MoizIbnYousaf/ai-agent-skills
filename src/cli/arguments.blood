@@ -107,6 +107,13 @@ priv fn Arguments.check_words(mut a: Arguments) {
     if a.words.len() > room { a.refuse(bad_flags("Unexpected argument: ${a.words[room]}")) }
 }
 
+/// The same with one more option.
+pub fn Arguments.with(a: Arguments, flag: Flag, value: str) -> Arguments {
+    let out = a.clone()
+    out.given.push(Given { flag, value: value.clone() })
+    out
+}
+
 // Asking
 
 pub fn Arguments.has(a: Arguments, flag: Flag) -> bool { a.given.any({ g => g.flag == flag }) }

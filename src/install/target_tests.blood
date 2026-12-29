@@ -1,0 +1,24 @@
+namespace skills.install
+
+test "a folder with a SKILL.md is an installed skill, also when it is a link" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        for path in ["b/SKILL.md", "a/SKILL.md", ".c/SKILL.md", "notes/README.md"] { s.write("home/.claude/skills/$path", "x")? }
+        s.write("elsewhere/linked/SKILL.md", "x")?
+        std.sys.Fs.symlink("${s.root}/elsewhere/linked", "${s.home}/.claude/skills/linked")?
+        s.write("project/.agents/skills/a/SKILL.md", "x")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            assert Target.skills(.Scope(.Global))? == ["a", "b", "linked"]
+            assert Target.skills(.Agent(.Codex))?.is_empty()
+            let installed = Installed.read()
+            assert installed.text("a") == .Some("installed globally + project") && installed.scopes("a") == [.Global, .Project]
+            assert installed.text("b") == .Some("installed globally") && installed.text("notes").is_none()
+        }
+    }
+}
+
+test "a target is named as it is typed" {
+    assert Target.option(.Scope(.Project)) == "--project" && Target.option(.Agent(.Project)) == "--agent project"
+    assert Target.name(.Agent(.Qwen)) == "qwen"
+}

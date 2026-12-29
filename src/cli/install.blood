@@ -1,0 +1,8 @@
+/// `install`, and `swift` and `mktg`, which install a collection.
+namespace skills.cli
+
+pub fn Call.install(call: Call, mut answer: skills.core.Answer) needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    // `--list` only shows what there is.
+    if call.args.has(.List) && call.args.has(.Collection) && call.args.words.is_empty() { return call.list(mut answer)? }
+    fail call.later()
+}

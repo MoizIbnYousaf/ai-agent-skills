@@ -1,0 +1,85 @@
+/// `list`: the skills of the library, shelf by shelf.
+namespace skills.cli
+
+/// The cells that a line may have.
+const LINE: u64 = 100
+
+/// The cells that the names may take, so that what stands after them begins in one column.
+const NAMES: u64 = 34
+
+pub fn Call.list(call: Call, mut answer: skills.core.Answer) needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    if call.args.has(.Installed) { return call.list_installed(mut answer)? }
+    let page = call.page(SKILL_FIELDS.to_vec(), USUAL_SKILL_FIELDS.to_vec())?
+    let stock = call.stock()?
+    let found = call.select(stock, page, [], mut answer)?
+    let summary = page.summary(found.skills.len())
+    summary.push(("filters", call.filters()))
+    summary.push(("collection", if found.collection is .Some(k) {
+        skills.core.object([("id", skills.core.text(k.id)), ("title", skills.core.text(k.title)), ("description", skills.core.text(k.description))])
+    } else { .Null }))
+    call.records(page, "summary", summary, "skill", [stock.record(s) for s in found.skills], mut answer)
+    if found.note is .Some(note) { answer.info(note) }
+    if found.skills.is_empty() { return tell_nothing(stock, mut answer) }
+    if call.args.has(.Fields) { return }
+    let shown = page.items(found.skills)
+    if found.collection is .Some(k) { stock.tell_collection(k, found.skills, shown, mut answer) } else { stock.tell_shelves(found.skills, shown, mut answer) }
+    tell_part(page, found.skills.len(), mut answer)
+    answer.say(skills.core.dim("* = featured  ✓ = verified\n\nInstall: npx ai-agent-skills install <skill-name>   Details: npx ai-agent-skills info <skill-name>"))
+}
+
+priv fn tell_nothing(s: Stock, mut answer: skills.core.Answer) {
+    if s.catalog.skills.is_empty() { return answer.say("No skills found in skills.json") }
+    answer.say(skills.core.yellow("No skills found matching filters"))
+    answer.say(skills.core.dim("\nTry: npx ai-agent-skills list"))
+}
+
+/// `all` are the skills that were found, and `shown` those on this page.
+pub fn Stock.tell_shelves(s: Stock, all: Vec<skills.catalog.Skill>, shown: Vec<skills.catalog.Skill>, mut answer: skills.core.Answer) {
+    let full = s.catalog.on_shelves(all).filter { f => !f.skills.is_empty() }
+    let kept = kept_in(all)
+    answer.say("\n${skills.core.bold("Curated Library")}")
+    answer.say("${skills.core.count(all.len(), "pick")} on ${skills.core.count_of(full.len(), "shelf", "shelves")} · ${skills.core.count_of(kept, "house copy", "house copies")} · ${skills.core.count(all.len() - kept, "cataloged upstream pick")}")
+    answer.say(skills.core.dim("Browse by shelf first.\n"))
+    for f in full {
+        let here = shown.filter { skill => skill.shelf == f.shelf.id }
+        if here.is_empty() { continue }
+        let copies = kept_in(f.skills)
+        answer.say("${skills.core.bold(skills.core.clean_line(f.shelf.title).upper())} ${skills.core.dim("${skills.core.count(f.skills.len(), "pick")} · ${skills.core.count_of(copies, "house copy", "house copies")} · ${skills.core.count(f.skills.len() - copies, "upstream pick")}")}")
+        if !f.shelf.description.is_empty() { answer.say(skills.core.dim(safe_line(f.shelf.description))) }
+        for b in skills.catalog.branches_of(here) {
+            answer.say("  ${skills.core.cyan(s.place(b.skills[0]))}")
+            for skill in b.skills { answer.say("    ${s.line(skill, LINE - 4)}") }
+        }
+        answer.say("")
+    }
+}
+
+pub fn Stock.tell_collection(s: Stock, k: skills.catalog.Collection, all: Vec<skills.catalog.Skill>, shown: Vec<skills.catalog.Skill>, mut answer: skills.core.Answer) {
+    let shelves: Set<str> = Set.new()
+    let sources: Set<str> = Set.new()
+    for skill in all {
+        shelves.insert(skill.shelf.clone())
+        sources.insert(skill.source.clone())
+    }
+    answer.say("${skills.core.bold(skills.core.clean_line(k.title))} ${skills.core.dim("[${k.id}]")}\n${safe_line(k.description)}\n")
+    answer.say("Start here: ${std.text.join(k.first(), ", ")}")
+    answer.say(skills.core.dim("${skills.core.count(all.len(), "pick")} · ${skills.core.count_of(shelves.len(), "shelf", "shelves")} · ${skills.core.count(sources.len(), "source repo")}\n"))
+    for skill in shown { answer.say("  ${s.line(skill, LINE - 2)}") }
+    answer.say("")
+}
+
+/// A skill in one line of `cells`: its name and marks, why it is here, and its badges.
+pub fn Stock.line(s: Stock, skill: skills.catalog.Skill, cells: u64) -> str {
+    let name = skills.core.pad(marked(skill), NAMES)
+    let badges = spaced([s.installed_badge(skill.name), s.collections_badge(skill.name)])
+    let taken = skills.core.width(name) + skills.core.width(badges) + 2
+    let why = safe_line(if skill.why_here.is_empty() { skill.description } else { skill.why_here })
+    spaced([name, skills.core.cut(why, if taken + 20 < cells { cells - taken } else { 20 }), badges])
+}
+
+/// The name with `*` when it is featured and `✓` when it is verified.
+priv fn marked(skill: skills.catalog.Skill) -> str {
+    spaced([skills.core.green(skill.name), if skill.featured { skills.core.yellow("*") } else { "" }, if skill.is_verified() { skills.core.cyan("✓") } else { "" }])
+}
+
+priv fn kept_in(all: Vec<skills.catalog.Skill>) -> u64 { all.filter({ s => s.tier == .House }).len() }

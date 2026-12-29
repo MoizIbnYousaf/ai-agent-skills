@@ -57,11 +57,12 @@ priv fn Command.forms(c: Command) -> Vec<Form> {
         summary: "kind: summary|plan, source?, total: integer, returned: integer, limit: integer?, offset: integer, fields: [string], requested: integer, resolved: integer, targets: [string]"
         item: FOUND
     }
+    let listed: Form = .Records { summary: "$SUMMARY, $FILTERS, collection: {id, title, description}?", item: "kind: item, skill: {$SKILL}" }
     match c {
         .Browse => [messages]
         .Mcp => [.Mcp]
-        .Swift => [results, found]
-        .Mktg => [results, found]
+        .Swift => [results, listed]
+        .Mktg => [results, listed]
         .Install => [results, found]
         .Add => [messages, dry_run, found]
         .Catalog => [messages, dry_run, found]
@@ -70,7 +71,7 @@ priv fn Command.forms(c: Command) -> Vec<Form> {
         .Sync => [results]
         .Curate => [messages, dry_run]
         .List => [
-            .Records { summary: "$SUMMARY, $FILTERS, collection: {id, title, description}?", item: "kind: item, skill: {$SKILL}" }
+            listed
             .Records { summary: "kind: scope, scope, path, $SUMMARY", item: "kind: item, scope, skill: {name, installState}" }
         ]
         .Search => [.Records { summary: "$SUMMARY, query, $FILTERS, suggestions: [string]", item: "kind: item, skill: {$SKILL}" }]

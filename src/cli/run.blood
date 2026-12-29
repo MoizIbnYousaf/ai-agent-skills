@@ -17,6 +17,15 @@ pub struct Call {
     pub format: skills.core.Format
 }
 
+/// Where a command looks for installed skills: the agents or the scope on the command line, or else the agents of the
+/// settings.
+pub fn Call.targets(call: Call) -> Vec<skills.install.Target> {
+    if call.agents is .Some(agents) { return [.Agent(a) for a in agents] }
+    if call.args.scope() is .Some(scope) { return [.Scope(scope)] }
+    let chosen = call.settings.chosen()
+    if chosen.is_empty() { [.Agent(.Claude)] } else { [.Agent(a) for a in chosen] }
+}
+
 /// Does what `argv` asks for, and prints the answer.
 pub fn run(argv: Vec<str>) -> Next
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio, std.sys.Clock, std.sys.Signals, skills.core.Here }
@@ -123,23 +132,23 @@ priv fn Call.answer(call: Call, mut answer: skills.core.Answer) -> Next
     match call.command {
         .Browse => return call.browse()?
         .Mcp => return .ServeAgents
-        .Swift => fail call.later()
-        .Mktg => fail call.later()
-        .List => fail call.later()
-        .Collections => fail call.later()
-        .Install => fail call.later()
+        .Swift => call.of_our_own("swift-agent-skills")?.install(mut answer)?
+        .Mktg => call.of_our_own("mktg")?.install(mut answer)?
+        .List => call.list(mut answer)?
+        .Collections => call.collections(mut answer)?
+        .Install => call.install(mut answer)?
         .Add => fail call.later()
         .Uninstall => fail call.later()
         .Sync => fail call.later()
-        .Search => fail call.later()
-        .Info => fail call.later()
-        .Preview => fail call.later()
+        .Search => call.search(mut answer)?
+        .Info => call.info(mut answer)?
+        .Preview => call.preview(mut answer)?
         .Catalog => fail call.later()
         .Curate => fail call.later()
         .Vendor => fail call.later()
         .Check => fail call.later()
         .Doctor => fail call.later()
-        .Validate => fail call.later()
+        .Validate => call.validate(mut answer)?
         .Init => fail call.later()
         .InitLibrary => fail call.later()
         .Import => fail call.later()
@@ -156,7 +165,12 @@ priv fn Call.answer(call: Call, mut answer: skills.core.Answer) -> Next
 }
 
 /// A command that is still to be written.
-priv fn Call.later(call: Call) -> skills.core.Problem { skills.core.problem("`${call.command.info().name}` is not here yet.") }
+pub fn Call.later(call: Call) -> skills.core.Problem { skills.core.problem("`${call.command.info().name}` is not here yet.") }
+
+/// The same call for a collection of the library that comes with this program, wherever somebody is.
+priv fn Call.of_our_own(call: Call, collection: str) -> Call needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { skills.core.Problem } {
+    Call { library: skills.catalog.Library.bundled(skills.core.package_root()?), args: call.args.with(.Collection, collection), ..call.clone() }
+}
 
 priv fn Call.browse(call: Call) -> Next needs { std.sys.Stdio } fails { skills.core.Problem } {
     if skills.core.is_interactive() { return .Browse(call.clone()) }

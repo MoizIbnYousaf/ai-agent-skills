@@ -1,0 +1,42 @@
+/// `collections`: the sets of skills that belong together.
+namespace skills.cli
+
+const COLLECTION_FIELDS: [str; 7] = ["id", "title", "description", "skillCount", "installedCount", "startHere", "skills"]
+
+/// How many of its skills are named.
+const SAMPLE: u64 = 4
+
+pub fn Call.collections(call: Call, mut answer: skills.core.Answer) needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    let page = call.page(COLLECTION_FIELDS.to_vec(), COLLECTION_FIELDS[..6].to_vec())?
+    let stock = call.stock()?
+    let all = stock.catalog.collections.clone()
+    call.records(page, "summary", page.summary(all.len()), "collection", [stock.collection_record(k) for k in all], mut answer)
+    if all.is_empty() { return answer.say(skills.core.yellow("No curated collections found in skills.json")) }
+    if call.args.has(.Fields) { return }
+    answer.say("\n${skills.core.bold("Curated Collections")} (${all.len()} total)\n")
+    for k in page.items(all) { stock.tell_set(k, mut answer) }
+    tell_part(page, all.len(), mut answer)
+    answer.say(skills.core.dim("See one: npx ai-agent-skills list --collection ${all[0].id}"))
+}
+
+/// A name that the catalog does not have counts for nothing: such a skill cannot be installed.
+pub fn Stock.names_in(s: Stock, k: skills.catalog.Collection) -> Vec<str> { [skill.name.clone() for skill in s.catalog.skills_in(k)] }
+
+pub fn Stock.installed_in(s: Stock, names: Vec<str>) -> u64 { names.filter({ n => s.installed.text(n).is_some() }).len() }
+
+pub fn Stock.collection_record(s: Stock, k: skills.catalog.Collection) -> std.json.Value {
+    let names = s.names_in(k)
+    skills.core.object([
+        ("id", skills.core.text(k.id)), ("title", skills.core.text(k.title)), ("description", safe_text(k.description))
+        ("skillCount", skills.core.number(names.len())), ("installedCount", skills.core.number(s.installed_in(names)))
+        ("startHere", skills.core.texts(names[..std.num.min(3, names.len())].to_vec())), ("skills", skills.core.texts(names))
+    ])
+}
+
+pub fn Stock.tell_set(s: Stock, k: skills.catalog.Collection, mut answer: skills.core.Answer) {
+    let names = s.names_in(k)
+    let sample = std.text.join(names[..std.num.min(SAMPLE, names.len())].to_vec(), ", ")
+    answer.say("${skills.core.bold(skills.core.clean_line(k.title))} ${skills.core.dim("[${k.id}]")}\n  ${safe_line(k.description)}")
+    answer.say("  Start here: $sample${if names.len() > SAMPLE { ", ..." } else { "" }}")
+    answer.say(skills.core.dim("  ${skills.core.count(names.len(), "skill")} · ${s.installed_in(names)} installed · npx ai-agent-skills install --collection ${k.id} -p\n"))
+}

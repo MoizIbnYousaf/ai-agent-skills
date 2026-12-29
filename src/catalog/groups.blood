@@ -39,7 +39,7 @@ pub fn Catalog.branches(c: Catalog, shelf: str) -> Vec<Branch> {
 }
 
 /// These skills under their headings, in the order in which they come.
-priv fn branches_of(all: Vec<Skill>) -> Vec<Branch> {
+pub fn branches_of(all: Vec<Skill>) -> Vec<Branch> {
     let out: Vec<Branch> = []
     for s in all {
         if out.find_index({ b => b.id == s.branch }) is .Some(at) { out[at].skills.push(s.clone()) } else { out.push(Branch { id: s.branch.clone(), title: branch_title(s.branch), skills: [s.clone()] }) }

@@ -1,0 +1,49 @@
+/// `list --installed`: the skills in the folders where agents look for them.
+namespace skills.cli
+
+pub fn Call.list_installed(call: Call, mut answer: skills.core.Answer) needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    let page = call.page(SKILL_FIELDS.to_vec(), ["name", "installState"])?
+    let is_filtered = [Flag.Category, Flag.Area, Flag.Tags, Flag.Collection].any({ f => call.args.has(f) })
+    // Most of the time nobody needs the catalog here, so a broken one is no trouble.
+    let known: Vec<skills.catalog.Skill> = []
+    let stock: Option<Stock> = .None
+    if is_filtered || call.args.has(.Fields) {
+        let whole = call.stock()?
+        known = call.select(whole, page, [], mut answer)?.skills
+        stock = .Some(whole)
+    }
+    for target in call.targets() {
+        let folder = target.folder()?
+        let names = target.skills()?
+        if is_filtered { names = names.filter { n => known.any({ s => s.name == n }) } }
+        let summary: Vec<(str, std.json.Value)> = [("scope", skills.core.text(target.name())), ("path", skills.core.text(folder))]
+        for part in page.summary(names.len()) { summary.push(part.clone()) }
+        answer.record("scope", summary)
+        for name in page.items(names) {
+            let item = page.masked(installed_record(name, folder, known, stock))
+            answer.record("item", [("scope", skills.core.text(target.name())), ("skill", item.clone())])
+            if call.args.has(.Fields) { answer.say(item_line(page, item)) }
+        }
+        if !call.args.has(.Fields) { tell_installed(target, folder, names, page, mut answer) }
+    }
+}
+
+/// What the catalog says about an installed skill, or else what the skill says itself.
+priv fn installed_record(name: str, folder: str, known: Vec<skills.catalog.Skill>, stock: Option<Stock>) -> std.json.Value needs { std.sys.Fs } {
+    let own = skills.core.object([("name", skills.core.text(name)), ("installState", skills.core.text("installed"))])
+    let .Some(s) = stock else { return own }
+    for skill in known { if skill.name == name { return skills.core.with(s.record(skill), "installState", skills.core.text("installed")) } }
+    let text = skills.core.read_text("$folder/$name/SKILL.md") ?? ""
+    let description = if skills.source.FrontMatter.parse(text) is .Some(front) { front.text("description") ?? "" } else { "" }
+    skills.core.with(own, "description", safe_text(description))
+}
+
+priv fn tell_installed(target: skills.install.Target, folder: str, names: Vec<str>, page: skills.core.Page, mut answer: skills.core.Answer) {
+    let place = skills.core.cyan("Location: $folder")
+    if names.is_empty() { return answer.say("${skills.core.yellow("No skills installed in ${target.name()}")}\n$place") }
+    answer.say("\n${skills.core.bold("Installed Skills")} (${names.len()} in ${target.name()})\n\n$place\n")
+    for name in page.items(names) { answer.say("  ${skills.core.green(name)}") }
+    answer.say("")
+    tell_part(page, names.len(), mut answer)
+    answer.say(skills.core.dim("Sync:      npx ai-agent-skills sync <name> ${target.option()}\nUninstall: npx ai-agent-skills uninstall <name> ${target.option()}"))
+}
