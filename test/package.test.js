@@ -74,13 +74,14 @@ test('the package holds what it should, and nothing else', () => {
   if (process.env.TARBALL) assert.deepEqual(platforms, PLATFORMS);
   else assert.ok(platforms.includes(machine), `No program for ${machine}. Run scripts/build.sh first.`);
 
-  const skills = execFileSync('git', ['ls-files', 'skills'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
+  const kept = execFileSync('git', ['ls-files', 'skills', 'docs/workflows'], { cwd: root, encoding: 'utf8' });
   assert.deepEqual(
     names.sort(),
     [
-      ...['LICENSE', 'README.md', 'THIRD_PARTY_LICENSES.md', 'package.json', 'skills.json', 'bin/cli.js'],
+      ...['LICENSE', 'README.md', 'THIRD_PARTY_LICENSES.md', 'FOR_YOUR_AGENT.md'],
+      ...['package.json', 'skills.json', 'bin/cli.js'],
       ...programs,
-      ...skills,
+      ...kept.split('\n').filter(Boolean),
     ].sort(),
   );
 });
@@ -111,14 +112,14 @@ test('installing it runs nothing and brings nothing else', () => {
 
 /** The command starts and finds the library that came with it. */
 function works(start) {
-  const said = start(['--version']).trim();
+  const said = start(['--version', '--format', 'text']).trim();
   const library = path.join(installed, 'skills.json');
   if (said === 'stand-in') {
     const found = JSON.parse(start([])).library;
     assert.equal(path.basename(found), 'skills.json');
     assert.equal(fs.readFileSync(found, 'utf8'), fs.readFileSync(library, 'utf8'));
   } else {
-    assert.equal(said, version);
+    assert.equal(said, `ai-agent-skills v${version}`);
     const { skills } = JSON.parse(fs.readFileSync(library, 'utf8'));
     const listed = start(['list', '--format', 'json', '--fields', 'name', '--limit', '1000']);
     for (const { name } of skills) assert.ok(listed.includes(`"${name}"`), `list does not know ${name}`);

@@ -40,7 +40,7 @@ pub fn main() -> u8 fails { std.sys.IoError } {
     provide { std.sys.Host } {
         let args = std.os.args()
         let wish = std.sys.Env.var("STAND_IN") ?? ""
-        if args.len() == 1 && args[0] == "--version" {
+        if args.len() > 0 && args[0] == "--version" {
             std.sys.Stdio.write_out("stand-in\n")?
         } else if wish == "listen" {
             listen()?
