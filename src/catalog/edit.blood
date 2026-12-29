@@ -1,0 +1,111 @@
+/// Changes to a catalog. Each one gives a new catalog that is already checked, so a trial run refuses what the real one
+/// would. `Catalog.save` writes it; `Library.hold` keeps others away between reading and saving.
+namespace skills.catalog
+
+/// Runs `work` while no other command changes the library. The catalog has to be loaded in it.
+pub fn Library.hold<T>(l: Library, work: () -> T fails E) -> T needs { std.sys.Fs, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem, E } {
+    let lock = skills.core.Lock.take(l.root, PATIENCE)?
+    defer skills.core.Lock.release(move lock)
+    work()?
+}
+
+const PATIENCE: std.time.Duration = std.time.Duration { ns: 30_000_000_000 }
+
+/// Today, as catalogs write it.
+pub fn today() -> str needs { std.sys.Clock } { skills.core.iso(std.sys.Clock.wall())[..10].clone() }
+
+/// The catalog with a new skill at its end and in these collections. `skill` says what it is and where it comes from,
+/// `said` what the curator thinks of it.
+pub fn Catalog.with_skill(c: Catalog, skill: Skill, said: Said, collections: Vec<str>, today: str) -> Catalog fails { skills.core.Problem } {
+    if c.has(skill.name) { fail skills.core.problem("Skill \"${skill.name}\" already exists in the catalog") }
+    let ids = c.collections_to_join(collections)?
+    let missing = c.unplaced(said)
+    if !missing.is_empty() { fail skills.core.problem(std.text.join([text.clone() for (_, text) in missing], "; ")) }
+    let new = curated(c, skill, said, today)?
+    new.added = today.clone()
+    let entries = skills.core.items_at(c.value, "skills")
+    entries.push(new.entry())
+    c.edited(entries, c.sets_with(new.name, ids, []), today)?
+}
+
+/// The catalog after a curator said something about a skill, put it in the collections `join` and took it out of `leave`.
+pub fn Catalog.with_changes(c: Catalog, name: str, said: Said, join: Vec<str>, leave: Vec<str>, today: str) -> Catalog fails { skills.core.Problem } {
+    let at = c.place_of(name)?
+    let (to_join, to_leave) = (c.collections_to_join(join)?, c.collections_to_leave(leave)?)
+    let new = curated(c, c.skills[at], said, today)?
+    // The mark that `import` leaves for the curator who has now been here.
+    if said.labels.is_none() { new.labels = new.labels.filter { l => l != NEEDS_CURATION } }
+    let entries = skills.core.items_at(c.value, "skills")
+    entries[at] = changed_entry(entries[at], c.skills[at], new)
+    c.edited(entries, c.sets_with(name, to_join, to_leave), today)?
+}
+
+/// The catalog without a skill, which also leaves all of its collections. Its files are not touched.
+pub fn Catalog.without_skill(c: Catalog, name: str, today: str) -> Catalog fails { skills.core.Problem } {
+    let at = c.place_of(name)?
+    let all = skills.core.items_at(c.value, "skills")
+    let entries = [all[i].clone() for i in 0..all.len() if i != at]
+    c.edited(entries, c.sets_with(name, [], [k.id.clone() for k in c.collections]), today)?
+}
+
+priv fn Catalog.place_of(c: Catalog, name: str) -> u64 fails { skills.core.Problem } {
+    let .Some(at) = c.skills.find_index({ s => s.name == name }) else {
+        fail skills.core.Problem { code: .Skill, message: "Skill \"$name\" not found in catalog", hint: skills.core.suggestion(name, [s.name.clone() for s in c.skills]) }
+    }
+    at
+}
+
+/// A mistake that was there before stops nobody: only what the change itself would break is refused.
+priv fn Catalog.edited(c: Catalog, entries: Vec<std.json.Value>, move sets: std.json.Value, today: str) -> Catalog fails { skills.core.Problem } {
+    let value = skills.core.with(c.value.clone(), "updated", skills.core.text("${today}T00:00:00Z"))
+    value = skills.core.with(value, "total", skills.core.number(entries.len()))
+    value = skills.core.with(value, "collections", sets)
+    value = skills.core.with(value, "skills", skills.core.list(entries))
+    let next = catalog_of(c.library, c.text, value)
+    let before = c.mistakes().errors
+    let new = [e.clone() for e in next.mistakes().errors if !before.contains(e)]
+    if !new.is_empty() { fail skills.core.problem(std.text.join(new, "; ")) }
+    next
+}
+
+/// The collections after a skill joined some and left others. One that is not there yet goes to the end.
+priv fn Catalog.sets_with(c: Catalog, name: str, join: Vec<str>, leave: Vec<str>) -> std.json.Value {
+    let sets = skills.core.items_at(c.value, "collections")
+    for id in join {
+        if c.collections.any({ k => k.id == id }) { continue }
+        sets.push(skills.core.object([("id", skills.core.text(id)), ("title", skills.core.text(title_of(id))), ("description", skills.core.text("")), ("skills", skills.core.list([]))]))
+    }
+    for i in 0..sets.len() {
+        let id = word(sets[i], "id")
+        let names = skills.core.texts_at(sets[i], "skills")
+        let after = [n.clone() for n in names if n != name || !leave.contains(id)]
+        if join.contains(id) && !after.contains(name) { after.push(name.clone()) }
+        if after != names { sets[i] = skills.core.with(sets[i].clone(), "skills", skills.core.texts(after)) }
+    }
+    skills.core.list(sets)
+}
+
+/// Checks the collections that a skill should join. In a library of one's own a new id makes a new collection.
+priv fn Catalog.collections_to_join(c: Catalog, ids: Vec<str>) -> Vec<str> fails { skills.core.Problem } {
+    if !c.library.is_own() { return c.collections_to_leave(ids)? }
+    let wanted = tidy(ids)
+    for id in wanted { if !is_slug(id) && !c.collections.any({ k => k.id == id }) { fail skills.core.problem("Invalid collection \"$id\". Use lowercase words with hyphens.") } }
+    wanted
+}
+
+priv fn Catalog.collections_to_leave(c: Catalog, ids: Vec<str>) -> Vec<str> fails { skills.core.Problem } {
+    let wanted = tidy(ids)
+    let missing = [id.clone() for id in wanted if !c.collections.any({ k => k.id == id })]
+    if !missing.is_empty() {
+        let known = [k.id.clone() for k in c.collections]
+        fail skills.core.Problem { code: .Collection, message: "Unknown collection${if missing.len() == 1 { "" } else { "s" }}: ${std.text.join(missing, ", ")}", hint: skills.core.suggestion(missing[0], known) }
+    }
+    wanted
+}
+
+/// Lowercase words with a hyphen between them.
+priv fn is_slug(id: str) -> bool {
+    if id.is_empty() || id.starts_with("-") || id.ends_with("-") || id.contains("--") { return false }
+    for b in std.bytes.of_str(id) { if !std.text.is_ascii_lower(b) && !std.text.is_ascii_digit(b) && b != '-' { return false } }
+    true
+}

@@ -1,0 +1,36 @@
+/// `WORK_AREAS.md`: every shelf with all of its skills, for people who read a library without this program.
+namespace skills.catalog
+
+const FIXED_LINE: str = "House copies stay flat under `skills/<name>/`. The catalog holds the real structure."
+
+pub fn Catalog.work_areas(c: Catalog) -> str {
+    let title = if c.library.kind is .Own { name, .. } && !name.is_empty() { "$name Work Areas" } else { "Work Areas" }
+    let parts: Vec<str> = ["# $title\n\nShelf map for the library.\n\n$FIXED_LINE\n"]
+    for shelf in c.shelves { parts.push(c.shelf_part(shelf)) }
+    std.text.join(parts, "\n")
+}
+
+priv fn Catalog.shelf_part(c: Catalog, shelf: Shelf) -> str {
+    let on_it = c.skills.filter { s => s.shelf == shelf.id }
+    let about = if shelf.description.is_empty() { "" } else { " ${shelf.description}" }
+    let rows: Vec<Vec<str>> = [[cell(b.id), code_list([s.name.clone() for s in b.skills]), cell(std.text.join(credits(b.skills), ", "))] for b in branches_of(on_it)]
+    "## ${shelf.title}\n\n${skills.core.count(on_it.len(), "skill")}.$about\n\n${table(["Branch", "Skills", "Source"], rows)}\n"
+}
+
+/// The skills under one heading of a shelf.
+priv struct Group { id: str, skills: Vec<Skill> }
+
+priv fn branches_of(on_it: Vec<Skill>) -> Vec<Group> {
+    let out: Vec<Group> = []
+    for s in on_it {
+        if out.find_index({ g => g.id == s.branch }) is .Some(at) { out[at].skills.push(s.clone()) } else { out.push(Group { id: s.branch.clone(), skills: [s.clone()] }) }
+    }
+    out.sort_by { a, b => skills.core.collate(a.id, b.id) }
+    out
+}
+
+/// Who wrote them, each one once.
+priv fn credits(skills: Vec<Skill>) -> Vec<str> { tidy([if s.author.is_empty() { s.source.clone() } else { s.author.clone() } for s in skills]) }
+
+/// Whether this program wrote the file. One that somebody else wrote stays until they ask for the documents.
+pub fn is_generated(work_areas: str) -> bool { work_areas.contains(FIXED_LINE) }

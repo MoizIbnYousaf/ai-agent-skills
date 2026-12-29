@@ -1,0 +1,34 @@
+namespace skills.catalog
+
+/// Whether the two files beside `skills.json` are there and say what the catalog says.
+@derive(Copy, Eq, Show)
+pub struct Documents { pub is_readme_current: bool, pub is_work_areas_current: bool }
+
+pub fn Catalog.documents(c: Catalog) -> Documents needs { std.sys.Fs } fails { skills.core.Problem } {
+    let readme = skills.core.read_text_if_there(c.library.readme())? ?? ""
+    let work_areas = skills.core.read_text_if_there(c.library.work_areas())? ?? ""
+    Documents { is_readme_current: c.readme(readme) == whole_lines(readme) && missing_sections(readme).is_empty(), is_work_areas_current: c.work_areas() == whole_lines(work_areas) }
+}
+
+/// Saves the catalog with what is written from it, all of it or nothing. Returns what a person should know: a README
+/// that has no place for some of it is left as it is there, and nobody is locked out of their catalog.
+pub fn Catalog.save(c: Catalog) -> Vec<str> needs { std.sys.Fs, std.sys.Process } fails { skills.core.Problem } {
+    let notes: Vec<str> = []
+    let drafts: Vec<skills.core.Draft> = [skills.core.Draft { path: c.library.skills_json(), text: skills.core.rewritten(c.text, c.value)?, was: .Some(c.text.clone()) }]
+    match skills.core.read_text_if_there(c.library.readme())? {
+        .Some(old) => {
+            drafts.push(skills.core.Draft { path: c.library.readme(), text: c.readme(old), was: .Some(old.clone()) })
+            let missing = missing_sections(old)
+            if !missing.is_empty() { notes.push("README.md has no place for ${skills.core.listed([s.title() for s in missing])}. `npx ai-agent-skills build-docs` adds it.") }
+        }
+        .None => notes.push("There is no README.md. `npx ai-agent-skills build-docs` writes one.")
+    }
+    let old = skills.core.read_text_if_there(c.library.work_areas())?
+    if old is .Some(text) && !is_generated(text) {
+        notes.push("WORK_AREAS.md is not from this program, so it stays as it is. `npx ai-agent-skills build-docs` replaces it.")
+    } else {
+        drafts.push(skills.core.Draft { path: c.library.work_areas(), text: c.work_areas(), was: old })
+    }
+    skills.core.save_all(drafts)?
+    notes
+}

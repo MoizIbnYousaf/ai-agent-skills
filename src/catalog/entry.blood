@@ -1,0 +1,46 @@
+/// How a skill is written in `skills.json`. There is one list of its fields, for new entries and for changed ones.
+namespace skills.catalog
+
+/// Every field, in the order in which new entries have them.
+priv fn fields_of(s: Skill) -> Vec<(str, std.json.Value)> {
+    [
+        ("name", skills.core.text(s.name)),
+        ("description", skills.core.text(s.description)),
+        ("category", skills.core.text(if s.category is .Some(c) { c.name() } else { "" })),
+        ("workArea", skills.core.text(s.shelf)),
+        ("branch", skills.core.text(s.branch)),
+        ("author", skills.core.text(s.author)),
+        ("source", skills.core.text(s.source)),
+        ("license", skills.core.text(s.license)),
+        ("tier", skills.core.text(s.tier.name())),
+        ("distribution", skills.core.text(s.tier.distribution())),
+        ("vendored", skills.core.flag(s.tier == .House)),
+        ("installSource", skills.core.text(s.install_source)),
+        ("requires", skills.core.texts(s.depends_on)),
+        ("tags", skills.core.texts(s.tags)),
+        ("featured", skills.core.flag(s.featured)),
+        ("verified", skills.core.flag(s.is_verified())),
+        ("origin", skills.core.text(s.origin.name())),
+        ("trust", skills.core.text(s.trust.name())),
+        ("syncMode", skills.core.text(s.sync.name())),
+        ("sourceUrl", skills.core.text(s.source_url)),
+        ("whyHere", skills.core.text(s.why_here)),
+        ("lastVerified", skills.core.text(s.last_verified)),
+        ("notes", skills.core.text(s.notes)),
+        ("labels", skills.core.texts(s.labels)),
+        ("addedDate", skills.core.text(s.added)),
+        ("lastCurated", skills.core.text(s.last_curated)),
+        ("path", skills.core.text(s.path)),
+    ]
+}
+
+pub fn Skill.entry(s: Skill) -> std.json.Value { skills.core.object(fields_of(s)) }
+
+/// `entry`, which says `old`, saying `new`: only the fields that differ are written.
+priv fn changed_entry(entry: std.json.Value, old: Skill, new: Skill) -> std.json.Value {
+    let out = entry.clone()
+    let before = fields_of(old)
+    let after = fields_of(new)
+    for i in 0..after.len() { if after[i].1 != before[i].1 { out = skills.core.with(out, after[i].0, after[i].1.clone()) } }
+    out
+}

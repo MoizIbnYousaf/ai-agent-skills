@@ -1,0 +1,14 @@
+namespace skills.catalog
+
+/// A skill of the library that comes with this program, as an entry of somebody else's library: it leads to the same
+/// files, and what the curators here said about it does not count there.
+pub fn Skill.pointer(s: Skill) -> Skill {
+    let home = "$OWN_REPOSITORY/${s.folder()}"
+    Skill {
+        tier: .Upstream, origin: .Curated, sync: .Live, trust: .Listed, featured: false, path: ""
+        install_source: if s.tier == .House || s.install_source.is_empty() { home } else { s.install_source.clone() }
+        source_url: if s.source_url.is_empty() { "https://github.com/$OWN_REPOSITORY/tree/HEAD/${s.folder()}" } else { s.source_url.clone() }
+        why_here: "", notes: "", last_verified: "", last_updated: ""
+        ..s.clone()
+    }
+}

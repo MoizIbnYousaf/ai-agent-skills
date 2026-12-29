@@ -28,11 +28,11 @@ pub fn Catalog.load(library: Library) -> Catalog needs { std.sys.Fs } fails { sk
 pub fn Catalog.read(library: Library, text: str) -> Catalog fails { skills.core.Problem } {
     let value = skills.core.parse_json(text)?
     if !(value is .Object { .. }) { fail skills.core.problem("it is not a JSON object") }
-    Catalog.of(library, text, value)
+    catalog_of(library, text, value)
 }
 
 /// The catalog that `value` describes. `text` is the file that it came from.
-priv fn Catalog.of(library: Library, text: str, value: std.json.Value) -> Catalog {
+priv fn catalog_of(library: Library, text: str, value: std.json.Value) -> Catalog {
     Catalog {
         library: library.clone()
         text: text.clone()
@@ -85,5 +85,5 @@ pub fn Catalog.files(c: Catalog, skill: Skill) -> Files needs { std.sys.Fs } fai
 pub fn Catalog.wanted(c: Catalog, name: str) -> Skill fails { skills.core.Problem } {
     if c.find(name) is .Some(found) { return found }
     if c.moved_to(name) is .Some(to) { fail skills.core.Problem { code: .Skill, message: moved_text(name, to), hint: .Some("Get it with `${install_command(to)}`.") } }
-    fail skills.core.Problem { code: .Skill, message: "Skill \"$name\" not found.", hint: suggestion(name, [s.name.clone() for s in c.skills]) }
+    fail skills.core.Problem { code: .Skill, message: "Skill \"$name\" not found.", hint: skills.core.suggestion(name, [s.name.clone() for s in c.skills]) }
 }

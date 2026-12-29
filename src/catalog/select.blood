@@ -48,3 +48,9 @@ pub fn Catalog.shelf_ids(c: Catalog) -> Vec<str> {
 
 /// Whether skills can stand on this shelf. A library that lists none takes them all.
 pub fn Catalog.has_shelf(c: Catalog, id: str) -> bool { c.shelves.is_empty() || c.shelves.any({ s => s.id == id }) }
+
+/// The problem with a value that is not one of `names`. `hint` says where to look when nothing is near.
+priv fn unknown(kind: str, typed: str, names: Vec<str>, code: skills.core.Problem.Code, hint: str) -> skills.core.Problem {
+    let near = skills.core.suggestion(typed, names)
+    skills.core.Problem { code, message: "Unknown $kind \"$typed\"", hint: .Some(if near is .Some(said) { "$said $hint" } else { hint.clone() }) }
+}

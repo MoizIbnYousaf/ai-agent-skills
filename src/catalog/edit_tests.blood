@@ -1,0 +1,178 @@
+namespace skills.catalog
+
+const DAY: str = "2026-12-29"
+const WHY: str = "It says in one line what would take a page."
+
+/// The example library, as the one of this program or as somebody's own.
+priv fn example(own: bool) -> Catalog needs { std.sys.Fs } fails { skills.core.Problem } {
+    let root = "test/fixtures/library"
+    Catalog.load(Library { root, kind: if own { .Own { name: "Team", slug: "team" } } else { .Bundled } })?
+}
+
+priv fn saved(c: Catalog) -> str fails { skills.core.Problem } { skills.core.rewritten(c.text, c.value)? }
+
+/// The lines of `new` that `old` does not have.
+priv fn new_lines(old: str, new: str) -> Vec<str> {
+    let before = old.lines()
+    [l.trim() for l in new.lines() if !before.contains(l)]
+}
+
+/// The message with which a change is refused.
+priv fn refused(move result: Result<Catalog, skills.core.Problem>) -> str { match result { .Ok(_) => "done", .Err(p) => p.message } }
+
+priv fn how_verified(c: Catalog, name: str) -> (Trust, str) fails { skills.core.Problem } {
+    let s = c.wanted(name)?
+    (s.trust, s.last_verified)
+}
+
+priv fn from_acme(name: str) -> Skill {
+    Skill { name: name.clone(), description: "Use when there is work.", category: .Some(.Development), author: "acme", source: "acme/skills", license: "MIT", tier: .Upstream, sync: .Live, install_source: "acme/skills/$name", source_url: "https://github.com/acme/skills/tree/HEAD/$name" }
+}
+
+test "a change writes what changed and the dates, and nothing else" {
+    provide { std.sys.Host } {
+        let c = example(false)?
+        let next = c.with_changes("log-reader", Said { notes: .Some(" Short logs too. ") }, [], [], DAY)?
+        assert new_lines(c.text, saved(next)?) == ["\"updated\": \"2026-12-29T00:00:00Z\",", "\"notes\": \"Short logs too.\",", "\"reviewedBy\": { \"name\": \"Ada\", \"on\": \"2026-11-02\" },", "\"lastCurated\": \"2026-12-29T00:00:00Z\""]
+        assert next.wanted("log-reader")?.notes == "Short logs too."
+    }
+}
+
+test "every field that a curator can change" {
+    provide { std.sys.Host } {
+        let said = Said { shelf: .Some("writing"), branch: .Some(" Reading "), why_here: .Some(WHY), description: .Some("Read logs."), category: .Some("business"), featured: .Some(true), tags: .Some(["a", " b ", "", "a"]), labels: .Some([]) }
+        let s = example(false)?.with_changes("log-reader", said, ["first-week"], ["on-call"], DAY)?
+        let log = s.wanted("log-reader")?
+        assert (log.shelf.clone(), log.branch.clone(), log.why_here.clone(), log.description.clone()) == ("writing", "Reading", WHY.clone(), "Read logs.")
+        assert log.category == .Some(.Business) && log.featured && log.tags == ["a", "b"] && log.labels.is_empty() && log.trust == .Listed
+        assert [k.id.clone() for k in s.collections_with("log-reader")] == ["first-week"] && s.collections[1].skills.is_empty()
+    }
+}
+
+test "the verified mark follows the trust, and the trust follows the day" {
+    provide { std.sys.Host } {
+        let c = example(false)?
+        let verified = c.with_changes("api-review", Said { trust: .Some("verified") }, [], [], DAY)?
+        assert how_verified(verified, "api-review")? == (.Verified, DAY.clone()) && saved(verified)?.contains("\"verified\": true,\n      \"origin\": \"curated\",\n      \"trust\": \"verified\"")
+        let earlier = c.with_changes("api-review", Said { last_verified: .Some("2026-01-02") }, [], [], DAY)?
+        assert how_verified(earlier, "api-review")? == (.Verified, "2026-01-02")
+        let cleared = verified.with_changes("api-review", Said { clear_verified: true, last_verified: .Some("2026-01-02") }, [], [], DAY)?
+        assert how_verified(cleared, "api-review")? == (.Reviewed, "")
+        assert c.with_changes("release-notes", Said { trust: .Some("") }, [], [], DAY)?.wanted("release-notes")?.trust == .Listed
+    }
+}
+
+test "a change that makes no sense is refused with its reason" {
+    provide { std.sys.Host } {
+        let c = example(false)?
+        let said: Vec<(Said, str)> = [
+            (Said { shelf: .Some(" ") }, "workArea cannot be blank"), (Said { shelf: .Some("Writing") }, "Invalid workArea \"Writing\""),
+            (Said { branch: .Some("") }, "branch cannot be blank"), (Said { description: .Some("") }, "description cannot be blank"),
+            (Said { why_here: .Some("Because.") }, "whyHere must be at least 20 characters"),
+            (Said { category: .Some("gold") }, "Invalid category \"gold\". Expected one of: development, document, creative, business, productivity"),
+            (Said { trust: .Some("gold") }, "Invalid trust \"gold\". Expected one of: listed, reviewed, verified"),
+            (Said { last_verified: .Some("garbage") }, "Invalid lastVerified \"garbage\". Write the day as 2026-12-29."),
+        ]
+        for (what, message) in said { assert refused(try c.with_changes("log-reader", what, [], [], DAY)) == message }
+        assert refused(try c.with_changes("log-raeder", Said {}, [], [], DAY)) == "Skill \"log-raeder\" not found in catalog"
+        assert refused(try c.with_changes("log-reader", Said {}, ["nope", "first-week", "none"], [], DAY)) == "Unknown collections: nope, none"
+        assert refused(try c.with_changes("log-reader", Said {}, [], ["nope"], DAY)) == "Unknown collection: nope"
+    }
+}
+
+test "a new skill goes to the end, with every field in the usual order" {
+    provide { std.sys.Host } {
+        let c = example(false)?
+        let next = c.with_skill(from_acme("table"), Said { shelf: .Some("code"), branch: .Some("Data"), why_here: .Some(WHY), tags: .Some(["sql"]) }, ["on-call"], DAY)?
+        assert next.skills.len() == 5 && next.collections[1].skills == ["log-reader", "table"]
+        assert saved(next)?.contains("\"total\": 5")
+        let entry = skills.core.items_at(next.value, "skills")[4].clone()
+        assert std.text.join(skills.core.keys_of(entry), " ") == "name description category workArea branch author source license tier distribution vendored installSource requires tags featured verified origin trust syncMode sourceUrl whyHere lastVerified notes labels addedDate lastCurated path"
+        assert skills.core.text_at(entry, "addedDate") == .Some(DAY.clone()) && skills.core.flag_at(entry, "vendored") == .Some(false) && skills.core.text_at(entry, "distribution") == .Some("live")
+        // Nothing around it moved.
+        assert saved(next)?.contains("\"maintainers\": [\"ada\", \"grace\"]") && saved(next)?.contains("\"reviewedBy\": { \"name\": \"Ada\", \"on\": \"2026-11-02\" }")
+    }
+}
+
+test "a new skill needs a shelf, a branch and a reason, and says which of them is missing" {
+    provide { std.sys.Host } {
+        let c = example(false)?
+        assert refused(try c.with_skill(from_acme("table"), Said {}, [], DAY)) == "workArea is required; branch is required; whyHere is required and must be at least 20 characters"
+        assert [p for (p, _) in c.unplaced(Said { shelf: .Some("kitchen"), branch: .Some("x"), why_here: .Some("日本語で書かれた短い理由です。") })] == [.Shelf, .Why]
+        let said = Said { shelf: .Some("code"), branch: .Some("Data"), why_here: .Some(WHY) }
+        assert c.unplaced(said).is_empty()
+        assert refused(try c.with_skill(from_acme("log-reader"), said, [], DAY)) == "Skill \"log-reader\" already exists in the catalog"
+        assert refused(try c.with_skill(from_acme("Bad Name"), said, [], DAY)) == "Invalid name format: Bad Name"
+        assert refused(try c.with_skill(Skill { depends_on: ["nowhere"], ..from_acme("table") }, said, [], DAY)) == "Skill \"table\" requires unknown skill \"nowhere\""
+        assert refused(try c.with_skill(from_acme("table"), said, ["new-set"], DAY)) == "Unknown collection: new-set"
+    }
+}
+
+test "a library of one's own gets a new collection when it is first named" {
+    provide { std.sys.Host } {
+        let c = example(true)?
+        let next = c.with_changes("log-reader", Said {}, ["qa-starter-pack"], [], DAY)?
+        assert next.collections[2] == Collection { id: "qa-starter-pack", title: "QA Starter Pack", description: "", skills: ["log-reader"] }
+        assert refused(try c.with_changes("log-reader", Said {}, ["BAD!"], [], DAY)) == "Invalid collection \"BAD!\". Use lowercase words with hyphens."
+        assert refused(try c.with_changes("log-reader", Said {}, [], ["new"], DAY)) == "Unknown collection: new"
+        let first = Catalog.read(c.library, "{}")?.with_skill(from_acme("table"), Said { shelf: .Some("any"), branch: .Some("b"), why_here: .Some(WHY) }, ["one"], DAY)?
+        assert first.collections[0].skills == ["table"] && first.skills.len() == 1
+    }
+}
+
+test "a removed skill leaves its collections, unless another one needs it" {
+    provide { std.sys.Host } {
+        let c = example(false)?
+        let next = c.without_skill("log-reader", DAY)?
+        assert names_of(next.skills) == "release-notes plain-words api-review" && next.collections[1].skills.is_empty()
+        assert refused(try c.without_skill("plain-words", DAY)) == "Skill \"release-notes\" requires unknown skill \"plain-words\""
+        assert refused(try c.without_skill("nothing", DAY)) == "Skill \"nothing\" not found in catalog"
+    }
+}
+
+test "mistakes that were there before stop nobody" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert !c.mistakes().errors.is_empty()
+        let next = c.with_changes("animate", Said { notes: .Some("Nice.") }, [], [], DAY)?
+        assert next.wanted("animate")?.notes == "Nice." && next.wanted("animate")?.origin == .Adapted
+        // The missing fields of the entry stay missing: nobody said anything about them.
+        assert !saved(next)?.contains("\"distribution\"")
+    }
+}
+
+test "the mark of an import goes when a curator has been there" {
+    let c = Catalog.read(Library.bundled("/library"), "{\"skills\":[{\"name\":\"x\",\"labels\":[\"imported\",\"needs-curation\"]}]}")?
+    assert c.review_queue(DAY)[0].reasons.contains(.NeedsCuration)
+    assert c.with_changes("x", Said { branch: .Some("b") }, [], [], DAY)?.skills[0].labels == ["imported"]
+    assert c.with_changes("x", Said { labels: .Some(["needs-curation"]) }, [], [], DAY)?.skills[0].labels == ["needs-curation"]
+}
+
+test "a skill of this program as an entry of another library" {
+    provide { std.sys.Host } {
+        let c = example(false)?
+        let kept = c.wanted("release-notes")?.pointer()
+        assert (kept.tier, kept.trust, kept.origin, kept.sync) == (.Upstream, .Listed, .Curated, .Live) && !kept.featured && kept.path == "" && kept.last_verified == ""
+        assert kept.install_source == "MoizIbnYousaf/Ai-Agent-Skills/skills/release-notes" && kept.source_url == "https://github.com/example/library/tree/main/skills/release-notes"
+        assert kept.source == "example/library" && kept.depends_on == ["plain-words"] && kept.tags == ["changelog", "git"]
+        assert c.wanted("log-reader")?.pointer().install_source == "beta/tools/log-reader"
+        assert Skill { name: "x", tier: .House }.pointer().source_url == "https://github.com/MoizIbnYousaf/Ai-Agent-Skills/tree/HEAD/skills/x"
+    }
+}
+
+test "a library is held from reading to saving, and free again after a failure" {
+    provide { std.sys.Host, skills.core.Interrupt.Never } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let library = Library.bundled(s.library)
+        for name in ["one", "two"] {
+            let notes = library.hold() { Catalog.load(library)?.with_skill(from_acme(name), Said { shelf: .Some("code"), branch: .Some("b"), why_here: .Some(WHY) }, [], DAY)?.save()? }?
+            assert notes.is_empty()
+        }
+        let c = Catalog.load(library)?
+        assert names_of(c.skills) == "release-notes plain-words api-review log-reader one two" && c.mistakes().errors.is_empty()
+        assert c.documents()? == Documents { is_readme_current: true, is_work_areas_current: true }
+        assert (try library.hold() { Catalog.load(library)?.without_skill("three", DAY)? }) is .Err(_)
+        assert library.hold<u64>() { 1 }? == 1
+    }
+}

@@ -32,6 +32,8 @@ pub struct Skill {
     pub last_verified: str = ""
     pub last_curated: str = ""
     pub last_updated: str = ""
+    /// The day on which it came into this library.
+    pub added: str = ""
 }
 
 /// The repository of the library that comes with this program.
@@ -65,6 +67,7 @@ pub fn Skill.read(entry: std.json.Value) -> Skill {
         last_verified: word(entry, "lastVerified")
         last_curated: word(entry, "lastCurated")
         last_updated: word(entry, "lastUpdated")
+        added: word(entry, "addedDate")
         name, source, featured, origin, tier
     }
 }

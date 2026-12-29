@@ -8,7 +8,7 @@
   <a href="https://github.com/MoizIbnYousaf/Ai-Agent-Skills#shelves"><img alt="Library structure" src="https://img.shields.io/badge/library-4%20skills%20%C2%B7%202%20shelves-cba6f7?style=for-the-badge&labelColor=313244&logo=bookstack&logoColor=cdd6f4" /></a>
 </p>
 
-<p align="center"><sub>1 copies kept here · 3 installed from their authors</sub></p>
+<p align="center"><sub>1 copy kept here · 3 installed from their authors</sub></p>
 <!-- GENERATED:library-stats:end -->
 
 A small library that the tests read. Text outside the markers stays as it is.

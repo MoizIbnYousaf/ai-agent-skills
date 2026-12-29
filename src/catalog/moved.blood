@@ -12,19 +12,19 @@ priv fn read_moves(catalog: std.json.Value) -> Vec<Move> {
 /// The skill that `name` is a part of now, or `.None` when it was not moved or the catalog has it.
 pub fn Catalog.moved_to(c: Catalog, name: str) -> Option<str> {
     if c.has(name) { return .None }
-    for m in c.moved { if Address.read(m.from) is .Some(from) && from.name() == name { return c.end_of(m) } }
+    for m in c.moved { if Address.read(m.from) is .Some(from) && from.name() == name { return end_of(c, m) } }
     .None
 }
 
 /// The skill that is offered now instead of the one at `source`, such as `owner/repo/folder` or its page on GitHub.
 pub fn Catalog.moved_from(c: Catalog, source: str) -> Option<str> {
     let .Some(old) = Address.read(source) else { return .None }
-    for m in c.moved { if Address.read(m.from) is .Some(from) && from.is_same_folder(old) { return c.end_of(m) } }
+    for m in c.moved { if Address.read(m.from) is .Some(from) && from.is_same_folder(old) { return end_of(c, m) } }
     .None
 }
 
 /// Follows a move to a skill that the catalog has, also when it moved more than once.
-priv fn Catalog.end_of(c: Catalog, first: Move) -> Option<str> {
+priv fn end_of(c: Catalog, first: Move) -> Option<str> {
     let to = first.to.clone()
     for _ in 0..c.moved.len() {
         if c.has(to) { return .Some(to) }

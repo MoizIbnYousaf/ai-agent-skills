@@ -1,0 +1,100 @@
+/// What a curator says about a skill, when it is added and later.
+namespace skills.catalog
+
+/// `.None` is what they did not say.
+pub struct Said {
+    pub shelf: Option<str> = .None
+    pub branch: Option<str> = .None
+    pub why_here: Option<str> = .None
+    pub description: Option<str> = .None
+    pub category: Option<str> = .None
+    pub trust: Option<str> = .None
+    pub featured: Option<bool> = .None
+    pub tags: Option<Vec<str>> = .None
+    pub labels: Option<Vec<str>> = .None
+    pub notes: Option<str> = .None
+    pub last_verified: Option<str> = .None
+    pub clear_verified: bool = false
+}
+
+/// The least that says why a skill is here.
+pub const SHORTEST_WHY: u64 = 20
+
+/// `skill` with what a curator said about it. A skill that is verified has the day on which that was; `today` is it when
+/// nobody says another.
+priv fn curated(c: Catalog, skill: Skill, said: Said, today: str) -> Skill fails { skills.core.Problem } {
+    let s = skill.clone()
+    if said.shelf is .Some(text) {
+        s.shelf = not_blank("workArea", text)?
+        if !c.has_shelf(s.shelf) { fail unknown_shelf(c, s.shelf) }
+    }
+    if said.branch is .Some(text) { s.branch = not_blank("branch", text)? }
+    if said.description is .Some(text) { s.description = not_blank("description", text)? }
+    if said.why_here is .Some(text) {
+        s.why_here = text.trim()
+        if is_thin(s.why_here) { fail skills.core.problem("whyHere must be at least $SHORTEST_WHY characters") }
+    }
+    if said.category is .Some(text) {
+        let name = not_blank("category", text)?
+        s.category = Category.named(name)
+        if s.category.is_none() { fail skills.core.problem("Invalid category \"$name\". Expected one of: ${std.text.join([k.name() for k in Category.all()], ", ")}") }
+    }
+    if said.featured is .Some(yes) { s.featured = yes }
+    if said.tags is .Some(items) { s.tags = tidy(items) }
+    if said.labels is .Some(items) { s.labels = tidy(items) }
+    if said.notes is .Some(text) { s.notes = text.trim() }
+    if said.trust is .Some(text) { s.trust = read_trust(text)? }
+    if said.clear_verified {
+        s.last_verified = ""
+        if s.trust == .Verified { s.trust = .Reviewed }
+    } else if said.last_verified is .Some(text) {
+        s.last_verified = read_day(text)?
+        s.trust = .Verified
+    }
+    if s.is_verified() && s.last_verified.is_empty() { s.last_verified = today.clone() }
+    s.last_curated = "${today}T00:00:00Z"
+    s
+}
+
+priv fn is_thin(why: str) -> bool { std.text.char_count(why.trim()) < SHORTEST_WHY }
+
+priv fn not_blank(field: str, text: str) -> str fails { skills.core.Problem } {
+    let plain = text.trim()
+    if plain.is_empty() { fail skills.core.problem("$field cannot be blank") }
+    plain
+}
+
+priv fn unknown_shelf(c: Catalog, id: str) -> skills.core.Problem {
+    skills.core.Problem { message: "Invalid workArea \"$id\"", hint: .Some("The shelves are ${skills.core.listed([s.id.clone() for s in c.shelves])}.") }
+}
+
+/// Nothing at all is `listed`.
+priv fn read_trust(text: str) -> Trust fails { skills.core.Problem } {
+    let name = text.trim()
+    if name.is_empty() { return .Listed }
+    let .Some(trust) = Trust.named(name) else {
+        fail skills.core.problem("Invalid trust \"$name\". Expected one of: ${std.text.join([t.name() for t in Trust.all()], ", ")}")
+    }
+    trust
+}
+
+/// A day such as `2026-12-29`, or a moment as 5.x may have it.
+priv fn read_day(text: str) -> str fails { skills.core.Problem } {
+    let day = text.trim()
+    if (try std.time.parse_date(day)) is .Err(_) && (try std.time.parse_rfc3339(day)) is .Err(_) { fail skills.core.problem("Invalid lastVerified \"$day\". Write the day as 2026-12-29.") }
+    day
+}
+
+/// What a skill needs before it can stand on a shelf.
+@derive(Copy, Eq, Show)
+pub enum Placement { Shelf, Branch, Why }
+
+/// What is still missing or wrong before a new skill can stand on a shelf, with a message for each.
+pub fn Catalog.unplaced(c: Catalog, said: Said) -> Vec<(Placement, str)> {
+    let shelf = (said.shelf ?? "").trim()
+    let out: Vec<(Placement, str)> = []
+    if shelf.is_empty() { out.push((.Shelf, "workArea is required")) } else if !c.has_shelf(shelf) { out.push((.Shelf, "Invalid workArea \"$shelf\"")) }
+    if (said.branch ?? "").trim().is_empty() { out.push((.Branch, "branch is required")) }
+    if is_thin(said.why_here ?? "") { out.push((.Why, "whyHere is required and must be at least $SHORTEST_WHY characters")) }
+    out
+}
