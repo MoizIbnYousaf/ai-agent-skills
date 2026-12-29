@@ -1,0 +1,105 @@
+/// Git, as far as skills need it: one repository, copied into a folder of its own, whole or in part.
+namespace skills.source
+
+/// How long git may take for one step.
+const PATIENCE: std.time.Duration = std.time.seconds(60)
+
+priv fn git(args: Vec<str>) -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Trouble } {
+    skills.core.run("git", args, PATIENCE)?
+}
+
+/// The address to clone from, with the password that somebody may have typed.
+priv fn clone_address(place: Place) -> str {
+    match place {
+        .Folder { path } => path.clone()
+        .GitHub { owner, repo } => "https://github.com/$owner/$repo.git"
+        .Git { address } => address.clone()
+    }
+}
+
+/// Copies the repository of `s` into the empty folder `to`. When `folders` names some, only those come along, where that
+/// works. Returns the folders that are there, or none for all of them.
+priv fn clone(s: Source, to: str, folders: Vec<str>) -> Vec<str>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Trouble }
+{
+    if s.place is .GitHub { .. } && !folders.is_empty() && clone_in_part(s, to, folders)? { return folders.clone() }
+    let _ = git(clone_command(s, [], to))?
+    []
+}
+
+priv fn clone_command(s: Source, options: Vec<str>, to: str) -> Vec<str> {
+    let address = clone_address(s.place)
+    let out: Vec<str> = ["clone"]
+    for option in options { out.push(option.clone()) }
+    // Git copies a folder on this computer faster whole.
+    if !address.starts_with("file://") { out.push("--depth"); out.push("1") }
+    if s.ref is .Some(ref) { out.push("--branch"); out.push(ref.clone()) }
+    out.push("--")
+    out.push(address)
+    out.push(to.clone())
+    out
+}
+
+/// False, with `to` empty again, when this git is too old for it. Every other failure would only come a second time.
+priv fn clone_in_part(s: Source, to: str, folders: Vec<str>) -> bool
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Trouble }
+{
+    try {
+        let _ = git(clone_command(s, ["--sparse", "--filter=blob:none"], to))?
+        choose_folders(to, "set", folders)?
+        true
+    } catch {
+        skills.core.Trouble.Failed { said } if is_unknown_option(said) => {
+            skills.core.remove_tree(to)
+            std.sys.Fs.create_dir_mode(to, 0o700) catch { e => fail skills.core.Trouble.Failed { said: e.kind.message() } }
+            false
+        }
+        e => fail e
+    }
+}
+
+priv fn is_unknown_option(said: str) -> bool {
+    for words in ["unknown option", "unknown switch", "is not a git command"] { if said.contains(words) { return true } }
+    false
+}
+
+/// Tells the copy in `to` which folders to hold: `set` for the first ones, `add` for more.
+priv fn choose_folders(to: str, step: str, folders: Vec<str>)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Trouble }
+{
+    let args: Vec<str> = ["-C", to.clone(), "sparse-checkout", step.clone()]
+    if step == "set" { args.push("--no-cone") }
+    for folder in folders { args.push(pattern_for(folder)) }
+    let _ = git(args)?
+}
+
+/// Git reads the folders as patterns. This one means exactly `folder`, from the top.
+priv fn pattern_for(folder: str) -> str {
+    let out = "/"
+    for c in folder.chars() {
+        if c == '*' || c == '?' || c == '[' || c == '\\' { out.push("\\") }
+        out.push(std.text.from_scalar(c))
+    }
+    "$out/"
+}
+
+/// `s` on the branch `name`, when that is what its address can mean: `tree/feature/new/skills/a` is `skills/a` on
+/// `feature/new` when there is such a branch.
+priv fn on_branch(s: Source, name: str) -> Option<Source> {
+    let .Some(ref) = s.ref else { return .None }
+    let path = below(ref, s.folder)
+    if path != name && !path.starts_with("$name/") { return .None }
+    let folder = if path == name { "" } else { path[(name.len() + 1)..].clone() }
+    .Some(Source { ref: .Some(name.clone()), folder, place: s.place.clone(), skill: s.skill.clone() })
+}
+
+/// Asks the repository for the branch or tag that starts the folder of `s`.
+priv fn find_branch(s: Source) -> Option<Source> needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Trouble } {
+    if s.folder.is_empty() { return .None }
+    for line in git(["ls-remote", "--heads", "--tags", "--refs", "--", clone_address(s.place)])?.lines() {
+        let name = line.find("refs/") ?? line.len()
+        let parts = line[name..].clone().splitn("/", 3)
+        if parts.len() == 3 && on_branch(s, parts[2]) is .Some(found) { return .Some(found) }
+    }
+    .None
+}

@@ -1,0 +1,42 @@
+namespace skills.source
+
+priv fn problem_from(said: str) -> skills.core.Problem {
+    explained(Source { place: .GitHub { owner: "o", repo: "r" }, ref: .Some("v2") }, .Failed { said: said.clone() })
+}
+
+test "what git says is told in plain words" {
+    let private = "Repository not found. It may be private or the URL may be wrong."
+    let refusal = "Authentication failed. Check your git credentials or SSH keys."
+    let away = "Could not reach o/r. Check the address and your internet connection."
+    for (said, message) in [
+        ("warning: Could not find remote branch v2 to clone.\nfatal: Remote branch v2 not found in upstream origin", "There is no branch or tag \"v2\" in o/r."),
+        ("remote: Repository not found.\nfatal: repository 'https://github.com/o/r.git/' not found", private.clone()),
+        ("fatal: could not read Username for 'https://github.com': terminal prompts disabled", private.clone()),
+        ("fatal: repository '/x' does not exist", private.clone()),
+        ("fatal: '/x' does not appear to be a git repository\nfatal: Could not read from remote repository.", private.clone()),
+        ("remote: Invalid username or token.\nfatal: Authentication failed for 'https://github.com/o/r.git/'", refusal.clone()),
+        ("git@github.com: Permission denied (publickey).\nfatal: Could not read from remote repository.", refusal.clone()),
+        ("Host key verification failed.\nfatal: Could not read from remote repository.", refusal.clone()),
+        ("fatal: unable to access 'https://github.com/o/r.git/': The requested URL returned error: 403", refusal.clone()),
+        ("fatal: unable to access 'https://github.com/o/r.git/': Could not resolve host: github.com", away.clone()),
+        ("ssh: Could not resolve hostname h: nodename nor servname provided, or not known", away.clone()),
+        ("fatal: unable to access 'https://h/r/': Failed to connect to h port 443 after 9 ms: Couldn't connect to server", away.clone()),
+        ("ssh: connect to host h port 22: Operation timed out", away.clone()),
+        ("Cloning into '/tmp/a'...\nwarning: x\nfatal: the disk is full\nhelp", "Git could not copy o/r: the disk is full"),
+        ("Cloning into '/tmp/a'...\nIt broke.\n", "Git could not copy o/r: It broke."),
+        ("", "Git could not copy o/r: it gave no reason"),
+    ] {
+        let p = problem_from(said)
+        assert p.message == message
+        assert p.code == (if message == refusal { skills.core.Problem.Code.Auth } else { skills.core.Problem.Code.Source })
+    }
+}
+
+test "without git, after a minute and after Ctrl-C the reason is another one" {
+    let s = Source { place: .Git { address: "https://h/r" }, ref: .Some("0123abc") }
+    assert explained(s, .Missing).message == "Git was not found. Install it from https://git-scm.com and try again."
+    assert explained(s, .TimedOut).message == "Clone timed out. If this is a private repo, check your credentials."
+    assert explained(s, .Interrupted).code == .Interrupted
+    let commit = explained(s, .Failed { said: "fatal: Remote branch 0123abc not found in upstream origin" })
+    assert commit.message == "There is no branch or tag \"0123abc\" in https://h/r." && commit.hint == .Some("It looks like a commit. Use a branch or a tag that has it.")
+}

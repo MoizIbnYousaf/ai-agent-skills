@@ -32,6 +32,8 @@ pub fn Sandbox.make() -> Sandbox needs { std.sys.Env, std.sys.Fs } fails { skill
 pub fn Sandbox.publish(s: Sandbox, repository: str) -> str needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Problem, skills.core.Trouble, std.sys.IoError } {
     let folder = "${s.root}/upstream/$repository"
     copy("test/fixtures/upstream/$repository", folder)?
+    // GitHub takes the address with and without `.git`.
+    std.sys.Fs.symlink(folder, "$folder.git")?
     s.git(folder, ["init", "-q", "-b", "main"])?
     s.commit(folder)?
     folder
@@ -43,7 +45,8 @@ pub fn Sandbox.commit(s: Sandbox, folder: str) needs { std.sys.Fs, std.sys.Proce
     s.git(folder, ["commit", "-q", "-m", "Change the skills"])?
 }
 
-priv fn Sandbox.git(s: Sandbox, folder: str, args: Vec<str>) needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Trouble } {
+/// Runs git in a folder of the sandbox.
+pub fn Sandbox.git(s: Sandbox, folder: str, args: Vec<str>) needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Trouble } {
     provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Interrupt.Never } {
         let all: Vec<str> = ["-C", folder.clone()]
         for a in args { all.push(a.clone()) }

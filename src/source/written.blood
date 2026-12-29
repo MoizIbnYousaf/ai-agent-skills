@@ -18,8 +18,12 @@ pub fn Source.address(s: Source) -> Option<str> {
 
 /// What to call the source in a message: `owner/repo`, an address, or a whole path.
 pub fn Source.label(s: Source) -> str needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem } {
+    if s.place is .Folder { path } { skills.core.absolute(path)? } else { name_of(s) }
+}
+
+priv fn name_of(s: Source) -> str {
     match s.place {
-        .Folder { path } => skills.core.absolute(path)?
+        .Folder { path } => path.clone()
         .GitHub { owner, repo } => "$owner/$repo"
         .Git { address } => without_password(address)
     }

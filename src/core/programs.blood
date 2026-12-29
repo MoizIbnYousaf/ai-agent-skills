@@ -7,13 +7,15 @@ const REPOSITORY_VARIABLES: [str; 8] = [
     "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_PREFIX", "GIT_SHALLOW_FILE",
 ]
 
-/// `env` without the user's own repository. Git never asks for a password in the middle of a command.
+/// `env` without the user's own repository. Git never asks for a password in the middle of a command, and speaks English,
+/// as we read what it says.
 priv fn clean_env(env: Vec<(str, str)>) -> Vec<str> {
     let out: Vec<str> = []
     for (name, value) in env {
-        if !is_one_of(name, REPOSITORY_VARIABLES[..]) && name != "GIT_TERMINAL_PROMPT" { out.push("$name=$value") }
+        if !is_one_of(name, REPOSITORY_VARIABLES[..]) && !is_one_of(name, ["GIT_TERMINAL_PROMPT", "LC_ALL"]) { out.push("$name=$value") }
     }
     out.push("GIT_TERMINAL_PROMPT=0")
+    out.push("LC_ALL=C")
     out
 }
 

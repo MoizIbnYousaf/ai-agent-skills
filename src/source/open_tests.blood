@@ -1,0 +1,123 @@
+namespace skills.source
+
+priv fn source_at(text: str) -> Source fails { NotFound } { match Source.parse(text) { .Some(s) => s.clone(), .None => fail NotFound {} } }
+
+priv fn names_in(skills: Vec<FoundSkill>) -> str { std.text.join([s.name.clone() for s in skills], " ") }
+
+priv fn said_by_git(s: skills.testing.Sandbox, what: str) -> u64 needs { std.sys.Fs } {
+    let n: u64 = 0
+    for call in s.git_calls() { if call.contains(what) { n += 1 } }
+    n
+}
+
+test "skills of one repository come with one download, only what is needed, and nothing stays behind" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let _ = s.publish("acme/skills")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never, skills.core.Progress.Silent, Downloads.Git } {
+            let one = open(source_at("acme/skills/skills/plain-words")?, [])?
+            assert names_in(one.skills) == "plain-words" && one.skills[0].folder == "skills/plain-words"
+            assert one.skills[0].description == "Replace jargon with plain words. Use when a text is hard to follow."
+            assert skills.core.is_file("${one.path}/SKILL.md") && !skills.core.is_folder("${one.root}/skills/api-review")
+
+            let other = open(source_at("https://github.com/acme/skills/tree/main/skills/api-review")?, [])?
+            assert other.root != one.root && names_in(other.skills) == "api-review"
+            let more = open(source_at("acme/skills/skills/api-review")?, [])?
+            assert more.root == one.root && skills.core.is_file("${one.root}/skills/plain-words/SKILL.md")
+
+            let all = open(source_at("acme/skills")?, [])?
+            assert all.root == one.root && names_in(all.skills) == "api-review plain-words" && skills.core.is_file("${all.root}/README.md")
+            let _ = open(source_at("acme/skills/skills/plain-words")?, [])?
+            assert said_by_git(s, "clone ") == 2 && said_by_git(s, "sparse-checkout") == 4
+            assert s.names("tmp")?.contains("ai-skills-")
+        }
+        assert s.names("tmp")? == ""
+    }
+}
+
+test "folders that are wanted later come with the first download, and a folder that is gone is told" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let _ = s.publish("acme/skills")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never, skills.core.Progress.Silent, Downloads.Git } {
+            let one = open(source_at("acme/skills/skills/plain-words")?, ["skills/api-review", "skills/plain-words"])?
+            assert skills.core.is_file("${one.root}/skills/api-review/SKILL.md")
+            assert said_by_git(s, "sparse-checkout set --no-cone /skills/plain-words/ /skills/api-review/") == 1
+            assert (try open(source_at("acme/skills/skills/old-place")?, [])) is .Err(p) && p.code == .Source && p.message == "Subpath \"skills/old-place\" not found in repository"
+            let again = open_again(source_at("acme/skills/skills/old-place")?)?
+            assert names_in(again.skills) == "api-review plain-words" && again.source.folder == ""
+        }
+    }
+}
+
+test "a branch may have a slash, and one that does not exist is called by its name" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let folder = s.publish("acme/skills")?
+        s.git(folder, ["checkout", "-q", "-b", "feature/short"])?
+        s.write("upstream/acme/skills/skills/short/SKILL.md", "---\nname: Short Texts!\n---\n")?
+        s.commit(folder)?
+        s.git(folder, ["checkout", "-q", "main"])?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never, skills.core.Progress.Silent, Downloads.Git } {
+            let one = open(source_at("https://github.com/acme/skills/tree/feature/short/skills/short")?, [])?
+            assert one.source.ref == .Some("feature/short") && one.source.folder == "skills/short"
+            assert names_in(one.skills) == "short-texts" && one.skills[0].title == "Short Texts!"
+            let same = open(source_at("https://github.com/acme/skills/tree/feature/short")?, [])?
+            assert same.root == one.root && names_in(same.skills) == "api-review plain-words short-texts"
+            assert (try open(source_at("acme/skills#v9")?, [])) is .Err(p) && p.code == .Source && p.message == "There is no branch or tag \"v9\" in acme/skills."
+        }
+        assert s.names("tmp")? == ""
+    }
+}
+
+test "an old git downloads everything, and any other failure is final" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let _ = s.publish("acme/skills")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never, skills.core.Progress.Silent } {
+            s.write("git-is-old", "")?
+            provide { Downloads.Git } {
+                let one = open(source_at("acme/skills/skills/plain-words")?, [])?
+                assert names_in(one.skills) == "plain-words" && skills.core.is_folder("${one.root}/skills/api-review")
+            }
+            s.break_git("fatal: Authentication failed for 'https://github.com/acme/skills.git/'")?
+            let before = said_by_git(s, "clone ")
+            provide { Downloads.Git } { assert (try open(source_at("acme/skills/skills/plain-words")?, [])) is .Err(p) && p.code == .Auth }
+            assert said_by_git(s, "clone ") == before + 1 && s.names("tmp")? == ""
+        }
+    }
+}
+
+test "a link in somebody else's repository leads nowhere, in a folder of one's own it does" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let folder = s.publish("beta/tools")?
+        s.write("project/private/secret/SKILL.md", "secret")?
+        s.write("upstream/beta/tools/.claude/skills/fine/SKILL.md", "fine")?
+        std.sys.Fs.symlink("${s.project}/private", "$folder/skills")?
+        std.sys.Fs.create_dir("$folder/.claude/skills/linked")?
+        std.sys.Fs.symlink("${s.project}/private/secret/SKILL.md", "$folder/.claude/skills/linked/SKILL.md")?
+        s.commit(folder)?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never, skills.core.Progress.Silent, Downloads.Git } {
+            assert names_in(open(source_at("beta/tools")?, [])?.skills) == "fine"
+            assert names_in(open(source_at("../upstream/beta/tools")?, [])?.skills) == "secret fine linked"
+        }
+    }
+}
+
+test "a password goes to git and nowhere else" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.break_git("Cloning into '/tmp/x'...\nremote: Hello\nfatal: https://bob:s3cret@h/r.git/info/refs is odd")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never, skills.core.Progress.Silent, Downloads.Git } {
+            assert (try open(source_at("https://bob:s3cret@h/r.git")?, [])) is .Err(p) && p.message == "Git could not copy https://h/r.git: https://h/r.git/info/refs is odd"
+        }
+        assert said_by_git(s, "https://bob:s3cret@h/r.git") == 1
+    }
+}

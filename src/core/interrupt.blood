@@ -27,6 +27,6 @@ priv fn no_signal() -> std.sync.Atomic<u64> { std.sync.Atomic.new(0) }
 priv fn stop_watching(move watch: std.sys.SignalWatcher) needs { std.sys.Signals } { std.sys.Signals.close(move watch) ?? () }
 
 /// Gives up when somebody asked for it.
-pub fn go_on() needs { Interrupt } fails { Problem } {
-    if Interrupt.signal().is_some() { fail Problem { code: .Interrupted, message: "Stopped before it was finished." } }
-}
+pub fn go_on() needs { Interrupt } fails { Problem } { if Interrupt.signal().is_some() { fail stopped() } }
+
+pub fn stopped() -> Problem { Problem { code: .Interrupted, message: "Stopped before it was finished." } }

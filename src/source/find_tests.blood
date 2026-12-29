@@ -1,0 +1,84 @@
+namespace skills.source
+
+/// The skills in a folder with these files, as `name:folder`.
+priv fn found_in(files: Vec<str>) -> str needs { std.sys.Fs, std.sys.Env } fails { skills.core.Problem } {
+    let t = skills.core.temporary_folder("find-")?
+    defer skills.core.remove_tree(t)
+    for file in files {
+        std.sys.Fs.make_dir_all(std.path.parent("$t/$file") ?? t) ?? ()
+        std.sys.write_text("$t/$file", "# No front matter") ?? ()
+    }
+    provide { skills.core.Interrupt.Never } { std.text.join(["${s.name}:${s.folder}" for s in find_skills(t, "", false)?], " ") }
+}
+
+test "a skill is found in the folder itself, in the usual places, or anywhere else" {
+    provide { std.sys.Host } {
+        assert found_in(["SKILL.md", "skills/a/SKILL.md"])?.ends_with(":")
+        assert found_in(["skills/b/SKILL.md", "skills/a/SKILL.md", ".claude/skills/c/SKILL.md", "other/d/SKILL.md", "skills/.system/e/SKILL.md"])? == "a:skills/a b:skills/b e:skills/.system/e c:.claude/skills/c"
+        assert found_in(["x/y/SKILL.md", "x/y/z/SKILL.md", "b/SKILL.md"])? == "b:b y:x/y"
+        assert found_in(["1/2/3/4/5/6/SKILL.md", "1/2/3/4/5/x/7/SKILL.md"])? == "6:1/2/3/4/5/6"
+        assert found_in(["node_modules/a/SKILL.md", "dist/a/SKILL.md", "build/a/SKILL.md", "__pycache__/a/SKILL.md", ".git/a/SKILL.md", "README.md"])? == ""
+        assert found_in(["skills/Same/SKILL.md", ".agents/skills/same/SKILL.md"])? == "Same:skills/Same"
+    }
+}
+
+test "a title becomes a name that agents can use" {
+    for (title, name) in [("My Skill", "my-skill"), (" -- C++ & Rust!! ", "c-rust"), ("pdf", "pdf"), ("日本語", ""), ("", "")] { assert folder_name(title) == name }
+}
+
+/// `count` skills, called by their letters: the name `a`, the title `A Title`, the folder `skills/a-folder`.
+priv fn three_skills(skill: Option<str>) -> Opened {
+    let all = [FoundSkill { name: n.clone(), title: "$n Title", description: "", folder: "skills/$n-folder", path: "/r/skills/$n-folder", front: .None } for n in ["a", "b", "c"]]
+    Opened { source: Source { place: .GitHub { owner: "o", repo: "r" }, skill: skill.clone() }, root: "/r", path: "/r", skills: all }
+}
+
+priv fn chosen(o: Opened, wanted: Vec<str>) -> str { try { names_in(o.choose(wanted)?) } catch { p => "${p.message}${p.hint ?? ""}" } }
+
+test "skills are chosen by name, title or folder, each one once" {
+    let all = three_skills(.None)
+    assert chosen(all, []) == "a b c" && chosen(all, [" "]) == "a b c" && chosen(all, ["b", "*"]) == "a b c"
+    assert chosen(all, ["C", " a "]) == "c a"
+    assert chosen(all, ["B Title", "b", "b-folder", "skills/b-folder", "a"]) == "b a"
+    assert chosen(all, ["a", "x"]) == "Skill \"x\" not found in source\nAvailable skills:\n  a\n  b\n  c"
+    let one = three_skills(.Some("b"))
+    assert chosen(one, []) == "b" && chosen(one, ["c"]) == "c b"
+}
+
+test "a repository that is one skill has its own name, a folder the name of the skill" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let folder = s.publish("beta/tools")?
+        s.write("upstream/beta/tools/SKILL.md", "---\nname: Something Else\nauthor: Ada\n---\n")?
+        s.commit(folder)?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At("$folder/log-reader"), skills.core.Interrupt.Never, skills.core.Progress.Silent, Downloads.Git } {
+            let remote = open(source_at("beta/tools")?, [])?
+            assert names_in(remote.skills) == "tools" && remote.skills[0].path == remote.root
+            assert remote.skills[0].front is .Some(f) && f.text("author") == .Some("Ada")
+            assert names_in(open(source_at("beta/tools/log-reader")?, [])?.skills) == "log-reader"
+            assert names_in(open(source_at("..")?, [])?.skills) == "something-else"
+            assert names_in(open(source_at(".")?, [])?.skills) == "log-reader"
+            assert (try open(source_at("./nowhere")?, [])) is .Err(p) && p.code == .Source && p.message == "Path not found: $folder/log-reader/nowhere"
+        }
+    }
+    for (address, name) in [("git@h:team/My.Skill.git", "my-skill"), ("git@h:one", "one"), ("https://h/team/r/", "r")] {
+        assert name_of_repository(Source { place: .Git { address: address.clone() } }) == .Some(name.clone())
+    }
+}
+
+test "Ctrl-C ends a search and leaves no download behind" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let _ = s.publish("acme/skills")?
+        provide { std.sys.Signals.Test, skills.core.Interrupt.Watched, std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Progress.Silent } {
+            provide { Downloads.Git } {
+                let _ = open(source_at("acme/skills")?, [])?
+                std.sys.Signals.Test.inject(.Int)
+                assert (try open(source_at("..")?, [])) is .Err(p) && p.code == .Interrupted
+                assert (try open(source_at("beta/tools")?, [])) is .Err(p) && p.code == .Interrupted
+            }
+            assert s.names("tmp")? == ""
+        }
+    }
+}

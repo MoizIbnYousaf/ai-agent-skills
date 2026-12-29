@@ -9,8 +9,8 @@ priv fn wait_for_file(path: str) needs { std.sys.Fs, std.sys.Clock } { while !is
 priv fn pause(ms: i64) needs { std.sys.Clock } { std.sys.Clock.sleep(std.time.millis(ms)) }
 
 test "git gets the environment without the user's repository" {
-    let env = clean_env([("PATH", "/bin"), ("GIT_DIR", "/mine"), ("GIT_INDEX_FILE", "x"), ("GIT_SSH", "ssh"), ("GIT_TERMINAL_PROMPT", "1")])
-    assert std.text.join(env, " ") == "PATH=/bin GIT_SSH=ssh GIT_TERMINAL_PROMPT=0"
+    let env = clean_env([("PATH", "/bin"), ("GIT_DIR", "/mine"), ("GIT_INDEX_FILE", "x"), ("GIT_SSH", "ssh"), ("GIT_TERMINAL_PROMPT", "1"), ("LC_ALL", "de_DE.UTF-8")])
+    assert std.text.join(env, " ") == "PATH=/bin GIT_SSH=ssh GIT_TERMINAL_PROMPT=0 LC_ALL=C"
 }
 
 test "a program runs, says why it failed, and is killed when it takes too long" {
