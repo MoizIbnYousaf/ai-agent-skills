@@ -1,10 +1,11 @@
 /// What each command answers to a program, in the notation of `schema_of`.
 namespace skills.cli
 
-/// What every answer is, and every line of it when a command answers with records.
-pub const ENVELOPE: str = "command, status: ok|error, data: object, errors: [{code, message, hint?}]"
-
 const MESSAGES: str = "messages: [{level: log|success|info|warn|error, message}]"
+
+/// What every answer is, and every line of it when a command answers with records. Any of them can have messages in its
+/// data, such as a warning about the settings.
+pub const ENVELOPE: str = "command, status: ok|error, data: {$MESSAGES}, errors: [{code, message, hint?}]"
 const DRY_RUN: str = "command, dryRun: boolean, actions: [{type, target?, detail?}]"
 
 /// What happened to each copy.
@@ -70,10 +71,11 @@ priv fn Command.forms(c: Command) -> Vec<Form> {
         .Uninstall => [results]
         .Sync => [results]
         .Curate => [messages, dry_run]
-        .List => [
-            listed
-            .Records { summary: "kind: scope, scope, path, $PAGING", item: "kind: item, scope, skill: {$SKILL}" }
-        ]
+        // With --installed there is a summary for each place, of the kind `scope`.
+        .List => [.Records {
+            summary: "kind: summary|scope, scope, path, $PAGING, $FILTERS, collection: {id, title, description}?"
+            item: "kind: item, scope, skill: {$SKILL}"
+        }]
         .Search => [.Records { summary: "kind: summary, $PAGING, query, $FILTERS, suggestions: [string]", item: "kind: item, skill: {$SKILL}" }]
         .Collections => [.Records {
             summary: "kind: summary, $PAGING"

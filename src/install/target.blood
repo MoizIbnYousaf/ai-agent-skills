@@ -33,10 +33,11 @@ pub fn Target.option(t: Target) -> str {
     }
 }
 
-/// The names of the skills in it.
+/// The names of the skills in it, in order.
 pub fn Target.skills(t: Target) -> Vec<str> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
     let out: Vec<str> = []
     for folder in t.folders()? { for name in skills_in(folder) { if !out.contains(name) { out.push(name.clone()) } } }
+    out.sort_by({ a, b => skills.core.collate(a, b) })
     out
 }
 
