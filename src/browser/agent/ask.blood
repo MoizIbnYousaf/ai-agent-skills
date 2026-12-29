@@ -1,0 +1,56 @@
+/// The side of `mcp`: passes a question on to an open browser, and never waits for long.
+namespace skills.browser.agent
+
+const TIME_TO_ANSWER: std.time.Duration = std.time.seconds(3)
+
+const NOBODY: str = "No browser is open for agents. Ask the person to run: npx ai-agent-skills browse --agent-access"
+const NO_ANSWER: str = "The browser did not answer. It may be stopped or busy. Take a snapshot to see whether anything happened."
+const CLOSED: str = "The browser closed before it answered. Take a snapshot to see what happened."
+const UNREADABLE: str = "The browser gave an answer that this version cannot read. Open it again with the same version."
+const TOO_LONG: str = "Not understood: it is longer than ${LONGEST_QUESTION / 1024} KB."
+
+priv fn not_done(why: str) -> Answer { Answer { ok: false, text: why.clone() } }
+
+/// Asks the browser that was opened last. Only the first one that takes the question gets it: a second one would do the
+/// steps again.
+priv fn ask(question: Question, patience: std.time.Duration) -> Answer
+    needs { std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Process, std.os.Libc }
+{
+    let json = std.json.encode(question)
+    if json.len() > LONGEST_QUESTION { return not_done(TOO_LONG) }
+    let folder = try { folder()? } catch { p => return not_done(p.message) }
+    let is_busy = false
+    for socket in sockets_in(folder) {
+        match move connect_to(socket) {
+            .Open { fd } => return answer_from(move fd, json, after(patience))
+            .Busy => is_busy = true
+            .Nobody => ()
+        }
+    }
+    not_done(if is_busy { NO_ANSWER } else { NOBODY })
+}
+
+priv enum Line { Open { fd: std.os.Fd }, Busy, Nobody }
+
+priv fn connect_to(s: Socket) -> Line needs { std.sys.Fs, std.sys.Process, std.os.Libc } {
+    let code = match move (try std.os.unix_connect_nonblocking(s.path)) {
+        .Ok(fd) => return .Open { fd }
+        .Err(e) => e.code
+    }
+    // A browser that is stopped takes no more callers after a while. macOS then refuses them, as when nobody listens.
+    if code == std.os.EAGAIN || code == std.os.EINPROGRESS || (code == std.os.ECONNREFUSED && skills.core.is_running(s.pid)) { return .Busy }
+    if code == std.os.ECONNREFUSED { skills.core.remove_file(s.path) }
+    .Nobody
+}
+
+priv fn answer_from(move fd: std.os.Fd, question: str, until: u64) -> Answer needs { std.sys.Net, std.sys.Poll } {
+    let heard = try {
+        if send_line(fd, question, until)? { hear_line(fd, LONGEST_ANSWER, until)? } else { Heard.TooLate }
+    } catch { std.sys.IoError { .. } => Heard.Closed }
+    hang_up(move fd)
+    match heard {
+        .Line { json } => std.json.decode<Answer>(json) ?? not_done(UNREADABLE)
+        .TooLate => not_done(NO_ANSWER)
+        .Closed => not_done(CLOSED)
+    }
+}

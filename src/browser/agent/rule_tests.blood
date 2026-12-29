@@ -1,0 +1,56 @@
+namespace skills.browser.agent
+
+priv fn may(s: skills.browser.State, does: skills.browser.Action) -> bool {
+    refusal_of_key(s, skills.browser.Key { code: 'x' }, .Some(does)).is_none()
+}
+
+test "in every mode an agent may do what only looks, and nothing else" {
+    let s = small_browser()
+    for mode in skills.browser.Mode.values() {
+        s.mode = mode
+        for does in skills.browser.Action.values() {
+            if does == .Back && mode == .Home { continue }
+            assert may(s, does) == does.looks()
+        }
+    }
+    assert refusal_of_key(s, skills.browser.Key { code: 'x' }, .None) == .Some(.NotLooking)
+}
+
+test "an agent goes back, but not out of the browser" {
+    let s = small_browser()
+    assert !may(s, .Back)
+    s.home.is_shelf_out = true
+    assert may(s, .Back)
+    s.home.is_shelf_out = false
+    s.search.text = "react"
+    assert may(s, .Back)
+    s.search.text = ""
+    s.home.stop = .Sets
+    assert may(s, .Back)
+    s.home.stop = .Books
+    s.set = .Some("swift")
+    assert may(s, .Back)
+}
+
+test "an agent does not go back when that forgets what the person chose, or when there is no bookcase" {
+    let s = small_browser()
+    s.mode = .List
+    assert may(s, .Back)
+    s.picks.skills = ["pdf"]
+    assert !may(s, .Back)
+    let empty = skills.browser.opened(skills.browser.Library {}, skills.browser.Start {})
+    assert !may(empty, .Back)
+}
+
+test "enter in the row of sets opens a set, but not the menu of them" {
+    let s = small_browser()
+    s.home.stop = .Sets
+    assert !may(s, .Open)
+    s.set = .Some("swift")
+    assert may(s, .Open)
+}
+
+test "words are letters and digits, not only of English, and a few signs" {
+    for text in ["webapp", "react native", "a._/@-b", "é1", "日本", "3d"] { assert is_words(text) }
+    for text in ["", " a", "/x", "a\nb", "a\u{1b}[31m", "!bad", "a,b"] { assert !is_words(text) }
+}

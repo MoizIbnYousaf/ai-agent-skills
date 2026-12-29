@@ -1,11 +1,11 @@
 namespace skills
 
 pub fn main() -> u8 {
-    provide { std.sys.Host, skills.core.Here.Process } {
+    provide { std.sys.Host, std.os.Libc, skills.core.Here.Process } {
         match skills.cli.run(std.os.args()) {
             .Exit { code } => code
             .Browse { .. } => later("browse")
-            .ServeAgents => later("mcp")
+            .ServeAgents => skills.browser.agent.serve_mcp()
         }
     }
 }

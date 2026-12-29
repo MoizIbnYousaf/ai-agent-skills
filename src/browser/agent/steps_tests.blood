@@ -1,0 +1,99 @@
+namespace skills.browser.agent
+
+test "an agent looks around: it searches, opens a skill and goes back" {
+    let s = small_browser()
+    assert told(mut s, "type webapp, press down, press enter") == "done"
+    assert s.search.text == "webapp" && s.list.at == 1 && s.mode == .Skill
+    assert told(mut s, "press escape") == "done"
+    assert s.mode == .List
+}
+
+test "a snapshot changes nothing" {
+    let s = small_browser()
+    assert asked(mut s, r#"{"tool":"snapshot","input":{}}"#) == "done"
+    assert s.mode == .Home && s.search.text.is_empty()
+}
+
+test "it stops at the first step that is refused, and the ones before stay done" {
+    let s = small_browser()
+    assert told(mut s, "press down, press x, press down") == "Step 2, press x: refused. An agent can only look around."
+    assert s.list.at == 1
+}
+
+test "after / the words of the same call go to the search box" {
+    let s = small_browser()
+    s.mode = .List
+    assert told(mut s, "press /, type react") == "done"
+    assert s.mode == .Search && s.search.text == "react"
+}
+
+test "words are added at the end, and escape clears them" {
+    let s = small_browser()
+    assert told(mut s, "type webapp, type react native") == "done"
+    assert s.search.text == "webappreact native"
+    assert told(mut s, "press escape") == "done"
+    assert s.search.text.is_empty()
+}
+
+test "only words can be typed, and 200 characters at most" {
+    let s = small_browser()
+    assert told(mut s, "type !bad") == "Step 1, type !bad: refused. The search box takes up to 200 letters, digits, spaces and . _ / @ -."
+    assert told(mut s, "type ${"é".repeat(201)}").contains("up to 200")
+    assert s.search.text.is_empty()
+    assert told(mut s, "type ${"é".repeat(200)}") == "done"
+}
+
+test "words need a search box" {
+    let s = small_browser()
+    s.mode = .List
+    assert told(mut s, "type react") == "Step 1, type react: refused. The search box takes words on the bookcase, or after /."
+    assert s.search.text.is_empty()
+}
+
+test "a word that starts with a shortcut is not typed" {
+    let s = small_browser()
+    s.picks.skills = ["pdf"]
+    assert told(mut s, "type install") == "Step 1, type install: refused. An agent can only look around."
+    assert s.dialog().is_none() && s.search.text.is_empty()
+    assert told(mut s, "type pdf, type install") == "done"
+}
+
+test "each step is checked against the browser as it is then" {
+    let s = small_browser()
+    assert told(mut s, "press ?, press down") == "Step 2, press down: refused. An agent can only look around."
+    assert told(mut s, "press escape, press down") == "done"
+    assert s.help.is_none()
+}
+
+test "a question on the screen is for the person" {
+    let s = small_browser()
+    ask_person(mut s)
+    for step in ["press enter", "press escape", "press y", "type yes"] {
+        assert told(mut s, step) == "Step 1: a question is open on the screen, and only the person can answer it."
+    }
+    assert s.dialog().is_some()
+}
+
+test "nothing can be done in a window that is too small" {
+    let s = small_browser()
+    s.window.columns = 39
+    assert told(mut s, "press down") == "Step 1: the window is smaller than 40 by 12, so nothing can be done in it."
+}
+
+priv fn misread(input: str) -> str { let s = small_browser(); asked(mut s, "{\"tool\":\"act\",\"input\":$input}") }
+
+test "what is not understood is said, with the name of the field" {
+    for (input, field) in [
+        ("{}", "`steps`"), (r#"{"steps":"x"}"#, "`steps`"), (r#"{"step":[]}"#, "`step`"), (r#"{"steps":[]}"#, "1 to 50 steps, found 0"),
+        (r#"{"steps":[{"action":"press"}]}"#, "`value`"), (r#"{"steps":[{"action":"press","value":["down"]}]}"#, "`value`"),
+        (r#"{"steps":[{"ref":"search","action":"press","value":"down"}]}"#, "`ref`"), (r#"{"steps":[{"action":"fly","value":"x"}]}"#, "`action`: expected PressOrType"),
+    ] {
+        let said = misread(input)
+        assert said.starts_with("Not understood: ") && said.contains(field)
+    }
+    let s = small_browser()
+    assert told(mut s, std.text.join(["press down" for _ in 0..51], ", ")).contains("found 51")
+    assert s.list.at == 0
+    assert asked(mut s, r#"{"tool":"snapshot","input":{"x":1}}"#).contains("`x`")
+    assert asked(mut s, "hello").starts_with("Not understood: ")
+}

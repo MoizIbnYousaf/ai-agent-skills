@@ -325,8 +325,9 @@ pub fn Command.options(c: Command) -> Vec<Flag> {
     out
 }
 
-/// Whether it takes `flag`. Every command can explain itself, and `--json` asks for JSON where it reads none.
-pub fn Command.takes(c: Command, flag: Flag) -> bool { flag == .Help || (flag == .Json && c != .Mcp) || c.options().contains(flag) }
+/// Whether it takes `flag`. Every command can explain itself, and `--json` asks for JSON where it reads none. `mcp` has
+/// only one format, but a program that starts it with another one, as 5.x allowed, still gets its server.
+pub fn Command.takes(c: Command, flag: Flag) -> bool { flag == .Help || flag == .Json || flag == .Format || c.options().contains(flag) }
 
 /// Whether `--json` makes it read an object from standard input. `help` and `describe` answer in JSON instead.
 pub fn Command.reads_json(c: Command) -> bool { c.info().flags.contains(.Json) && c != .Help && c != .Describe }

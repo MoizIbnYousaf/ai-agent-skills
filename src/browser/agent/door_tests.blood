@@ -1,0 +1,145 @@
+namespace skills.browser.agent
+
+priv fn mode_of(path: str) -> u16 needs { std.sys.Fs } { match try std.sys.Fs.lstat(path) { .Ok(stat) => stat.mode & 0o777, .Err(_) => 0 } }
+
+const NOW: u64 = 1_000_000_000
+
+test "a door is for this person only, and leaves nothing behind" {
+    provide { std.sys.Host, std.os.Libc } {
+        let home = new_home()?
+        defer skills.core.remove_tree(home)
+        provide { std.sys.Env.Fixed(only_home(home)?) } {
+            let door = Door.open()?
+            let folder = "$home/.agent-skills"
+            assert mode_of(folder) == 0o700
+            assert mode_of("$folder/${std.sys.Process.pid()}.sock") == 0o600
+            Door.close(move door)
+            assert skills.core.entry_at(folder).is_none()
+        }
+    }
+}
+
+test "without --agent-access there is no door" {
+    provide { std.sys.Host } {
+        let door = Door.shut()
+        assert door.question(NOW).is_none()
+        Door.close(move door)
+    }
+}
+
+test "a question comes in, and the answer is the screen" {
+    provide { std.sys.Host, std.os.Libc } {
+        let home = new_home()?
+        defer skills.core.remove_tree(home)
+        provide { std.sys.Env.Fixed(only_home(home)?) } {
+            let door = Door.open()?
+            assert door.question(NOW).is_none()
+            let caller = call(home)
+            assert says(caller, "one\n")
+            assert door.question(NOW) == .Some("one")
+            let s = small_browser()
+            ask_person(mut s)
+            let screen = drawn(s)
+            assert text_of(screen).starts_with("  Install pdf?:\n\n")
+            door.answer(.Some("Step 1: no."), screen)
+            assert hears(caller) == .Line { json: std.json.encode(Answer { ok: false, text: "Step 1: no.\n${text_of(screen)}" }) }
+            hang_up(move caller)
+            Door.close(move door)
+        }
+    }
+}
+
+test "only a whole question counts, and who asks nothing loses the turn" {
+    provide { std.sys.Host, std.os.Libc } {
+        let home = new_home()?
+        defer skills.core.remove_tree(home)
+        provide { std.sys.Env.Fixed(only_home(home)?) } {
+            let door = Door.open()?
+            let slow = call(home)
+            let next = call(home)
+            assert says(slow, "{\"tool\":")
+            assert says(next, "one\n")
+            assert door.question(NOW).is_none()
+            assert door.question(NOW + 249_000_000).is_none()
+            assert door.question(NOW + 250_000_000).is_none()
+            assert hears(slow) == .Closed
+            assert door.question(NOW + 250_000_000) == .Some("one")
+            hang_up(move slow)
+            hang_up(move next)
+            Door.close(move door)
+        }
+    }
+}
+
+test "nothing is done for a caller that gave up or never stops" {
+    provide { std.sys.Host, std.os.Libc } {
+        let home = new_home()?
+        defer skills.core.remove_tree(home)
+        provide { std.sys.Env.Fixed(only_home(home)?) } {
+            let door = Door.open()?
+            let gone = call(home)
+            assert says(gone, "one\n")
+            hang_up(move gone)
+            assert door.question(NOW).is_none()
+            assert door.caller.is_none()
+            let endless = call(home)
+            for _ in 0..200 { let _ = try send_line(endless, "x".repeat(1000), after(std.time.millis(1))); let _ = door.question(NOW) }
+            assert hears(endless) == .Closed
+            hang_up(move endless)
+            Door.close(move door)
+        }
+    }
+}
+
+test "an answer that nobody reads does not hold up the browser" {
+    provide { std.sys.Host } {
+        let (ours, theirs) = std.sys.Unix.pair()?
+        assert (send_line(ours, "x".repeat(2_000_000), after(std.time.millis(20))) ?? true) == false
+        hang_up(move theirs)
+        hang_up(move ours)
+    }
+}
+
+/// The system does not say who called.
+priv layer NobodyKnown: std.sys.Unix needs { std.sys.Unix } {
+    fn peer(_fd: std.os.Fd) -> std.os.UnixPeer fails { std.sys.IoError } { fail std.sys.io(.Denied, "") }
+    ..
+}
+
+test "a caller has to be this person" {
+    provide { std.sys.Host, std.os.Libc } {
+        let home = new_home()?
+        defer skills.core.remove_tree(home)
+        provide { std.sys.Env.Fixed(only_home(home)?), NobodyKnown } {
+            let door = Door.open()?
+            let caller = call(home)
+            assert says(caller, "one\n")
+            assert door.question(NOW).is_none()
+            assert door.caller.is_none()
+            assert hears(caller) == .Closed
+            hang_up(move caller)
+            Door.close(move door)
+        }
+    }
+}
+
+priv fn why_closed(env: std.sys.EnvMap) -> str needs { std.sys.Fs, std.sys.Unix, std.sys.Net, std.sys.Process } {
+    provide { std.sys.Env.Fixed(env.clone()) } {
+        match move (try Door.open()) { .Ok(door) => { Door.close(move door); "open" }, .Err(p) => p.message }
+    }
+}
+
+test "a browser that cannot listen says so before it opens" {
+    provide { std.sys.Host } {
+        let home = new_home()?
+        defer skills.core.remove_tree(home)
+        let socket = ".agent-skills/${std.sys.Process.pid()}.sock"
+        assert why_closed(only_home("$home/none")?) == "Agents cannot reach this browser: $home/none/$socket: No such file or directory"
+        let long = "$home/${"h".repeat(120)}"
+        std.sys.Fs.create_dir(long)?
+        assert why_closed(only_home(long)?) == "Agents cannot reach this browser: $long/$socket: File name too long"
+        std.sys.Fs.write("$home/.agent-skills", [])?
+        assert why_closed(only_home(home)?) == "Agents cannot reach this browser: $home/$socket: Not a directory"
+        assert why_closed(std.sys.EnvMap.from([])?) == "Agents cannot reach this browser: Your home folder is not known. Set HOME to it."
+    }
+}

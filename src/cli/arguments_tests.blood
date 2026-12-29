@@ -70,7 +70,7 @@ test "an option that the command has no use for is a problem" {
     assert problem_of("check --why x") == "`check` does not take --why."
     assert problem_of("--branch x ls") == "`list` does not take --branch."
     assert problem_of("pdf --why x") == "`install` does not take --why."
-    assert problem_of("mcp --format json") == "`mcp` does not take --format."
+    assert problem_of("mcp --agent-access") == "`mcp` does not take --agent-access."
 }
 
 test "every option of every command is understood" {

@@ -47,7 +47,7 @@ test "without a word the browser opens for a person, and a program gets the help
         let s = skills.testing.Sandbox.make()?
         defer skills.core.remove_tree(s.root)
         for line in ["", "browse", "b --agent codex", "-p"] { assert person(s, line)?.code == BROWSES }
-        assert person(s, "mcp")?.code == SERVES
+        for line in ["mcp", "mcp --format json", "--format text mcp"] { assert person(s, line)?.code == SERVES }
         let help = ran(s, "", .Program, "")?
         assert help.code == 0 && help.out.contains("\"command\": \"help\"") && help.out.contains("AI Agent Skills")
         let refused = ran(s, "browse", .Program, "")?

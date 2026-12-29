@@ -1,0 +1,27 @@
+/// Where `mcp` finds the browsers that let an agent in: `~/.agent-skills/PID.sock`.
+namespace skills.browser.agent
+
+/// It follows from the home folder alone. The programs that start `mcp` pass on few variables, and `TMPDIR` is often not
+/// one of them.
+priv fn folder() -> str needs { std.sys.Env } fails { skills.core.Problem } { std.path.join(skills.core.home()?, ".agent-skills") }
+
+const ENDING: str = ".sock"
+
+priv fn socket_of(pid: u32) -> str { "$pid$ENDING" }
+
+/// The socket of a browser that is open, or was when it was killed.
+priv struct Socket { path: str, pid: u64 }
+
+/// The one that was opened last comes first.
+priv fn sockets_in(folder: str) -> Vec<Socket> needs { std.sys.Fs } {
+    let found: Vec<(i64, Socket)> = []
+    let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(folder) ?? []
+    for entry in entries {
+        if !entry.name.ends_with(ENDING) { continue }
+        let pid: Option<u64> = try std.num.parse_u64(entry.name[..(entry.name.len() - ENDING.len())])
+        let path = std.path.join(folder, entry.name)
+        if pid is .Some(pid) && (try std.sys.Fs.lstat(path)) is .Ok(stat) { found.push((stat.modified.ns, Socket { path, pid })) }
+    }
+    found.sort_by({ a, b => b.0.cmp(a.0) })
+    [Socket { path: s.path.clone(), pid: s.pid } for (_, s) in found]
+}

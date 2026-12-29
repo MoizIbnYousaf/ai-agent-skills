@@ -1,0 +1,27 @@
+/// The two tools, as an agent reads about them.
+namespace skills.browser.agent
+
+const SNAPSHOT: str = "snapshot"
+const ACT: str = "act"
+
+const INSTRUCTIONS: str = "Looks around in the AI Agent Skills browser that a person has open on this computer. Take a snapshot first. They see every step."
+
+const ABOUT_SNAPSHOT: str = "The browser's screen as text. The last line shows the keys of that screen; you may use only those that look around."
+
+const ABOUT_ACT: str = "Does steps in order in the open browser and returns its screen. press takes one key: enter, escape, tab, shift+tab, up, down, left, right, home, end, pageup, pagedown, / or ?. type adds words to the search box, which takes them on the bookcase or after /; escape clears it. You can look around and read. Installing, choosing, changing and closing are refused. Stops at the first step that is refused."
+
+const NOTHING: str = r#"{"type":"object","properties":{},"additionalProperties":false}"#
+
+/// The same as `Act`, which reads it.
+const STEPS: str = r#"{"type":"object","properties":{"steps":{"type":"array","minItems":1,"maxItems":50,"items":{"type":"object","properties":{"action":{"type":"string","enum":["press","type"]},"value":{"type":"string","maxLength":200}},"required":["action","value"],"additionalProperties":false}}},"required":["steps"],"additionalProperties":false}"#
+
+/// A client may allow `snapshot` for good. `act` changes only what the screen shows, but a skill that is opened can come
+/// from the web.
+priv fn catalog() -> mcp.Catalog fails { mcp.Error } {
+    let looks = mcp.Tool.Annotations { read_only_hint: .Some(true), destructive_hint: .Some(false), idempotent_hint: .Some(true), open_world_hint: .Some(false) }
+    let moves = mcp.Tool.Annotations { read_only_hint: .Some(false), destructive_hint: .Some(false), idempotent_hint: .Some(false), open_world_hint: .Some(true) }
+    mcp.Catalog.new(tools: [
+        mcp.Tool.new(SNAPSHOT.clone(), ABOUT_SNAPSHOT.clone(), mcp.Schema.parse(NOTHING)?).with_annotations(looks),
+        mcp.Tool.new(ACT.clone(), ABOUT_ACT.clone(), mcp.Schema.parse(STEPS)?).with_annotations(moves),
+    ])?
+}

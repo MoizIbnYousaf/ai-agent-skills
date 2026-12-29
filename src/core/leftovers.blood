@@ -28,7 +28,8 @@ priv fn half_of(name: str) -> Option<Half> {
     .None
 }
 
-priv fn is_running(pid: u64) -> bool needs { std.sys.Process } {
+/// Whether another program runs under this number.
+pub fn is_running(pid: u64) -> bool needs { std.sys.Process } {
     if pid == std.sys.Process.pid().to_u64() { return false }
     match try std.sys.Process.kill(pid, 0) { .Ok(_) => true, .Err(e) => e.code == std.os.EPERM }
 }
