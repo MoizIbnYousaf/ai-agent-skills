@@ -1,7 +1,17 @@
 namespace skills.source
 
-/// The top of a SKILL.md, for the checks of the catalog.
+/// The top of a SKILL.md, as the catalog uses it. `.None` when it has none.
 pub fn front_of(text: str) -> Option<skills.catalog.Front> {
     let .Some(f) = FrontMatter.parse(text) else { return .None }
-    .Some(skills.catalog.Front { name: f.text("name") ?? "", description: f.text("description") ?? "", body: f.body.clone(), trouble: f.trouble ?? "" })
+    .Some(f.for_catalog())
 }
+
+pub fn FrontMatter.for_catalog(f: FrontMatter) -> skills.catalog.Front {
+    skills.catalog.Front {
+        name: f.in_one_line("name"), description: f.in_one_line("description"), author: f.in_one_line("author"), license: f.in_one_line("license")
+        body: f.body.clone(), trouble: f.trouble.clone() ?? ""
+    }
+}
+
+/// A list of authors is a text with commas.
+priv fn FrontMatter.in_one_line(f: FrontMatter, key: str) -> str { f.text(key) ?? std.text.join(f.texts(key), ", ") }

@@ -1,0 +1,36 @@
+namespace skills.catalog
+
+const FRONT: Front = Front { name: "x", description: " Use when x. ", author: "Ada", license: "MIT" }
+
+test "a skill that stays with its author" {
+    let s = Skill.from_author("x", FRONT, Address { repository: "openai/skills", folder: "skills/x" })
+    assert (s.tier, s.sync, s.origin, s.trust) == (.Upstream, .Live, .Curated, .Listed)
+    assert (s.author.clone(), s.license.clone(), s.description.clone(), s.source.clone()) == ("Ada", "MIT", "Use when x.", "openai/skills")
+    assert s.category == .Some(.Development) && s.path == ""
+    assert s.install_source == "openai/skills/skills/x" && s.source_url == "https://github.com/openai/skills/tree/HEAD/skills/x"
+    // A branch stays in both, or `install` would take the files of another one.
+    let dev = Skill.from_author("x", Front {}, Address { repository: "openai/skills", ref: "dev", folder: "skills/x" })
+    assert dev.install_source == "https://github.com/openai/skills/tree/dev/skills/x" && dev.source_url == dev.install_source
+    assert dev.author == "openai" && dev.license == "Not stated"
+    let whole = Skill.from_author("x", FRONT, Address { repository: "o/x" })
+    assert whole.install_source == "o/x" && whole.source_url == "https://github.com/o/x/tree/HEAD"
+}
+
+test "a copy that the library keeps" {
+    let s = Skill.kept_copy("x", Front {}, "acme/skills", "https://github.com/acme/skills/tree/HEAD/x", "skills/x")
+    assert (s.tier, s.sync, s.origin) == (.House, .Snapshot, .Curated) && s.author == "acme" && s.license == "Not stated"
+    assert s.install_source == "" && s.path == "skills/x" && s.source == "acme/skills"
+    assert Skill.kept_copy("x", FRONT, "team", "", "x").author == "Ada" && Skill.kept_copy("x", Front {}, "team", "", "x").author == "unknown"
+}
+
+test "a skill of this program as an entry of another library" {
+    provide { std.sys.Host } {
+        let c = example(false)?
+        let kept = c.wanted("release-notes")?.pointer()
+        assert (kept.tier, kept.trust, kept.origin, kept.sync) == (.Upstream, .Listed, .Curated, .Live) && !kept.featured && kept.path == "" && kept.last_verified == ""
+        assert kept.install_source == "MoizIbnYousaf/Ai-Agent-Skills/skills/release-notes" && kept.source_url == "https://github.com/example/library/tree/main/skills/release-notes"
+        assert kept.source == "example/library" && kept.depends_on == ["plain-words"] && kept.tags == ["changelog", "git"]
+        assert c.wanted("log-reader")?.pointer().install_source == "beta/tools/log-reader"
+        assert Skill { name: "x", tier: .House }.pointer().source_url == "https://github.com/MoizIbnYousaf/Ai-Agent-Skills/tree/HEAD/skills/x"
+    }
+}

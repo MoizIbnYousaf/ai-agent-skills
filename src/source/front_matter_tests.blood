@@ -43,3 +43,9 @@ test "broken YAML does not take a skill's name away, and is told" {
         assert f.trouble is .Some(said) && said.starts_with("line ")
     }
 }
+
+test "the catalog gets one line of text for each field" {
+    let front = front_of("---\nname: x\nauthor:\n  - Ada\n  - Grace\nlicense: {name: MIT}\nversion: 2\n---\n# Text\n")
+    assert front is .Some(f) && f.name == "x" && f.author == "Ada, Grace" && f.license == "" && f.body == "# Text" && f.trouble == ""
+    assert front_of("# Text").is_none()
+}

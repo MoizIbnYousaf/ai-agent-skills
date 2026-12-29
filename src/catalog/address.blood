@@ -27,3 +27,9 @@ pub fn Address.is_same_folder(a: Address, b: Address) -> bool { std.text.eq_igno
 
 /// The last part of its folder, which is the name of the skill in it, or the repository when it has no folder.
 pub fn Address.name(a: Address) -> str { std.path.file_name(if a.folder.is_empty() { a.repository } else { a.folder }) ?? "" }
+
+/// The page of the folder. Without a branch it is on the one that the repository shows first.
+pub fn Address.page(a: Address) -> str { std.path.join("$GITHUB${a.repository}/tree/${if a.ref.is_empty() { "HEAD" } else { a.ref }}", a.folder) }
+
+/// What to give to `install`.
+pub fn Address.written(a: Address) -> str { if a.ref.is_empty() { std.path.join(a.repository, a.folder) } else { a.page() } }

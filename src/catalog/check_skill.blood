@@ -3,7 +3,7 @@ namespace skills.catalog
 
 /// What a SKILL.md says about itself at its top, and the text after it. A field that is missing is "". `trouble` says what is
 /// wrong with its YAML.
-pub struct Front { pub name: str = "", pub description: str = "", pub body: str = "", pub trouble: str = "" }
+pub struct Front { pub name: str = "", pub description: str = "", pub author: str = "", pub license: str = "", pub body: str = "", pub trouble: str = "" }
 
 pub struct SkillCheck { pub folder: str, pub findings: Findings, pub summary: Option<SkillSummary> = .None }
 

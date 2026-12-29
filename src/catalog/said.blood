@@ -2,6 +2,7 @@
 namespace skills.catalog
 
 /// `.None` is what they did not say.
+@derive(Eq)
 pub struct Said {
     pub shelf: Option<str> = .None
     pub branch: Option<str> = .None

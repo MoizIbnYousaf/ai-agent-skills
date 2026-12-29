@@ -148,18 +148,6 @@ test "the mark of an import goes when a curator has been there" {
     assert c.with_changes("x", Said { labels: .Some(["needs-curation"]) }, [], [], DAY)?.skills[0].labels == ["needs-curation"]
 }
 
-test "a skill of this program as an entry of another library" {
-    provide { std.sys.Host } {
-        let c = example(false)?
-        let kept = c.wanted("release-notes")?.pointer()
-        assert (kept.tier, kept.trust, kept.origin, kept.sync) == (.Upstream, .Listed, .Curated, .Live) && !kept.featured && kept.path == "" && kept.last_verified == ""
-        assert kept.install_source == "MoizIbnYousaf/Ai-Agent-Skills/skills/release-notes" && kept.source_url == "https://github.com/example/library/tree/main/skills/release-notes"
-        assert kept.source == "example/library" && kept.depends_on == ["plain-words"] && kept.tags == ["changelog", "git"]
-        assert c.wanted("log-reader")?.pointer().install_source == "beta/tools/log-reader"
-        assert Skill { name: "x", tier: .House }.pointer().source_url == "https://github.com/MoizIbnYousaf/Ai-Agent-Skills/tree/HEAD/skills/x"
-    }
-}
-
 test "a library is held from reading to saving, and free again after a failure" {
     provide { std.sys.Host, skills.core.Interrupt.Never } {
         let s = skills.testing.Sandbox.make()?
