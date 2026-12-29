@@ -1,0 +1,31 @@
+namespace skills.core
+
+test "a change keeps unknown keys, their order and numbers as they are written" {
+    let v = parse_json("{\"z\":1.50,\"a\":{\"deep\":[true,null]},\"b\":\"x\"}")?
+    let v2 = with(move v, "a", text("new"))
+    let v3 = with(move v2, "end", list([]))
+    assert v3.encode() == "{\"z\":1.50,\"a\":\"new\",\"b\":\"x\",\"end\":[]}"
+    assert without(v3, "z").encode() == "{\"a\":\"new\",\"b\":\"x\",\"end\":[]}"
+}
+
+test "what is missing or of another kind is told apart from what is there" {
+    let v = object([("s", text("x")), ("n", number(3)), ("yes", flag(true)), ("l", list([text("a"), number(1), text("b")])), ("none", text_or_null(.None))])
+    assert text_at(v, "s") == .Some("x")
+    assert text_at(v, "n").is_none()
+    assert flag_at(v, "yes") == .Some(true)
+    assert flag_at(v, "s").is_none()
+    assert texts_at(v, "l") == ["a", "b"]
+    assert items_at(v, "l").len() == 3
+    assert keys_of(v) == ["s", "n", "yes", "l", "none"]
+    assert v.encode() == "{\"s\":\"x\",\"n\":3,\"yes\":true,\"l\":[\"a\",1,\"b\"],\"none\":null}"
+}
+
+test "pretty JSON is what JSON.stringify writes with two spaces" {
+    let v = parse_json("{\"a\":[],\"b\":{},\"c\":[1,{\"d\":\"é\\u2028\\u0007\\u007f/<\"}],\"e\":\"\\ud83d\\ude00\"}")?
+    assert pretty(v) == "{\n  \"a\": [],\n  \"b\": {},\n  \"c\": [\n    1,\n    {\n      \"d\": \"é\u{2028}\\u0007\u{7f}/<\"\n    }\n  ],\n  \"e\": \"😀\"\n}"
+}
+
+test "broken JSON says where" {
+    let r = try parse_json("{\"a\": 1,\n  oops}")
+    assert r is .Err(p) && p.message == "it is not JSON (line 2, column 3)"
+}

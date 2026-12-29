@@ -1,0 +1,55 @@
+namespace skills.core
+
+/// Something that went wrong, for a person and for a program: `code` never changes its meaning, and `hint` says what to
+/// do about it.
+@derive(Eq, Show)
+pub struct Problem { pub code: Problem.Code = .Error, pub message: str, pub hint: Option<str> = .None }
+
+@derive(Copy, Eq, Show)
+pub enum Problem.Code {
+    Error
+    InvalidFlags
+    InvalidInput
+    InvalidJsonInput
+    InvalidLimit
+    InvalidOffset
+    UnknownAgent
+    Collection
+    Skill
+    Source
+    Auth
+    Catalog
+    Empty
+    HousePath
+    Install
+    /// Ctrl-C, or another program that asked this one to end.
+    Interrupted
+}
+
+/// The code as programs read it in JSON.
+pub fn Problem.Code.name(c: Problem.Code) -> str {
+    match c {
+        .Error => "ERROR"
+        .InvalidFlags => "INVALID_FLAGS"
+        .InvalidInput => "INVALID_INPUT"
+        .InvalidJsonInput => "INVALID_JSON_INPUT"
+        .InvalidLimit => "INVALID_LIMIT"
+        .InvalidOffset => "INVALID_OFFSET"
+        .UnknownAgent => "UNKNOWN_AGENT"
+        .Collection => "COLLECTION"
+        .Skill => "SKILL"
+        .Source => "SOURCE"
+        .Auth => "AUTH"
+        .Catalog => "CATALOG"
+        .Empty => "EMPTY"
+        .HousePath => "HOUSE_PATH"
+        .Install => "INSTALL"
+        .Interrupted => "INTERRUPTED"
+    }
+}
+
+/// A problem that has no code or hint of its own.
+pub fn problem(message: str) -> Problem { Problem { message: message.clone() } }
+
+/// What the system said about a file: `Could not write /a/b: permission denied`.
+pub fn file_problem(doing: str, path: str, e: std.sys.IoError) -> Problem { problem("Could not $doing $path: ${e.kind.message()}") }
