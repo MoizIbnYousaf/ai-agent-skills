@@ -7,7 +7,7 @@ All notable changes to this project will be documented in this file.
 The whole program is new, written in [Blood](https://github.com/anomalyco/blood). It starts at once, and npm installs nothing but the program and the library. Every command, option and key of 5.2.0 still works.
 
 ### Changed
-- It runs on macOS 15 or newer, on 64-bit Linux, and on Windows with an x64 processor. On any other system it says so and names `npx ai-agent-skills@5`. Node only starts it, and Node 18 is enough.
+- It runs on macOS 15 or newer, on 64-bit Linux, and on Windows with an x64 processor. On any other system it says so and names `npx ai-agent-skills@5`. Node only starts it, and Node 20 is enough.
 - `sync` and `check` look at every copy this tool installed, for all agents, global and project. They used to look at Claude Code or at two folders, so a copy for Codex went stale while `check` said that nothing needed an update. Use `-g`, `-p` or `--agent` for less.
 - `uninstall` leaves a folder alone that this tool did not install, unless you add `--force`.
 - An option that a command does not take is an error. It used to be ignored, so the command did something else than you asked. The same goes for an extra word: `sync --all pdf` updated everything.

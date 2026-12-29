@@ -6,13 +6,12 @@
     "ai-agent-skills": "bin/cli.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "files": [
     "bin/cli.js",
     "bin/*/ai-agent-skills",
     "bin/*/ai-agent-skills.exe",
-    "bin/*/vcruntime140.dll",
     "skills/",
     "skills.json",
     "docs/workflows/",

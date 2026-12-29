@@ -79,9 +79,5 @@ for platform; do
   # Any processor of the kind will do, not only new ones. Blood strips the program itself, and Apple's linker signs it.
   (cd "$package" &&
     BLOOD_CPU=generic BLOOD_MUSL_SYSROOT=$sysroot blood build --opt z --lto full --target "$target" -o "$out")
-  # Microsoft's C runtime is on most Windows machines, but not part of Windows. A copy beside the program is enough.
-  if [ "$platform" = win32-x64 ] && grep -qi 'vcruntime140\.dll' "$out"; then
-    cp "$SYSTEMROOT/System32/vcruntime140.dll" "$(dirname "$out")"
-  fi
 done
 ls -l "$package"/bin/*/*

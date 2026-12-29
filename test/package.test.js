@@ -69,7 +69,7 @@ after(() => fs.rmSync(folder, { recursive: true, force: true }));
 
 test('the package holds what it should, and nothing else', () => {
   const names = files.map(({ name }) => name);
-  const programs = names.filter((name) => /^bin\/[^/]+\/(ai-agent-skills(\.exe)?|vcruntime140\.dll)$/.test(name));
+  const programs = names.filter((name) => /^bin\/[^/]+\/ai-agent-skills(\.exe)?$/.test(name));
   const platforms = [...new Set(programs.map((name) => name.split('/')[1]))].sort();
   if (process.env.TARBALL) assert.deepEqual(platforms, PLATFORMS);
   else assert.ok(platforms.includes(machine), `No program for ${machine}. Run scripts/build.sh first.`);
