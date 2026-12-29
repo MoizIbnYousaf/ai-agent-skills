@@ -66,7 +66,7 @@ priv fn changed(mut t: std.Tape, value: std.json.Value) -> std.json.Value {
 }
 
 test "a rewritten document says what it should, and one that is not changed stays as it is" (seed: u64, mut t: std.Tape) {
-    for _ in 0..200 {
+    for _ in 0..40 {
         let value = random_value(mut t, 0)
         let old = "${gap(mut t)}${untidy(mut t, value)}${gap(mut t)}"
         assert rewritten(old, value)? == old

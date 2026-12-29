@@ -32,13 +32,14 @@ pub fn read_text_if_there(path: str) -> Option<str> needs { std.sys.Fs } fails {
 pub fn remove_file(path: str) needs { std.sys.Fs } { std.sys.Fs.remove(path) ?? () }
 
 /// Makes a file that is not there yet, and nothing when it cannot be written whole. Without a `mode` it is an ordinary one.
-priv fn write_new(path: str, bytes: [u8], mode: Option<u32>) needs { std.sys.Fs } fails { std.sys.IoError } {
+/// With `is_lasting` the disk writes it before anything that follows, so that a power cut leaves no empty file. That takes time.
+priv fn write_new(path: str, bytes: [u8], mode: Option<u32>, is_lasting: bool) needs { std.sys.Fs } fails { std.sys.IoError } {
     let fd = std.sys.Fs.open_mode_os(std.path.OsPath.from_str(path), .CreateNew, 0o644)?
     errdefer remove_file(path)
     let written = try {
         if mode is .Some(bits) { std.sys.set_file_mode(fd, bits)? }
         std.sys.Fs.write_all(fd, bytes)?
-        std.sys.Fs.sync(fd, .Ordered)?
+        if is_lasting { std.sys.Fs.sync(fd, .Ordered)? }
     }
     std.sys.Fs.close(move fd)?
     written?

@@ -56,7 +56,7 @@ priv fn stage(d: Draft) -> Staged needs { std.sys.Fs, std.sys.Process } fails { 
         tidy_up_beside(folder, name)
         let before: Option<Before> = if old.is_some() { .Some(Before { bytes: std.sys.Fs.read(real)?, mode: mode_of(real)? }) } else { .None }
         let beside = half_path(folder, name, std.sys.Process.pid().to_u64())
-        write_new(beside, std.bytes.of_str(d.text), if before is .Some(b) { .Some(b.mode) } else { .None })?
+        write_new(beside, std.bytes.of_str(d.text), if before is .Some(b) { .Some(b.mode) } else { .None }, true)?
         Staged { path: d.path.clone(), real, beside, before }
     } catch {
         std.sys.IoError { kind, .. } => fail file_problem("save", d.path, kind)
@@ -68,7 +68,7 @@ priv fn stage(d: Draft) -> Staged needs { std.sys.Fs, std.sys.Process } fails { 
 priv fn put_back(s: Staged) needs { std.sys.Fs } {
     let .Some(before) = s.before else { return remove_file(s.real) }
     try {
-        write_new(s.beside, before.bytes, .Some(before.mode))?
+        write_new(s.beside, before.bytes, .Some(before.mode), true)?
         std.sys.Fs.rename(s.beside, s.real)?
     } catch { std.sys.IoError { .. } => remove_file(s.beside) }
 }

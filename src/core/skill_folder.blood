@@ -56,7 +56,7 @@ priv fn is_a_copy(path: str, e: Entry, installed: str) -> bool needs { std.sys.F
 /// Copies what a file says and who may run it, and nothing else that a system remembers about files, such as a lock.
 priv fn copy_file(from: str, to: str) needs { std.sys.Fs } fails { Problem, std.sys.IoError } {
     let (bytes, mode) = try { (std.sys.Fs.read_regular_bounded_nofollow(from, SKILL_LIMIT)?, mode_of(from)?) } catch { e => fail file_problem("read", from, e.kind) }
-    write_new(to, bytes, .Some(mode))?
+    write_new(to, bytes, .Some(mode), false)?
 }
 
 /// Puts a copy of the skill in `source` at `destination`, over what is there, and returns the links that were left out.
