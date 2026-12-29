@@ -2,6 +2,115 @@
 
 All notable changes to this project will be documented in this file.
 
+## [6.0.0] - Unreleased
+
+The whole program is new, written in [Blood](https://github.com/anomalyco/blood). It starts at once, and npm installs nothing but the program and the library. Every command, option and key of 5.2.0 still works.
+
+### Changed
+- It runs on macOS 15 or newer, on Linux, and on 64-bit Windows. On any other system it says so and names `npx ai-agent-skills@5`. Node only starts it, and Node 18 is enough.
+- `sync` and `check` look at every copy this tool installed, for all agents, global and project. They used to look at Claude Code or at two folders, so a copy for Codex went stale while `check` said that nothing needed an update. Use `-g`, `-p` or `--agent` for less.
+- `uninstall` leaves a folder alone that this tool did not install, unless you add `--force`.
+- An option that a command does not take is an error. It used to be ignored, so the command did something else than you asked.
+- JSON on stdin is checked: unknown keys, wrong types, and text in place of `true` or `false` are errors.
+- `--fields` with an unknown field, and `list` or `search` with an unknown shelf or category, say so. They used to print empty results.
+- `list` and `install` print one line for each skill. `info` has the details.
+- `add` is the one command that puts a skill in your library. `add --copy` keeps the files there, also for a skill from GitHub. `catalog` and `vendor` still work.
+- `add` asks only for what is missing, and says exactly which value is wrong.
+- Editing a library writes only what changed in `skills.json`. The first edit used to rewrite nearly every entry.
+- `help --json` says the same in far less text.
+- The library has 211 skills. Emil Kowalski merged six of his into `emil-design-eng` and `improve-animations`, and marketing-cli merged ten of its own and added `marketing-setup` and `marketing-teardown`. The descriptions of all marketing skills are current again.
+- The license of `doc-coauthoring` is recorded as "Not stated", because its author states none.
+
+### Added
+- `install`, `uninstall` and `sync` take several names, as in `install pdf docx`.
+- `uninstall owner/repo` removes everything that came from a repository, for all agents. It asks first. Thanks to bgeesaman.
+- `--agent` takes several agents, as in `--agent claude,codex`, and `all`. Thanks to maheshrijal.
+- `--agent windsurf`, thanks to g594xz, and `--agent qwen`, thanks to modten. Skills in OpenCode's newer `skills` folder are found too.
+- `validate --sources` confirms that every upstream skill in your library still exists, and says where a missing one went.
+- A library can say where a skill moved. `install animate` now answers that it is part of `emil-design-eng`, and `info`, `check`, `sync` and shared libraries know it too.
+- `install --ref` installs a branch, a tag or a commit.
+- `--json` output of `install`, `uninstall` and `sync` lists the result for each skill and folder.
+- `uninstall --all`, `check --agent`, and filters, fields and paging for `list --installed`.
+- `validate` takes the name of a skill, and `build-docs` and `add` work in this repository.
+- The key list in the browser, on `?`, can run what it lists.
+
+### Security
+- A skill that another tool installed is no longer taken for one of ours and replaced, also when that tool left a `.skill-meta.json`.
+- Taking a skill out of a library deletes only its own folder. A wrong `path` in `skills.json` could delete the whole library.
+- Control codes in descriptions and skill files no longer reach your terminal.
+- The browser's warning about prompt injection also catches lines with invisible characters in them.
+- Links in a skill open only when they lead to a web or mail address.
+- A paste can no longer choose from a menu in the browser, and holding Enter can no longer install a skill.
+
+### Fixed
+
+Installing and updating
+- `--list` never installs or adds. It did when you gave it the name of a skill or a collection.
+- `owner/repo@skill` installs that one skill from a shared library too. It installed all of them.
+- Repositories with a dot in their name, such as `vercel/next.js`, work. So do `../folder`, addresses copied from GitHub that end in a slash or in `SKILL.md`, and branches with a slash.
+- Skills from a library in a subfolder can be updated.
+- A skill that moved inside its repository is found again by `sync`.
+- Skills installed from this library before their entry pointed to the author can be updated.
+- A folder that cannot be written no longer stops the install for the other agents.
+- A missing branch, a missing repository and missing access each give their own message, without the raw Git command.
+- `check` says when it could not compare a skill, and no longer calls one changed because its scripts were run.
+- A skill named twice is installed once.
+- A colon in a description no longer hides a skill's name and description.
+- What a stopped install or update left behind is repaired on the next run.
+- A broken link in a skills folder can be uninstalled.
+- One wrong dependency in a library no longer stops every other install.
+- `doctor` names the broken folders, and leaves Codex's own `.system` folder out.
+
+Finding and reading
+- `search "code review"` finds `code-review`. Words may come in any order.
+- `--tags` finds tags with capitals.
+- "Did you mean" puts the closest name first.
+- `--limit` and `--offset` also work in text, and numbers such as `10abc` are refused.
+- `info` no longer prints `undefined` for a missing author or license.
+- `preview` says when the files of a skill are missing, in place of calling the skill unknown.
+
+Your own library
+- Several commands at once no longer lose each other's entries, and an edit that fails halfway changes nothing.
+- A `README.md` without our markers no longer blocks every edit, and a `WORK_AREAS.md` you wrote yourself is no longer replaced.
+- `import` keeps the author and the source of other people's skills. It recorded them as yours.
+- Folder names on your computer no longer end up in the files you publish.
+- `add` keeps `--feature`, `--verify` and `--last-verified` for skills from this library, and points copies kept here at the right folder. `--last-verified` takes only a date.
+- `curate --remove --dry-run` works without `--yes`. A dry run also finds what the real run would refuse.
+- Removing a skill that was imported in place keeps your folder.
+- `import --auto-classify` no longer sorts a skill by letters inside other words.
+- `curate review` shows what `import` marked for review, and gives a list with `--format json`.
+- `validate` finds collections with missing skills, and reports a missing README like any other problem.
+- The 50 MB limit counts the whole skill. It was counted for each folder.
+- Library names with `#`, accents or other scripts work.
+- "1 skill" is no longer "1 skills".
+
+Browser
+- `r` tries the page you are looking at again. It could install a skill that had failed before.
+- `q` and a click beside "Leave without saving?" keep the form.
+- A `skills.json` with a mistake in it no longer ends the browser.
+- What failed after you left the browser is reported.
+- "Update all" keeps the copies of one skill apart, and an open skill shows its new text after an update.
+- Undo puts back the same skill, from the same source and version.
+- Reading a repository can be canceled and tried again, and its list no longer opens while you type.
+- Copies for every agent are shown, compared, updated and removed, not only those for Claude Code.
+- Esc, `ctrl+l`, tab and finished installs no longer take you to another skill.
+- Tables, links and code in a skill are drawn as they should be, and no line starts with a stray comma.
+- Text is readable on every background, and everything you can click answers to the pointer.
+- The first picture no longer flashes in the wrong colors.
+
+For agents and programs
+- Every failure is in `errors`. Some commands exited with 1 and an empty list.
+- `mcp` finds the open browser when it was started with another `TMPDIR`, which is how many apps start it. It says when something was refused, and stops waiting after a time.
+- An agent sees open dialogs, can put a shelf back, and long text no longer freezes the browser.
+- `config` checks its values, saves all of them or none, and takes `--format`.
+
+Skills in this repository
+- `database-design` no longer creates an index concurrently inside a transaction, which PostgreSQL refuses. Two more examples there failed and are fixed. Thanks to jimwellh.
+- `llm-application-dev` no longer uses `gpt-4`, which OpenAI has shut down.
+- Two links in `best-practices` lead somewhere.
+- `share-a-library` makes a private repository unless you ask for a public one.
+- The guides for libraries no longer tell you to run `build-docs` after every change.
+
 ## [5.2.0] - 2026-12-21
 
 ### Added

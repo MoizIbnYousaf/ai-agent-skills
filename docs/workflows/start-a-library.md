@@ -9,11 +9,10 @@ Full handoff: [FOR_YOUR_AGENT.md](../../FOR_YOUR_AGENT.md)
 ```text
 Set up a small managed skills library for me with `ai-agent-skills`.
 
-Use this repo for reference if you need docs or examples:
-https://github.com/MoizIbnYousaf/Ai-Agent-Skills
-https://github.com/MoizIbnYousaf/Ai-Agent-Skills/blob/main/FOR_YOUR_AGENT.md
+Read this first and follow it:
+https://raw.githubusercontent.com/MoizIbnYousaf/Ai-Agent-Skills/main/FOR_YOUR_AGENT.md
 
-Use `init-library`, `import`, `add`, `install`, `sync`, and `build-docs`.
+Use `init-library`, `import`, `add`, `curate`, `install`, and `sync`.
 Use the CLI with `npx`. Do not ask me to open the repo or link you to anything else.
 Do not hand-edit files if the command already exists.
 Create a new folder called `my-skills-library` with `npx ai-agent-skills init-library my-skills-library`, unless I clearly ask for a different name.
@@ -33,7 +32,7 @@ npx ai-agent-skills add frontend-design --area frontend --branch Implementation 
 npx ai-agent-skills add anthropics/skills --skill webapp-testing --area workflow --branch Testing --why "I want browser-level checks in this library."
 npx ai-agent-skills install frontend-design -p
 npx ai-agent-skills sync frontend-design -p
-npx ai-agent-skills build-docs
+npx ai-agent-skills validate
 ```
 
 To bootstrap an existing flat repo of skills in place:
@@ -60,3 +59,5 @@ The default workspace starts with five shelves:
 - `agent-engineering`
 
 Run `list`, `search`, `collections`, and `browse` from inside the workspace to read your library instead of the bundled one. In `browse`, press `:` to add skills and `c` to edit one.
+
+Every change also rebuilds `README.md` and `WORK_AREAS.md`. Run `build-docs` only after you edited `skills.json` by hand.

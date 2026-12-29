@@ -1,83 +1,16 @@
-# Contributing to AI Agent Skills
+# Contributing
 
-This repo is curated.
+Bug reports and fixes are welcome. Say what you ran, what you expected and what happened, with the version (`npx ai-agent-skills version`) and your system. [AGENTS.md](./AGENTS.md) explains the code and the checks a change has to pass.
 
-Most of the library is sourced from other repos, so attribution and provenance matter as much as the skill itself.
+New skills are usually turned down. This is a set of skills I like, so read [CURATION.md](./CURATION.md) before you suggest one. If it fits:
 
-Before you open a PR, read [CURATION.md](./CURATION.md).
+1. Open an issue first and say why the skill belongs here.
+2. Add one entry to the catalog, and no copied files. The skill installs from its author's repository.
 
-## Good Additions
+   ```bash
+   npx ai-agent-skills add <owner>/<repo> --skill <name> --area <shelf> --branch <group> --why "<what it adds here>"
+   ```
 
-A skill is a good fit when it is:
+3. Keep the author, the source and the license as the author states them.
 
-- clear about what it does and when to use it
-- reusable in real workflows
-- strong enough to beat a generic prompt
-- well-structured and easy for an agent to follow
-- properly attributed
-
-If a skill is fine but does not add much, I would rather leave it out.
-
-## Requirements
-
-1. The skill must follow the [Agent Skills specification](https://agentskills.io/specification).
-2. `SKILL.md` must include valid YAML frontmatter with `name` and `description`.
-3. The skill name must be lowercase with hyphens only, for example `my-skill`.
-4. The skill should actually work and provide value.
-5. Your PR should explain why this deserves a place in the library.
-
-## Process
-
-1. Fork the repo.
-2. Add the skill folder at `skills/<skill-name>/`.
-3. Add or update the `skills.json` entry, including the right `workArea` and `branch`.
-4. Keep the source repo, `sourceUrl`, and attribution clean.
-5. Set the right trust level and sync mode. Most additions should start as `listed` and either `mirror` or `snapshot`.
-6. Make sure the work area and tags are clean. Put the skill in a collection only if it clearly belongs on one of the shorter CLI shelves.
-7. Run `npm test` and `npm run lint`.
-8. Open a PR with a short explanation of why it belongs.
-
-## Categories
-
-Use one of these:
-
-- `development`
-- `document`
-- `creative`
-- `business`
-- `productivity`
-
-## Collections
-
-These are the top-level shelves:
-
-- `my-picks`
-- `build-apps`
-- `build-systems`
-- `test-and-debug`
-- `docs-and-research`
-
-Not every skill needs one. If tags and search do the job, say that in the PR.
-
-## Review Bar
-
-I review submissions for:
-
-- usefulness
-- clarity
-- overlap with existing skills
-- source quality and provenance
-- attribution and licensing
-- overall fit with the repo
-
-## Updating Existing Skills
-
-If you are improving a skill that is already here:
-
-1. Keep attribution intact unless ownership has clearly changed.
-2. Explain what you changed and why it is better.
-3. Say whether it belongs on a top-level shelf, should become featured, or should become verified.
-
-## Questions
-
-If you are not sure whether something belongs, open an issue first. That is usually faster.
+You do not need to be in this library for people to install your skills. `npx ai-agent-skills install <owner>/<repo>` works with any public repository, and `init-library` makes a library of your own.
