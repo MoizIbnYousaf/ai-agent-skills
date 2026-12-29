@@ -1,0 +1,29 @@
+namespace skills.browser
+
+priv fn named(names: Vec<str>) -> Vec<Skill> { [Skill { name: n.clone(), is_featured: n == "pdf" } for n in names] }
+
+test "the browser opens on the bookcase, at the first featured skill" {
+    let s = opened(Library { skills: named(["ads", "pdf", "seo"]) }, Start {})
+    assert s.mode == .Home
+    assert s.home.book == .Some("pdf")
+    assert s.home.stop == .Books
+}
+
+test "an empty library opens as a list, as there are no books" {
+    let s = opened(Library {}, Start {})
+    assert s.mode == .List
+    assert s.home.book.is_none()
+}
+
+test "spaces alone are no search" {
+    let s = opened(Library {}, Start {})
+    s.search.text = "  "
+    assert !s.is_searching()
+    s.search.text = " a"
+    assert s.is_searching()
+}
+
+test "a program may only look around" {
+    let looks = [a for a in Action.values() if a.looks()]
+    assert looks == [.Left, .Right, .Up, .Down, .PageUp, .PageDown, .First, .Last, .ToList, .Open, .Back, .Search, .NextShelf, .PreviousShelf, .Help]
+}

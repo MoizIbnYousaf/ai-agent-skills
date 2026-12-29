@@ -1,0 +1,131 @@
+/// The library that is open, as the browser shows it: read once, and again when it may have changed.
+namespace skills.browser
+
+pub struct Library {
+    pub title: str = ""
+    /// A library of the person's own, and not the one that came with this program.
+    pub is_workspace: bool = false
+    pub can_edit: bool = false
+    /// The best first.
+    pub skills: Vec<Skill> = []
+    /// The shelves: first the ones that `skills.json` lists, then the ones that only skills name.
+    pub areas: Vec<Area> = []
+    /// The sets with at least one skill.
+    pub sets: Vec<SkillSet> = []
+    /// The one with the most skills first.
+    pub sources: Vec<Source> = []
+    /// Says whether anything was changed since, by another program.
+    pub stamp: str = ""
+}
+
+@derive(Copy, Eq, Show, std.Variants)
+pub enum Trust { Listed, Reviewed, Verified }
+
+/// How a skill came into the library.
+@derive(Copy, Eq, Show, std.Variants)
+pub enum Origin { Live, Mirror, Snapshot, Adapted, Authored }
+
+/// Everything that a page, a row or a book says about one skill. What is not known is empty.
+pub struct Skill {
+    pub name: str
+    pub description: str = ""
+    pub why: str = ""
+    pub notes: str = ""
+    /// The shelf, and the heading on it.
+    pub area: str = ""
+    pub area_title: str = ""
+    pub branch: str = ""
+    pub branch_title: str = ""
+    /// `owner/repo`, its name for people, and its page.
+    pub source: str = ""
+    pub source_title: str = ""
+    pub source_url: str = ""
+    pub origin: Option<Origin> = .None
+    pub license: str = ""
+    pub trust: Trust = .Listed
+    /// Days as they are in `skills.json`, like `2026-03-13`.
+    pub verified_on: str = ""
+    pub added_on: str = ""
+    pub is_featured: bool = false
+    pub tags: Vec<str> = []
+    pub labels: Vec<str> = []
+    /// The titles of the skills that it needs, and of the sets that it is in.
+    pub needs_titles: Vec<str> = []
+    pub set_titles: Vec<str> = []
+    /// Every copy of it on this computer.
+    pub copies: Vec<InstalledCopy> = []
+    /// Where its files are on this computer. Without one they come from the web.
+    pub folder: Option<str> = .None
+    /// The folder is a copy that the person installed, and not the library's own.
+    pub is_folder_installed: bool = false
+}
+
+pub struct Area {
+    pub id: str
+    pub title: str
+    pub description: str = ""
+    /// Skills name it, and `skills.json` does not list it.
+    pub is_unlisted: bool = false
+    pub branches: Vec<Branch> = []
+}
+
+pub struct Branch {
+    pub id: str
+    pub title: str
+    /// Names, the best first.
+    pub skills: Vec<str> = []
+}
+
+pub struct SkillSet {
+    pub id: str
+    pub title: str
+    pub description: str = ""
+    /// Names, in the order of the set.
+    pub skills: Vec<str> = []
+}
+
+pub struct Source { pub slug: str, pub title: str, pub skills: u64 }
+
+/// A place that a skill can be installed to.
+@derive(Eq, Show)
+pub enum Place { EveryProject, ThisProject, For { agent: str } }
+
+/// One copy of a skill on this computer.
+@derive(Eq, Show)
+pub struct InstalledCopy {
+    pub skill: str
+    pub place: Place
+    /// The whole path, and the way that people write it.
+    pub folder: str
+    pub short_folder: str = ""
+    /// This program put it there, so it may also change and remove it.
+    pub is_ours: bool = false
+    pub is_link: bool = false
+    /// The words after `install` that bring the same skill back.
+    pub source: Vec<str> = []
+}
+
+pub fn Library.at(l: Library, name: str) -> Option<u64> { l.skills.find_index({ s => s.name == name }) }
+
+pub fn Library.skill(l: Library, name: str) -> Option<view Skill> {
+    let .Some(at) = l.at(name) else { return .None }
+    l.skills.get_view(at)
+}
+
+pub fn Library.area(l: Library, id: str) -> Option<view Area> {
+    let .Some(at) = l.areas.find_index({ a => a.id == id }) else { return .None }
+    l.areas.get_view(at)
+}
+
+pub fn Library.set(l: Library, id: str) -> Option<view SkillSet> {
+    let .Some(at) = l.sets.find_index({ s => s.id == id }) else { return .None }
+    l.sets.get_view(at)
+}
+
+/// The place of a shelf among all of them, which gives it its color.
+pub fn Library.hue(l: Library, area: str) -> u64 { l.areas.find_index({ a => a.id == area }) ?? 0 }
+
+pub fn Skill.is_installed(s: Skill) -> bool { !s.copies.is_empty() }
+
+/// Whether this program may update or remove a copy of it.
+pub fn Skill.is_ours(s: Skill) -> bool { s.copies.any({ c => c.is_ours }) }

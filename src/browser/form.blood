@@ -1,0 +1,71 @@
+/// The form for one entry of a library.
+namespace skills.browser
+
+pub struct Form {
+    pub purpose: Purpose
+    pub fields: Vec<FormField>
+    pub buttons: Vec<FormButton>
+    /// What has the keys: a field, or after the last field a button.
+    pub at: u64 = 0
+    pub scroll: Scroll = Scroll {}
+}
+
+@derive(Eq, Show)
+pub enum Purpose {
+    Edit { skill: str }
+    /// From the collection that comes with this program. The form also asks for the name.
+    AddFromCollection
+    AddFound { repository: str, skill: str }
+}
+
+/// Everything that a library says about a skill, in the order of the form.
+@derive(Copy, Eq, Show, std.Variants)
+pub enum Fact { Name, Shelf, Group, Why, Description, Tags, Labels, Trust, Featured, Notes }
+
+pub struct FormField {
+    pub fact: Fact
+    pub answer: Answer
+    /// What it was when the form opened. Only what differs is saved.
+    pub before: str = ""
+    /// Why it cannot be saved like this.
+    pub error: str = ""
+}
+
+pub enum Answer {
+    Text(Field)
+    /// Chosen from a list that opens over the form.
+    Select { options: Vec<FormOption>, at: Option<u64>, list: Option<OpenList> }
+    /// Chosen from a few that stand beside each other.
+    OneOf { options: Vec<FormOption>, at: u64 }
+    Switch { is_on: bool }
+}
+
+pub struct FormOption { pub value: str, pub label: str, pub note: str = "" }
+
+/// The list of a select while it is open. `at` is the row that Enter takes.
+pub struct OpenList { pub at: u64 = 0, pub scroll: Scroll = Scroll {}, pub typed: Typed = Typed {} }
+
+@derive(Copy, Eq, Show)
+pub enum FormButton { Save, Add, RemoveFromLibrary }
+
+/// The answer as `skills.json` has it.
+pub fn Answer.text(a: Answer) -> str {
+    match a {
+        .Text(field) => field.text.clone()
+        .Select { options, at, .. } => match at { .Some(i) => options[i].value.clone(), .None => "" }
+        .OneOf { options, at } => options[at].value.clone()
+        .Switch { is_on } => if is_on { "yes" } else { "no" }
+    }
+}
+
+pub fn Form.is_changed(f: Form) -> bool { f.fields.any({ field => field.answer.text() != field.before }) }
+
+/// Whether closing it would lose something that was typed or ticked.
+pub fn Body.is_changed(b: Body) -> bool {
+    match b {
+        .Menu(_) => false
+        .Boxes(boxes) => boxes.rows.any({ row => row.is_checked })
+        .Form(form) => form.is_changed()
+        .Line(line) => !line.field.text.trim().is_empty()
+    }
+}

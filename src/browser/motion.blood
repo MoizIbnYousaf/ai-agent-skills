@@ -1,0 +1,15 @@
+/// What moves on the screen: a number on its way from one value to another.
+namespace skills.browser
+
+@derive(Copy, Eq, Show)
+pub enum Curve { Straight, SlowEnd, SlowEnds }
+
+@derive(Copy, Show)
+pub struct Move {
+    pub from: f64 = 1.0
+    pub to: f64 = 1.0
+    /// When it started, and how long it takes, in milliseconds.
+    pub began: u64 = 0
+    pub takes: u64 = 0
+    pub curve: Curve = .SlowEnd
+}

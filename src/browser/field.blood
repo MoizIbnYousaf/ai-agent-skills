@@ -1,0 +1,10 @@
+/// Text that a person types, on one row or on several.
+namespace skills.browser
+
+pub struct Field {
+    pub text: str = ""
+    /// Where the cursor is, in bytes from the start.
+    pub caret: u64 = 0
+    /// Enter leaves it, and `ctrl+j` starts a new line.
+    pub is_tall: bool = false
+}

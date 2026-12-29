@@ -1,0 +1,68 @@
+/// Which rows of something longer than its place are in view.
+namespace skills.browser
+
+@derive(Copy, Eq, Show)
+pub struct Scroll {
+    /// The first row in view.
+    pub at: i64 = 0
+    pub rows: i64 = 0
+    pub total: i64 = 0
+}
+
+/// Where the thumb of a scroll bar is, counted from the top of the bar.
+@derive(Copy, Eq, Show)
+pub struct Thumb { pub at: i64, pub rows: i64 }
+
+/// The rows that stay in view around the chosen one.
+const CONTEXT: i64 = 2
+
+/// The furthest that it can scroll. At 0 everything is in view.
+pub fn Scroll.last(s: Scroll) -> i64 { most(0, s.total - s.rows) }
+
+pub fn Scroll.go(mut s: Scroll, to: i64) { s.at = within(to, 0, s.last()) }
+pub fn Scroll.by(mut s: Scroll, step: i64) { s.go(s.at + step) }
+
+/// Takes in how much there is now, and how much of it fits.
+pub fn Scroll.fit(mut s: Scroll, rows: i64, total: i64) {
+    s.rows = most(0, rows)
+    s.total = most(0, total)
+    s.go(s.at)
+}
+
+/// Moves just enough to have row `row` in view, with some rows around it.
+pub fn Scroll.show(mut s: Scroll, row: i64) {
+    let around = most(0, least(CONTEXT, (s.rows - 1) / 2))
+    s.go(most(row - s.rows + 1 + around, least(s.at, row - around)))
+}
+
+/// Moves just enough to have all of the `count` rows from `row` on in view.
+pub fn Scroll.show_all(mut s: Scroll, row: i64, count: i64) { s.go(most(row + count - s.rows, least(s.at, row))) }
+
+/// How far it is, for a person. Nothing at the top.
+pub fn Scroll.words(s: Scroll) -> str {
+    if s.last() == 0 || s.at <= 0 { return "" }
+    if s.at >= s.last() { return "End" }
+    "${within(rounded(s.at * 100, s.last()), 1, 99)}%"
+}
+
+/// `a / b` to the nearest whole number, halves up.
+pub fn rounded(a: i64, b: i64) -> i64 { (2 * a + b) / (2 * b) }
+
+pub fn Scroll.thumb(s: Scroll) -> Option<Thumb> {
+    if s.rows < 1 || s.last() == 0 { return .None }
+    let rows = most(1, rounded(s.rows * s.rows, s.total))
+    .Some(Thumb { at: rounded((s.rows - rows) * s.at, s.last()), rows })
+}
+
+/// Where on the thumb a press at `row` of the bar takes hold. Beside the thumb it takes the middle, which then jumps
+/// to the pointer.
+pub fn Scroll.grab(s: Scroll, row: i64) -> i64 {
+    let .Some(thumb) = s.thumb() else { return 0 }
+    if row >= thumb.at && row < thumb.at + thumb.rows { row - thumb.at } else { thumb.rows / 2 }
+}
+
+/// Follows the pointer to `row` of the bar, held at `grab`.
+pub fn Scroll.drag(mut s: Scroll, row: i64, grab: i64) {
+    let .Some(thumb) = s.thumb() else { return }
+    s.go(rounded(most(0, row - grab) * s.last(), most(1, s.rows - thumb.rows)))
+}

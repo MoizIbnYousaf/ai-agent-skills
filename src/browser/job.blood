@@ -1,0 +1,109 @@
+/// The work outside the screen, one job after another, and what the footer says about it.
+namespace skills.browser
+
+pub struct Jobs {
+    /// The first one runs, and the others wait.
+    pub queue: Vec<Job> = []
+    /// The number of the next job.
+    pub next_id: u64 = 1
+    /// What failed or was stopped last, with only the steps that are left. Gone when a later job works, and when its
+    /// offer is closed or runs out.
+    pub retry: Option<Job> = .None
+    /// The copy that was removed last.
+    pub undo: Option<InstalledCopy> = .None
+    pub notice: Option<Notice> = .None
+    /// What happened during the whole visit, to print when the browser closes.
+    pub finished: Vec<Notice> = []
+}
+
+pub struct Job {
+    pub id: u64
+    pub task: Task
+    /// Run in this order. Most jobs have one.
+    pub steps: Vec<Step>
+    /// Empty while it waits.
+    pub started_at: Option<u64> = .None
+    pub is_canceled: bool = false
+    /// The dialogs that it came from, to go back to when it fails. A form that was filled in is among them.
+    pub dialogs: Vec<Dialog> = []
+}
+
+@derive(Eq, Show)
+pub enum Task {
+    /// `places` has more than one for several agents.
+    Install { wanted: Wanted, places: Vec<Place> }
+    /// One skill in all its places, or everything that differs from its source.
+    Update { skills: Vec<str> }
+    Remove { copy: InstalledCopy }
+    PutBack { copy: InstalledCopy }
+    ReadRepository { repository: str }
+    /// A change to `skills.json`. `done` is what to say, and `skill` the one to go to.
+    Save { done: str, skill: Option<str> }
+}
+
+/// One command of this program.
+pub struct Step {
+    /// The skill whose book moves, and the folder that changes.
+    pub skill: str = ""
+    pub place: Option<Place> = .None
+    pub command: Vec<str>
+    pub outcome: Outcome = .Waiting
+}
+
+@derive(Eq, Show)
+pub enum Outcome { Waiting, Worked, Failed { reason: str } }
+
+/// A line in the footer for a few seconds.
+@derive(Eq, Show)
+pub struct Notice {
+    pub tone: Tone
+    pub text: str
+    /// What can be done about it.
+    pub offer: Option<Action> = .None
+    pub until: u64 = 0
+}
+
+@derive(Copy, Eq, Show)
+pub enum Tone { Good, Bad }
+
+/// How the installed copies compare with their source.
+pub struct Comparison {
+    pub running: Option<Comparing> = .None
+    /// Empty until the first comparison ends.
+    pub copies: Option<Vec<Compared>> = .None
+    /// When to start by itself, after a moment on the shelf with the installed skills.
+    pub due_at: Option<u64> = .None
+    /// Then it starts only when it is asked for.
+    pub was_stopped: bool = false
+}
+
+@derive(Copy)
+pub struct Comparing { pub started_at: u64, pub skills: u64, pub is_canceled: bool = false }
+
+/// One copy. A skill can be the same in one place and differ in another.
+@derive(Eq, Show)
+pub struct Compared { pub skill: str, pub place: Place, pub folder: str, pub status: CopyStatus }
+
+@derive(Eq, Show)
+pub enum CopyStatus {
+    Same
+    Differs
+    /// It was not installed by this program, which does not know where it came from.
+    NotOurs
+    Unknown { reason: str }
+}
+
+/// The job that runs now.
+pub fn Jobs.running(j: Jobs) -> Option<view Job> { j.queue.get_view(0) }
+
+pub fn Jobs.waiting(j: Jobs) -> u64 { if j.queue.is_empty() { 0 } else { j.queue.len() - 1 } }
+
+/// Whether it can be stopped halfway. A change to the library is one small step, and cannot.
+pub fn Task.can_cancel(t: Task) -> bool {
+    match t {
+        .Save { .. } => false
+        .Install { .. } | .Update { .. } | .Remove { .. } | .PutBack { .. } | .ReadRepository { .. } => true
+    }
+}
+
+pub fn Job.steps_done(j: Job) -> u64 { j.steps.filter({ s => s.outcome != .Waiting }).len() }

@@ -1,0 +1,37 @@
+/// Places on the screen, in cells from the top left corner.
+namespace skills.browser
+
+@derive(Copy, Eq, Show)
+pub struct Rect { pub x: i64 = 0, pub y: i64 = 0, pub w: i64 = 0, pub h: i64 = 0 }
+
+pub fn most(a: i64, b: i64) -> i64 { if a > b { a } else { b } }
+pub fn least(a: i64, b: i64) -> i64 { if a < b { a } else { b } }
+
+/// `n`, but not below `low` and not above `high`. Where `high` is below `low`, `low` counts.
+pub fn within(n: i64, low: i64, high: i64) -> i64 { most(low, least(n, high)) }
+
+pub fn Rect.right(r: Rect) -> i64 { r.x + r.w }
+pub fn Rect.bottom(r: Rect) -> i64 { r.y + r.h }
+pub fn Rect.is_empty(r: Rect) -> bool { r.w < 1 || r.h < 1 }
+pub fn Rect.has(r: Rect, x: i64, y: i64) -> bool { x >= r.x && x < r.right() && y >= r.y && y < r.bottom() }
+
+/// `r` without `rows` at its top and bottom and `columns` at its sides.
+pub fn Rect.inset(r: Rect, rows: i64, columns: i64) -> Rect {
+    Rect { x: r.x + least(columns, r.w), y: r.y + least(rows, r.h), w: most(0, r.w - 2 * columns), h: most(0, r.h - 2 * rows) }
+}
+
+/// Row `at` of `r`, counted from its top.
+pub fn Rect.row(r: Rect, at: i64) -> Rect { Rect { x: r.x, y: r.y + at, w: r.w, h: if at < r.h { 1 } else { 0 } } }
+
+/// What is left of `r` below its first `rows`.
+pub fn Rect.below(r: Rect, rows: i64) -> Rect { Rect { x: r.x, y: r.y + least(rows, r.h), w: r.w, h: most(0, r.h - rows) } }
+
+/// What is left of `r` after its first `columns`.
+pub fn Rect.after(r: Rect, columns: i64) -> Rect { Rect { x: r.x + least(columns, r.w), y: r.y, w: most(0, r.w - columns), h: r.h } }
+
+/// The part of `r` that is also in `other`.
+pub fn Rect.cut(r: Rect, other: Rect) -> Rect {
+    let x = most(r.x, other.x)
+    let y = most(r.y, other.y)
+    Rect { x, y, w: most(0, least(r.right(), other.right()) - x), h: most(0, least(r.bottom(), other.bottom()) - y) }
+}

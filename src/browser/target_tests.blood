@@ -1,0 +1,23 @@
+namespace skills.browser
+
+test "the place drawn last is on top, and the wheel goes past the ones without it" {
+    let screen = Rect { w: 40, h: 12 }
+    let hits: Vec<Hit> = [
+        Hit { area: screen, target: .Nothing, wheel: .Some(.List) },
+        Hit { area: Rect { x: 2, y: 3, w: 10, h: 1 }, target: .Row { skill: "pdf" } },
+        Hit { area: Rect { x: 2, y: 3, w: 2, h: 1 }, target: .PickBox { skill: "pdf" } },
+    ]
+    assert hit_at(hits, 3, 3) is .Some(h) && h.target == .PickBox { skill: "pdf" }
+    assert hit_at(hits, 4, 3) is .Some(h) && h.target == .Row { skill: "pdf" }
+    assert hit_at(hits, 12, 3) is .Some(h) && h.target == .Nothing
+    assert hit_at(hits, 40, 3).is_none()
+    assert wheel_at(hits, 3, 3) == .Some(.List)
+}
+
+test "the row, its box and the book of a skill light up together" {
+    let row: Target = .Row { skill: "pdf" }
+    let box_: Target = .PickBox { skill: "pdf" }
+    assert row.skill() == box_.skill()
+    let footer: Target = .Hint { action: .Install }
+    assert footer.skill().is_none()
+}

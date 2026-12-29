@@ -1,0 +1,223 @@
+/// Everything the browser knows. A key, a click, a reply or the clock changes it, `draw` shows it, and `effects` is what
+/// should happen outside. Nothing of it is saved: every visit begins fresh.
+namespace skills.browser
+
+pub struct State {
+    pub library: Library
+    pub start: Start = Start {}
+    /// What the filters find. Worked out again when they or the library change.
+    pub found: Found = Found {}
+    pub mode: Mode = .Home
+    /// The words to search for, as they are typed.
+    pub search: Field = Field {}
+    pub shelf: Shelf = .All
+    pub set: Option<str> = .None
+    pub home: Home = Home {}
+    pub list: ListPane = ListPane {}
+    pub page: PagePane = PagePane {}
+    pub picks: Picks = Picks {}
+    pub dialogs: Dialogs = Dialogs {}
+    pub help: Option<Help> = .None
+    pub jobs: Jobs = Jobs {}
+    pub comparison: Comparison = Comparison {}
+    pub pointer: Pointer = Pointer {}
+    pub moves: Moves = Moves {}
+    pub window: Window = Window {}
+    /// The time of this frame, in milliseconds.
+    pub now: u64 = 0
+    pub leaving: Option<Leaving> = .None
+    /// The screen has to be drawn again.
+    pub is_stale: bool = true
+    pub effects: Vec<Effect> = []
+}
+
+/// What the command line asked for.
+pub struct Start {
+    /// Installs go to this agent, and not to one of the two scopes.
+    pub agent: Option<str> = .None
+    /// The scope to offer first.
+    pub is_for_project: bool = false
+    /// Things may move. Not over SSH, and not when the person switched it off.
+    pub may_move: bool = false
+}
+
+/// What the keys belong to while no dialog is open.
+@derive(Copy, Eq, Show, std.Variants)
+pub enum Mode {
+    /// The bookcase.
+    Home
+    /// The search box above the list.
+    Search
+    List
+    /// One skill is open.
+    Skill
+}
+
+/// The shelves that the list can show.
+@derive(Eq, Show)
+pub enum Shelf { All, Area { id: str }, Installed }
+
+@derive(Eq, Show)
+pub struct Filter { pub query: str = "", pub shelf: Shelf = .All, pub set: Option<str> = .None }
+
+/// Places in `library.skills`, except `everywhere`.
+pub struct Found {
+    pub rows: Vec<ListRow> = []
+    /// The skills of the rows, in the same order.
+    pub skills: Vec<u64> = []
+    /// What the words and the set find on every shelf, in the order of the library. These books are lit.
+    pub lit: Vec<u64> = []
+    /// Each filter above the list, and how many skills it has now.
+    pub shelves: Vec<ShelfCount> = []
+    /// How many the words alone find.
+    pub everywhere: u64 = 0
+    /// No skill has the words, and these have their letters in the name.
+    pub is_loose: bool = false
+}
+
+@derive(Eq, Show)
+pub enum ListRow { Heading { title: str, count: u64, area: Option<str> }, Gap, Skill { at: u64 } }
+
+pub struct ShelfCount { pub shelf: Shelf, pub title: str, pub count: u64 }
+
+/// The bookcase. A shelf that is out stays out during a search and while the list is shown, and is there again after.
+pub struct Home {
+    pub stop: Stop = .Books
+    /// The chosen book. Another one stands in for it while this one is not lit.
+    pub book: Option<str> = .None
+    pub is_shelf_out: bool = false
+    /// The results under the books during a search.
+    pub results: Scroll = Scroll {}
+}
+
+/// What the arrows are on.
+@derive(Eq, Show)
+pub enum Stop { Books, Shelf { id: str }, Sets }
+
+@derive(Copy)
+pub struct ListPane {
+    /// The chosen one of `found.skills`.
+    pub at: u64 = 0
+    pub scroll: Scroll = Scroll {}
+    /// A width set by hand.
+    pub columns: Option<i64> = .None
+}
+
+/// The page about the skill that is on.
+pub struct PagePane {
+    pub scroll: Scroll = Scroll {}
+    /// Set by hand for every skill. Without it the height of the window decides.
+    pub is_folded: Option<bool> = .None
+    pub reader: Reader = Reader {}
+    /// The skills that links led away from, the last one at the end.
+    pub trail: Vec<Visit> = []
+    pub files: Map<FileKey, SkillFile> = Map.new()
+    /// By skill and folder. The path of the key is the main file.
+    pub listings: Map<FileKey, Listing> = Map.new()
+    /// When to load the file of the skill that is on. Passing by does not load it.
+    pub load_at: Option<u64> = .None
+}
+
+/// Where the person is in the open skill. The next skill starts anew.
+pub struct Reader {
+    pub skill: str = ""
+    pub path: str = MAIN_FILE
+    pub focus: Focus = .Text
+    /// Where the main file was left.
+    pub main_at: i64 = 0
+    /// The row that is on in the tree of files, its scroll, and the folders that are closed.
+    pub file_row: u64 = 0
+    pub tree: Scroll = Scroll {}
+    pub closed: Vec<str> = []
+}
+
+/// What the arrows and Enter belong to in an open skill. Links are counted from 0 in the order of reading.
+@derive(Copy, Eq, Show)
+pub enum Focus { Text, Link { at: u64 }, Files }
+
+pub struct Visit { pub skill: str, pub filter: Filter, pub led_to: str }
+
+/// The skills chosen to be installed together, in the order that they were chosen.
+pub struct Picks {
+    pub skills: Vec<str> = []
+    /// Where shift with an arrow started, and what was chosen before it.
+    pub anchor: Option<str> = .None
+    pub before: Vec<str> = []
+}
+
+pub struct Dialogs {
+    /// The last one is on the screen. Esc goes back to the one before it.
+    pub open: Vec<Dialog> = []
+    /// What jobs came back with while a dialog was open or something was typed. Each has the dialogs to go back to.
+    pub waiting: Vec<Vec<Dialog>> = []
+}
+
+pub struct Pointer {
+    pub over: Option<Target> = .None
+    /// What is being dragged, and where on it the drag began.
+    pub drag: Option<Drag> = .None
+    /// The terminal has the mouse, to select text with it.
+    pub selects_text: bool = false
+}
+
+@derive(Copy, Eq, Show)
+pub enum Drag { Bar { pane: Pane, area: Rect, grab: i64 }, Divider }
+
+pub struct Moves {
+    /// The books come in when the browser opens.
+    pub arrival: Option<Move> = .None
+    /// How far each book has come up, and how much of it stands during a search. What is missing is at rest.
+    pub raised: Map<str, Move> = Map.new()
+    pub standing: Map<str, Move> = Map.new()
+    /// A shelf comes out or goes back.
+    pub shelf: Option<Move> = .None
+    /// A skill opens out of its place, or goes back to it.
+    pub page: Option<PageMove> = .None
+}
+
+/// `place` is where it comes from, and `from` the part of the browser that this place is on.
+pub struct PageMove { pub open: Move, pub place: Rect, pub from: Mode }
+
+/// The window, and what the last frame put in it.
+pub struct Window {
+    pub columns: i64 = 80
+    pub rows: i64 = 24
+    /// Later clicks look here.
+    pub hits: Vec<Hit> = []
+    /// The links on the page, each with its row.
+    pub links: Vec<PageLink> = []
+    /// Only the start of the description is shown, by hand or for lack of room.
+    pub is_folded: bool = false
+    /// The bookcase has a row with the sets, and this many lines of books in view.
+    pub has_sets: bool = false
+    pub lines_in_view: u64 = 0
+    /// When to look whether the library changed while another window was in front.
+    pub look_again_at: Option<u64> = .None
+}
+
+pub struct PageLink { pub row: i64, pub target: Target }
+
+@derive(Copy, Eq, Show)
+pub enum Leaving { AtOnce, WhenDone }
+
+/// The smallest window with a browser in it.
+pub const LEAST_COLUMNS: i64 = 40
+pub const LEAST_ROWS: i64 = 12
+
+pub fn Window.is_too_small(w: Window) -> bool { w.columns < LEAST_COLUMNS || w.rows < LEAST_ROWS }
+
+/// The browser as it opens. An empty library has no bookcase to show.
+pub fn opened(move library: Library, move start: Start) -> State {
+    let mode: Mode = if library.skills.is_empty() { .List } else { .Home }
+    let book: Option<str> = match library.skills.find_index({ s => s.is_featured }) { .Some(i) => .Some(library.skills[i].name.clone()), .None => .None }
+    State { library, start, mode, home: Home { book } }
+}
+
+pub fn State.filter(s: State) -> Filter { Filter { query: s.search.text.clone(), shelf: s.shelf.clone(), set: s.set.clone() } }
+
+pub fn State.is_searching(s: State) -> bool { !s.search.text.trim().is_empty() }
+
+/// The dialog on the screen.
+pub fn State.dialog(s: State) -> Option<view Dialog> {
+    if s.dialogs.open.is_empty() { .None } else { s.dialogs.open.get_view(s.dialogs.open.len() - 1) }
+}
