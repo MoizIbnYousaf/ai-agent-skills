@@ -1,0 +1,85 @@
+/// What the words, the shelf and the set leave of the library, and the rows of the list.
+namespace skills.browser
+
+/// Works out again what the filters find.
+pub fn State.look(mut s: State) {
+    let found = s.library.find(s.search.text)
+    let on_every_shelf = s.library.in_set(found.hits, s.set, s.is_searching())
+    let lit = [h.at for h in on_every_shelf]
+    lit.sort()
+    s.found = Found { lit, shelves: s.library.counts(on_every_shelf), everywhere: found.hits.len(), is_loose: found.is_loose }
+    for group in s.groups(on_every_shelf.filter({ h => s.library.skills[h.at].is_on(s.shelf) })) { s.found.add(group) }
+}
+
+/// Without words, every skill as it is.
+priv fn Library.find(l: Library, words: str) -> skills.catalog.Found {
+    if !words.trim().is_empty() && l.index is .Some(index) { return index.find(words) }
+    skills.catalog.Found { hits: [skills.catalog.Hit { at, letters: [], reason: .None } for at in 0..l.skills.len()], is_loose: false }
+}
+
+/// The hits in a set. A search keeps its own order, and without one they stand in the order of the set.
+priv fn Library.in_set(l: Library, hits: Vec<skills.catalog.Hit>, set: Option<str>, is_search: bool) -> Vec<skills.catalog.Hit> {
+    let .Some(id) = set else { return hits.clone() }
+    let .Some(wanted) = l.set(id) else { return hits.clone() }
+    if is_search { return hits.filter({ h => wanted.skills.contains(l.skills[h.at].name) }) }
+    let out: Vec<skills.catalog.Hit> = []
+    for name in wanted.skills { if l.at(name) is .Some(at) { out.push(hits[at].clone()) } }
+    out
+}
+
+pub fn Skill.is_on(skill: Skill, shelf: Shelf) -> bool {
+    match shelf { .All => true, .Area { id } => skill.area == id, .Installed => skill.is_installed() }
+}
+
+/// The filters above the list, each with how many of `hits` it has.
+priv fn Library.counts(l: Library, hits: Vec<skills.catalog.Hit>) -> Vec<ShelfCount> {
+    let out = [ShelfCount { shelf: .All, title: "All", count: hits.len() }]
+    for area in l.areas {
+        let shelf: Shelf = .Area { id: area.id.clone() }
+        out.push(ShelfCount { count: l.count_on(hits, shelf), shelf, title: area.title.clone() })
+    }
+    if l.has_installed() { out.push(ShelfCount { shelf: .Installed, title: "Installed", count: l.count_on(hits, .Installed) }) }
+    out
+}
+
+priv fn Library.count_on(l: Library, hits: Vec<skills.catalog.Hit>, shelf: Shelf) -> u64 { hits.filter({ h => l.skills[h.at].is_on(shelf) }).len() }
+
+pub fn Library.has_installed(l: Library) -> bool { l.skills.any({ s => s.is_installed() }) }
+
+/// Skills with a heading of their own.
+priv struct Group { heading: Option<ListRow>, hits: Vec<skills.catalog.Hit> }
+
+/// The groups of the list. A search is ranked and has no headings, a set is one group, and else each group of a shelf,
+/// or each shelf of the library.
+priv fn State.groups(s: State, hits: Vec<skills.catalog.Hit>) -> Vec<Group> {
+    if s.is_searching() { return [Group { heading: .None, hits: hits.clone() }] }
+    if s.set_on() is .Some(set) { return [group(set.title, .None, hits)] }
+    let out: Vec<Group> = []
+    for area in s.library.areas {
+        let own = hits.filter({ h => s.library.skills[h.at].area == area.id })
+        if s.shelf is .Area { .. } {
+            for branch in area.branches { out.push(group(branch.title, .Some(area.id.clone()), own.filter({ h => s.library.skills[h.at].branch == branch.id }))) }
+        } else {
+            out.push(group(area.title, .Some(area.id.clone()), own))
+        }
+    }
+    out
+}
+
+priv fn group(title: str, area: Option<str>, hits: Vec<skills.catalog.Hit>) -> Group {
+    Group { heading: .Some(.Heading { title: title.clone(), count: hits.len(), area: area.clone() }), hits: hits.clone() }
+}
+
+/// Between two groups is a free row, and an empty one is left out.
+priv fn Found.add(mut f: Found, group: Group) {
+    if group.hits.is_empty() { return }
+    if !f.rows.is_empty() { f.rows.push(.Gap) }
+    if group.heading is .Some(heading) { f.rows.push(heading.clone()) }
+    for hit in group.hits {
+        f.rows.push(.Skill { hit: f.hits.len() })
+        f.hits.push(hit.clone())
+    }
+}
+
+/// The row of the list with this one of the hits.
+pub fn Found.row(f: Found, hit: u64) -> u64 { f.rows.find_index({ row => row == (.Skill { hit }) }) ?? 0 }

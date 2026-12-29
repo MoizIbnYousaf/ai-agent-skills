@@ -1,0 +1,48 @@
+/// The names of the keys, as the table of keys, an agent and a scene write them.
+namespace skills.browser
+
+const NAMED_KEYS: [(str, u32); 14] = [
+    ("enter", terminal.KEY_ENTER), ("escape", terminal.KEY_ESCAPE), ("tab", terminal.KEY_TAB), ("space", ' '),
+    ("up", terminal.KEY_UP), ("down", terminal.KEY_DOWN), ("left", terminal.KEY_LEFT), ("right", terminal.KEY_RIGHT),
+    ("home", terminal.KEY_HOME), ("end", terminal.KEY_END), ("pageup", terminal.KEY_PAGE_UP), ("pagedown", terminal.KEY_PAGE_DOWN),
+    ("backspace", terminal.KEY_BACKSPACE), ("delete", terminal.KEY_DELETE),
+]
+
+/// The key with this name: `down`, `shift+tab`, `ctrl+d`, or a character as it is typed, so that `g` and `G` differ.
+pub fn key_named(name: str) -> Option<Key> {
+    let parts = name.split("+")
+    let mods: u8 = 0
+    for held in parts[..(parts.len() - 1)] {
+        mods |= match held { "shift" => terminal.MOD_SHIFT, "ctrl" => terminal.MOD_CTRL, "alt" => terminal.MOD_ALT, _ => return .None }
+    }
+    let last = parts[parts.len() - 1]
+    for (known, code) in NAMED_KEYS { if known == last { return .Some(Key { code, mods }) } }
+    if std.text.char_count(last) != 1 { return .None }
+    .Some(Key { code: std.text.decode_char(last, 0).c, mods })
+}
+
+/// Whether it is the key with this name. A character is compared as it was typed, whatever was held for that.
+pub fn Key.is(k: Key, name: str) -> bool {
+    let .Some(other) = key_named(name) else { return false }
+    if other.mods == 0 && is_letter(other.code) { return k.code == other.code && k.is_typed() }
+    k.code == other.code && k.held() == other.mods
+}
+
+/// Whether it puts a character into a text.
+pub fn Key.is_typed(k: Key) -> bool { is_letter(k.code) && k.held() & ~terminal.MOD_SHIFT == 0 }
+
+/// What was held with it. The locks do not count.
+priv fn Key.held(k: Key) -> u8 { k.mods & (terminal.MOD_SHIFT | terminal.MOD_CTRL | terminal.MOD_ALT) }
+
+const LABELS: [(str, str); 10] = [
+    ("up", "↑"), ("down", "↓"), ("left", "←"), ("right", "→"), ("enter", "⏎"), ("escape", "esc"), ("pageup", "pgup"), ("pagedown", "pgdn"),
+    ("ctrl", "^"), ("shift", "⇧"),
+]
+
+/// A key as the footer writes it: `⏎`, `^l`, `⇧tab`.
+pub fn key_label(name: str) -> str { std.text.join([part_label(part) for part in name.split("+")], "") }
+
+priv fn part_label(part: str) -> str {
+    for (known, label) in LABELS { if known == part { return label.clone() } }
+    part.clone()
+}

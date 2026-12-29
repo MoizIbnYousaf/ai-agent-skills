@@ -52,7 +52,7 @@ pub fn Desk.follow(mut d: Desk, steps: str) fails { skills.core.Problem } {
         let (verb, rest) = if (try step.find(" ")) is .Ok(at) { (step[..at].clone(), step[at + 1..].clone()) } else { (step.clone(), "") }
         match verb {
             "" => ()
-            "press" => for name in rest.split(" ") { d.press(key_named(name)) }
+            "press" => for name in rest.split(" ") { d.press(name) }
             "type" => {
                 d.pass(KEY_TAKES)
                 for c in rest.chars() { d.take(.Key(skills.browser.Key { code: c })) }
@@ -71,7 +71,7 @@ pub fn Desk.follow(mut d: Desk, steps: str) fails { skills.core.Problem } {
             "list" => d.go_to_list()
             "skill" => {
                 d.go_to_list()
-                d.press(key_named("enter"))
+                d.press("enter")
                 d.pass(IDLE)
             }
             _ => fail skills.core.problem("There is no step like $step.")
@@ -79,15 +79,15 @@ pub fn Desk.follow(mut d: Desk, steps: str) fails { skills.core.Problem } {
     }
 }
 
-priv fn Desk.press(mut d: Desk, key: skills.browser.Key) {
+priv fn Desk.press(mut d: Desk, name: str) {
     d.pass(KEY_TAKES)
-    d.take(.Key(key))
+    if skills.browser.key_named(name) is .Some(key) { d.take(.Key(key)) }
 }
 
 priv fn Desk.go_to_list(mut d: Desk) {
-    d.press(key_named("enter"))
-    d.press(key_named("escape"))
-    for _ in 0..d.state.library.areas.len() { if d.state.shelf != .All { d.press(key_named("[")) } }
+    d.press("enter")
+    d.press("escape")
+    for _ in 0..d.state.library.areas.len() { if d.state.shelf != .All { d.press("[") } }
 }
 
 /// The pointer on some words of the screen. Nothing where they are not in view.
@@ -99,32 +99,6 @@ priv fn Desk.point(mut d: Desk, words: str, does: skills.browser.MouseDoes) {
             return
         }
     }
-}
-
-priv fn key_named(name: str) -> skills.browser.Key {
-    let mods: u8 = 0
-    let rest = name.clone()
-    for (start, mod) in [("ctrl+", terminal.MOD_CTRL), ("shift+", terminal.MOD_SHIFT)] {
-        if rest.starts_with(start) {
-            mods |= mod
-            rest = rest[start.len()..].clone()
-        }
-    }
-    let code: u32 = match rest {
-        "enter" => terminal.KEY_ENTER
-        "escape" => terminal.KEY_ESCAPE
-        "tab" => terminal.KEY_TAB
-        "space" => ' '
-        "home" => terminal.KEY_HOME
-        "end" => terminal.KEY_END
-        "left" => terminal.KEY_LEFT
-        "right" => terminal.KEY_RIGHT
-        "up" => terminal.KEY_UP
-        "down" => terminal.KEY_DOWN
-        "pagedown" => terminal.KEY_PAGE_DOWN
-        _ => std.text.decode_char(rest, 0).c
-    }
-    skills.browser.Key { code, mods }
 }
 
 /// What the world outside says. Nothing when the scene is about waiting for it.

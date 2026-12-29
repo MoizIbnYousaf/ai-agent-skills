@@ -1,5 +1,250 @@
-/// Every key of the browser, in one table: what it does, where, and what the footer and the help say about it.
+/// Every key of the browser, in one table: what it does, where, and what the footer and the help say about it. The
+/// first row that is active and has the key wins, and hints and help stand in this order.
 namespace skills.browser
 
+/// The modes that a row is for.
+const HOME: u8 = 1
+const SEARCH: u8 = 2
+const LIST: u8 = 4
+const SKILL: u8 = 8
+const EVERY: u8 = HOME | SEARCH | LIST | SKILL
+
+priv fn Mode.bit(m: Mode) -> u8 { match m { .Home => HOME, .Search => SEARCH, .List => LIST, .Skill => SKILL } }
+
+priv struct Shortcut {
+    does: Action
+    on: u8
+    /// Names with spaces between them. The footer shows the first one.
+    keys: str
+    help: str
+    hint: Word = .None
+    /// In a hint for two arrows, the action of the second one and its key.
+    pair: Option<(Action, str)> = .None
+    when: Need = .Nothing
+}
+
+/// What the footer calls it. Some words depend on what is on.
+priv enum Word {
+    None
+    Is { word: str }
+    /// A copy that somebody else put there is never changed, so only the keys explain that, and no hint offers it.
+    IfOurs { word: str }
+    Install, UpdateAll, Back, Quit
+}
+
+/// What a row needs, to have something to act on.
+@derive(Copy)
+priv enum Need {
+    Nothing
+    /// Words in the search box, or none.
+    Searching, Browsing
+    ShelfOut, NoShelfOut
+    Skill, SkillAndNoLink, SkillOrPicks, BookToPick, PicksToInstall
+    OnLink, Files, FileFailed, Source
+    Narrowed, Sets, Set
+    /// The skill that is on, or any.
+    Installed, AnyInstalled, AnyInstalledAndBrowsing, Changes
+    Undo, Retry, Running
+    Editable, EditableAndBrowsing, EditableSkill
+}
+
+const SHORTCUTS: [Shortcut; 80] = [
+    Shortcut { does: .Open, on: HOME, keys: "enter", help: "Open the book or set, or pull out the shelf", hint: .Is { word: "open" } },
+    Shortcut { does: .Left, on: HOME, keys: "left", help: "The book before, then its shelf", hint: .Is { word: "books" }, pair: .Some((.Right, "right")), when: .Browsing },
+    Shortcut { does: .Right, on: HOME, keys: "right", help: "The next book", when: .Browsing },
+    Shortcut { does: .Up, on: HOME, keys: "up", help: "The shelf above", hint: .Is { word: "shelves" }, pair: .Some((.Down, "down")), when: .Browsing },
+    Shortcut { does: .Down, on: HOME, keys: "down", help: "The shelf below, and the sets", when: .Browsing },
+    Shortcut { does: .Up, on: HOME, keys: "up", help: "The result above", hint: .Is { word: "results" }, pair: .Some((.Down, "down")), when: .Searching },
+    Shortcut { does: .Down, on: HOME, keys: "down", help: "The result below", when: .Searching },
+    Shortcut { does: .PageUp, on: HOME, keys: "pageup", help: "The first shelf, or a page back" },
+    Shortcut { does: .PageDown, on: HOME, keys: "pagedown", help: "The last shelf, or a page on" },
+    Shortcut { does: .First, on: HOME, keys: "home", help: "The first book of the shelf", when: .Browsing },
+    Shortcut { does: .Last, on: HOME, keys: "end", help: "The last book of the shelf", when: .Browsing },
+    Shortcut { does: .Back, on: HOME, keys: "escape", help: "Put the shelf back", hint: .Is { word: "put back" }, when: .ShelfOut },
+    Shortcut { does: .Install, on: HOME, keys: "i", help: "Install the chosen skills", hint: .Is { word: "install" }, when: .PicksToInstall },
+    Shortcut { does: .Pick, on: HOME, keys: "space", help: "Choose the skill, to install several together", hint: .Is { word: "choose" }, when: .BookToPick },
+    Shortcut { does: .ToList, on: SEARCH, keys: "down", help: "Move to the list", hint: .Is { word: "list" } },
+    Shortcut { does: .Up, on: LIST | SKILL, keys: "up k", help: "Up" },
+    Shortcut { does: .Down, on: LIST | SKILL, keys: "down j", help: "Down" },
+    Shortcut { does: .Open, on: SEARCH | LIST, keys: "enter", help: "Read the skill", hint: .Is { word: "read" }, when: .Skill },
+    Shortcut { does: .Open, on: LIST, keys: "right l", help: "Read the skill", when: .Skill },
+    Shortcut { does: .OpenLink, on: SKILL, keys: "enter", help: "Open the chosen link or file", hint: .Is { word: "open" }, when: .OnLink },
+    Shortcut { does: .InstallOne, on: SKILL, keys: "enter i", help: "Install the skill", hint: .Install, when: .SkillAndNoLink },
+    Shortcut { does: .InstallOne, on: SKILL, keys: "i", help: "Install the skill", when: .OnLink },
+    Shortcut { does: .Install, on: LIST, keys: "i", help: "Install the skill, or the chosen ones", hint: .Install, when: .SkillOrPicks },
+    Shortcut { does: .Pick, on: LIST, keys: "space", help: "Choose the skill, to install several together", hint: .Is { word: "choose" }, when: .Skill },
+    Shortcut { does: .PickUp, on: LIST, keys: "shift+up", help: "Choose from here up" },
+    Shortcut { does: .PickDown, on: LIST, keys: "shift+down", help: "Choose from here down" },
+    Shortcut { does: .Back, on: SKILL, keys: "escape left h b", help: "Back to the list", hint: .Is { word: "back" } },
+    Shortcut { does: .Reload, on: LIST | SKILL, keys: "r", help: "Try to load the file again", hint: .Is { word: "try again" }, when: .FileFailed },
+    Shortcut { does: .Files, on: SKILL, keys: "f", help: "Files of this skill", hint: .Is { word: "files" }, when: .Files },
+    Shortcut { does: .NextLink, on: SKILL, keys: "tab", help: "Next link, and the files" },
+    Shortcut { does: .PreviousLink, on: SKILL, keys: "shift+tab", help: "Previous link" },
+    Shortcut { does: .ToggleAbout, on: LIST | SKILL, keys: "m", help: "More or less about the skill" },
+    Shortcut { does: .Narrower, on: LIST | SKILL, keys: "<", help: "Make the list narrower" },
+    Shortcut { does: .Wider, on: LIST | SKILL, keys: ">", help: "Make the list wider" },
+    Shortcut { does: .SelectText, on: LIST | SKILL, keys: "v", help: "Select text with the mouse" },
+    Shortcut { does: .SearchAll, on: EVERY, keys: "ctrl+l", help: "Search the whole library", hint: .Is { word: "search all" }, when: .Narrowed },
+    Shortcut { does: .Search, on: LIST | SKILL, keys: "/", help: "Search", hint: .Is { word: "search" } },
+    Shortcut { does: .InstallSet, on: LIST, keys: "I", help: "Install the whole set", hint: .Is { word: "install set" }, when: .Set },
+    Shortcut { does: .Update, on: LIST | SKILL, keys: "u", help: "Update the installed copy", hint: .IfOurs { word: "update" }, when: .Installed },
+    Shortcut { does: .UpdateAll, on: LIST | SKILL, keys: "U", help: "Update every installed skill that differs from its source", hint: .UpdateAll, when: .Changes },
+    Shortcut { does: .Uninstall, on: LIST | SKILL, keys: "x", help: "Remove the installed copy", hint: .IfOurs { word: "remove" }, when: .Installed },
+    Shortcut { does: .Undo, on: LIST | SKILL, keys: "z ctrl+z", help: "Put back the copy that was removed", hint: .Is { word: "undo" }, when: .Undo },
+    Shortcut { does: .Undo, on: HOME | SEARCH, keys: "ctrl+z", help: "Put back the copy that was removed", hint: .Is { word: "undo" }, when: .Undo },
+    Shortcut { does: .Retry, on: LIST | SKILL, keys: "r ctrl+r", help: "Try again what failed", hint: .Is { word: "try again" }, when: .Retry },
+    Shortcut { does: .Retry, on: HOME | SEARCH, keys: "ctrl+r", help: "Try again what failed", hint: .Is { word: "try again" }, when: .Retry },
+    Shortcut { does: .CancelJob, on: EVERY, keys: "ctrl+x", help: "Cancel what is running", when: .Running },
+    Shortcut { does: .OpenSource, on: LIST | SKILL, keys: "o", help: "Open the source in your web browser", hint: .Is { word: "source" }, when: .Source },
+    Shortcut { does: .CopyCommand, on: LIST | SKILL, keys: "y", help: "Copy the install command", hint: .Is { word: "copy" }, when: .Skill },
+    Shortcut { does: .PickAll, on: LIST, keys: "a ctrl+a", help: "Choose everything in this list, or nothing", hint: .Is { word: "all" }, when: .Skill },
+    Shortcut { does: .PickAll, on: HOME, keys: "ctrl+a", help: "Choose every book that is lit, or none", when: .Browsing },
+    Shortcut { does: .Menu, on: LIST | SKILL, keys: ". ctrl+o", help: "Everything you can do with the skill", when: .Skill },
+    Shortcut { does: .Menu, on: HOME, keys: "ctrl+o", help: "Everything you can do with the skill", when: .Skill },
+    Shortcut { does: .NextShelf, on: HOME | SEARCH | LIST, keys: "tab", help: "Next shelf", hint: .Is { word: "shelf" } },
+    Shortcut { does: .NextShelf, on: LIST, keys: "]", help: "Next shelf" },
+    Shortcut { does: .PreviousShelf, on: HOME | SEARCH | LIST, keys: "shift+tab", help: "Previous shelf" },
+    Shortcut { does: .PreviousShelf, on: LIST, keys: "[", help: "Previous shelf" },
+    Shortcut { does: .ShowSets, on: LIST, keys: "f ctrl+s", help: "Choose a set", hint: .Is { word: "sets" }, when: .Sets },
+    Shortcut { does: .ShowSets, on: HOME | SEARCH, keys: "ctrl+s", help: "Choose a set", hint: .Is { word: "sets" }, when: .Sets },
+    Shortcut { does: .PageDown, on: SEARCH, keys: "pagedown", help: "Page down" },
+    Shortcut { does: .PageUp, on: SEARCH, keys: "pageup", help: "Page up" },
+    // The search box takes both of these as long as it has something to delete.
+    Shortcut { does: .PageDown, on: SEARCH, keys: "ctrl+d", help: "Page down, with the cursor at the end" },
+    Shortcut { does: .PageUp, on: SEARCH, keys: "ctrl+u", help: "Page up, with the cursor at the start" },
+    Shortcut { does: .PageDown, on: LIST | SKILL, keys: "pagedown ctrl+d", help: "Page down" },
+    Shortcut { does: .PageUp, on: LIST | SKILL, keys: "pageup ctrl+u", help: "Page up" },
+    Shortcut { does: .First, on: LIST | SKILL, keys: "home g", help: "Go to the top" },
+    Shortcut { does: .Last, on: LIST | SKILL, keys: "end G", help: "Go to the end" },
+    Shortcut { does: .Edit, on: LIST | SKILL, keys: "c", help: "Edit the entry in your library", hint: .Is { word: "edit" }, when: .EditableSkill },
+    Shortcut { does: .LibraryMenu, on: LIST | SKILL, keys: ":", help: "Add skills and other library tools", hint: .Is { word: "library" }, when: .Editable },
+    Shortcut { does: .ShowInstalled, on: LIST | SKILL, keys: "=", help: "Compare what is installed with its source", hint: .Is { word: "compare" }, when: .AnyInstalled },
+    Shortcut { does: .ShowInstalled, on: HOME, keys: "=", help: "Compare what is installed with its source", when: .AnyInstalledAndBrowsing },
+    Shortcut { does: .Numbers, on: LIST | SKILL, keys: "#", help: "The library in numbers" },
+    Shortcut { does: .Numbers, on: HOME, keys: "#", help: "The library in numbers", when: .Browsing },
+    Shortcut { does: .Back, on: SEARCH, keys: "escape", help: "Clear the search, then back to the list", hint: .Back },
+    Shortcut { does: .Back, on: LIST, keys: "escape", help: "Clear what is chosen, then back to the bookcase", hint: .Back },
+    Shortcut { does: .Back, on: HOME, keys: "escape", help: "Clear the search, what is chosen and the set, then leave", hint: .Back, when: .NoShelfOut },
+    Shortcut { does: .LibraryMenu, on: HOME, keys: ":", help: "Add skills and other library tools", hint: .Is { word: "library" }, when: .EditableAndBrowsing },
+    Shortcut { does: .Help, on: HOME, keys: "?", help: "Show every key", hint: .Is { word: "keys" }, when: .Browsing },
+    Shortcut { does: .Help, on: LIST | SKILL, keys: "?", help: "Show every key", hint: .Is { word: "keys" } },
+    Shortcut { does: .Quit, on: LIST | SKILL, keys: "q", help: "Quit", hint: .Is { word: "quit" } },
+    Shortcut { does: .Quit, on: HOME | SEARCH, keys: "ctrl+c", help: "Quit", hint: .Quit },
+]
+
+priv fn State.shortcuts(s: State) -> Vec<Shortcut> { [row.clone() for row in SHORTCUTS if s.has(row)] }
+
+priv fn State.has(s: State, row: Shortcut) -> bool {
+    row.on & s.mode.bit() != 0 && s.meets(row.when)
+}
+
+/// What a key does now.
+pub fn State.action_for(s: State, key: Key) -> Option<Action> {
+    for row in SHORTCUTS { if row.keys.split(" ").any({ name => key.is(name) }) && s.has(row) { return .Some(row.does) } }
+    .None
+}
+
+/// The key that does this here, as the footer writes it. Empty when none does.
+pub fn State.key_for(s: State, does: Action) -> str {
+    for row in s.shortcuts() { if row.does == does { return key_label(row.keys.split(" ")[0]) } }
+    ""
+}
+
 /// The hints for the footer, all of them. `⋯ More` is added where they are drawn.
-pub fn State.hints(s: State) -> Vec<Hint> { [] }
+pub fn State.hints(s: State) -> Vec<Hint> {
+    let out: Vec<Hint> = []
+    for row in s.shortcuts() {
+        let word = s.word(row.hint)
+        if word.is_empty() { continue }
+        let keys: Vec<HintKey> = [hint_key(row.keys.split(" ")[0], row.does)]
+        if row.pair is .Some((other, key)) { keys.push(hint_key(key, other)) }
+        out.push(Hint { keys, label: word })
+    }
+    out
+}
+
+priv fn hint_key(name: str, does: Action) -> HintKey { HintKey { name: key_label(name), target: .Hint { action: does } } }
+
+priv fn State.word(s: State, word: Word) -> str {
+    match word {
+        .None => ""
+        .Is { word: w } => w.clone()
+        .IfOurs { word: w } => if s.skill_on() is .Some(skill) && skill.is_ours() { w.clone() } else { "" }
+        .Install => if s.meets(.Installed) && (s.mode == .Skill || s.picks.skills.is_empty()) { "install elsewhere" } else { "install" }
+        .UpdateAll => if s.shelf == .Installed { "update all" } else { "" }
+        .Back => s.way_back()
+        .Quit => if s.way_back() == "quit" { "" } else { "quit" }
+    }
+}
+
+/// What esc does next, in a word.
+priv fn State.way_back(s: State) -> str {
+    match s.mode {
+        .Skill => "back"
+        .List => if s.picks.skills.is_empty() { "bookcase" } else { "clear" }
+        .Search => if s.search.text.is_empty() { "back" } else { "clear" }
+        .Home => if !s.search.text.is_empty() || !s.picks.skills.is_empty() || s.set.is_some() { "clear" } else if s.home.stop == .Books { "quit" } else { "back" }
+    }
+}
+
+/// One row for each thing that can be done now, with every key that does it.
+pub fn State.help(s: State) -> Vec<HelpRow> {
+    let out: Vec<HelpRow> = []
+    for row in s.shortcuts() {
+        if out.find_index({ r => r.does == row.help }) is .Some(i) { out[i].keys.push(" ${labels_of(row)}") } else { out.push(HelpRow { keys: labels_of(row), does: row.help.clone(), action: .Some(row.does) }) }
+    }
+    for (keys, does) in MOUSE { out.push(HelpRow { keys: keys.clone(), does: does.clone() }) }
+    out
+}
+
+/// The same with one row for each action, for a menu.
+pub fn State.actions(s: State) -> Vec<HelpRow> {
+    let out: Vec<HelpRow> = []
+    for row in s.shortcuts() {
+        if out.find_index({ r => r.action == .Some(row.does) }) is .Some(i) { out[i].keys.push(" ${labels_of(row)}") } else { out.push(HelpRow { keys: labels_of(row), does: row.help.clone(), action: .Some(row.does) }) }
+    }
+    out
+}
+
+priv fn labels_of(row: Shortcut) -> str { std.text.join([key_label(name) for name in row.keys.split(" ")], " ") }
+
+/// What the mouse does, and how to get around it.
+const MOUSE: [(str, str); 4] = [
+    ("click", "Choose, and click again to open. Every hint is a button"),
+    ("right click", "Everything you can do with a skill"),
+    ("wheel", "Scroll what is under the pointer"),
+    ("shift drag", "Select text to copy. In Terminal.app and iTerm2: option"),
+]
+
+priv fn State.meets(s: State, need: Need) -> bool {
+    match need {
+        .Nothing => true
+        .Searching => s.is_searching()
+        .Browsing => !s.is_searching()
+        .ShelfOut => s.shelf_out().is_some()
+        .NoShelfOut => s.shelf_out().is_none()
+        .Skill => s.skill_on().is_some()
+        .SkillAndNoLink => s.meets(.Skill) && !s.meets(.OnLink)
+        .SkillOrPicks => s.meets(.Skill) || !s.picks.skills.is_empty()
+        .BookToPick => s.home.stop == .Books && !s.is_searching() && s.meets(.Skill)
+        .PicksToInstall => !s.picks.skills.is_empty() && !s.is_searching()
+        .OnLink => s.page.reader.focus != .Text && s.meets(.Skill)
+        .Files => s.file_names().len() > 1
+        // What failed last is what the footer talks about, so that goes first.
+        .FileFailed => !s.meets(.Retry) && s.shown_file() is .Some(.Failed { .. })
+        .Source => s.skill_on() is .Some(skill) && !skill.source_url.is_empty()
+        .Narrowed => s.narrowing().is_some()
+        .Sets => !s.library.sets.is_empty()
+        .Set => s.set_on().is_some()
+        .Installed => s.skill_on() is .Some(skill) && skill.is_installed()
+        .AnyInstalled => s.library.has_installed()
+        .AnyInstalledAndBrowsing => s.library.has_installed() && !s.is_searching()
+        .Changes => !s.changed_copies().is_empty()
+        .Undo => s.jobs.undo.is_some()
+        .Retry => s.jobs.retry.is_some()
+        .Running => s.can_cancel()
+        .Editable => s.library.can_edit
+        .EditableAndBrowsing => s.library.can_edit && !s.is_searching()
+        .EditableSkill => s.library.can_edit && s.meets(.Skill)
+    }
+}

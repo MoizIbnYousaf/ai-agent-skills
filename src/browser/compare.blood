@@ -1,0 +1,8 @@
+/// How the installed copies compare with the source that they came from.
+namespace skills.browser
+
+/// The copies that differ from their source.
+pub fn State.changed_copies(s: State) -> Vec<Compared> {
+    let .Some(copies) = s.comparison.copies else { return [] }
+    copies.filter({ c => c.status == .Differs })
+}

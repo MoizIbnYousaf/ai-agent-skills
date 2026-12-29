@@ -1,0 +1,13 @@
+/// A shelf that is pulled out of the bookcase, so that the names on its books can be read.
+namespace skills.browser
+
+/// In a shorter window there is no room for names on books.
+const ROWS_FOR_NAMES: i64 = 24
+
+/// The shelf that is out, as a place in `library.areas`. During a search and on other screens it is out of the way, and
+/// it is there again after.
+pub fn State.shelf_out(s: State) -> Option<u64> {
+    if s.home.is_shelf_out && s.mode == .Home && !s.is_searching() && s.can_pull() { s.area_on() } else { .None }
+}
+
+priv fn State.can_pull(s: State) -> bool { s.window.rows >= ROWS_FOR_NAMES }

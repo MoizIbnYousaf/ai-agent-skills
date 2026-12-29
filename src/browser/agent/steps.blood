@@ -58,7 +58,7 @@ priv fn press_named(
     action_for: (skills.browser.State, skills.browser.Key) -> Option<skills.browser.Action>
     press: (mut skills.browser.State, skills.browser.Key) -> ()
 ) -> Option<Refusal> {
-    let .Some(key) = key_named(name) else { return .Some(.NotLooking) }
+    let .Some(key) = skills.browser.key_named(name) else { return .Some(.NotLooking) }
     let why = refusal_of_key(s, key, action_for(s, key))
     if why.is_none() { press(mut s, key) }
     why
