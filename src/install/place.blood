@@ -9,15 +9,21 @@ pub struct Supply { pub name: str, pub path: str, pub record: Record }
 pub fn Supply.place(s: Supply, target: Target, force: bool) -> Outcome
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt } fails { skills.core.Problem }
 {
-    let path = target.place_of(s.name)?
+    s.place_at(target.place_of(s.name)?, target, force)?
+}
+
+/// The same at `path`, a place in one of the folders of `target`.
+pub fn Supply.place_at(s: Supply, path: str, target: Target, force: bool) -> Outcome
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt } fails { skills.core.Problem }
+{
     try {
-        let there = target.find(s.name)?
-        if there is .Some(copy) && !copy.is_ours() && !force { fail foreign(path) }
-        let old: Option<Record> = if there is .Some(copy) { copy.record.clone() } else { .None }
+        let is_there = skills.core.entry_at(path).is_some()
+        let old = Record.read(path)
+        if is_there && old.is_none() && !force { fail foreign(path) }
         let record = if old is .Some(r) { s.record.after(r) } else { s.record.clone() }
         let scope = target.scope()?
         let skipped = skills.core.replace_skill(s.path, path, .Agent, { copy => record.write(copy, scope)? })?
-        Outcome { name: s.name.clone(), target, path, status: if there.is_some() { .Updated } else { .Installed }, skipped }
+        Outcome { name: s.name.clone(), target, path: path.clone(), status: if is_there { .Updated } else { .Installed }, skipped }
     } catch { p => failed(s.name, target, path, p)? }
 }
 

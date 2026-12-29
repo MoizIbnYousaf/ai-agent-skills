@@ -1,0 +1,67 @@
+namespace skills.install
+
+/// Shares the library of the sandbox as `team/library`, in the folder `tools` of its repository.
+priv fn share(s: skills.testing.Sandbox) needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Problem, skills.core.Trouble, std.sys.IoError } {
+    s.write("upstream/team/library/tools/.ai-agent-skills/config.json", r#"{"libraryName":"Team"}"#)?
+    s.write("upstream/team/library/tools/skills.json", s.read("library/skills.json")?)?
+    s.write("upstream/team/library/tools/skills/release-notes/SKILL.md", "---\nname: release-notes\n---\n")?
+    std.sys.Fs.symlink("${s.root}/upstream/team/library", "${s.root}/upstream/team/library.git")?
+    s.git("${s.root}/upstream/team/library", ["init", "-q", "-b", "main"])?
+    s.commit("${s.root}/upstream/team/library")?
+}
+
+priv fn opened(typed: str) -> SharedLibrary
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
+{
+    let .Some(source) = skills.source.Source.parse(typed) else { fail skills.core.problem("no source") }
+    let .Some(library) = SharedLibrary.of(skills.source.open(source, [])?, typed)? else { fail skills.core.problem("no library") }
+    library
+}
+
+priv fn names_of_all(skills: Vec<skills.catalog.Skill>) -> str { std.text.join([s.name.clone() for s in skills], " ") }
+
+test "a shared library is asked by collection, by name, or as a whole" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        share(s)?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never, skills.core.Progress.Silent, skills.source.Downloads.Git } {
+            let l = opened("team/library/tools")?
+            assert l.label == "team/library" && names_of_all(l.choose(.None, [])?) == "release-notes plain-words api-review log-reader"
+            assert names_of_all(l.choose(.Some("on-call"), [])?) == "log-reader" && names_of_all(l.choose(.None, ["log-reader", "log-reader"])?) == "log-reader"
+            let hint: Option<str> = .Some("Run: npx ai-agent-skills install team/library/tools --list")
+            assert (try l.choose(.None, ["nope"])) is .Err(p) && p == skills.core.Problem { code: .Skill, message: "Skill \"nope\" not found in team/library", hint }
+            assert (try l.choose(.Some("nope"), [])) is .Err(q) && q.code == .Collection && q.message.contains("Unknown collection \"nope\"")
+            assert (try l.choose(.Some("on-call"), ["log-reader"])) is .Err(r) && r.code == .InvalidFlags
+            // The folder that the library is in belongs to the record.
+            let items = l.items(l.choose(.None, ["release-notes"])?, false, l.from.catalog)?
+            assert items[0].origin == "team/library/tools/skills/release-notes" && items[0].files is .Here { supply } && supply.record.folder() == "tools/skills/release-notes"
+            assert (try l.items([], true, l.from.catalog)) is .Err(e) && e.code == .Empty
+        }
+    }
+}
+
+test "a library from elsewhere takes nothing from this computer, and its mistakes are named" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("library/skills.json", s.read("library/skills.json")?.replace("\"acme/skills/skills/plain-words\"", "\"file:///etc\"").replace("[\n        \"plain-words\"\n      ]", "[\"nobody\"]"))?
+        share(s)?
+        let invalid = "Remote library catalog is invalid: team/library"
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never, skills.core.Progress.Silent } {
+            provide { skills.source.Downloads.Git } {
+                let l = opened("team/library/tools")?
+                assert (try l.items(l.choose(.None, ["plain-words"])?, true, l.from.catalog)) is .Err(p) && p.message == "The library entry for \"plain-words\" points to this computer: file:///etc"
+                // What one skill needs and nobody has is no trouble for the others.
+                assert l.items(l.choose(.None, ["api-review"])?, true, l.from.catalog)?.len() == 1
+                assert (try l.items(l.choose(.None, ["release-notes"])?, true, l.from.catalog)) is .Err(q) && q.code == .Catalog && q.message == invalid
+                    && (q.hint ?? "").ends_with("fix: Skill \"release-notes\" requires unknown skill \"nobody\"")
+            }
+            s.write("upstream/team/library/tools/skills.json", s.read("library/skills.json")?.replace("\"name\": \"api-review\"", "\"name\": \"log-reader\""))?
+            s.commit("${s.root}/upstream/team/library")?
+            provide { skills.source.Downloads.Git } {
+                assert (try opened("team/library/tools")) is .Err(p) && p.code == .Catalog && p.message == invalid && (p.hint ?? "").ends_with("fix: Duplicate skill name: log-reader")
+            }
+        }
+    }
+}

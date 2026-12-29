@@ -94,19 +94,41 @@ priv fn Record.ref(r: Record) -> Option<str> { if r.text("ref").is_empty() { .No
 /// The folder in the repository, `skillPath` until 2.0.
 pub fn Record.folder(r: Record) -> str { if r.text("subpath").is_empty() { r.text("skillPath") } else { r.text("subpath") } }
 
+/// Whether the skill came from the place that `source` names: a repository, a folder of it, or a folder on this computer.
+pub fn Record.is_from(r: Record, source: skills.source.Source) -> bool needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem } {
+    let origin = try { r.origin()? } catch { skills.core.Problem { .. } => return false }
+    let .Author { source: own } = origin else { return false }
+    if own.place is .Folder { path: folder } {
+        let .Folder { path } = source.place else { return false }
+        let (inner, outer) = (skills.core.absolute(folder)?, skills.core.absolute(path)?)
+        return is_in(inner, outer)
+    }
+    std.text.eq_ignore_ascii_case(own.address() ?? "", source.address() ?? "-") && is_in(own.folder, source.folder)
+}
+
+priv fn is_in(folder: str, whole: str) -> bool { whole.is_empty() || folder == whole || folder.starts_with("$whole/") }
+
 // Writing
 
 /// The record of a skill that `library` keeps.
 pub fn Record.of_library(library: skills.catalog.Library, name: str) -> Record {
-    let folder = std.path.file_name(library.root) ?? ""
-    let (mode, slug, title) = match library.kind {
-        .Bundled => ("bundled", "", "AI Agent Skills")
-        .Own { name: said, slug } => ("workspace", if slug.is_empty() { folder.clone() } else { slug.clone() }, if said.is_empty() { folder } else { said.clone() })
+    let slug = slug_of(library)
+    let (mode, title) = match library.kind {
+        .Bundled => ("bundled", "AI Agent Skills")
+        .Own { name: said, .. } => ("workspace", if said.is_empty() { std.path.file_name(library.root) ?? "" } else { said.clone() })
     }
     written(.Library, name, [
         ("libraryMode", skills.core.text(mode)), ("libraryRoot", skills.core.text(library.root))
         ("librarySlug", if slug.is_empty() { .Null } else { skills.core.text(slug) }), ("libraryName", skills.core.text(title))
     ])
+}
+
+/// The short name of a library of somebody's own: its folder's when it has none. "" for the one of this program.
+priv fn slug_of(library: skills.catalog.Library) -> str {
+    match library.kind {
+        .Bundled => ""
+        .Own { slug, .. } => if slug.is_empty() { std.path.file_name(library.root) ?? "" } else { slug.clone() }
+    }
 }
 
 /// The record of a skill from `folder` of `source`, a repository or a folder on this computer. `path` is where its files

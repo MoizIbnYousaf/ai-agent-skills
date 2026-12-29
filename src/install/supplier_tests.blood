@@ -1,0 +1,43 @@
+namespace skills.install
+
+/// `plain-words+ (acme/skills/skills/plain-words)`, where `+` marks what nobody asked for.
+priv fn planned(items: Vec<Item>) -> str {
+    std.text.join(["${i.name}${if i.is_dependency { "+" } else { "" }} ${i.tier().name()} ${i.origin}" for i in items], ", ")
+}
+
+priv fn library_in(root: str) -> skills.catalog.Catalog needs { std.sys.Fs } fails { skills.core.Problem } {
+    skills.catalog.Catalog.load(skills.catalog.Library.bundled(root))?
+}
+
+test "a skill comes after what it needs, and only once" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("library/skills/unlisted/SKILL.md", "")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            let own = library_in(s.library)?
+            let from = Supplier { catalog: own.clone() }
+            let house = "release-notes house ${s.library}/skills/release-notes"
+            let words = "upstream acme/skills/skills/plain-words"
+            assert planned(from.items(["release-notes"], true, own)?) == "plain-words+ $words, $house"
+            assert planned(from.items(["release-notes", "plain-words"], true, own)?) == "plain-words $words, $house"
+            assert planned(from.items(["release-notes"], false, own)?) == house
+            assert planned(from.items(["unlisted"], true, own)?) == "unlisted house ${s.library}/skills/unlisted"
+            assert (try from.items(["release-note"], true, own)) is .Err(p) && p.code == .Skill && (p.hint ?? "").contains("release-notes")
+            assert (try from.items(["a/b"], true, own)) is .Err(p) && p.message.contains("Invalid skill name")
+        }
+    }
+}
+
+test "files that a library lists and does not have are the trouble of that skill" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        skills.core.remove_file("${s.library}/skills/release-notes/SKILL.md")
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            let own = library_in(s.library)?
+            let items = Supplier { catalog: own.clone() }.items(["release-notes"], false, own)?
+            assert items[0].files is .Nowhere { problem } && problem.code == .HousePath && problem.message == "House copy files for \"release-notes\" are missing in ${s.library}"
+        }
+    }
+}

@@ -1,0 +1,95 @@
+/// From the entries of a library to the skills that are installed for them.
+namespace skills.install
+
+/// A library to install from.
+pub struct Supplier {
+    pub catalog: skills.catalog.Catalog
+    /// The source that it was opened from, when somebody else shares it.
+    pub source: Option<skills.source.Source> = .None
+}
+
+/// The skills with these names, each one after what it needs. `bundled` knows the skills that are part of another one now.
+pub fn Supplier.items(s: Supplier, names: Vec<str>, with_needs: bool, bundled: skills.catalog.Catalog) -> Vec<Item>
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem }
+{
+    let out: Vec<Item> = []
+    for skill in s.in_order(names, with_needs)? {
+        let is_dependency = !names.contains(skill.name)
+        let item = s.item(skill)?
+        if item.files is .Author { .. } && bundled.moved_from(skill.install_source) is .Some(to) {
+            let whole = Supplier { catalog: bundled.clone() }.item(bundled.wanted(to)?)?
+            add(mut out, Item { is_dependency, instead_of: [skill.name.clone()], ..whole })
+        } else {
+            add(mut out, Item { is_dependency, ..item })
+        }
+    }
+    out
+}
+
+/// Adds an item. The same skill can be there already, when others became a part of it.
+priv fn add(mut all: Vec<Item>, move item: Item) {
+    for i in 0..all.len() {
+        if all[i].name != item.name { continue }
+        for name in item.instead_of { all[i].instead_of.push(name.clone()) }
+        return
+    }
+    all.push(item)
+}
+
+priv fn Supplier.in_order(s: Supplier, names: Vec<str>, with_needs: bool) -> Vec<skills.catalog.Skill> needs { std.sys.Fs } fails { skills.core.Problem } {
+    let out: Vec<skills.catalog.Skill> = []
+    for name in names {
+        let more: Vec<skills.catalog.Skill> = if with_needs && s.catalog.has(name) { s.catalog.install_order([name.clone()])? } else { [s.skill(name)?] }
+        for skill in more { if !out.any({ o => o.name == skill.name }) { out.push(skill.clone()) } }
+    }
+    out
+}
+
+/// The entry of a skill. A folder `skills/NAME` of the library without one counts as a skill that the library keeps.
+pub fn Supplier.skill(s: Supplier, name: str) -> skills.catalog.Skill needs { std.sys.Fs } fails { skills.core.Problem } {
+    if s.catalog.find(name) is .Some(found) { return found }
+    let near = skills.core.suggestion(name, [k.name.clone() for k in s.catalog.skills])
+    try { skills.core.check_skill_name(name)? } catch { p => fail skills.core.Problem { hint: near, ..p } }
+    if skills.core.is_file("${s.catalog.library.root}/skills/$name/SKILL.md") { return skills.catalog.Skill { name: name.clone() } }
+    s.catalog.wanted(name)?
+}
+
+/// Where the files of an entry are.
+pub fn Supplier.item(s: Supplier, skill: skills.catalog.Skill) -> Item needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    let path = match s.catalog.files(skill)? {
+        .Kept { folder } => folder
+        .Missing { folder } => folder
+        .Elsewhere => return Item { name: skill.name.clone(), files: .Author { source: s.author(skill)?, library: s.repository() }, origin: skill.install_source.clone() }
+    }
+    if !skills.core.is_file("$path/SKILL.md") { return Item { name: skill.name.clone(), files: .Nowhere(s.no_files(skill.name)?), origin: path } }
+    skills.core.check_skill_name(skill.name)?
+    let (record, origin) = (Record.of_library(s.catalog.library, skill.name), path.clone())
+    if s.source is .Some(source) {
+        let folder = std.path.join(source.folder, skill.folder())
+        record = Record.of_source(source, folder, path, skill.name)?
+        if !s.repository().is_empty() { record = record.through(s.repository()) }
+        origin = source.written(folder)?
+    }
+    Item { name: skill.name.clone(), files: .Here(Supply { name: skill.name.clone(), path, record }), origin }
+}
+
+/// The repository of a shared library, `owner/repo`, or "".
+priv fn Supplier.repository(s: Supplier) -> str { if s.source is .Some(source) { source.repository() ?? "" } else { "" } }
+
+priv fn Supplier.no_files(s: Supplier, name: str) -> skills.core.Problem needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem } {
+    let place = if s.source is .Some(source) { source.label()? } else { s.catalog.library.root.clone() }
+    skills.core.Problem {
+        code: .HousePath, message: "House copy files for \"$name\" are missing in $place"
+        hint: .Some("Check the `path` in skills.json and commit the vendored files to the shared library.")
+    }
+}
+
+/// The source that an entry names. A library from somewhere else may not pick files from this computer.
+priv fn Supplier.author(s: Supplier, skill: skills.catalog.Skill) -> skills.source.Source fails { skills.core.Problem } {
+    let named = skill.install_source.clone()
+    let .Some(source) = skills.source.Source.parse(named) else { fail skills.core.problem("The library entry for \"${skill.name}\" names no source that can be read: $named") }
+    let is_here = source.place is .Folder { .. } || std.text.ascii_lower_str(named.trim()).starts_with("file:")
+    let is_from_elsewhere = if s.source is .Some(shared) { !(shared.place is .Folder { .. }) } else { false }
+    if is_here && is_from_elsewhere { fail skills.core.problem("The library entry for \"${skill.name}\" points to this computer: $named") }
+    source
+}
