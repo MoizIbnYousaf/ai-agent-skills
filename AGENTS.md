@@ -22,6 +22,7 @@ One namespace for each folder in `src/`, named `skills.<folder>`. A folder uses 
 | Path | What it holds |
 | --- | --- |
 | `src/core/` | Text, JSON that keeps its order and unknown keys, paths, safe writing of files, the one walk through folders, running programs, `Problem`, output, colors |
+| `src/testing/` | What tests share: a home folder, a project and a library of their own, and a Git that never leaves this computer |
 | `src/catalog/` | The types of `skills.json`, loading and saving, search, suggestions, collections, dependencies, moved skills, the rules of `validate`, the generated tables |
 | `src/source/` | Understanding a source such as `owner/repo`, downloading it with Git, finding its skills, front matter, the check for suspicious text |
 | `src/install/` | Agents and their folders, the record of each installed copy, `install`, `uninstall`, `sync`, `check`, `doctor` |
@@ -31,7 +32,7 @@ One namespace for each folder in `src/`, named `skills.<folder>`. A folder uses 
 | `bin/cli.js` | The launcher that npm installs. It finds the program for this computer and starts it |
 | `skills.json` | The catalog |
 | `skills/` | Skills kept in this repository |
-| `test/fixtures/` | The small library that the tests use |
+| `test/fixtures/` | The small library that the tests use, and the repositories it points to |
 
 ## Rules
 
@@ -43,6 +44,6 @@ One namespace for each folder in `src/`, named `skills.<folder>`. A folder uses 
 - `match` on an enum has no `_` case. A new case should not compile until somebody decided what it does.
 - Comments say only what the code cannot.
 - A test sits beside its file as `<file>_tests.blood`. It uses `test/fixtures/`, never the real catalog, the real home folder or the network. A fixed bug gets a test.
-- Change the catalog with the program (`add`, `curate`). It also rebuilds the tables in `README.md` and `WORK_AREAS.md`; do not edit those by hand.
+- Change the catalog with the program (`blood run -- add`, `blood run -- curate`). It also rebuilds the tables in `README.md` and `WORK_AREAS.md`; do not edit those by hand.
 - Keep every credit: the author, the source and the license of a skill, the thanks in `README.md` and `CHANGELOG.md`, and `THIRD_PARTY_LICENSES.md`. New third-party code in the program needs a line there.
 - The version stands in `package.json`, `package.blood` and `skills.json`. `validate` compares them.

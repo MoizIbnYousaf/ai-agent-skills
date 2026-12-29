@@ -7,11 +7,11 @@ All notable changes to this project will be documented in this file.
 The whole program is new, written in [Blood](https://github.com/anomalyco/blood). It starts at once, and npm installs nothing but the program and the library. Every command, option and key of 5.2.0 still works.
 
 ### Changed
-- It runs on macOS 15 or newer, on Linux, and on 64-bit Windows. On any other system it says so and names `npx ai-agent-skills@5`. Node only starts it, and Node 18 is enough.
+- It runs on macOS 15 or newer, on 64-bit Linux, and on Windows with an x64 processor. On any other system it says so and names `npx ai-agent-skills@5`. Node only starts it, and Node 18 is enough.
 - `sync` and `check` look at every copy this tool installed, for all agents, global and project. They used to look at Claude Code or at two folders, so a copy for Codex went stale while `check` said that nothing needed an update. Use `-g`, `-p` or `--agent` for less.
 - `uninstall` leaves a folder alone that this tool did not install, unless you add `--force`.
-- An option that a command does not take is an error. It used to be ignored, so the command did something else than you asked.
-- JSON on stdin is checked: unknown keys, wrong types, and text in place of `true` or `false` are errors.
+- An option that a command does not take is an error. It used to be ignored, so the command did something else than you asked. The same goes for an extra word: `sync --all pdf` updated everything.
+- JSON on stdin is checked: unknown keys, wrong types, and text in place of `true` or `false` are errors. `feature` works there too; it was ignored.
 - `--fields` with an unknown field, and `list` or `search` with an unknown shelf or category, say so. They used to print empty results.
 - `list` and `install` print one line for each skill. `info` has the details.
 - `add` is the one command that puts a skill in your library. `add --copy` keeps the files there, also for a skill from GitHub. `catalog` and `vendor` still work.
@@ -29,7 +29,7 @@ The whole program is new, written in [Blood](https://github.com/anomalyco/blood)
 - `validate --sources` confirms that every upstream skill in your library still exists, and says where a missing one went.
 - A library can say where a skill moved. `install animate` now answers that it is part of `emil-design-eng`, and `info`, `check`, `sync` and shared libraries know it too.
 - `install --ref` installs a branch, a tag or a commit.
-- `--json` output of `install`, `uninstall` and `sync` lists the result for each skill and folder.
+- With `--format json`, `install`, `uninstall` and `sync` list the result for each skill and folder.
 - `uninstall --all`, `check --agent`, and filters, fields and paging for `list --installed`.
 - `validate` takes the name of a skill, and `build-docs` and `add` work in this repository.
 - The key list in the browser, on `?`, can run what it lists.
@@ -48,6 +48,7 @@ Installing and updating
 - `--list` never installs or adds. It did when you gave it the name of a skill or a collection.
 - `owner/repo@skill` installs that one skill from a shared library too. It installed all of them.
 - Repositories with a dot in their name, such as `vercel/next.js`, work. So do `../folder`, addresses copied from GitHub that end in a slash or in `SKILL.md`, and branches with a slash. Thanks to JtMotoX.
+- A Git address can name a branch, as in `https://host/repo.git#branch`.
 - Skills from a library in a subfolder can be updated.
 - A skill that moved inside its repository is found again by `sync`.
 - Skills installed from this library before their entry pointed to the author can be updated.
@@ -59,14 +60,17 @@ Installing and updating
 - What a stopped install or update left behind is repaired on the next run.
 - A broken link in a skills folder can be uninstalled.
 - One wrong dependency in a library no longer stops every other install.
+- An empty `--agent` is an error. `uninstall` took it for Claude Code.
+- `version` and other commands that need no folder work in one that was deleted.
 - `doctor` names the broken folders, and leaves Codex's own `.system` folder out.
 
 Finding and reading
 - `search "code review"` finds `code-review`. Words may come in any order.
 - `--tags` finds tags with capitals.
 - "Did you mean" puts the closest name first.
-- `--limit` and `--offset` also work in text, and numbers such as `10abc` are refused.
-- `info` no longer prints `undefined` for a missing author or license.
+- `--limit` and `--offset` also work in text and for the list of a repository, and numbers such as `10abc` are refused.
+- `info` no longer prints `undefined` for a missing author or license, and `info --fields name` gives only the name.
+- The title you give a shelf is used everywhere, not only in its heading.
 - `preview` says when the files of a skill are missing, in place of calling the skill unknown.
 
 Your own library
@@ -75,13 +79,18 @@ Your own library
 - `import` keeps the author and the source of other people's skills. It recorded them as yours.
 - Folder names on your computer no longer end up in the files you publish.
 - `add` keeps `--feature`, `--verify` and `--last-verified` for skills from this library, and points copies kept here at the right folder. `--last-verified` takes only a date.
+- `add` understands `owner/repo@skill`, no longer drops a second `--skill` without a word, and refuses what `validate` would reject.
+- Links to skills work when the main branch of their repository is not called `main`.
 - `curate --remove --dry-run` works without `--yes`. A dry run also finds what the real run would refuse.
 - Removing a skill that was imported in place keeps your folder.
 - `import --auto-classify` no longer sorts a skill by letters inside other words.
 - `curate review` shows what `import` marked for review, and gives a list with `--format json`.
 - `validate` finds collections with missing skills, and reports a missing README like any other problem.
 - The 50 MB limit counts the whole skill. It was counted for each folder.
-- Library names with `#`, accents or other scripts work.
+- Library names with `#`, `<`, accents or other scripts work, and `init` no longer writes an empty name for a name in another script.
+- `init-library <name> --import` no longer makes an empty library and calls it done.
+- A shelf named twice appears once.
+- `import` recognizes the library's own folder through a link, and does not copy its skills again.
 - "1 skill" is no longer "1 skills".
 
 Browser
@@ -92,14 +101,23 @@ Browser
 - "Update all" keeps the copies of one skill apart, and an open skill shows its new text after an update.
 - Undo puts back the same skill, from the same source and version.
 - Reading a repository can be canceled and tried again, and its list no longer opens while you type.
-- Copies for every agent are shown, compared, updated and removed, not only those for Claude Code.
+- Copies for every agent are shown, compared, updated and removed, not only those for Claude Code. Removing one keeps the mark on the others.
+- `U` no longer updates skills that are not on the screen without naming them.
+- With skills chosen, a search can start with `i`. It opened the install dialog. `space` on the name of a shelf no longer chooses a book out of sight.
+- A skill that has left the library is no longer counted as chosen, the same install asked for twice runs once, and an undo that no longer fits is gone.
+- A comparison that cannot start says so, and one that you stopped stays stopped.
+- A skill opened from the review list, or in a window made wider, shows its text.
+- A right click while the key list is open no longer opens a dialog under it.
+- The wheel scrolls the list of agents.
 - Esc, `ctrl+l`, tab and finished installs no longer take you to another skill.
 - Tables, links and code in a skill are drawn as they should be, and no line starts with a stray comma.
-- Text is readable on every background, and everything you can click answers to the pointer.
+- Text is readable on every background, text that is cut ends in `…`, and everything you can click answers to the pointer.
 - The first picture no longer flashes in the wrong colors.
 
 For agents and programs
-- Every failure is in `errors`. Some commands exited with 1 and an empty list.
+- Every failure is in `errors`. Some commands exited with 1 and an empty list. Late warnings, and those about your settings file, are in the JSON too.
+- The schema in `help --json` matches what the commands take and print.
+- `build-docs --dry-run` answers with `true` or `false` under `currentlyInSync`, not with both documents, and `init-library --import` reports the library as well as the import.
 - `mcp` finds the open browser when it was started with another `TMPDIR`, which is how many apps start it. It says when something was refused, and stops waiting after a time.
 - An agent sees open dialogs, can put a shelf back, and long text no longer freezes the browser.
 - `config` checks its values, saves all of them or none, and takes `--format`.

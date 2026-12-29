@@ -62,4 +62,4 @@ Each entry has the skill's name, shelf, branch and the reasons it is on the list
 
 - `validate`, `check` and `doctor` only read. They never change the library or an installed skill.
 - `check` downloads each source to compare it, so it can take a while.
-- The `curate review` queue is derived from missing fields and stale verification dates. It is a heuristic, not a mandate.
+- The `curate review` queue looks at trust, tags, labels, collections, the branch name and how long ago a skill was last edited. It is a heuristic, not a mandate.

@@ -21,7 +21,7 @@ npx ai-agent-skills
 
 That opens the library in your terminal as a bookcase, with a shelf for each kind of work and a book for each skill. Type to light up the books that match, pull out a shelf to read the spines, open a skill to read its files, and install one or several without leaving. It all works with the keyboard and with the mouse. Press `?` to see every key.
 
-It runs on macOS 15 or newer, on Linux and on 64-bit Windows, and needs Git to download skills. `npx` comes with Node, and any version from 18 on will do. On an older system, use `npx ai-agent-skills@5`.
+It runs on macOS 15 or newer, on 64-bit Linux and on Windows with an x64 processor, and needs Git to download skills. `npx` comes with Node, and any version from 18 on will do. On any other system, use `npx ai-agent-skills@5`, which needs Node 22.
 
 <p align="center">
   <picture>
@@ -113,7 +113,7 @@ npx ai-agent-skills init-library my-library
 cd my-library
 
 npx ai-agent-skills add frontend-design --area frontend --branch Implementation --why "Our default for new screens."
-npx ai-agent-skills build-docs
+npx ai-agent-skills validate
 ```
 
 Already have a folder of skills? Turn it into a library where it is:

@@ -7,7 +7,7 @@
 
 ## For a new skill
 
-Read [CURATION.md](https://github.com/MoizIbnYousaf/Ai-Agent-Skills/blob/main/CURATION.md) first. Add one entry with `add`, and no copied files.
+Read [CURATION.md](https://github.com/MoizIbnYousaf/Ai-Agent-Skills/blob/main/CURATION.md) first. Add one entry with `blood run -- add`, and no copied files.
 
 - Author and source:
 - License, as the author states it:
