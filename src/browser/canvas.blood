@@ -1,0 +1,165 @@
+/// Drawing in cells: text, surfaces, rows of pieces, buttons and bars. What can be clicked is noted as it is drawn.
+namespace skills.browser
+
+pub struct Canvas {
+    pub grid: terminal.Grid
+    pub theme: Theme
+    /// What is under the pointer, which lights up.
+    pub over: Option<Target> = .None
+    /// The one drawn last is on top.
+    pub hits: Vec<Hit> = []
+}
+
+/// A piece of a row.
+pub struct Span {
+    pub text: str
+    pub style: terminal.Style
+    /// What a click on it does.
+    pub target: Option<Target> = .None
+    /// The page that the terminal opens from it.
+    pub url: str = ""
+    /// Tab stops here.
+    pub is_stop: bool = false
+}
+
+pub fn span(text: str, style: terminal.Style) -> Span { Span { text: text.clone(), style } }
+
+pub fn wide(s: str) -> i64 { skills.core.width(s).to_i64() }
+
+/// `s` in at most `columns`, with `…` where it was cut.
+pub fn fit(s: str, columns: i64) -> str { skills.core.cut(s, most(0, columns).to_u64()) }
+
+pub fn spans_width(spans: Vec<Span>) -> i64 {
+    let sum: i64 = 0
+    for s in spans { sum += wide(s.text) }
+    sum
+}
+
+/// `s` on another surface.
+pub fn on(s: terminal.Style, surface: terminal.Style) -> terminal.Style { terminal.style_full(s.fg, surface.bg, s.attr) }
+
+pub fn Canvas.size(c: Canvas) -> Rect { Rect { w: c.grid.cols.to_i64(), h: c.grid.rows.to_i64() } }
+
+/// The cells of `r` that are on the screen.
+priv fn cells_of(c: Canvas, r: Rect) -> ui.tokens.Area {
+    let seen = r.cut(c.size())
+    terminal.rect(seen.x.to_u64(), seen.y.to_u64(), seen.w.to_u64(), seen.h.to_u64())
+}
+
+/// Writes `s` on the first row of `r`, and nothing outside of `r`. Returns the column after it.
+pub fn Canvas.text(mut c: Canvas, r: Rect, s: str, style: terminal.Style) -> i64 {
+    if r.is_empty() { return r.x }
+    let clip = cells_of(c, r.row(0))
+    terminal.push_clip(mut c.grid, clip)
+    let end = terminal.put_str_signed(mut c.grid, r.x, r.y, s, style)
+    terminal.pop_clip(mut c.grid)
+    least(end, r.right())
+}
+
+/// The same, with `…` where it does not fit.
+pub fn Canvas.fitted(mut c: Canvas, r: Rect, s: str, style: terminal.Style) -> i64 { c.text(r, fit(s, r.w), style) }
+
+/// Writes `s` at the right end of the first row of `r`.
+pub fn Canvas.right(mut c: Canvas, r: Rect, s: str, style: terminal.Style) { let _ = c.text(r.after(r.w - wide(s)), s, style) }
+
+pub fn Canvas.fill(mut c: Canvas, r: Rect, style: terminal.Style) {
+    let area = cells_of(c, r)
+    terminal.fill_rect(mut c.grid, area, std.text.Char(32), style)
+}
+
+/// A line across the first row of `r`.
+pub fn Canvas.rule(mut c: Canvas, r: Rect, style: terminal.Style) {
+    let area = cells_of(c, r.row(0))
+    terminal.fill_rect(mut c.grid, area, std.text.Char('─'), style)
+}
+
+/// A rounded border at the edge of `r`, with `title` in its top. Returns the place inside.
+pub fn Canvas.frame(mut c: Canvas, r: Rect, title: str, style: terminal.Style) -> Rect {
+    let area = cells_of(c, r)
+    terminal.draw_box(mut c.grid, area, .Rounded, style)
+    if !title.is_empty() && r.w > 4 { let _ = c.text(Rect { x: r.x + 1, w: r.w - 2, ..r }, " ${fit(title, r.w - 4)} ", style) }
+    r.inset(1, 1)
+}
+
+pub fn Canvas.cursor(mut c: Canvas, x: i64, y: i64) { if c.size().has(x, y) { terminal.set_cursor(mut c.grid, x.to_u64(), y.to_u64(), true) } }
+
+/// From now on a click in `r` means `target`.
+pub fn Canvas.hit(mut c: Canvas, r: Rect, target: Target) { if !r.is_empty() { c.hits.push(Hit { area: r, target: target.clone() }) } }
+
+/// From now on the wheel in `r` turns `pane`.
+pub fn Canvas.wheel(mut c: Canvas, r: Rect, pane: Pane) { c.hits.push(Hit { area: r, target: .Nothing, wheel: .Some(pane) }) }
+
+/// Text that does something when it is clicked, and lights up under the pointer.
+pub fn Canvas.button(mut c: Canvas, r: Rect, s: str, style: terminal.Style, target: Target) -> i64 {
+    let end = c.text(r, s, if c.over == .Some(target.clone()) { under_pointer(style) } else { style })
+    c.hit(Rect { x: r.x, y: r.y, w: end - r.x, h: 1 }, target)
+    end
+}
+
+/// Writes pieces beside each other on the first row of `r`. Returns the column after the last one.
+pub fn Canvas.spans(mut c: Canvas, r: Rect, spans: Vec<Span>) -> i64 {
+    let x = r.x
+    for s in spans {
+        let place = r.after(x - r.x)
+        let end = match s.target { .Some(target) => c.button(place, s.text, s.style, target), .None => c.text(place, s.text, s.style) }
+        if !s.url.is_empty() && end > x { c.link(Rect { x, y: r.y, w: end - x, h: 1 }, s.url) }
+        x = end
+    }
+    x
+}
+
+priv fn Canvas.link(mut c: Canvas, r: Rect, url: str) {
+    let area = cells_of(c, r)
+    let slot = terminal.link_slot(mut c.grid, url)
+    terminal.set_link(mut c.grid, area.x.to_u64(), area.y.to_u64(), area.w.to_u64(), slot)
+}
+
+/// The bar of something that scrolls, one column wide. Without a `track` only the thumb is drawn.
+pub fn Canvas.bar(mut c: Canvas, r: Rect, scroll: Scroll, pane: Pane, thumb: terminal.Style, track: Option<terminal.Style>) {
+    let .Some(found) = scroll.thumb() else { return }
+    if track is .Some(style) { for y in 0..r.h { let _ = c.text(r.row(y), "│", style) } }
+    for y in found.at..(found.at + found.rows) { let _ = c.text(r.row(y), "┃", thumb) }
+    c.hits.push(Hit { area: r, target: .Bar { pane }, wheel: .Some(pane) })
+}
+
+/// The parts of a cell, from one eighth to all of it.
+const EIGHTHS: [str; 8] = ["▏", "▎", "▍", "▌", "▋", "▊", "▉", "█"]
+
+/// A bar that is filled for `share` of its width, from 0 to 1.
+pub fn Canvas.meter(mut c: Canvas, r: Rect, share: f64, style: terminal.Style, rest: terminal.Style) {
+    let filled = std.f64.round(within_unit(share) * (r.w * 8).to_f64()).to_i64()
+    for x in 0..r.w {
+        let part = within(filled - x * 8, 0, 8)
+        let place = Rect { w: 1, ..r.after(x) }
+        let _ = if part == 0 { c.text(place, "░", rest) } else { c.text(place, EIGHTHS[(part - 1).to_u64()], style) }
+    }
+}
+
+pub fn within_unit(n: f64) -> f64 { if n > 0.0 { if n < 1.0 { n } else { 1.0 } } else { 0.0 } }
+
+/// Writes `s`, with the parts at `places` in `lit`. The places are bytes from and to, in order.
+pub fn Canvas.lit(mut c: Canvas, r: Rect, s: str, places: Vec<(u64, u64)>, style: terminal.Style, lit: terminal.Style) -> i64 {
+    let x = r.x
+    let at: u64 = 0
+    for (from, to) in places {
+        if from < at || to > s.len() { continue }
+        x = c.text(r.after(x - r.x), s[at..from].clone(), style)
+        x = c.text(r.after(x - r.x), s[from..to].clone(), lit)
+        at = to
+    }
+    c.text(r.after(x - r.x), s[at..].clone(), style)
+}
+
+/// Where `words` stand in `s`. A capital in them asks for the same letters, and else both cases do.
+pub fn places_of(s: str, words: str) -> Vec<(u64, u64)> {
+    let out: Vec<(u64, u64)> = []
+    if words.is_empty() { return out }
+    let has_capital = words != std.text.ascii_lower_str(words)
+    let text = if has_capital { s.clone() } else { std.text.ascii_lower_str(s) }
+    let from: u64 = 0
+    while (try text.find_from(words, from)).ok() is .Some(at) {
+        from = at + words.len()
+        out.push((at, from))
+    }
+    out
+}
