@@ -99,6 +99,12 @@ priv fn printed(a: Answer, env: Vec<(str, str)>, tty: bool) -> (str, str) fails 
     }
 }
 
+test "long data stands in one line" {
+    let a = Answer.new()
+    a.set_compact_data(object([("n", number(1))]))
+    assert a.json("help") == "{\"command\":\"help\",\"status\":\"ok\",\"data\":{\"n\":1},\"errors\":[]}\n"
+}
+
 test "a person gets results on one stream and problems on the other, with colours where they belong" {
     let a = Answer.new()
     a.say("a ${bold("b")}\x1b[2J")

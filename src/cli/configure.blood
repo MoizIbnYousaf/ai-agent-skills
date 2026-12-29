@@ -1,0 +1,42 @@
+/// `config`: shows the settings, or changes them.
+namespace skills.cli
+
+pub fn Call.configure(call: Call, mut answer: skills.core.Answer) needs { std.sys.Fs, std.sys.Process } fails { skills.core.Problem } {
+    let next = call.settings.clone()
+    let changes: Vec<(str, str)> = []
+    if call.args.text(.DefaultAgent) is .Some(name) {
+        let .Some(agent) = skills.install.Agent.named(name) else {
+            fail skills.core.Problem { message: "Invalid agent: $name", hint: .Some("Valid agents: ${std.text.join(skills.install.agent_names(), ", ")}") }
+        }
+        next.default_agent = .Some(agent)
+        changes.push(("default-agent", name))
+    }
+    if call.agents is .Some(agents) {
+        next.agents = agents.clone()
+        changes.push(("agents", std.text.join([a.name() for a in agents], ",")))
+    }
+    if call.args.text(.AutoUpdate) is .Some(typed) {
+        next.auto_update = std.text.eq_fold(typed, "true")
+        changes.push(("auto-update", "${next.auto_update}"))
+    }
+    let data: Vec<(str, std.json.Value)> = []
+    if changes.is_empty() { show(next, mut answer) } else {
+        next.save()?
+        for (key, value) in changes { answer.success("Config updated: $key = $value") }
+        // 5.x took one change at a time, so a program finds the last one here. All of them are in `config`.
+        let (key, value) = changes[changes.len() - 1].clone()
+        data.push(("key", skills.core.text(key)))
+        data.push(("value", skills.core.text(value)))
+    }
+    data.push(("path", skills.core.text(next.path)))
+    data.push(("config", next.json()))
+    answer.set_data(skills.core.object(data))
+}
+
+priv fn show(s: Settings, mut answer: skills.core.Answer) {
+    let default_agent = if s.default_agent is .Some(agent) { agent.name() } else { "claude" }
+    let agents = if s.agents.is_empty() { "(not set, uses defaultAgent)" } else { std.text.join([a.name() for a in s.agents], ", ") }
+    answer.say("\n${skills.core.bold("Configuration")}\nFile: ${s.path}\n")
+    answer.say("defaultAgent: $default_agent\nagents:       $agents\nautoUpdate:   ${s.auto_update}")
+    answer.say(skills.core.dim("\nSet default agents: npx ai-agent-skills config --agents claude,cursor"))
+}

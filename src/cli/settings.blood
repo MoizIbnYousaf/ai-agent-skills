@@ -13,10 +13,12 @@ pub struct Settings {
     priv saved: std.json.Value
 }
 
-pub fn Settings.read() -> Settings needs { std.sys.Env, std.sys.Fs } fails { skills.core.Problem } {
-    let path = std.path.join(skills.core.home()?, ".agent-skills.json")
+/// The settings, or none at all with the reason when the file cannot be used.
+pub fn Settings.read() -> Settings needs { std.sys.Env, std.sys.Fs } {
+    let path = std.path.join(skills.core.home() ?? "~", ".agent-skills.json")
     let nothing = Settings { path: path.clone(), saved: skills.core.object([]) }
     let saved = try {
+        let _ = skills.core.home()?
         let .Some(text) = skills.core.read_text_if_there(path)? else { return nothing }
         skills.core.parse_json(text)?
     } catch { p => return Settings { trouble: .Some(p.message), ..nothing } }

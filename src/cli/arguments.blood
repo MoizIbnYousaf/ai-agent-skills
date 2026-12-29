@@ -7,8 +7,6 @@ pub struct Arguments {
     pub command: Option<Command> = .None
     /// What is no option, without the command.
     pub words: Vec<str> = []
-    /// `--help` after the command.
-    pub wants_help: bool = false
     /// The first thing that could not be understood. A mistyped option must stop a command that deletes.
     pub problem: Option<skills.core.Problem> = .None
     /// The JSON from standard input, for what no option can say.
@@ -21,6 +19,7 @@ priv struct Given { flag: Flag, value: str }
 
 pub fn Arguments.read(argv: Vec<str>) -> Arguments {
     let a = Arguments {}
+    let wants_help = false
     let i: u64 = 0
     while i < argv.len() {
         let typed = argv[i].clone()
@@ -31,8 +30,8 @@ pub fn Arguments.read(argv: Vec<str>) -> Arguments {
         if !typed.starts_with("-") { a.words.push(typed); continue }
         let (name, value) = split_value(typed)
         if agent_switch(name) is .Some(agent) && value.is_none() { a.given.push(Given { flag: .Agent, value: agent }); continue }
-        let .Some(flag) = Flag.spelled(name) else { a.refuse(unknown_option(typed, name)); continue }
-        if flag == .Help { a.wants_help = true; continue }
+        let .Some(flag) = Flag.spelled(name) else { a.refuse(a.unknown_option(typed, name)); continue }
+        if flag == .Help { wants_help = true; continue }
         if flag.info().takes == .Nothing {
             if value.is_some() { a.refuse(bad_flags("$name takes no value.")) } else { a.given.push(Given { flag, value: "" }) }
             continue
@@ -44,8 +43,15 @@ pub fn Arguments.read(argv: Vec<str>) -> Arguments {
         if value is .Some(v) && !(v.trim().is_empty() && flag.needs_words()) { a.given.push(Given { flag, value: v }) }
         else { a.refuse(bad_flags("$name needs a value.")) }
     }
+    if wants_help { return a.about_itself() }
     a.check_words()
     a
+}
+
+/// `X --help` is `help X`, whatever else is wrong with it.
+priv fn Arguments.about_itself(a: Arguments) -> Arguments {
+    let topic: Vec<str> = if a.command is .Some(command) { [command.info().name.clone()] } else { a.words[..1].to_vec() }
+    Arguments { command: .Some(.Help), words: topic, problem: .None, ..a.clone() }
 }
 
 /// `--flag=value` in its two parts. Short options have no such form.
@@ -78,16 +84,18 @@ priv fn bad_flags(message: str) -> skills.core.Problem {
 
 const SEE_HELP: str = "Run `npx ai-agent-skills help` for the commands and their options."
 
-priv fn unknown_option(typed: str, name: str) -> skills.core.Problem {
-    let shown = [f.info().name.clone() for f in Flag.values()]
-    let hint = if name.starts_with("--") && skills.core.nearest(name, shown) is .Some(close) { "Did you mean $close? $SEE_HELP" } else { SEE_HELP.clone() }
+priv fn Arguments.unknown_option(a: Arguments, typed: str, name: str) -> skills.core.Problem {
+    let near = skills.core.suggestion(name, [f.info().name.clone() for f in a.meant().options()])
+    let hint = if near is .Some(found) { "$found $SEE_HELP" } else { SEE_HELP.clone() }
     skills.core.Problem { hint: .Some(hint), ..bad_flags("Unknown option: $typed") }
 }
 
+/// The command that this is: without a name for one it is a skill or a source to install, and without anything the browser.
+pub fn Arguments.meant(a: Arguments) -> Command { a.command ?? (if a.words.is_empty() { .Browse } else { .Install }) }
+
 /// Refuses options and words that the command has no use for, instead of doing something else than was asked.
 priv fn Arguments.check_words(mut a: Arguments) {
-    // A skill or a source without a command is installed.
-    let command = a.command ?? .Install
+    let command = a.meant()
     let info = command.info()
     for g in a.given.clone() {
         if !command.takes(g.flag) { a.refuse(bad_flags("`${info.name}` does not take ${g.flag.info().name}.")) }
@@ -182,6 +190,10 @@ pub fn Arguments.page(a: Arguments, command: str) -> skills.core.Page fails { sk
 /// What `--format` says, or what suits the reader.
 pub fn Arguments.format(a: Arguments) -> skills.core.Format needs { std.sys.Stdio } fails { skills.core.Problem } {
     if a.text(.Format) is .Some(name) { return skills.core.Format.named(name)? }
-    let command = a.command ?? .Install
-    if a.has(.Json) && !command.reads_json() { .Json } else { skills.core.Format.usual() }
+    if a.has(.Json) && !a.meant().reads_json() { .Json } else { skills.core.Format.usual() }
+}
+
+/// Whether `help` is to describe commands for a program.
+pub fn Arguments.wants_schema(a: Arguments) -> bool {
+    a.command == .Some(.Describe) || (a.command == .Some(.Help) && (a.has(.Json) || a.text(.Format) == .Some("json")))
 }

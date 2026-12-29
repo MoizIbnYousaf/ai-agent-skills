@@ -1,0 +1,16 @@
+/// Which library the commands work in.
+namespace skills.library
+
+/// The nearest library of somebody's own, in the current folder or above it. Without one, the library that came with this
+/// program.
+pub fn active() -> skills.catalog.Library needs { std.sys.Env, std.sys.Fs, std.sys.Process, skills.core.Here } fails { skills.core.Problem } {
+    // Somebody can stand in a folder that was deleted, and still ask for the version.
+    let folder = skills.core.Here.folder() ?? "/"
+    loop (at: str = folder) {
+        if skills.catalog.Library.own(at) is .Some(found) { return found }
+        let above = std.path.parent(at) ?? break
+        if above == at { break }
+        continue(above)
+    }
+    skills.catalog.Library.bundled(skills.core.package_root()?)
+}

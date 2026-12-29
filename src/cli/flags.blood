@@ -144,8 +144,8 @@ pub fn Flag.spelled(typed: str) -> Option<Flag> {
 pub fn Flag.choices(f: Flag) -> Vec<str> {
     if f == .Format { return ["text", "json"] }
     if f == .AutoUpdate { return ["true", "false"] }
-    if f == .Category { return ["development", "document", "creative", "business", "productivity"] }
-    if f == .Trust { return ["listed", "reviewed", "verified"] }
+    if f == .Category { return [c.name() for c in skills.catalog.Category.all()] }
+    if f == .Trust { return [t.name() for t in skills.catalog.Trust.all()] }
     []
 }
 

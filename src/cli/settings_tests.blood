@@ -6,7 +6,7 @@ priv fn reread(text: str) -> (Settings, str) needs { std.sys.Env, std.sys.Fs, st
     defer skills.core.remove_tree(s.root)
     s.write("home/.agent-skills.json", text)?
     provide { std.sys.Env.Fixed(s.env.clone()) } {
-        let settings = Settings.read()?
+        let settings = Settings.read()
         settings.save()?
         (settings, s.read("home/.agent-skills.json")?)
     }
@@ -33,7 +33,7 @@ test "a file that holds no settings is ignored, and the reason is known" {
 test "without a file nothing is chosen" {
     provide { std.sys.Host } {
         provide { std.sys.Env.Fixed(std.sys.EnvMap.from([("HOME", "/nowhere")])?) } {
-            let s = Settings.read()?
+            let s = Settings.read()
             assert s.path == "/nowhere/.agent-skills.json" && s.chosen().is_empty() && s.trouble.is_none()
             assert s.json().encode() == r#"{"defaultAgent":null,"agents":null,"autoUpdate":false}"#
         }

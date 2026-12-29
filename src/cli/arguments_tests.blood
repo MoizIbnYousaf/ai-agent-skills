@@ -20,7 +20,7 @@ test "help and version can be asked for like options" {
     assert read("--help").command == .Some(.Help) && read("-h install").words == ["install"]
     assert read("-v").command == .Some(.Version)
     let a = read("uninstall pdf --dryrun --help")
-    assert a.command == .Some(.Uninstall) && a.wants_help
+    assert a.command == .Some(.Help) && a.words == ["uninstall"] && a.problem.is_none()
 }
 
 test "the last value counts, and names add up" {
@@ -44,7 +44,7 @@ test "agents have many spellings" {
 test "what cannot be understood is a problem, the first one first" {
     assert problem_of("uninstall pdf --dryrun --bogus") == "Unknown option: --dryrun"
     assert read("uninstall pdf --dryrun").problem is .Some(p) && p.code == .InvalidFlags
-        && p.hint == .Some("Did you mean --dry-run? Run `npx ai-agent-skills help` for the commands and their options.")
+        && p.hint == .Some("Did you mean: --dry-run? Run `npx ai-agent-skills help` for the commands and their options.")
     assert problem_of("list --x=1") == "Unknown option: --x=1" && problem_of("list --") == "Unknown option: --"
     assert problem_of("list -pi") == "Unknown option: -pi"
     assert problem_of("sync --all=false") == "--all takes no value."

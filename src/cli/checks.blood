@@ -11,11 +11,11 @@ pub fn Arguments.check(a: Arguments) fails { skills.core.Problem } {
             for i in 0..names.len() { skills.core.check_input(names[i], "skill[$i]", info.input)? }
         } else { skills.core.check_input(g.value, field, info.input)? }
         let choices = g.flag.choices()
-        if !choices.is_empty() && !g.value.is_empty() && !choices.contains(g.value) {
+        if !choices.is_empty() && !g.value.is_empty() && !choices.any({ word => std.text.eq_fold(word, g.value) }) {
             fail skills.core.Problem { code: .InvalidInput, message: "Invalid $field \"${g.value}\". Expected one of: ${std.text.join(choices, ", ")}" }
         }
     }
-    let .Some(operand) = (a.command ?? .Install).info().operand else { return }
+    let .Some(operand) = a.meant().info().operand else { return }
     let field = if operand.input == .Source { "source" } else { operand.name.clone() }
     for word in a.words { skills.core.check_input(word, field, operand.input)? }
 }

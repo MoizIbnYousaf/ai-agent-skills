@@ -1,16 +1,19 @@
 namespace skills
 
 pub fn main() -> u8 {
-    provide { std.sys.Host } {
-        let args = std.os.args()
-        let answer = skills.core.Answer.new()
-        let command = if args.is_empty() { "help" } else { args[0].clone() }
-        if skills.core.is_one_of(command, ["version", "--version", "-v"]) {
-            command = "version"
-            answer.say("ai-agent-skills v${skills.core.VERSION}")
-            answer.set_data(skills.core.object([("version", skills.core.text(skills.core.VERSION))]))
-        } else { answer.failed(skills.core.problem("This command is not here yet.")) }
-        answer.print(command, skills.core.Format.usual())
-        answer.exit_code()
+    provide { std.sys.Host, skills.core.Here.Process } {
+        match skills.cli.run(std.os.args()) {
+            .Exit { code } => code
+            .Browse { .. } => later("browse")
+            .ServeAgents => later("mcp")
+        }
     }
+}
+
+/// The browser is still to be written.
+priv fn later(name: str) -> u8 needs { std.sys.Env, std.sys.Stdio } {
+    let answer = skills.core.Answer.new()
+    answer.failed(skills.core.problem("`$name` is not here yet."))
+    answer.print(name, .Text)
+    1
 }

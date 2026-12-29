@@ -1,0 +1,103 @@
+/// The help for a person: an overview by group, or one command with its options.
+namespace skills.cli
+
+priv fn Group.title(g: Group) -> str {
+    match g {
+        .Find => "Find a skill"
+        .Install => "Install and update"
+        .Library => "Keep a library of your own"
+        .Program => "This program"
+        .Other => "Others"
+    }
+}
+
+/// The overview. `library` is the root of the library that the user is in, when it is one of their own.
+pub fn overview(library: Option<str>) -> str {
+    let out: Vec<str> = ["", skills.core.bold("AI Agent Skills"), "The package manager for agent skills"]
+    if library is .Some(root) { out.push(skills.core.dim("Using workspace library at $root")) }
+    section(mut out, "Usage")
+    out.push("  npx ai-agent-skills [command] [options]")
+    out.push("  Without a command it opens the browser.")
+    for group in [Group.Find, Group.Install, Group.Library, Group.Program] {
+        section(mut out, group.title())
+        for c in Command.values() {
+            let info = c.info()
+            if info.group == group { out.push(row(skills.core.green(info.synopsis()), 24, info.about)) }
+        }
+    }
+    section(mut out, "Where skills go")
+    out.push(row("(default)", 24, "~/.claude/skills/  Global (-g, --global): every project, for Claude Code"))
+    out.push(row(skills.core.cyan("-p, --project"), 24, ".agents/skills/    This project, shared through its repository"))
+    out.push(row(skills.core.cyan("--agent <name>"), 24, "Other agents, one or several (a,b) or all:"))
+    for line in skills.core.wrap(std.text.join(skills.install.agent_names(), ", "), 70) { out.push(row("", 24, line)) }
+    section(mut out, "Where skills come from")
+    for (typed, what) in SOURCES { out.push(row(typed, 46, what)) }
+    section(mut out, "From an agent")
+    out.push("  Any agent with shell access can run this. In a pipe the answers are JSON, and nothing is asked:")
+    out.push("  give what add needs with --area, --branch, and --why. `help --json` describes every command.")
+    section(mut out, "Examples")
+    for line in ["swift", "install frontend-design -p", "init-library my-library"] { out.push("  npx ai-agent-skills $line") }
+    out.push("\nMore about a command: npx ai-agent-skills help <command>")
+    out.push("https://github.com/MoizIbnYousaf/Ai-Agent-Skills")
+    std.text.join(out, "\n")
+}
+
+const SOURCES: [(str, str); 7] = [
+    ("install pdf", "This library"),
+    ("install --collection swift-agent-skills", "A collection of it"),
+    ("install anthropics/skills", "Every skill of a repository"),
+    ("install anthropics/skills --skill pdf", "One of them; --list shows them all"),
+    ("install ./local-path", "A folder"),
+    ("anthropics/skills", "Direct repo install (default global targets)"),
+    ("./local-path", "The same for a folder: Claude Code and Codex"),
+]
+
+/// `install <source>`, as the overview lists it.
+priv fn CommandInfo.synopsis(info: CommandInfo) -> str {
+    match info.operand {
+        .Some(operand) => "${info.name} ${if operand.asks.is_empty() { "[${operand.name}]" } else { "<${operand.name}>" }}"
+        .None => info.name.clone()
+    }
+}
+
+/// What one command does and takes.
+pub fn Command.help(c: Command) -> str {
+    let info = c.info()
+    let out: Vec<str> = ["", skills.core.bold("npx ai-agent-skills ${info.name}"), info.about.clone()]
+    section(mut out, "Usage")
+    for form in info.forms { out.push("  npx ai-agent-skills $form") }
+    let options = [f for f in c.options() if !f.info().is_hidden]
+    if !options.is_empty() {
+        section(mut out, "Options")
+        for f in options {
+            let choices = f.choices()
+            let words = if choices.len() > 2 { " One of ${std.text.join(choices, ", ")}." } else { "" }
+            out.push(row(skills.core.cyan(f.info().synopsis()), 32, "${f.info().about}$words"))
+        }
+    }
+    if !info.examples.is_empty() {
+        section(mut out, "Examples")
+        for example in info.examples { out.push("  npx ai-agent-skills $example") }
+    }
+    let others = [name.clone() for name in info.also if !name.starts_with("-")]
+    if !others.is_empty() { out.push("\nAlso: ${std.text.join(others, ", ")}") }
+    std.text.join(out, "\n")
+}
+
+/// `-n, --dry-run` or `--ref <ref>`.
+priv fn FlagInfo.synopsis(info: FlagInfo) -> str {
+    let names = if info.short is .Some(short) { "$short, ${info.name}" } else { info.name.clone() }
+    match info.takes {
+        .Nothing => names
+        .Text { value } => "$names <$value>"
+        .Commas { value } => "$names <$value>"
+        .Names { value } => "$names <$value>"
+        .Number { value } => "$names <$value>"
+        .Choice { value } => "$names <$value>"
+    }
+}
+
+priv fn section(mut out: Vec<str>, title: str) { out.push("\n${skills.core.bold("$title:")}") }
+
+/// Two columns, the first one `cells` wide or as wide as it needs to be.
+priv fn row(left: str, cells: u64, right: str) -> str { "  ${skills.core.pad(left, cells)} ${right}" }

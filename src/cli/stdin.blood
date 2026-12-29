@@ -14,7 +14,7 @@ pub fn Command.keys(c: Command) -> Vec<str> {
 priv fn add_keys(mut out: Vec<str>, more: Vec<str>) { for key in more { if !out.contains(key) { out.push(key.clone()) } } }
 
 /// The keys that stand for the option. The name that it has in the description for programs is always one of them.
-priv fn Flag.keys(f: Flag) -> Vec<str> {
+pub fn Flag.keys(f: Flag) -> Vec<str> {
     let out = f.info().keys.clone()
     if !out.is_empty() && !out.contains(f.key()) { out.push(f.key()) }
     out
@@ -22,7 +22,7 @@ priv fn Flag.keys(f: Flag) -> Vec<str> {
 
 /// Takes over what the payload says and the command line does not.
 pub fn Arguments.add_payload(mut a: Arguments, move p: skills.core.Payload) fails { skills.core.Problem } {
-    let info = (a.command ?? .Install).info()
+    let info = a.meant().info()
     // `name` names a skill of the source, or the source itself when nothing else does.
     let used: Vec<str> = []
     if info.operand is .Some(operand) && a.words.is_empty() {

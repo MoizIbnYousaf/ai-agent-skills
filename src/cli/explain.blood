@@ -1,0 +1,18 @@
+/// `help` and `describe`.
+namespace skills.cli
+
+pub fn Call.explain(call: Call, mut answer: skills.core.Answer) needs { std.sys.Fs } fails { skills.core.Problem } {
+    let wanted: Option<Command> = .None
+    if call.args.words.get_view(0) is .Some(topic) {
+        wanted = Command.named(topic)
+        // Whoever asks about a skill or a source wants to know how it is installed.
+        if wanted.is_none() { let _ = meaning(topic, call.library)?; wanted = .Some(.Install) }
+    }
+    if !call.args.wants_schema() {
+        let own: Option<str> = if call.library.is_own() { .Some(call.library.root.clone()) } else { .None }
+        answer.say(if wanted is .Some(command) { command.help() } else { overview(own) })
+        return
+    }
+    let shelves = skills.catalog.Catalog.load(call.library)?.shelf_ids()
+    answer.set_compact_data(description(if wanted is .Some(command) { [command] } else { Command.values() }, shelves))
+}

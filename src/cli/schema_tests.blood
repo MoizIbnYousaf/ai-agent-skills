@@ -1,0 +1,41 @@
+namespace skills.cli
+
+priv fn at(value: std.json.Value, path: str) -> std.json.Value {
+    let out = value.clone()
+    for key in path.split(".") { out = out.get(key) ?? .Null }
+    out
+}
+
+test "every command is described with its options and answers" {
+    let all = description(Command.values(), ["games", "tools"])
+    assert skills.core.items_at(all, "commands").len() == Command.values().len()
+    assert skills.core.texts_at(at(all, "sharedEnums"), "workArea") == ["games", "tools"]
+    assert all.encode().len() < 80_000
+    for c in skills.core.items_at(all, "commands") {
+        assert !(skills.core.text_at(c, "summary") ?? "").is_empty()
+        for f in skills.core.items_at(c, "flags") { assert !(skills.core.text_at(f, "description") ?? "").is_empty() }
+    }
+}
+
+test "options have a type and a short form, and lists and words of their own" {
+    assert Flag.DryRun.json().encode() == r#"{"option":"--dry-run","name":"dryRun","type":"boolean","alias":"-n","default":false,"description":"Show what would happen and change nothing."}"#
+    assert skills.core.texts_at(Flag.Trust.json(), "enum") == ["listed", "reviewed", "verified"]
+    assert skills.core.text_at(Flag.Agent.json(), "type") == .Some("string") && skills.core.text_at(Flag.Agents.json(), "type") == .Some("string[]")
+}
+
+test "the JSON on standard input is described with every key that is read" {
+    for c in Command.values() {
+        let stdin = at(c.json(), "inputSchema.stdin")
+        assert c.reads_json() == !stdin.is_null()
+        if c.reads_json() { assert skills.core.keys_of(at(stdin, "properties")).len() == c.keys().len() }
+    }
+    assert skills.core.texts_at(at(Command.Curate.json(), "inputSchema.stdin"), "required") == ["name"]
+    assert skills.core.texts_at(at(Command.Add.json(), "inputSchema.stdin"), "required").is_empty()
+    assert at(Command.Catalog.json(), "inputSchema.stdin.properties.area.description").as_str() == .Some("The same as workArea.")
+    assert skills.core.items_at(at(Command.InitLibrary.json(), "inputSchema.stdin.properties.workAreas.items"), "oneOf").len() == 2
+}
+
+test "a command that answers in several ways has variants" {
+    assert skills.core.items_at(Command.Install.output_schema(), "variants").len() == 2
+    assert at(Command.Search.output_schema(), "records.summary.properties.limit.type").encode() == r#"["integer","null"]"#
+}

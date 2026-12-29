@@ -260,7 +260,7 @@ pub fn Command.info(c: Command) -> CommandInfo {
             name: "config", group: .Program
             about: "Show or change your settings."
             flags: [.Agent, .Agents, .AllAgents, .DefaultAgent, .AutoUpdate]
-            forms: ["config", "config --agents claude,cursor"]
+            forms: ["config", "config --agent claude,cursor", "config --default-agent codex"]
         }
         .Help => CommandInfo {
             name: "help", also: ["--help", "-h"], group: .Program
@@ -318,18 +318,31 @@ pub fn Command.named(typed: str) -> Option<Command> {
     .None
 }
 
-/// Whether it takes `flag`. Every command can explain itself, and all but `mcp`, which speaks a language of its own, can
-/// answer in both formats.
-pub fn Command.takes(c: Command, flag: Flag) -> bool {
-    if flag == .Help { return true }
-    if flag == .Format || flag == .Json { return c != .Mcp }
-    c.info().flags.contains(flag)
+/// The options that it is described with. Every command but `mcp`, which speaks a language of its own, has both formats.
+pub fn Command.options(c: Command) -> Vec<Flag> {
+    let out = c.info().flags
+    if c != .Mcp { out.push(.Format) }
+    out
 }
+
+/// Whether it takes `flag`. Every command can explain itself, and `--json` asks for JSON where it reads none.
+pub fn Command.takes(c: Command, flag: Flag) -> bool { flag == .Help || (flag == .Json && c != .Mcp) || c.options().contains(flag) }
 
 /// Whether `--json` makes it read an object from standard input. `help` and `describe` answer in JSON instead.
 pub fn Command.reads_json(c: Command) -> bool { c.info().flags.contains(.Json) && c != .Help && c != .Describe }
 
-/// A command that lacks what it works on, and how it is typed.
+/// Whether it downloads or copies, so that somebody may want to stop it half-way.
+pub fn Command.takes_time(c: Command) -> bool {
+    match c.info().group {
+        .Install => true
+        .Library => true
+        .Other => c != .Describe
+        .Find => false
+        .Program => false
+    }
+}
+
+/// The problem of a command that lacks what it works on, and how it is typed.
 pub fn Command.usage(c: Command, message: str) -> skills.core.Problem {
     let lines: Vec<str> = []
     for form in c.info().forms { lines.push("${if lines.is_empty() { "Usage:" } else { "      " }} npx ai-agent-skills $form") }

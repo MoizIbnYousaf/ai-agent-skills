@@ -6,6 +6,7 @@ namespace skills.core
 pub struct Answer {
     priv said: Vec<Said> = []
     priv data: Option<std.json.Value> = .None
+    priv is_compact: bool = false
     priv beside: Vec<(str, std.json.Value)> = []
     priv records: Vec<std.json.Value> = []
 }
@@ -39,6 +40,12 @@ pub fn Answer.exit_code(a: Answer) -> u8 { if a.problems().is_empty() { 0 } else
 
 /// Makes `value`, an object, the data. The lines are then for a person only.
 pub fn Answer.set_data(mut a: Answer, move value: std.json.Value) { a.data = .Some(value) }
+
+/// The same for data that is too long to be laid out in lines of its own.
+pub fn Answer.set_compact_data(mut a: Answer, move value: std.json.Value) {
+    a.set_data(value)
+    a.is_compact = true
+}
 
 /// Puts a key into the data, after the messages when nothing else is there.
 pub fn Answer.put(mut a: Answer, key: str, move value: std.json.Value) { a.beside.push((key.clone(), value)) }
@@ -75,7 +82,10 @@ pub fn Answer.dry_run(mut a: Answer, actions: Vec<Action>, more: Vec<(str, std.j
 pub fn Answer.json(a: Answer, command: str) -> str {
     let status = if a.exit_code() == 0 { "ok" } else { "error" }
     let problems = list([p.json() for p in a.problems()])
-    if a.records.is_empty() { return "${pretty(envelope(command, status, a.document(), problems))}\n" }
+    if a.records.is_empty() {
+        let document = envelope(command, status, a.document(), problems)
+        return "${if a.is_compact { document.encode() } else { pretty(document) }}\n"
+    }
     let out = ""
     for i in 0..a.records.len() {
         // What is wrong with all of it stands in the first record.

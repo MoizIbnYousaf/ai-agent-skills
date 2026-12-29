@@ -1,0 +1,123 @@
+/// What each command answers to a program, in the notation of `schema_of`.
+namespace skills.cli
+
+/// What every answer is, and every line of it when a command answers with records.
+pub const ENVELOPE: str = "command, status: ok|error, data: object, errors: [{code, message, hint?}]"
+
+const MESSAGES: str = "messages: [{level: log|success|info|warn|error, message}]"
+const DRY_RUN: str = "dryRun: boolean, actions: [{type, target?, detail?}]"
+
+/// What happened to each copy.
+const RESULTS: str = "results: [{name, target, path, status, reason?}]"
+
+const SUMMARY: str = "kind: summary, total: integer, returned: integer, limit: integer?, offset: integer, fields: [string]"
+const FILTERS: str = "filters: {category?, tags?, collection?, workArea?}"
+
+const SKILL: str = """
+    name, description, workArea?, branch?, category?, tier: house|upstream, distribution: bundled|live, source?,
+    installSource?, trust?, origin?, featured: boolean, verified: boolean, tags: [string], collections: [string],
+    installState?, whyHere
+    """
+
+const FOUND: str = "kind: item, skill: {name, tier, workArea?, branch?, whyHere?, description, relativeDir?, source?}"
+
+const LIBRARY: str = "libraryName, librarySlug, targetDir, files: {config, readme, skillsJson, workAreas}, workAreas: [string]"
+
+const IMPORTED: str = """
+    rootDir, discoveredCount: integer, importedCount: integer, copiedCount: integer, inPlaceCount: integer,
+    autoClassifiedCount: integer, fallbackWorkflowCount: integer, needsCurationCount: integer, skippedCount: integer,
+    skippedInvalidNameCount: integer, skippedDuplicateCount: integer, failedCount: integer, distribution: object,
+    imported: [{name, path, workArea, copied: boolean, autoClassified: boolean, needsCuration: boolean}],
+    skipped: [{name?, path, reason}], skippedInvalidNames: [{name?, path, reason}],
+    skippedDuplicates: [{name?, path, reason}], failures: [{path, reason}]
+    """
+
+const DESCRIPTION: str = """
+    binary, version, defaults: {interactiveOutput, nonTtyOutput}, sharedEnums: {format: [string], workArea: [string],
+    category: [string], trust: [string], tier: [string], distribution: [string], origin: [string], syncMode: [string]},
+    globalFlags: [object], envelope: object, commands: [{name, aliases: [string], summary, args: [{name, required: boolean, type}],
+    flags: [{option, name, type, alias, enum: [string], default?, description}], inputSchema: object, outputSchema: object}]
+    """
+
+/// One way in which a command answers.
+priv enum Form {
+    /// One document with this data.
+    Document { data: str }
+    /// A summary, and then a line for each item.
+    Records { summary: str, item: str }
+    /// Another protocol, which describes itself.
+    Mcp
+}
+
+priv fn Command.forms(c: Command) -> Vec<Form> {
+    let messages: Form = .Document(MESSAGES)
+    let dry_run: Form = .Document(DRY_RUN)
+    let results: Form = .Document("$MESSAGES, $RESULTS")
+    let found: Form = .Records {
+        summary: "kind: summary|plan, source?, total: integer, returned: integer, limit: integer?, offset: integer, fields: [string], requested: integer, resolved: integer, targets: [string]"
+        item: FOUND
+    }
+    match c {
+        .Browse => [messages]
+        .Mcp => [.Mcp]
+        .Swift => [results, found]
+        .Mktg => [results, found]
+        .Install => [results, found]
+        .Add => [messages, dry_run, found]
+        .Catalog => [messages, dry_run, found]
+        .Vendor => [messages, dry_run, found]
+        .Uninstall => [results]
+        .Sync => [results]
+        .Curate => [messages, dry_run]
+        .List => [
+            .Records { summary: "$SUMMARY, $FILTERS, collection: {id, title, description}?", item: "kind: item, skill: {$SKILL}" }
+            .Records { summary: "kind: scope, scope, path, $SUMMARY", item: "kind: item, scope, skill: {name, installState}" }
+        ]
+        .Search => [.Records { summary: "$SUMMARY, query, $FILTERS, suggestions: [string]", item: "kind: item, skill: {$SKILL}" }]
+        .Collections => [.Records {
+            summary: SUMMARY
+            item: "kind: item, collection: {id, title, description, skillCount: integer, installedCount: integer, startHere: [string], skills: [string]}"
+        }]
+        .Info => [.Document("""
+            name, description, fields: [string], skill: {$SKILL, sourceUrl?, syncMode, author?, license?, labels: [string], notes,
+            lastVerified?, lastUpdated?}, collections: [{id, title}], dependencies: {dependsOn: [string], usedBy: [string]},
+            neighboringShelfPicks: [string], installCommands: [string]
+            """)]
+        .Preview => [.Document("name, sourceType: house|upstream, description, whyHere, path?, installSource?, content?, sanitized: boolean, fields: [string]")]
+        .Check => [.Document("checked: integer, updatesAvailable: integer, results: [{scope, name, status, detail, sourceType?}]")]
+        .Doctor => [.Document("checks: [{name, pass: boolean, detail}], summary: {passed: integer, failed: integer}")]
+        .Validate => [.Document("target, ok: boolean, skillDir?, summary: {name, description, totalSize: integer, skillMdSize: integer}?, errors: [string], warnings: [string]")]
+        .Init => [.Document("name, targetDir, skillMdPath"), .Document("$DRY_RUN, name, targetDir, skillMdPath")]
+        .InitLibrary => [
+            .Document("$LIBRARY, import: {rootDir, discovered: integer, skipped: integer, failed: integer}?")
+            // With --import.
+            .Document("$LIBRARY, $IMPORTED")
+            dry_run
+        ]
+        .Import => [.Document(IMPORTED)]
+        .BuildDocs => [
+            .Document("readmePath, workAreasPath")
+            .Document("$DRY_RUN, readmePath, workAreasPath, currentlyInSync: {readmeMatches: boolean, workAreasMatches: boolean}")
+        ]
+        .Config => [.Document("path, config: {defaultAgent?, agents: [string]?, autoUpdate: boolean}, key, value")]
+        .Help => [.Document(DESCRIPTION)]
+        .Describe => [.Document(DESCRIPTION)]
+        .Version => [.Document("version")]
+    }
+}
+
+/// `outputSchema` in the description for programs.
+pub fn Command.output_schema(c: Command) -> std.json.Value {
+    let forms = [form.json() for form in c.forms()]
+    if forms.len() == 1 { forms[0].clone() } else { skills.core.object([("variants", skills.core.list(forms))]) }
+}
+
+priv fn Form.json(f: Form) -> std.json.Value {
+    match f {
+        .Document { data } => skills.core.object([("format", skills.core.text("json-envelope")), ("data", schema_of(data))])
+        .Records { summary, item } => skills.core.object([
+            ("format", skills.core.text("ndjson")), ("records", skills.core.object([("summary", schema_of(summary)), ("item", schema_of(item))]))
+        ])
+        .Mcp => skills.core.object([("format", skills.core.text("json-rpc"))])
+    }
+}
