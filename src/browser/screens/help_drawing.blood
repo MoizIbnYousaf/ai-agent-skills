@@ -1,0 +1,55 @@
+/// Every key that works here and what the mouse does, in one or two columns that scroll.
+namespace skills.browser
+
+/// The columns between a key and what it does, and between two columns of them.
+const KEY_GAP: i64 = 2
+const HELP_GAP: i64 = 4
+
+pub fn Canvas.help(mut c: Canvas, mut s: State) {
+    let .Some(help) = s.help.clone() else { return }
+    let all = c.size()
+    let keys: i64 = 0
+    let words: i64 = 0
+    for row in help.rows {
+        keys = most(keys, wide(row.keys))
+        words = most(words, wide(row.does))
+    }
+    let cell = keys + KEY_GAP + words
+    let space = most(1, all.h - PANEL_FRAME)
+    let count = help.rows.len().to_i64()
+    let across: i64 = if count > space && 2 * cell + HELP_GAP + 2 * PANEL_SIDE <= all.w { 2 } else { 1 }
+    let total = (count + across - 1) / across
+    let down = least(space, total)
+    let r = c.panel(cell * across + (across - 1) * HELP_GAP + 2 * PANEL_SIDE, down + PANEL_FRAME, "Keys and mouse")
+    // A click beside a row closes it.
+    c.hit(all, .Outside)
+    c.wheel(all, .Help)
+    help.scroll.fit(down, total)
+    for i in 0..count {
+        let y = i % total - help.scroll.at
+        if y < 0 || y >= down { continue }
+        let place = Rect { w: least(cell, r.w), ..r.row(y).after(i / total * (cell + HELP_GAP)) }
+        c.help_row(place, help.rows[i.to_u64()], i.to_u64(), keys, help.at == .Some(i.to_u64()))
+    }
+    let hints: Vec<Hint> = []
+    if help.scroll.last() > 0 { hints.push(Hint { keys: [HintKey { name: "↑", target: .Hint { action: .Up } }, HintKey { name: "↓", target: .Hint { action: .Down } }], label: "scroll" }) }
+    hints.push(hint("esc", "close", .DialogHint { key: .Back }))
+    let _ = c.hints(r.row(down + 1), last_that_fit(hints, r.w), c.theme.overlay)
+    c.bar(edge_of_panel(Rect { h: down, ..r }), help.scroll, .Help, c.theme.overlay.muted, .None)
+    s.help = .Some(help)
+}
+
+priv fn Canvas.help_row(mut c: Canvas, r: Rect, row: HelpRow, at: u64, keys: i64, is_on: bool) {
+    let overlay = c.theme.overlay.clone()
+    let styles = c.choice_styles(is_on)
+    if is_on { c.fill(r, styles.surface) }
+    let _ = c.fitted(r, row.keys, if is_on { styles.text } else { overlay.accent })
+    let words = r.after(keys + KEY_GAP)
+    if row.action.is_none() {
+        let _ = c.fitted(words, row.does, overlay.text)
+        return
+    }
+    let target: Target = .HelpRow { at }
+    let _ = c.button(words, fit(row.does, words.w), styles.text, target)
+    c.hit(r, target)
+}

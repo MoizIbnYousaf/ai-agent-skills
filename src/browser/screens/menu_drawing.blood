@@ -1,0 +1,95 @@
+/// The rows of a menu, and of the boxes for the agents.
+namespace skills.browser
+
+/// The least room that is worth a note.
+const LEAST_MENU_NOTE: i64 = 12
+/// The columns around a label and its note, with the number at the end.
+const MENU_FRAME: i64 = 8
+/// Only these rows have a number that chooses them.
+const NUMBERED: u64 = 9
+/// The least room for a bar, and the columns for the number before it.
+const LEAST_METER: i64 = 9
+const METER_NUMBER: i64 = 6
+
+/// Labels go first: they get the columns that the notes do not need, and at least half of them. They get all of them
+/// when only a few letters would be left of the notes.
+pub fn label_room(labels: Vec<str>, notes: Vec<str>, columns: i64) -> i64 {
+    let (widest_label, widest_note) = (widest(labels), widest(notes))
+    let shared = most(columns / 2, columns - widest_note - MENU_FRAME)
+    let is_tight = columns - shared - MENU_FRAME < least(LEAST_MENU_NOTE, widest_note)
+    least(widest_label, if is_tight { columns - 4 } else { shared })
+}
+
+priv fn widest(texts: Vec<str>) -> i64 {
+    let out: i64 = 0
+    for text in texts { out = most(out, wide(text)) }
+    out
+}
+
+/// The styles of a row of a dialog, whether it has the keys or not.
+pub fn Canvas.choice_styles(c: Canvas, is_on: bool) -> RowStyles {
+    if is_on { return c.theme.row(0, true) }
+    let overlay = c.theme.overlay.clone()
+    RowStyles { surface: overlay.surface, text: overlay.text, note: overlay.muted, mark: overlay.accent, ok: overlay.ok, found: overlay.found }
+}
+
+/// Paints the row and its edge, and has a click choose it. It reaches one column further to the left than the text.
+priv fn Canvas.choice_row(mut c: Canvas, r: Rect, at: u64, is_on: bool) -> RowStyles {
+    let styles = c.choice_styles(is_on)
+    let target: Target = .DialogRow { at }
+    c.fill(r, styles.surface)
+    if is_on { let _ = c.text(r, "▌", styles.mark) }
+    if c.over == .Some(target.clone()) { styles.text = under_pointer(styles.text) }
+    c.hit(r, target)
+    styles
+}
+
+pub fn Canvas.menu(mut c: Canvas, r: Rect, mut menu: Menu) {
+    let rows = menu.pages[menu.page].rows.clone()
+    menu.scroll.settle(r.h, rows.len().to_i64(), menu.at.to_i64())
+    c.wheel(r, .Dialog)
+    let labels = label_room([row.label.clone() for row in rows], [row.note.clone() for row in rows], r.w)
+    for y in 0..least(r.h, menu.scroll.total - menu.scroll.at) {
+        let at = (menu.scroll.at + y).to_u64()
+        c.menu_row(Rect { x: r.x - 1, w: r.w + 1, ..r.row(y) }, rows[at], at, labels, at == menu.at)
+    }
+    c.bar(edge_of_panel(r), menu.scroll, .Dialog, c.theme.overlay.muted, .None)
+}
+
+/// The column of a scroll bar in a dialog.
+pub fn edge_of_panel(r: Rect) -> Rect { Rect { x: r.right() + PANEL_SIDE - 1, w: 1, ..r } }
+
+/// What it does, a note or how much it is, and the number that chooses it.
+priv fn Canvas.menu_row(mut c: Canvas, r: Rect, row: MenuRow, at: u64, labels: i64, is_on: bool) {
+    let styles = c.choice_row(r, at, is_on)
+    let _ = c.fitted(Rect { w: labels, ..r.after(2) }, row.label, styles.text)
+    if at < NUMBERED { c.right(Rect { w: r.w - 1, ..r }, "${at + 1}", styles.note) }
+    let note = Rect { w: r.w - labels - MENU_FRAME, ..r.after(labels + 4) }
+    if row.meter is .Some(share) && note.w >= LEAST_METER {
+        c.right(Rect { w: 4, ..note }, row.note, styles.note)
+        // Only as wide as the bar itself: under each other, the rest of them would be noise.
+        let cells = share * (note.w - METER_NUMBER).to_f64()
+        let columns = most(1, std.f64.ceil(cells).to_i64())
+        c.meter(Rect { w: columns, ..note.after(METER_NUMBER) }, cells / columns.to_f64(), styles.mark, styles.note)
+    } else if note.w >= least(LEAST_MENU_NOTE, wide(row.note)) {
+        let _ = c.fitted(note, row.note, styles.note)
+    }
+}
+
+pub fn Canvas.boxes(mut c: Canvas, r: Rect, mut boxes: Boxes) {
+    boxes.scroll.settle(r.h, boxes.rows.len().to_i64(), boxes.at.to_i64())
+    c.wheel(r, .Dialog)
+    let labels = label_room([row.label.clone() for row in boxes.rows], [row.folder.clone() for row in boxes.rows], r.w)
+    for y in 0..least(r.h, boxes.scroll.total - boxes.scroll.at) {
+        let at = (boxes.scroll.at + y).to_u64()
+        let row = boxes.rows[at].clone()
+        let is_on = at == boxes.at
+        let place = Rect { x: r.x - 1, w: r.w + 1, ..r.row(y) }
+        let styles = c.choice_row(place, at, is_on)
+        let _ = c.text(place.after(2), if row.is_checked { "[✓] " } else { "[ ] " }, if is_on { styles.text } else if row.is_checked { styles.ok } else { styles.note })
+        let _ = c.fitted(Rect { w: labels, ..place.after(6) }, row.label, styles.text)
+        let note = place.after(labels + 8)
+        let _ = c.fitted(Rect { w: note.w - 1, ..note }, row.folder, styles.note)
+    }
+    c.bar(edge_of_panel(r), boxes.scroll, .Dialog, c.theme.overlay.muted, .None)
+}

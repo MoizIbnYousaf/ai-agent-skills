@@ -25,7 +25,7 @@ pub fn Canvas.page(mut c: Canvas, r: Rect, mut s: State) {
 
     let has_files_beside = is_open && r.w >= FILES_BESIDE
     if is_open && s.page.reader.focus == .Files && !has_files_beside {
-        c.cover(cover, s, skill, "")
+        c.cover(cover, s, skill, CoverLook { is_open, leads_back: is_open })
         c.files(text, mut s)
         return
     }
@@ -49,7 +49,7 @@ pub fn Canvas.page(mut c: Canvas, r: Rect, mut s: State) {
     lines.append_move(s.file_lines(skill, look))
     s.page.scroll.fit(text.h, lines.len().to_i64())
     s.window.links = links_in(lines)
-    c.cover(cover, s, skill, s.page.scroll.words())
+    c.cover(cover, s, skill, CoverLook { is_open, leads_back: is_open, position: s.page.scroll.words() })
     c.wheel(Rect { w: bar - r.x, ..body }, .Page)
     let chosen: Option<PageLink> = if is_open && s.page.reader.focus is .Link { at: link } { s.window.links.get_cloned(link) } else { .None }
     for y in 0..least(text.h, lines.len().to_i64() - s.page.scroll.at) {
@@ -81,17 +81,18 @@ priv fn Piece.is_link(p: Piece) -> bool {
 
 priv fn PageLink.is_at(l: PageLink, row: i64, p: Piece) -> bool { p.target == .Some(l.target.clone()) && (row == l.row || row == l.row + 1) }
 
-/// A band in the color of the shelf, with who made the skill and how far the page is. `Back` only leads back from an
-/// open skill.
-pub fn Canvas.cover(mut c: Canvas, r: Rect, s: State, skill: Skill, position: str) {
-    let is_open = s.mode == .Skill
-    let styles = c.theme.cover(s.library.hue(skill.area), is_open)
+/// How the cover of a page is drawn. `position` is how far the page is, in words.
+struct CoverLook { is_open: bool, leads_back: bool = false, position: str = "" }
+
+/// A band in the color of the shelf, with the name and who made it.
+pub fn Canvas.cover(mut c: Canvas, r: Rect, s: State, skill: Skill, look: CoverLook) {
+    let styles = c.theme.cover(s.library.hue(skill.area), look.is_open)
     c.fill(r, styles.title)
     let area = r.inset(if r.h > 2 { 1 } else { 0 }, 2)
-    let room = area.w - (if is_open { wide(BACK) + 2 } else { 0 })
+    let room = area.w - (if look.leads_back { wide(BACK) + 2 } else { 0 })
     let _ = c.fitted(Rect { w: room, ..area.row(0) }, skill.name, styles.title)
-    if is_open { let _ = c.button(area.row(0).after(area.w - wide(BACK)), BACK, styles.title, .Button { action: .Back }) }
+    if look.leads_back { let _ = c.button(area.row(0).after(area.w - wide(BACK)), BACK, styles.title, .Button { action: .Back }) }
     let facts = "${skill.source_title} · ${skill.area_title} / ${skill.branch_title}"
-    let _ = c.fitted(Rect { w: area.w - wide(position) - 1, ..area.row(1) }, facts, styles.note)
-    c.right(area.row(1), position, styles.note)
+    let _ = c.fitted(Rect { w: area.w - wide(look.position) - 1, ..area.row(1) }, facts, styles.note)
+    c.right(area.row(1), look.position, styles.note)
 }

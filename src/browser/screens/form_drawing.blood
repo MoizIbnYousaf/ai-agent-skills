@@ -1,0 +1,137 @@
+/// The form for one entry of a library: its fields, what to know about the one with the keys, and the buttons.
+namespace skills.browser
+
+/// The most rows of a list that is open, with the row of the field itself.
+const LIST_ROWS: i64 = 9
+
+/// How the parts of a form look.
+struct FormColors { button: terminal.Style, hint: terminal.Style, on: terminal.Style }
+
+priv fn Canvas.form_colors(c: Canvas) -> FormColors {
+    let overlay = c.theme.overlay.clone()
+    FormColors { button: overlay.button, hint: on(overlay.muted, overlay.button), on: overlay.button_on }
+}
+
+/// Returns the place of the text that has the keys, which is empty when none has.
+pub fn Canvas.form(mut c: Canvas, r: Rect, mut form: Form) -> Rect {
+    let overlay = c.theme.overlay.clone()
+    let plan = form.plan(r.w)
+    let area = r.above(FORM_FOOT)
+    let is_new = area.h != form.scroll.rows
+    form.scroll.fit(area.h, plan.rows)
+    if is_new { form.follow(r.w) }
+    c.wheel(r, .Form)
+    let text_place = Rect {}
+    for i in 0..form.fields.len() {
+        let place = plan.places[i]
+        let y = place.y - form.scroll.at
+        if y < 0 || y + place.rows > area.h { continue }
+        let rows = Rect { h: place.rows, ..area.below(y) }
+        c.field_label(rows, form.fields[i], i, i == form.at)
+        let answer = if plan.is_wide { rows.after(LABEL_COLUMNS) } else { rows.below(1).after(1) }
+        c.answer(answer, form.fields[i].answer, i, i == form.at)
+        if i == form.at && form.fields[i].answer is .Text(_) { text_place = answer }
+    }
+    c.bar(edge_of_panel(area), form.scroll, .Form, overlay.muted, .None)
+    if form.fields.get_view(form.at) is .Some(field) {
+        let _ = c.fitted(r.row(r.h - 2).after(1), if field.error.is_empty() { field.advice() } else { field.error }, if field.error.is_empty() { overlay.muted } else { overlay.bad })
+    }
+    c.form_buttons(r.row(r.h - 1), form)
+    c.open_list(r, mut form, plan)
+    text_place
+}
+
+/// What to know about the answer that is chosen, or about the field.
+priv fn FormField.advice(f: FormField) -> str {
+    let chosen = match f.answer {
+        .Select { options, at, .. } => match at { .Some(i) => options[i].note.clone(), .None => "" }
+        .OneOf { options, at } => options[at].note.clone()
+        .Text(_) | .Switch { .. } => ""
+    }
+    if chosen.is_empty() { f.fact.note() } else { chosen }
+}
+
+priv fn Canvas.field_label(mut c: Canvas, r: Rect, field: FormField, at: u64, is_on: bool) {
+    let overlay = c.theme.overlay.clone()
+    c.hit(r, .FormPart { at })
+    if is_on { let _ = c.text(Rect { x: r.x - 1, w: 1, h: 1, ..r }, "▌", overlay.accent) }
+    let is_wrong = !field.error.is_empty()
+    let label = if is_wrong { "${field.fact.label()} !" } else { field.fact.label() }
+    let _ = c.text(r.after(1), label, if is_wrong { overlay.bad } else if is_on { overlay.strong } else { overlay.muted })
+}
+
+priv fn Canvas.answer(mut c: Canvas, r: Rect, answer: Answer, part: u64, is_on: bool) {
+    let overlay = c.theme.overlay.clone()
+    let colors = c.form_colors()
+    c.hit(r, .FormPart { at: part })
+    match answer {
+        .Text(field) => {
+            c.fill(r, colors.button)
+            c.field(r, field, FieldLook { text: colors.button, hint: "empty", hint_style: colors.hint, has_keys: is_on })
+        }
+        .Select { options, at, .. } => {
+            let _ = c.text(r, "${fit(name_of(options, at), r.w - 2)} ▾", if is_on { colors.on } else { colors.button })
+        }
+        .OneOf { options, at } => {
+            let x = r.x
+            for i in 0..options.len() {
+                let style = if i != at { overlay.text } else if is_on { overlay.accent } else { overlay.strong }
+                x = c.button(r.after(x - r.x), "${if i == at { "◉" } else { "○" }} ${options[i].label}", style, .FormOption { part, option: i }) + 2
+            }
+        }
+        .Switch { is_on: is_yes } => {
+            let _ = c.text(r, if is_yes { "━━● yes" } else { "○── no" }, if is_on || is_yes { overlay.accent } else { overlay.muted })
+        }
+    }
+}
+
+priv fn FormButton.label(b: FormButton) -> str {
+    match b { .Save => "Save", .Add => "Add it", .RemoveFromLibrary => "Remove from the library" }
+}
+
+/// They stay in view. Where they have no room, they stand closer.
+priv fn Canvas.form_buttons(mut c: Canvas, r: Rect, form: Form) {
+    let colors = c.form_colors()
+    let (open, close) = if c.theme.edge.is_some() { ("  ", "  ") } else { ("[ ", " ]") }
+    let labels = [b.label() for b in form.buttons]
+    let columns: i64 = 1
+    for label in labels { columns += wide(label) + 5 }
+    let is_tight = columns - 1 > r.w
+    let x = if is_tight { r.x } else { r.x + 1 }
+    for i in 0..labels.len() {
+        let at = form.fields.len() + i
+        let label = if is_tight { " ${labels[i]} " } else { "$open${labels[i]}$close" }
+        x = c.button(r.after(x - r.x), label, if at == form.at { colors.on } else { colors.button }, .FormPart { at }) + 1
+    }
+}
+
+/// The list of a select, over the fields under it. A free row keeps it apart from them.
+priv fn Canvas.open_list(mut c: Canvas, r: Rect, mut form: Form, plan: FormPlan) {
+    let part = form.at
+    let .Some(field) = form.fields.get_cloned(part) else { return }
+    let .Select { options, at, list: .Some(open) } = field.answer else { return }
+    let y = plan.places[part].y - form.scroll.at + (if plan.is_wide { 0 } else { 1 })
+    let place = r.below(y).after(if plan.is_wide { LABEL_COLUMNS } else { 1 })
+    let raised = c.theme.raised.clone()
+    let rows = least(least(options.len().to_i64() + 1, LIST_ROWS), place.h - 1)
+    c.fill(Rect { h: least(rows + 1, place.h), ..place }, raised.surface)
+    let _ = c.text(place.row(0), "${fit(name_of(options, at), place.w - 2)} ▴", raised.text)
+    c.hit(place.row(0), .FormPart { at: part })
+    let area = Rect { h: rows - 1, ..place.below(1) }
+    let list = open.clone()
+    list.scroll.settle(area.h, options.len().to_i64(), list.at.to_i64())
+    c.wheel(area, .Select)
+    for y in 0..least(area.h, list.scroll.total - list.scroll.at) {
+        let option = (list.scroll.at + y).to_u64()
+        let is_chosen = at == .Some(option)
+        let style = if option == list.at { c.theme.overlay.button_on } else if is_chosen { raised.strong } else { raised.text }
+        let target: Target = .FormOption { part, option }
+        c.fill(area.row(y), style)
+        let _ = c.button(area.row(y), fit("${if is_chosen { "✓" } else { " " }} ${options[option].label}", area.w), style, target)
+        c.hit(area.row(y), target)
+    }
+    c.bar(Rect { x: area.right() - 1, w: 1, ..area }, list.scroll, .Select, raised.muted, .None)
+    form.fields[part].answer = .Select { options, at, list: .Some(list) }
+}
+
+priv fn name_of(options: Vec<FormOption>, at: Option<u64>) -> str { if at is .Some(i) { options[i].label.clone() } else { "Choose" } }

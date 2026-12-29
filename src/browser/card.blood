@@ -2,7 +2,7 @@
 namespace skills.browser
 
 /// The columns beside the text of a panel.
-const PANEL_SIDE: i64 = 3
+pub const PANEL_SIDE: i64 = 3
 
 /// The rows of a panel that its content cannot have: the title and a free row, a free row, the hints and a free row.
 pub const PANEL_FRAME: i64 = 5
