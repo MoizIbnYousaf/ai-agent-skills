@@ -21,8 +21,13 @@ test "what the command line says is enough when the place is clear" {
         let (said, collections) = c.introduced(catalog, newcomer())?
         assert said.shelf == .Some("writing") && said.tags == .Some(["a", "b"]) && said.trust == .Some("verified") && said.featured == .Some(true)
         assert said.labels.is_none() && said.category.is_none() && collections == ["x"]
-        let short = calls(s, "add new --area writing --why short")
-        assert (try short.introduced(catalog, newcomer())) is .Err(p) && p.message == "add requires --area, --branch, and --why when not running in a TTY"
+        for (options, message) in [
+            ("--area writing --why short", "add requires --area, --branch, and --why when not running in a TTY")
+            ("--area writing --branch Style --why short", "--why must be at least 20 characters")
+            ("--area kitchen --branch Style --why Short_words_for_long_reports", "Invalid workArea \"kitchen\"")
+        ] {
+            assert (try calls(s, "add new $options").introduced(catalog, newcomer())) is .Err(p) && p.message == message
+        }
     }
 }
 

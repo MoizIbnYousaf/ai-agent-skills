@@ -23,9 +23,7 @@ pub fn Call.introduced(call: Call, catalog: skills.catalog.Catalog, new: Newcome
     let said = call.args.said()
     let collections = call.args.names(.Collection)
     if catalog.unplaced(said).is_empty() { return (said, collections) }
-    if !Person.is_there() {
-        fail skills.core.problem("${call.command.info().name} requires --area, --branch, and --why when not running in a TTY")
-    }
+    if !Person.is_there() { fail call.misplaced(catalog, said) }
     skills.core.Progress.say("\n${skills.core.bold(new.task)}\n${skills.core.dim("${new.skill.name} from ${new.source}")}")
     let shelves = [Choice { id: s.id.clone(), title: s.title.clone() } for s in catalog.shelves]
     said.shelf = .Some(if shelves.is_empty() { ask("Shelf", said.shelf ?? "")? } else { pick("Shelf", shelves, said.shelf ?? "")? })
@@ -42,6 +40,26 @@ pub fn Call.introduced(call: Call, catalog: skills.catalog.Catalog, new: Newcome
         if !text.is_empty() { said.description = .Some(text) }
     }
     (said, collections)
+}
+
+/// What is wrong with the place of a new skill, when nobody is there to be asked for a better one.
+priv fn Call.misplaced(call: Call, catalog: skills.catalog.Catalog, said: skills.catalog.Said) -> skills.core.Problem {
+    if said.shelf.is_none() || said.branch.is_none() || said.why_here.is_none() {
+        return skills.core.problem("${call.command.info().name} requires --area, --branch, and --why when not running in a TTY")
+    }
+    let hint: Option<str> = .None
+    let wrong: Vec<str> = []
+    for (what, text) in catalog.unplaced(said) {
+        match what {
+            .Shelf => {
+                hint = .Some("The shelves are ${skills.core.listed(catalog.shelf_ids())}.")
+                wrong.push(text.clone())
+            }
+            .Branch => wrong.push("--branch cannot be blank")
+            .Why => wrong.push("--why must be at least ${skills.catalog.SHORTEST_WHY} characters")
+        }
+    }
+    skills.core.Problem { message: std.text.join(wrong, "; "), hint }
 }
 
 priv fn usual_category(skill: skills.catalog.Skill) -> str { if skill.category is .Some(category) { category.name() } else { "development" } }
