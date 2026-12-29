@@ -44,6 +44,16 @@ test "a skill is replaced whole, without links and leftovers of tools" {
     }
 }
 
+test "a script can still be run after it was copied" {
+    provide { std.sys.Host, Interrupt.Never } {
+        let t = temporary_folder("skill-")?
+        defer remove_tree(t)
+        let _ = replace_skill("test/fixtures/library/skills/release-notes", "$t/release-notes", .Agent, { _ => () })?
+        assert std.sys.Fs.stat("$t/release-notes/scripts/commits.sh")?.mode & 0o777 == 0o755
+        assert std.sys.Fs.stat("$t/release-notes/SKILL.md")?.mode & 0o111 == 0
+    }
+}
+
 test "when the last step fails, the old skill is still there" {
     provide { std.sys.Host, Interrupt.Never } {
         let t = temporary_folder("skill-")?

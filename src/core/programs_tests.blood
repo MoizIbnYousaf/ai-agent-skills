@@ -28,6 +28,7 @@ test "a program that is waited for ends when somebody asks this one to" {
         provide { std.sys.Signals.Test, Interrupt.Watched } {
             std.sys.Signals.Test.inject(.Term)
             assert (try run("sh", ["-c", "sleep 9"], std.time.seconds(20))) is .Err(.Interrupted)
+            assert (try run("sh", ["-c", "exit 1"], std.time.seconds(20))) is .Err(.Interrupted)
         }
     }
 }

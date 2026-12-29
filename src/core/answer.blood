@@ -11,7 +11,7 @@ pub struct Answer {
 }
 
 @derive(Copy, Eq, Show)
-pub enum Level { Log, Success, Info, Warn }
+priv enum Level { Log, Success, Info, Warn }
 
 priv enum Said { Line { level: Level, text: str }, Failed { problem: Problem } }
 

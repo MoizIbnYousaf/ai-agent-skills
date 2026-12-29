@@ -38,6 +38,8 @@ pub fn run(program: str, args: Vec<str>, limit: std.time.Duration) -> str
         if std.sys.Clock.now() > end { Job.cancel(move job); fail .TimedOut }
     }
     let ended = Job.finish(move job)
+    // Ctrl-C reaches both, and the other program may be the first to end.
+    if !ended.ok && Interrupt.signal().is_some() { fail .Interrupted }
     if !ended.ok { fail .Failed { said: ended.err.trim() } }
     ended.out
 }
