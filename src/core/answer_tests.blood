@@ -1,0 +1,134 @@
+namespace skills.core
+
+const USAGE: str = "Usage: npx ai-agent-skills install <source> [-p]\n       npx ai-agent-skills install --collection <id> [-p]"
+
+test "without data a program gets the messages, and a problem without a code is one of them" {
+    let a = Answer.new()
+    a.failed(Problem { message: "Please specify a skill name.", hint: .Some(USAGE) })
+    a.success(bold("\nFinished"))
+    assert a.exit_code() == 1
+    assert a.json("install") == """
+        {
+          "command": "install",
+          "status": "error",
+          "data": {
+            "messages": [
+              {
+                "level": "error",
+                "message": "Please specify a skill name."
+              },
+              {
+                "level": "log",
+                "message": "Usage: npx ai-agent-skills install <source> [-p]"
+              },
+              {
+                "level": "log",
+                "message": "       npx ai-agent-skills install --collection <id> [-p]"
+              },
+              {
+                "level": "success",
+                "message": "\\nFinished"
+              }
+            ]
+          },
+          "errors": [
+            {
+              "code": "ERROR",
+              "message": "Please specify a skill name.",
+              "hint": "Usage: npx ai-agent-skills install <source> [-p]\\n       npx ai-agent-skills install --collection <id> [-p]"
+            }
+          ]
+        }
+
+        """
+}
+
+test "a problem with a code stands in the errors only" {
+    let a = Answer.new()
+    a.failed(Problem { code: .InvalidLimit, message: "Invalid --limit value for list." })
+    let v = parse_json(a.json("list"))?
+    assert v.get("data")?.encode() == "{\"messages\":[]}"
+    assert v.get("errors")?.encode() == "[{\"code\":\"INVALID_LIMIT\",\"message\":\"Invalid --limit value for list.\",\"hint\":null}]"
+}
+
+test "data takes the place of the lines, but not of warnings and problems" {
+    let a = Answer.new()
+    a.say("for a person")
+    a.set_data(object([("version", text("6.0.0"))]))
+    assert parse_json(a.json("version"))?.encode() == "{\"command\":\"version\",\"status\":\"ok\",\"data\":{\"version\":\"6.0.0\"},\"errors\":[]}"
+    a.warn("The settings are broken.")
+    a.put("results", list([]))
+    a.failed(problem("no"))
+    let v = parse_json(a.json("version"))?
+    assert v.get("data")?.encode() == "{\"version\":\"6.0.0\",\"messages\":[{\"level\":\"warn\",\"message\":\"The settings are broken.\"}],\"results\":[]}"
+    assert text_at(v, "status") == .Some("error") && items_at(v, "errors").len() == 1
+}
+
+test "records are one line each, and the first one tells what went wrong" {
+    let a = Answer.new()
+    a.record("summary", [("total", number(1))])
+    a.record("item", [("skill", object([("name", text("pdf"))]))])
+    assert a.json("list") == """
+        {"command":"list","status":"ok","data":{"kind":"summary","total":1},"errors":[]}
+        {"command":"list","status":"ok","data":{"kind":"item","skill":{"name":"pdf"}},"errors":[]}
+
+        """
+    a.warn("careful")
+    a.failed(problem("later"))
+    let lines = a.json("list").lines()
+    assert lines[0] == "{\"command\":\"list\",\"status\":\"error\",\"data\":{\"kind\":\"summary\",\"total\":1,\"messages\":[{\"level\":\"warn\",\"message\":\"careful\"}]},\"errors\":[{\"code\":\"ERROR\",\"message\":\"later\",\"hint\":null}]}"
+    assert lines[1].contains("\"status\":\"ok\"")
+}
+
+test "a dry run lists what would happen" {
+    let a = Answer.new()
+    a.dry_run([Action { kind: "write", target: .Some("skills.json"), detail: .Some("2 entries") }, Action { kind: "nothing" }], [("total", number(2))])
+    assert parse_json(a.json("add"))?.get("data")?.encode()
+        == "{\"dryRun\":true,\"actions\":[{\"type\":\"write\",\"target\":\"skills.json\",\"detail\":\"2 entries\"},{\"type\":\"nothing\"}],\"total\":2}"
+    provide { std.sys.Env.Fixed(std.sys.EnvMap.empty()), std.sys.Stdio.Capture } {
+        a.print("add", .Text)
+        assert std.sys.Stdio.Capture.stdout_text()? == "\nDry Run (no changes made)\n\n  skills.json 2 entries\n  nothing\n"
+    }
+}
+
+priv fn printed(a: Answer, env: Vec<(str, str)>, tty: bool) -> (str, str) fails { std.Malformed } {
+    provide { std.sys.Env.Fixed(std.sys.EnvMap.from(env)?), std.sys.Stdio.Capture } {
+        std.sys.Stdio.Capture.set_tty(tty)
+        a.print("x", .Text)
+        (std.sys.Stdio.Capture.stdout_text()?, std.sys.Stdio.Capture.stderr_text()?)
+    }
+}
+
+test "a person gets results on one stream and problems on the other, with colours where they belong" {
+    let a = Answer.new()
+    a.say("a ${bold("b")}\x1b[2J")
+    a.success("done")
+    a.warn("hm")
+    a.failed(Problem { message: "no", hint: .Some("try") })
+    let (out, err) = printed(a, [], false)?
+    assert out == "a b\ndone\n" && err == "hm\nno\ntry\n"
+    let (bright, _) = printed(a, [], true)?
+    assert bright == "a \x1b[1mb\x1b[0m\n\x1b[32m\x1b[1mdone\x1b[0m\x1b[32m\x1b[0m\n"
+    assert printed(a, [("NO_COLOR", "1")], true)?.0 == out
+    assert printed(a, [("NO_COLOR", "1"), ("FORCE_COLOR", "1")], false)?.0 == bright
+    assert printed(a, [("FORCE_COLOR", "0")], true)?.0 == out
+}
+
+test "the format is text for a person and JSON for a program" {
+    provide { std.sys.Stdio.Capture } {
+        assert Format.usual() == .Json && !is_interactive()
+        std.sys.Stdio.Capture.set_tty(true)
+        assert Format.usual() == .Text && is_interactive()
+    }
+    assert Format.named("json")? == .Json && Format.named("text")? == .Text
+    assert (try Format.named("yaml")) is .Err(p) && p.message == "Invalid format \"yaml\". Expected one of: text, json"
+}
+
+test "a download is told at once, unless a program listens" {
+    provide { std.sys.Env.Fixed(std.sys.EnvMap.empty()), std.sys.Stdio.Capture } {
+        provide { Progress.Shown } { Progress.say("Cloning a/b...") }
+        provide { Progress.Silent } { Progress.say("Cloning c/d...") }
+        assert std.sys.Stdio.Capture.stderr_text()? == "Cloning a/b...\n"
+        assert std.sys.Stdio.Capture.stdout_text()? == ""
+    }
+}

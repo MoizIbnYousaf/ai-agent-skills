@@ -1,0 +1,63 @@
+/// Checks on what people and programs type, before any of it becomes part of a path, an address or a command.
+namespace skills.core
+
+@derive(Copy, Eq, Show)
+pub enum Input {
+    /// A note or a description, in one line.
+    Text
+    /// A name or an id.
+    Name
+    /// Where skills come from: a name, a repository, an address or a folder.
+    Source
+}
+
+/// Refuses what has no place in `value`. `field` is how the message calls it.
+pub fn check_input(value: str, field: str, input: Input) fails { Problem } {
+    for b in std.bytes.of_str(value) { if b < 0x20 || b == 0x7f { fail bad_input(field, "control characters are not allowed") } }
+    match input {
+        .Text => return
+        .Name => check_segments(value, field)?
+        // The only `..` that a source may have are those that start a path to a neighbour: `../../library`.
+        .Source => check_segments(after_steps_up(without_branch(value)), field)?
+    }
+}
+
+priv fn check_segments(value: str, field: str) fails { Problem } {
+    let small = std.text.ascii_lower_str(value)
+    for code in ["%2e", "%2f", "%5c", "%00", "%23", "%3f"] {
+        if small.contains(code) { fail bad_input(field, "percent-encoded path or query segments are not allowed") }
+    }
+    for part in value.replace("\\", "/").split("/") { if part == ".." { fail bad_input(field, "path traversal is not allowed") } }
+    if value.contains("?") || value.contains("#") { fail bad_input(field, "embedded query parameters or fragments are not allowed") }
+}
+
+priv fn bad_input(field: str, why: str) -> Problem {
+    Problem {
+        code: .InvalidInput
+        message: "Invalid $field: $why."
+        hint: .Some("Remove path traversal (`../`), percent-encoded segments, fragments/query params, and control characters from the input.")
+    }
+}
+
+/// `https://host/repo.git#branch` and `git@host:repo#branch` name a branch.
+priv fn without_branch(source: str) -> str {
+    if !source.contains("://") && !source.starts_with("git@") { return source.clone() }
+    let at = source.find("#") ?? source.len()
+    source[..at].clone()
+}
+
+priv fn after_steps_up(source: str) -> str {
+    let rest = source.clone()
+    while rest.starts_with("../") { rest = rest[3..].clone() }
+    rest
+}
+
+/// Refuses a name that cannot be a skill's folder.
+pub fn check_skill_name(name: str) fails { Problem } {
+    if name.is_empty() { fail problem("Skill name is required") }
+    if name.contains("..") || name.contains("/") || name.contains("\\") { fail problem("Invalid skill name: \"$name\" contains path characters") }
+    let is_plain = !name.starts_with("-") && !name.ends_with("-")
+    for c in name.chars() { if !(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9') && c != '-' { is_plain = false } }
+    if !is_plain { fail problem("Invalid skill name: \"$name\" must be lowercase alphanumeric with hyphens") }
+    if name.len() > 64 { fail problem("Skill name too long: ${name.len()} > 64 characters") }
+}

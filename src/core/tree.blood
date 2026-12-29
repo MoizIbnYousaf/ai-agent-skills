@@ -42,12 +42,9 @@ pub fn temporary_folder(prefix: str) -> str needs { std.sys.Env, std.sys.Fs } fa
     for _ in 0..16 {
         let (pid, seed) = std.sys.Fs.temp_seed(prefix)
         let path = std.os.temp_name_in(std.path.host_flavor(), base, prefix, pid, seed)
-        try {
-            std.sys.Fs.create_dir_mode(path, 0o700)?
-            return path
-        } catch {
-            std.sys.IoError { kind: .Exists, .. } => ()
-            e => fail file_problem("make a folder in", base, e.kind)
+        match try std.sys.Fs.create_dir_mode(path, 0o700) {
+            .Ok(_) => return path
+            .Err(e) => if e.kind != .Exists { fail file_problem("make a folder in", base, e.kind) }
         }
     }
     fail problem("Could not make a folder in $base: every name is taken")

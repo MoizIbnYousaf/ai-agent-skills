@@ -1,0 +1,32 @@
+namespace skills.core
+
+priv fn on(page: Page, all: Vec<str>) -> str { std.text.join(page.items(all), " ") }
+
+test "a page has a limit, a start and fields" {
+    let page = Page.read("list", .Some(" name, tier,name,, nope"), .Some("2"), .Some("1"))?
+    assert page.fields == ["name", "tier", "nope"]
+    assert on(page, ["a", "b", "c", "d"]) == "b c"
+    assert object(page.summary(4)).encode() == "{\"total\":4,\"returned\":2,\"limit\":2,\"offset\":1,\"fields\":[\"name\",\"tier\",\"nope\"]}"
+    assert page.masked(object([("tier", text("house")), ("a", .Null), ("name", text("pdf"))])).encode() == "{\"name\":\"pdf\",\"tier\":\"house\"}"
+    assert Page.read("list", .Some("nope"), .None, .None)?.masked(object([("name", text("pdf"))])).encode() == "{}"
+}
+
+test "without options a page is everything, with the usual fields" {
+    let page = Page.read("list", .Some(""), .None, .None)?.or_fields(["name"])
+    assert on(page, ["a", "b"]) == "a b"
+    assert object(page.summary(2)).encode() == "{\"total\":2,\"returned\":2,\"limit\":null,\"offset\":0,\"fields\":[\"name\"]}"
+}
+
+test "a page past the end, and one without items, are empty" {
+    assert on(Page.read("list", .None, .None, .Some("9"))?, ["a", "b"]) == ""
+    assert on(Page.read("list", .None, .Some("0"), .None)?, ["a", "b"]) == ""
+    assert on(Page.read("list", .None, .Some("18446744073709551615"), .Some("1"))?, ["a", "b"]) == "b"
+}
+
+test "only whole numbers count" {
+    for typed in ["x", "-1", "10abc", "1.9", "", " 1", "+1", "99999999999999999999"] {
+        assert (try Page.read("list", .None, .Some(typed.clone()), .None)) is .Err(p) && p.code == .InvalidLimit && p.message == "Invalid --limit value for list."
+        assert (try Page.read("search", .None, .None, .Some(typed.clone()))) is .Err(p) && p.code == .InvalidOffset
+            && p.hint == .Some("Use a non-negative integer such as `--offset 20`.")
+    }
+}

@@ -4,6 +4,10 @@ priv fn sh(script: str) -> Job needs { std.sys.Process } fails { std.sys.IoError
 
 priv fn wait_for(mut j: Job) { while !j.wait(std.time.millis(20)) {} }
 
+/// Real programs need real time.
+priv fn wait_for_file(path: str) needs { std.sys.Fs, std.sys.Clock } { while !is_file(path) { pause(5) } }
+priv fn pause(ms: i64) needs { std.sys.Clock } { std.sys.Clock.sleep(std.time.millis(ms)) }
+
 test "git gets the environment without the user's repository" {
     let env = clean_env([("PATH", "/bin"), ("GIT_DIR", "/mine"), ("GIT_INDEX_FILE", "x"), ("GIT_SSH", "ssh"), ("GIT_TERMINAL_PROMPT", "1")])
     assert std.text.join(env, " ") == "PATH=/bin GIT_SSH=ssh GIT_TERMINAL_PROMPT=0"
@@ -52,13 +56,13 @@ test "a job is asked to end first, and killed with what it started when it does 
         let t = temporary_folder("job-")?
         defer remove_tree(t)
         let polite = sh("trap 'touch $t/tidied; exit 0' TERM; touch $t/ready; while :; do sleep 0.01; done")?
-        while !is_file("$t/ready") { std.sys.Clock.sleep(std.time.millis(5)) }
+        wait_for_file("$t/ready")
         Job.stop(move polite, std.time.seconds(5))
         assert is_file("$t/tidied")
         let deaf = sh("trap '' TERM; touch $t/deaf; (sleep 0.3; touch $t/late) & while :; do sleep 0.01; done")?
-        while !is_file("$t/deaf") { std.sys.Clock.sleep(std.time.millis(5)) }
+        wait_for_file("$t/deaf")
         Job.stop(move deaf, std.time.millis(50))
-        std.sys.Clock.sleep(std.time.millis(400))
+        pause(400)
         assert !is_file("$t/late")
     }
 }
@@ -71,7 +75,7 @@ test "a program that is left alone does its work without us, and one is given wh
         assert !is_file("$t/left")
         assert give(std.sys.Command { args: ["-c", "cat > '$t/given'"], ..std.sys.command("/bin/sh") }, "héllo\n")
         assert read_text("$t/given")? == "héllo\n"
-        while !is_file("$t/left") { std.sys.Clock.sleep(std.time.millis(5)) }
+        wait_for_file("$t/left")
         assert !leave(std.sys.command("no-such-program")) && !give(std.sys.command("no-such-program"), "x")
     }
 }

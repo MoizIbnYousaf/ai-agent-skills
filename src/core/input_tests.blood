@@ -1,0 +1,45 @@
+namespace skills.core
+
+priv fn said_of(value: str, input: Input) -> str {
+    try { check_input(value, "source", input)?; "" } catch { p => p.message.replace("Invalid source: ", "").replace(" not allowed.", "") }
+}
+
+test "names and sources hold no way out of their place" {
+    for input in [Input.Name, .Source] {
+        assert said_of("owner/repo", input) == ""
+        assert said_of("a\tb", input) == "control characters are" && said_of("a\x7f", input) == "control characters are"
+        for code in ["owner/repo/%2e%2e/secret", "a%2Fb", "a%5cb", "a%00", "a%23", "%3F"] { assert said_of(code, input) == "percent-encoded path or query segments are" }
+        for path in ["owner/repo/../x", "..", "..\\..\\etc", "a\\..", "./../x"] { assert said_of(path, input) == "path traversal is" }
+        assert said_of("..passwd", input) == "" && said_of("a..b/c", input) == ""
+        assert said_of("https://github.com/openai/skills?tab=readme", input) == "embedded query parameters or fragments are"
+        assert said_of("a#b", input) == "embedded query parameters or fragments are"
+    }
+}
+
+test "a source may be a neighbour's folder or a branch of a git address, a name may not" {
+    for source in ["../repo", "../../repo/skills", "https://host/repo.git#branch", "git@host:a/b.git#v1"] {
+        assert said_of(source, .Source) == "" && said_of(source, .Name) != ""
+    }
+    assert said_of("../a/../b", .Source) == "path traversal is"
+    assert said_of("https://host/../x#b", .Source) == "path traversal is"
+    assert said_of("https://host/x?y#b", .Source) == "embedded query parameters or fragments are"
+}
+
+test "a text only has to be one line" {
+    assert said_of("What? ../ 100%2e #1", .Text) == ""
+    assert (try check_input("a\nb", "notes", .Text)) is .Err(p) && p.code == .InvalidInput && p.message == "Invalid notes: control characters are not allowed."
+}
+
+test "a skill's name is lowercase letters, digits and hyphens" {
+    for name in ["a", "7", "best-practices", "a--b"] { check_skill_name(name)? }
+    for (name, said) in [
+        ("", "Skill name is required"),
+        ("..passwd", "Invalid skill name: \"..passwd\" contains path characters"),
+        ("a/b", "Invalid skill name: \"a/b\" contains path characters"),
+        ("test;ls", "Invalid skill name: \"test;ls\" must be lowercase alphanumeric with hyphens"),
+        ("Pdf", "Invalid skill name: \"Pdf\" must be lowercase alphanumeric with hyphens"),
+        ("-a", "Invalid skill name: \"-a\" must be lowercase alphanumeric with hyphens"),
+    ] { assert (try check_skill_name(name)) is .Err(p) && p.message == said }
+    let long = std.text.repeat("a", 65)
+    assert (try check_skill_name(long)) is .Err(p) && p.message == "Skill name too long: 65 > 64 characters"
+}

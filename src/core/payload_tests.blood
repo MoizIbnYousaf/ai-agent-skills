@@ -1,0 +1,46 @@
+namespace skills.core
+
+priv fn known() -> Vec<str> { ["source", "name", "workArea", "area", "tags", "remove", "workAreas", "notes"] }
+
+priv fn said_by(json: str) -> str { try { let _ = Payload.parse(json, known())?; "" } catch { p => p.message.clone() } }
+
+test "a payload gives each value with its type, under any of its spellings" {
+    let p = Payload.parse("\u{FEFF} {\"area\":\"frontend\",\"tags\":[\"a\",\"b\"],\"remove\":false,\"notes\":null} \n", known())?
+    assert p.text(["workArea", "area"])? == .Some("frontend")
+    assert p.texts(["tags"])? == .Some(["a", "b"])
+    assert p.flag(["remove"])? == .Some(false)
+    assert p.text(["notes"])?.is_none() && p.text(["name"])?.is_none()
+    assert Payload.parse("{\"tags\":\"a, b,a\"}", known())?.texts(["tags"])? == .Some(["a", "b"])
+}
+
+test "a value of the wrong type is refused, not turned into something" {
+    let p = Payload.parse("{\"name\":5,\"remove\":\"false\",\"tags\":[1]}", known())?
+    assert (try p.flag(["remove"])) is .Err(e) && e.code == .InvalidJsonInput && e.message == "Wrong type for \"remove\" in the JSON payload: expected true or false."
+    assert (try p.text(["name"])) is .Err(e) && e.message.ends_with("expected text.")
+    assert (try p.texts(["tags"])) is .Err(_) && (try p.texts(["name"])) is .Err(_)
+}
+
+test "what is no payload says why" {
+    assert said_by("  ") == "Expected a JSON object on stdin when using --json."
+    assert said_by("{") == "Invalid JSON payload: it is not JSON (line 1, column 2)"
+    for json in ["[]", "null", "5", "\"x\""] { assert said_by(json) == "JSON payload must be an object." }
+    assert said_by("{\"dry_run\":true}") == "Unknown key in the JSON payload: \"dry_run\". Known keys: ${std.text.join(known(), ", ")}."
+}
+
+test "every text in a payload is checked, and the message says where it stands" {
+    assert said_by("{\"source\":\"x?tab=readme\"}") == "Invalid source: embedded query parameters or fragments are not allowed."
+    assert said_by("{\"source\":\"../lib\"}") == ""
+    assert said_by("{\"workAreas\":[{\"id\":\"ok\"},{\"id\":\"../x\"}]}") == "Invalid workAreas[1].id: path traversal is not allowed."
+    assert said_by("{\"workAreas\":[\"a#b\"]}") == "Invalid workAreas[0]: embedded query parameters or fragments are not allowed."
+    assert said_by("{\"notes\":\"a\\nb\"}") == "Invalid notes: control characters are not allowed."
+    assert said_by("{\"notes\":\"Why? #1\"}") == ""
+}
+
+test "nobody is asked for JSON at a terminal" {
+    provide { std.sys.Stdio.Capture } {
+        std.sys.Stdio.Capture.feed_text("{\"name\":\"pdf\"}")
+        assert Payload.read(known())?.text(["name"])? == .Some("pdf")
+        std.sys.Stdio.Capture.set_tty(true)
+        assert (try Payload.read(known())) is .Err(p) && p.message == "Expected a JSON object on stdin when using --json."
+    }
+}

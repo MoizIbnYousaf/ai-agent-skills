@@ -1,0 +1,99 @@
+/// The JSON object that `--json` reads from standard input.
+namespace skills.core
+
+/// An object whose keys are all known. Each value is read with the type that it must have; `null` is the same as nothing.
+pub struct Payload { priv value: std.json.Value }
+
+const MOST_BYTES: u64 = 16 * 1024 * 1024
+
+/// Reads standard input. `keys` are the ones that the command knows.
+pub fn Payload.read(keys: Vec<str>) -> Payload needs { std.sys.Stdio } fails { Problem } {
+    // Nobody types JSON at a prompt that does not say what it waits for.
+    if std.sys.Stdio.is_tty(0) { fail bad(NOTHING) }
+    let bytes = try { std.sys.Stdio.read_all_bytes(MOST_BYTES)? } catch {
+        std.sys.IoError { kind: .Invalid, .. } => fail bad("The JSON on stdin is larger than ${MOST_BYTES / 1024 / 1024} MB.")
+        std.sys.IoError { kind, .. } => fail bad("Could not read stdin: ${kind.message()}")
+    }
+    Payload.parse(std.text.from_utf8_lossy(bytes.view_of()), keys)?
+}
+
+const NOTHING: str = "Expected a JSON object on stdin when using --json."
+
+pub fn Payload.parse(given: str, keys: Vec<str>) -> Payload fails { Problem } {
+    let json = given.replace("\u{FEFF}", "").trim()
+    if json.is_empty() { fail bad(NOTHING) }
+    let value = try { parse_json(json)? } catch { p => fail bad("Invalid JSON payload: ${p.message}") }
+    if !value.is_object() { fail bad("JSON payload must be an object.") }
+    for key in keys_of(value) {
+        if !keys.contains(key) { fail bad("Unknown key in the JSON payload: \"$key\". Known keys: ${std.text.join(keys, ", ")}.") }
+    }
+    check_values(value, "", "")?
+    Payload { value }
+}
+
+priv fn bad(message: str) -> Problem {
+    Problem {
+        code: .InvalidJsonInput
+        message: message.clone()
+        hint: .Some("Pipe a JSON object to stdin, for example: echo '{\"name\":\"frontend-design\"}' | npx ai-agent-skills add --json")
+    }
+}
+
+/// The first value among `keys`, which are the spellings of one thing.
+pub fn Payload.value(p: Payload, keys: Vec<str>) -> Option<std.json.Value> {
+    for key in keys {
+        let found: Option<std.json.Value> = try p.value.get(key)
+        if found is .Some(v) && !v.is_null() { return .Some(v.clone()) }
+    }
+    .None
+}
+
+pub fn Payload.text(p: Payload, keys: Vec<str>) -> Option<str> fails { Problem } {
+    let .Some(found) = p.value(keys) else { return .None }
+    let .Some(s) = found.as_str() else { fail wrong_type(keys, "text") }
+    .Some(s)
+}
+
+pub fn Payload.flag(p: Payload, keys: Vec<str>) -> Option<bool> fails { Problem } {
+    let .Some(found) = p.value(keys) else { return .None }
+    let .Some(b) = found.as_bool() else { fail wrong_type(keys, "true or false") }
+    .Some(b)
+}
+
+/// A list of texts, or one text with commas.
+pub fn Payload.texts(p: Payload, keys: Vec<str>) -> Option<Vec<str>> fails { Problem } {
+    let .Some(found) = p.value(keys) else { return .None }
+    if found.as_str() is .Some(s) { return .Some(comma_list(s)) }
+    if !found.is_array() { fail wrong_type(keys, "a list of texts, or a text with commas") }
+    let out: Vec<str> = []
+    for item in list_items(found) {
+        let .Some(s) = item.as_str() else { fail wrong_type(keys, "a list of texts, or a text with commas") }
+        out.push(s)
+    }
+    .Some(out)
+}
+
+priv fn wrong_type(keys: Vec<str>, expected: str) -> Problem { bad("Wrong type for \"${keys[0]}\" in the JSON payload: expected $expected.") }
+
+/// Holds every text of a payload to the same rules as an argument. `path` is where it stands, `key` the nearest name.
+priv fn check_values(value: std.json.Value, path: str, key: str) fails { Problem } {
+    match value {
+        .Str { value: s } => check_input(s, path, input_at(key))?
+        .List { items } => for i in 0..items.len() { check_values(items[i], "$path[$i]", key)? }
+        .Object { keys, values } => for i in 0..keys.len() {
+            check_values(values[i], if path.is_empty() { keys[i].clone() } else { "$path.${keys[i]}" }, keys[i])?
+        }
+        .Null => ()
+        .Bool { .. } => ()
+        .Number { .. } => ()
+    }
+}
+
+priv fn input_at(key: str) -> Input {
+    if key == "source" { return .Source }
+    let names: [str; 15] = [
+        "name", "skill", "skillFilter", "collection", "removeFromCollection", "collectionRemove", "workArea", "area",
+        "category", "trust", "ref", "id", "workAreas", "collections", "skills",
+    ]
+    if is_one_of(key, names[..]) { .Name } else { .Text }
+}

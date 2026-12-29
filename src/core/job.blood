@@ -59,7 +59,7 @@ pub fn Job.cancel(move j: Job) needs { std.sys.Process } {
 /// there it is killed.
 pub fn Job.stop(move j: Job, grace: std.time.Duration) needs { std.sys.Process, std.sys.Clock } {
     let end = std.sys.Clock.now() + grace.ns.to_u64()
-    if std.os.target() != .Windows { let _ = try std.sys.Process.kill(j.child.pid().to_u64(), std.sys.Signal.Term.number()) }
+    if std.os.target() != .Windows { std.sys.Process.kill(j.child.pid().to_u64(), std.sys.Signal.Term.number()) ?? () }
     while std.sys.Clock.now() < end && !j.wait(std.time.millis(20)) {}
     Job.cancel(move j)
 }

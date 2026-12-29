@@ -1,0 +1,66 @@
+/// The one place that prints.
+namespace skills.core
+
+@derive(Copy, Eq, Show)
+pub enum Format { Text, Json }
+
+/// Text for a person at a terminal, JSON for a program that reads a pipe.
+pub fn Format.usual() -> Format needs { std.sys.Stdio } { if std.sys.Stdio.is_tty(1) { .Text } else { .Json } }
+
+/// The format that `--format` asks for.
+pub fn Format.named(name: str) -> Format fails { Problem } {
+    if name == "text" { return .Text }
+    if name == "json" { return .Json }
+    fail problem("Invalid format \"$name\". Expected one of: text, json")
+}
+
+/// Prints `a`: a program gets all of it on standard output, a person gets problems and warnings on standard error.
+pub fn Answer.print(a: Answer, command: str, format: Format) needs { std.sys.Env, std.sys.Stdio } {
+    match format {
+        .Json => std.sys.Stdio.write_out(a.json(command)) ?? ()
+        .Text => {
+            let (out, err) = (Ink.of(1), Ink.of(2))
+            for s in a.said {
+                match s {
+                    .Line { level: .Log, text: t } => out.write(t)
+                    .Line { level: .Success, text: t } => out.write(green(bold(t)))
+                    .Line { level: .Info, text: t } => out.write(cyan(t))
+                    .Line { level: .Warn, text: t } => err.write(yellow(t))
+                    .Failed { problem: p } => {
+                        err.write(red(p.message))
+                        if p.hint is .Some(h) { err.write(dim(h)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Where lines go, and whether they have colours there.
+@derive(Copy)
+priv struct Ink { stream: i32, is_coloured: bool }
+
+priv fn Ink.of(stream: i32) -> Ink needs { std.sys.Env, std.sys.Stdio } { Ink { stream, is_coloured: has_colours(stream) } }
+
+/// Nothing but our own styles steers the terminal, wherever the line came from.
+priv fn Ink.write(i: Ink, line: str) needs { std.sys.Stdio } {
+    let ready = if i.is_coloured { coloured(terminal.sanitize(line)) } else { clean(line) }
+    if i.stream == 1 { std.sys.Stdio.write_out("$ready\n") ?? () } else { std.sys.Stdio.write_err_bytes("$ready\n") ?? () }
+}
+
+/// FORCE_COLOR decides first (`0` is off), then NO_COLOR, then whether the stream is a terminal.
+pub fn has_colours(stream: i32) -> bool needs { std.sys.Env, std.sys.Stdio } {
+    if std.sys.Env.var_non_empty("FORCE_COLOR") is .Some(v) { return v != "0" }
+    std.sys.Env.var_non_empty("NO_COLOR").is_none() && std.sys.Stdio.is_tty(stream)
+}
+
+/// Whether somebody is there to be asked.
+pub fn is_interactive() -> bool needs { std.sys.Stdio } { std.sys.Stdio.is_tty(0) && std.sys.Stdio.is_tty(1) }
+
+/// Says at once what takes time, such as a download. Everything else waits for the end of the command.
+pub service Progress default Progress.Silent { fn say(line: str); }
+
+/// For programs, and for the browser, which shows its own.
+pub layer Progress.Silent: Progress { fn say(_line: str) {} }
+
+pub layer Progress.Shown: Progress needs { std.sys.Env, std.sys.Stdio } { fn say(line: str) { Ink.of(2).write(cyan(line)) } }

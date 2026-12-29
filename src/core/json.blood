@@ -26,9 +26,11 @@ pub fn flag_at(value: std.json.Value, key: str) -> Option<bool> {
 
 /// The items of the list at `key`. Anything else has none.
 pub fn items_at(value: std.json.Value, key: str) -> Vec<std.json.Value> {
-    let .Some(.List { items }) = value.get_view(key) else { return [] }
-    items.view_of().to_vec()
+    match value.get_view(key) { .Some(found) => list_items(found), .None => [] }
 }
+
+/// The items of a list. Anything else has none.
+pub fn list_items(value: std.json.Value) -> Vec<std.json.Value> { if value is .List { items } { items.view_of().to_vec() } else { [] } }
 
 /// The texts in the list at `key`.
 pub fn texts_at(value: std.json.Value, key: str) -> Vec<str> {
