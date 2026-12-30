@@ -1,6 +1,6 @@
 'use strict';
 
-// Tests bin/cli.js with the program of test/stand-in. Build that first: scripts/build.sh --stand-in
+// Tests npm/cli.js with the program of test/stand-in. Build that first: scripts/build.sh --stand-in
 
 const assert = require('node:assert/strict');
 const { spawn, spawnSync } = require('node:child_process');
@@ -17,10 +17,10 @@ let launcher;
 
 before(() => {
   folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'launcher-')));
-  launcher = path.join(folder, 'bin', 'cli.js');
-  fs.mkdirSync(path.join(folder, 'bin'));
-  fs.copyFileSync(path.join(__dirname, '../bin/cli.js'), launcher);
-  fs.cpSync(path.join(__dirname, 'stand-in/bin', machine), path.join(folder, 'bin', machine), { recursive: true });
+  launcher = path.join(folder, 'npm', 'cli.js');
+  fs.mkdirSync(path.join(folder, 'npm'));
+  fs.copyFileSync(path.join(__dirname, '../npm/cli.js'), launcher);
+  fs.cpSync(path.join(__dirname, 'stand-in/npm', machine), path.join(folder, 'npm', machine), { recursive: true });
   fs.writeFileSync(path.join(folder, 'skills.json'), '{}');
 });
 
@@ -91,9 +91,9 @@ for (const [way, options] of Object.entries(ways)) {
 
 // There, passing a signal on would end the program at once. The console tells it about Ctrl-C itself.
 test('on Windows the launcher passes no signal on', { skip: windows }, async () => {
-  const programs = path.join(folder, 'bin', `win32-${process.arch}`);
+  const programs = path.join(folder, 'npm', `win32-${process.arch}`);
   fs.mkdirSync(programs);
-  fs.copyFileSync(path.join(folder, 'bin', machine, 'ai-agent-skills'), path.join(programs, 'ai-agent-skills.exe'));
+  fs.copyFileSync(path.join(folder, 'npm', machine, 'ai-agent-skills'), path.join(programs, 'ai-agent-skills.exe'));
   const options = pretend('windows', `Object.defineProperty(process, 'platform', { value: 'win32' });`);
   const child = spawn(process.execPath, [...options, launcher], {
     env: { ...process.env, STAND_IN: 'listen' },
@@ -134,12 +134,12 @@ describe('without a program that runs here', () => {
         require('node:os').release = () => '23.6.0';`,
       ),
     );
-    assert.equal(stderr, 'ai-agent-skills 6 needs macOS 15 or newer. Use npx ai-agent-skills@5 instead.\n');
+    assert.equal(stderr, 'ai-agent-skills needs macOS 15 or newer. Use npx ai-agent-skills@5 instead.\n');
     assert.equal(status, 1);
   });
 
   test('a program that may not be started', { skip: windows || process.getuid() === 0 }, () => {
-    const program = path.join(folder, 'bin', machine, 'ai-agent-skills');
+    const program = path.join(folder, 'npm', machine, 'ai-agent-skills');
     fs.chmodSync(program, 0o644);
     const { stderr, status } = start([]);
     fs.chmodSync(program, 0o755);

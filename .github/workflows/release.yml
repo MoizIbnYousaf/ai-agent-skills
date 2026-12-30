@@ -65,7 +65,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: programs-${{ matrix.os }}
-          path: bin/*/*
+          path: npm/*/*
 
   pack:
     needs: build
@@ -79,10 +79,10 @@ jobs:
         with:
           pattern: programs-*
           merge-multiple: true
-          path: bin
+          path: npm
       # Artifacts forget which files may be started.
       - run: |
-          chmod 755 bin/*/*
+          chmod 755 npm/*/*
           npm pack
           mv ai-agent-skills-*.tgz "$TARBALL"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -129,11 +129,11 @@ jobs:
           mkdir out
           cp "$TARBALL" "out/ai-agent-skills-$version.tgz"
           tar -xzf "$TARBALL"
-          for folder in package/bin/*/; do
+          for folder in package/npm/*/; do
             platform=$(basename "$folder")
             name=ai-agent-skills-$version-$platform
             tar -czf "out/$name.tar.gz" -C package --transform "s,^,$name/," \
-              "bin/$platform" skills skills.json LICENSE THIRD_PARTY_LICENSES.md
+              "npm/$platform" skills skills.json LICENSE THIRD_PARTY_LICENSES.md
           done
           (cd out && sha256sum -- * >SHA256SUMS.txt && cat SHA256SUMS.txt)
           awk -v start="## [$version]" 'index($0, "## [") == 1 { on = index($0, start) == 1; next } on' CHANGELOG.md >notes.md

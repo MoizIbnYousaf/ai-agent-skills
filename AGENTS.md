@@ -18,9 +18,9 @@ blood run -- validate --sources      # also confirm that every upstream skill st
 ## Building the programs
 
 ```bash
-scripts/build.sh                         # for this machine, into bin/<system>-<processor>/
+scripts/build.sh                         # for this machine, into npm/<system>-<processor>/
 scripts/build.sh linux-x64 linux-arm64   # for others
-node bin/cli.js list                     # start it as npx does
+node npm/cli.js list                     # start it as npx does
 
 scripts/build.sh --stand-in              # the small program that the launcher is tested with
 npm test                                 # the launcher, the package as npm installs it, and the program itself
@@ -42,7 +42,7 @@ One namespace for each folder in `src/`, named `skills.<folder>`. A folder uses 
 | `src/library/` | Which library is active, and making and editing people's own libraries |
 | `src/cli/` | The table of commands, arguments, settings, help and schema, questions, and one file for each command |
 | `src/browser/` | The terminal browser: state, keys, jobs, dialogs, screens, Markdown, colors, and what an agent may do there |
-| `bin/cli.js` | The launcher that npm installs. It finds the program for this computer and starts it. It has to work on Node 20 |
+| `npm/cli.js` | The launcher that npm installs. It finds the program for this computer and starts it. It has to work on Node 20. Not in `bin/`: Claude Code puts that folder of a plugin on PATH, and claude.ai refuses a plugin that has one |
 | `scripts/build.sh` | Builds the program for every system |
 | `skills.json` | The catalog |
 | `skills/` | Skills kept in this repository |

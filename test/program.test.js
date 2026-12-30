@@ -13,7 +13,7 @@ const path = require('node:path');
 const { afterEach, beforeEach, test } = require('node:test');
 const { pathToFileURL } = require('node:url');
 
-const launcher = path.join(__dirname, '../bin/cli.js');
+const launcher = path.join(__dirname, '../npm/cli.js');
 const { version } = require('../package.json');
 
 let folder;

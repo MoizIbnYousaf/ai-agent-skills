@@ -26,7 +26,7 @@ jobs:
       # One issue holds the latest list of skills that are gone, and is closed when every one was found. A repository that
       # gave no answer changes nothing: it can be there next week. Without an answer in JSON, jq ends the job.
       - run: |
-          bin/linux-x64/ai-agent-skills validate --sources --format json >found.json || true
+          npm/linux-x64/ai-agent-skills validate --sources --format json >found.json || true
           jq -r '.data.errors[] | gsub("[[:cntrl:]]"; " ")' found.json >gone.txt
           jq -r '.data.sources.unanswered[] | gsub("[[:cntrl:]]"; " ")' found.json >unanswered.txt
           cat gone.txt

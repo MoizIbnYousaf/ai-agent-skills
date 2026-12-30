@@ -3,15 +3,15 @@
   "version": "6.0.0",
   "description": "A package manager for agent skills, with a library to browse and install from, or to build for your team.",
   "bin": {
-    "ai-agent-skills": "bin/cli.js"
+    "ai-agent-skills": "npm/cli.js"
   },
   "engines": {
     "node": ">=20"
   },
   "files": [
-    "bin/cli.js",
-    "bin/*/ai-agent-skills",
-    "bin/*/ai-agent-skills.exe",
+    "npm/cli.js",
+    "npm/*/ai-agent-skills",
+    "npm/*/ai-agent-skills.exe",
     "skills/",
     "skills.json",
     "docs/workflows/",

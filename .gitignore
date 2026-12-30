@@ -1,8 +1,8 @@
 # Build outputs
 /out
 /.blood/
-bin/*/
-/test/stand-in/bin/
+npm/*/
+/test/stand-in/npm/
 /test/fixtures/bin/*.exe
 
 # npm

@@ -18,7 +18,7 @@ function giveUp(reason) {
 }
 
 // macOS 15 has Darwin 24.
-if (process.platform === 'darwin' && parseInt(os.release(), 10) < 24) giveUp('6 needs macOS 15 or newer');
+if (process.platform === 'darwin' && parseInt(os.release(), 10) < 24) giveUp('needs macOS 15 or newer');
 
 try {
   accessSync(program, constants.X_OK);
