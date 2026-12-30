@@ -1,0 +1,115 @@
+/// The wheel turns what is under the pointer, and a scroll bar and the edge of the list can be dragged.
+namespace skills.browser
+
+/// The rows that the wheel turns at once.
+const WHEEL_ROWS: i64 = 3
+
+pub fn State.turn_wheel(mut s: State, x: i64, y: i64, step: i64) {
+    let pane = wheel_at(s.window.hits, x, y)
+    if s.help.is_some() {
+        s.scroll_pane(.Help, step)
+    } else if s.dialog() is .Some(dialog) {
+        match dialog.body {
+            // In a menu the wheel goes from row to row, wherever the pointer is.
+            .Menu(m) => {
+                let next = m.clone()
+                next.go(stepped(m.at, step, std.num.max(1, m.rows().len())))
+                s.put_body(.Menu(next))
+            }
+            .Boxes(b) => {
+                let next = b.clone()
+                next.go(stepped(b.at, step, b.rows.len()))
+                s.put_body(.Boxes(next))
+            }
+            .Form(_) => s.scroll_pane(if pane == .Some(.Select) { .Select } else { .Form }, step)
+            .Line(_) => ()
+        }
+    } else if pane is .Some(under) {
+        match under {
+            .Shelves => s.act(if step < 0 { .Up } else { .Down })
+            .Books => s.act(if step < 0 { .Left } else { .Right })
+            .Results => s.choose(s.list.at.to_i64() + step)
+            .List | .Page | .Files => s.scroll_pane(under, step * WHEEL_ROWS)
+            .Dialog | .Form | .Select | .Help => ()
+        }
+    } else if s.mode == .Home {
+        s.act(if step < 0 { .Up } else { .Down })
+    }
+}
+
+priv fn State.scroll_pane(mut s: State, pane: Pane, step: i64) {
+    let scroll = s.scroll_of(pane)
+    scroll.by(step)
+    s.set_scroll(pane, scroll)
+}
+
+/// Whether a drag begins at this place. A bar jumps to the pointer at once.
+pub fn State.start_drag(mut s: State, target: Target, area: Rect, x: i64, y: i64) -> bool {
+    if target == .Divider { s.pointer.drag = .Some(.Divider { grab: x - s.panes().list.right() }) }
+    if target is .Bar { pane } {
+        let drag: Drag = .Bar { pane, area, grab: s.scroll_of(pane).grab(y - area.y) }
+        s.pointer.drag = .Some(drag)
+        s.drag_to(drag, x, y)
+    }
+    s.pointer.drag.is_some()
+}
+
+pub fn State.drag_to(mut s: State, drag: Drag, x: i64, y: i64) {
+    match drag {
+        .Bar { pane, area, grab } => {
+            let scroll = s.scroll_of(pane)
+            scroll.drag(y - area.y, grab)
+            s.set_scroll(pane, scroll)
+        }
+        .Divider { grab } => s.resize_list(x - grab - s.panes().list.x)
+    }
+}
+
+priv fn State.scroll_of(s: State, pane: Pane) -> Scroll {
+    match pane {
+        .List => s.list.scroll
+        .Page => s.page.scroll
+        .Files => s.page.reader.tree
+        .Results => s.home.results
+        .Help => if s.help is .Some(help) { help.scroll } else { Scroll {} }
+        .Dialog | .Form | .Select => if s.dialog() is .Some(dialog) { dialog.body.scroll(pane) } else { Scroll {} }
+        .Shelves | .Books => Scroll {}
+    }
+}
+
+priv fn Body.scroll(b: Body, pane: Pane) -> Scroll {
+    match b {
+        .Menu(m) => m.scroll
+        .Boxes(boxes) => boxes.scroll
+        .Form(form) => if pane == .Select && form.field_on() is .Some(field) && field.answer is .Select { list: .Some(open), .. } { open.scroll } else { form.scroll }
+        .Line(_) => Scroll {}
+    }
+}
+
+priv fn State.set_scroll(mut s: State, pane: Pane, scroll: Scroll) {
+    match pane {
+        .List => s.list.scroll = scroll
+        .Page => s.page.scroll = scroll
+        .Files => s.page.reader.tree = scroll
+        .Results => s.home.results = scroll
+        .Help => if s.help.clone() is .Some(help) { s.help = .Some(Help { scroll, ..help }) }
+        .Dialog | .Form | .Select => if s.dialog() is .Some(dialog) { s.put_body(dialog.body.scrolled(pane, scroll)) }
+        .Shelves | .Books => ()
+    }
+}
+
+priv fn Body.scrolled(b: Body, pane: Pane, scroll: Scroll) -> Body {
+    match b.clone() {
+        .Menu(m) => .Menu(Menu { scroll, ..m })
+        .Boxes(boxes) => .Boxes(Boxes { scroll, ..boxes })
+        .Line(line) => .Line(line)
+        .Form(form) => {
+            if pane == .Select && form.field_on() is .Some(field) && field.answer is .Select { options, at, list: .Some(open) } {
+                form.fields[form.at].answer = .Select { options: options.clone(), at, list: .Some(OpenList { scroll, ..open.clone() }) }
+            } else {
+                form.scroll = scroll
+            }
+            .Form(form)
+        }
+    }
+}

@@ -85,12 +85,7 @@ pub fn State.type_in(mut s: State, letters: str) {
 /// Whether letters go into a text, and mean nothing else.
 priv fn State.has_text(s: State) -> bool {
     if s.window.is_too_small() || s.pointer.selects_text || s.help.is_some() { return false }
-    let .Some(dialog) = s.dialog() else { return s.has_search_box() }
-    match dialog.body {
-        .Line(_) => true
-        .Form(form) => form.field_on() is .Some(field) && field.answer is .Text(_)
-        .Menu(_) | .Boxes(_) => false
-    }
+    if s.dialog().is_some() { s.is_writing() } else { s.has_search_box() }
 }
 
 pub fn State.paste(mut s: State, text: str) {
@@ -112,9 +107,8 @@ priv fn State.paste_in_dialog(mut s: State, text: str) {
         let next = old.clone()
         next.paste(text, s.window.field)
         s.answer(form, .Text(next))
-    } else if s.dialog() is .Some(dialog) && dialog.body is .Line(line) {
-        let next = line.clone()
-        next.field.paste(text, s.window.field)
-        s.put_body(.Line(next))
+    } else if s.line_on() is .Some(line) {
+        line.field.paste(text, s.window.field)
+        s.put_body(.Line(line))
     }
 }

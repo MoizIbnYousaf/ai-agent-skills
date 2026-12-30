@@ -45,6 +45,12 @@ pub struct FormOption { pub value: str, pub label: str, pub note: str = "" }
 /// The list of a select while it is open. `at` is the row that Enter takes.
 pub struct OpenList { pub at: u64 = 0, pub scroll: Scroll = Scroll {}, pub typed: Typed = Typed {} }
 
+/// Goes to one of `count` rows, and has it in view.
+pub fn OpenList.go(mut l: OpenList, at: u64, count: u64) {
+    l.at = at
+    l.scroll.choose(at, count)
+}
+
 @derive(Copy, Eq, Show)
 pub enum FormButton { Save, Add, RemoveFromLibrary }
 
@@ -59,16 +65,6 @@ pub fn Answer.text(a: Answer) -> str {
 }
 
 pub fn Form.is_changed(f: Form) -> bool { f.fields.any({ field => field.answer.text() != field.before }) }
-
-/// Whether closing it would lose something that was typed or ticked.
-pub fn Body.is_changed(b: Body) -> bool {
-    match b {
-        .Menu(_) => false
-        .Boxes(boxes) => boxes.rows.any({ row => row.is_checked })
-        .Form(form) => form.is_changed()
-        .Line(line) => !line.field.text.trim().is_empty()
-    }
-}
 
 /// The field that has the keys. `.None` on a button.
 pub fn Form.field_on(f: Form) -> Option<view FormField> { f.fields.get_view(f.at) }

@@ -35,7 +35,8 @@ pub fn State.extend_pick(mut s: State, step: i64) {
 pub fn State.pick_all(mut s: State) {
     let names = s.names_shown()
     let chosen = s.picks.skills.clone()
-    if names.all({ name => chosen.contains(name) }) { s.picks.skills = without(chosen, names) } else { for name in names { if !chosen.contains(name) { s.picks.skills.push(name.clone()) } } }
+    let others = without(names, chosen)
+    if others.is_empty() { s.picks.skills = without(chosen, names) } else { s.picks.skills.append_move(others) }
     s.picks.anchor = .None
 }
 

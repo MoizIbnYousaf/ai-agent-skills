@@ -87,7 +87,13 @@ priv fn State.go_to_shelf(mut s: State, step: i64) {
 
 /// From the first row of the list it goes on to the search box.
 priv fn State.move_up(mut s: State) {
-    if s.is_on_shelves() { s.move_on_bookcase(.Up) } else if s.mode == .List && s.list.at == 0 { s.mode = .Search } else { s.move_by(-1) }
+    if s.is_on_shelves() {
+        s.move_on_bookcase(.Up)
+    } else if s.mode == .List && s.list.at == 0 {
+        s.mode = .Search
+    } else {
+        s.move_by(-1)
+    }
 }
 
 priv fn State.move_down(mut s: State) { if s.is_on_shelves() { s.move_on_bookcase(.Down) } else { s.move_by(1) } }
@@ -95,9 +101,19 @@ priv fn State.move_down(mut s: State) { if s.is_on_shelves() { s.move_on_bookcas
 priv fn State.move_by(mut s: State, step: i64) { if s.mode == .Skill { s.page.scroll.by(step) } else { s.choose(s.list.at.to_i64() + step) } }
 
 priv fn State.move_page(mut s: State, step: i64) {
-    if s.is_on_shelves() { s.turn_page(step) } else { s.move_by(step * (if s.mode == .Home { most(1, s.home.results.rows) } else { s.page_step() })) }
+    if s.is_on_shelves() {
+        s.turn_page(step)
+    } else {
+        s.move_by(step * (if s.mode == .Home { most(1, s.home.results.rows) } else { s.page_step() }))
+    }
 }
 
 priv fn State.move_to_end(mut s: State, is_last: bool) {
-    if s.is_on_shelves() { s.go_to_end(is_last) } else if s.mode == .Skill { s.page.scroll.go(if is_last { s.page.scroll.last() } else { 0 }) } else { s.choose(if is_last { s.found.hits.len().to_i64() - 1 } else { 0 }) }
+    if s.is_on_shelves() {
+        s.go_to_end(is_last)
+    } else if s.mode == .Skill {
+        s.page.scroll.go(if is_last { s.page.scroll.last() } else { 0 })
+    } else {
+        s.choose(if is_last { s.found.hits.len().to_i64() - 1 } else { 0 })
+    }
 }

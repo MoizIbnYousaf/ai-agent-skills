@@ -102,6 +102,38 @@ pub enum Choice {
     CancelAndLeave
 }
 
+/// A menu with one page.
+pub fn menu(rows: Vec<MenuRow>) -> Menu { Menu { pages: [MenuPage { rows: rows.clone() }] } }
+
+/// The rows of the page that is on.
+pub fn Menu.rows(m: Menu) -> Vec<MenuRow> { if m.pages.is_empty() { [] } else { m.pages[m.page].rows.clone() } }
+
+/// Goes to a row, and has it in view.
+pub fn Menu.go(mut m: Menu, at: u64) {
+    m.at = at
+    m.scroll.choose(at, m.rows().len())
+}
+
+pub fn Boxes.go(mut b: Boxes, at: u64) {
+    b.at = at
+    b.scroll.choose(at, b.rows.len())
+}
+
+pub fn Body.takes_text(b: Body) -> bool { b is .Form(_) || b is .Line(_) }
+
+/// Whether closing it would lose something that was typed or ticked.
+pub fn Body.is_changed(b: Body) -> bool {
+    match b {
+        .Menu(_) => false
+        .Boxes(boxes) => boxes.rows.any({ row => row.is_checked })
+        .Form(form) => form.is_changed()
+        .Line(line) => !line.field.text.trim().is_empty()
+    }
+}
+
+/// Whether closing it would lose what was typed.
+pub fn Body.holds_words(b: Body) -> bool { b.takes_text() && b.is_changed() }
+
 /// The keys, what they do, and what the mouse does.
 pub struct Help {
     pub rows: Vec<HelpRow>

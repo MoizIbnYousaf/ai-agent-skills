@@ -1,8 +1,6 @@
 /// Filling in a form: Tab goes from part to part, and what a key does in one depends on the kind of its answer.
 namespace skills.browser
 
-pub fn State.form_on(s: State) -> Option<Form> { if s.dialog() is .Some(dialog) && dialog.body is .Form(form) { .Some(form.clone()) } else { .None } }
-
 pub fn State.press_in_form(mut s: State, key: Key) -> bool {
     let .Some(form) = s.form_on() else { return false }
     if key.is("tab") || key.is("shift+tab") {
@@ -81,11 +79,6 @@ priv fn State.open_list(mut s: State, form: Form) {
         list.go(list.at, options.len())
         s.answer(form, .Select { options: options.clone(), at, list: .Some(list) })
     }
-}
-
-pub fn OpenList.go(mut l: OpenList, at: u64, count: u64) {
-    l.at = at
-    l.scroll.choose(at, count)
 }
 
 priv fn State.press_in_list(mut s: State, form: Form, open: OpenList, key: Key) -> bool {

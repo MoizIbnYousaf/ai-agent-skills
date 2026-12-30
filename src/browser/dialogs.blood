@@ -37,17 +37,11 @@ pub fn State.guard_dialog(mut s: State) {
 pub fn State.is_echo(mut s: State, press: Press) -> bool {
     let count = s.dialogs.open.len()
     if count == 0 { return false }
-    let is_text = match s.dialogs.open[count - 1].body { .Form(_) | .Line(_) => true, .Menu(_) | .Boxes(_) => false }
-    if is_text && press is .Letter { .. } { return false }
+    if press is .Letter { .. } && s.dialogs.open[count - 1].body.takes_text() { return false }
     let is_echo = s.dialogs.open[count - 1].opened_by == .Some(press) && s.now < s.dialogs.open[count - 1].pressed_at + ECHO
     // A key that is held down goes on, so each repeat begins the pause again. Fast clicks and ctrl+c mean what they say.
     if is_echo && (press == .Enter || press is .Letter { .. }) { s.dialogs.open[count - 1].pressed_at = s.now }
     is_echo
-}
-
-/// Whether closing the dialog would lose what was typed in it.
-pub fn Body.holds_words(b: Body) -> bool {
-    match b { .Form(_) | .Line(_) => b.is_changed(), .Menu(_) | .Boxes(_) => false }
 }
 
 /// One step back. What was typed is not lost without a question.
@@ -71,19 +65,19 @@ pub fn State.leave_dialogs(mut s: State) {
 /// A click beside the dialog closes it, unless that would lose what it holds.
 pub fn State.click_outside(mut s: State) { if s.dialog() is .Some(dialog) && !dialog.body.is_changed() { s.leave_dialogs() } }
 
-/// A menu with one page.
-pub fn menu(rows: Vec<MenuRow>) -> Menu { Menu { pages: [MenuPage { rows: rows.clone() }] } }
+// What is on the screen, by its kind
 
-/// The rows of the page that is on.
-pub fn Menu.rows(m: Menu) -> Vec<MenuRow> { if m.pages.is_empty() { [] } else { m.pages[m.page].rows.clone() } }
+/// The menu on the screen, or an empty one when another kind of dialog is.
+pub fn State.menu_on(s: State) -> Menu { if s.dialog() is .Some(dialog) && dialog.body is .Menu(m) { m.clone() } else { menu([]) } }
 
-/// Goes to a row, and has it in view.
-pub fn Menu.go(mut m: Menu, at: u64) {
-    m.at = at
-    m.scroll.choose(at, m.rows().len())
-}
+pub fn State.boxes_on(s: State) -> Option<Boxes> { if s.dialog() is .Some(dialog) && dialog.body is .Boxes(boxes) { .Some(boxes.clone()) } else { .None } }
 
-pub fn Boxes.go(mut b: Boxes, at: u64) {
-    b.at = at
-    b.scroll.choose(at, b.rows.len())
+pub fn State.form_on(s: State) -> Option<Form> { if s.dialog() is .Some(dialog) && dialog.body is .Form(form) { .Some(form.clone()) } else { .None } }
+
+pub fn State.line_on(s: State) -> Option<Line> { if s.dialog() is .Some(dialog) && dialog.body is .Line(line) { .Some(line.clone()) } else { .None } }
+
+/// The same dialog with something else in it.
+pub fn State.put_body(mut s: State, body: Body) {
+    let count = s.dialogs.open.len()
+    if count > 0 { s.dialogs.open[count - 1].body = body.clone() }
 }

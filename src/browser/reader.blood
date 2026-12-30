@@ -72,7 +72,14 @@ pub fn State.press_in_files(mut s: State, key: Key) -> bool {
         s.fold(row, false)
         return true
     }
-    let to: Option<u64> = if key.goes("right") && row.is_open { .Some(at + 1) } else if key.goes("left") { parent_row(rows, at) } else if list_step(key, rows.len()) is .Some(step) { .Some(stepped(at, step, rows.len())) } else { .None }
+    let to: Option<u64> = .None
+    if key.goes("right") && row.is_open {
+        to = .Some(at + 1)
+    } else if key.goes("left") {
+        to = parent_row(rows, at)
+    } else if list_step(key, rows.len()) is .Some(step) {
+        to = .Some(stepped(at, step, rows.len()))
+    }
     if to is .Some(next) { s.go_to_file_row(next) }
     to.is_some()
 }

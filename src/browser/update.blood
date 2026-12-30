@@ -102,7 +102,7 @@ priv fn State.settle(mut s: State, before: Option<Shown>) {
     if before is .Some(shown) { s.move_from(shown) }
 }
 
-/// The text field of a terminal clipboard says nothing back, so the command is shown too.
+/// A terminal does not say whether it has copied something, so the command is shown too.
 pub fn command_dialog(command: str) -> Dialog {
     let note = "$command\n\nMost terminals have copied it by now. If yours did not, select it with the mouse while you hold shift, or option in Terminal.app and iTerm2."
     Dialog { title: "The install command", note, body: .Menu(menu([MenuRow { label: "Close" }])) }
