@@ -2,7 +2,8 @@
 
 // Does with the program what people do with it, the same on every system. Build it first: scripts/build.sh
 // The browser runs in a terminal that nobody sees, which test/typist makes with Blood.
-// Each test has a home folder of its own, and git answers for github.com from test/fixtures/upstream.
+// Each test has a home folder of its own and the small library of test/fixtures, whatever our own library holds, and git
+// answers for github.com from test/fixtures/upstream.
 
 const assert = require('node:assert/strict');
 const { execFileSync, spawn, spawnSync } = require('node:child_process');
@@ -12,8 +13,7 @@ const path = require('node:path');
 const { afterEach, beforeEach, test } = require('node:test');
 const { pathToFileURL } = require('node:url');
 
-const root = path.join(__dirname, '..');
-const launcher = path.join(root, 'bin', 'cli.js');
+const launcher = path.join(__dirname, '../bin/cli.js');
 const { version } = require('../package.json');
 
 let folder;
@@ -26,7 +26,7 @@ beforeEach(() => {
   folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'Zoë M ')));
   [home, project, downloads] = ['home', 'my project', 'downloads'].map((name) => path.join(folder, name));
   for (const each of [home, project, downloads]) fs.mkdirSync(each);
-  fs.cpSync(path.join(__dirname, 'fixtures/upstream'), path.join(folder, 'upstream'), { recursive: true });
+  for (const each of ['library', 'upstream']) fs.cpSync(path.join(__dirname, 'fixtures', each), path.join(folder, each), { recursive: true });
   const settings = path.join(folder, 'git-settings');
   fs.writeFileSync(settings, `[url "${pathToFileURL(folder)}/upstream/"]
     insteadOf = https://github.com/
@@ -44,6 +44,7 @@ beforeEach(() => {
     ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(GIT_|AI_AGENT_SKILLS_|NO_COLOR|FORCE_COLOR)/.test(name))),
     HOME: home,
     USERPROFILE: home,
+    AI_AGENT_SKILLS_ROOT: path.join(folder, 'library'),
     ...Object.fromEntries(['TMPDIR', 'TEMP', 'TMP'].map((name) => [name, downloads])),
     GIT_CONFIG_NOSYSTEM: '1',
     GIT_CONFIG_GLOBAL: settings,
@@ -79,21 +80,21 @@ const read = (...parts) => fs.readFileSync(path.join(...parts), 'utf8');
 const statuses = (args) => done(args).results.map(({ name, status }) => `${name} ${status}`);
 
 test('a skill of the library is installed, checked, refreshed and removed', () => {
-  const place = path.join(home, '.claude/skills/best-practices');
-  const [result] = done(['install', 'best-practices']).results;
+  const place = path.join(home, '.claude/skills/release-notes');
+  const [result] = done(['install', 'release-notes', '--no-deps']).results;
   assert.equal(result.status, 'installed');
   assert.equal(path.resolve(result.path), place);
-  assert.equal(read(place, 'SKILL.md'), read(root, 'skills/best-practices/SKILL.md'));
+  assert.equal(read(place, 'SKILL.md'), read(folder, 'library/skills/release-notes/SKILL.md'));
 
-  assert.deepEqual(statuses(['check']), ['best-practices ok']);
+  assert.deepEqual(statuses(['check']), ['release-notes ok']);
   fs.appendFileSync(path.join(place, 'SKILL.md'), 'More\n');
-  assert.deepEqual(statuses(['check']), ['best-practices warning']);
-  done(['sync', 'best-practices']);
-  assert.deepEqual(statuses(['check']), ['best-practices ok']);
+  assert.deepEqual(statuses(['check']), ['release-notes warning']);
+  done(['sync', 'release-notes']);
+  assert.deepEqual(statuses(['check']), ['release-notes ok']);
 
   // Git keeps its files like this, and Windows does not delete them without more ado.
   fs.chmodSync(path.join(place, 'SKILL.md'), 0o444);
-  done(['uninstall', 'best-practices']);
+  done(['uninstall', 'release-notes']);
   assert.deepEqual(fs.readdirSync(path.dirname(place)), []);
 });
 
@@ -126,12 +127,18 @@ test('skills come from a folder, however its path is written', () => {
 });
 
 test('a library takes what several commands add at once', async () => {
-  const { skills } = JSON.parse(read(root, 'skills.json'));
-  const names = skills.filter(({ tier }) => tier === 'house').slice(0, 6).map(({ name }) => name);
   done(['init-library', 'Team']);
   const library = path.join(project, 'team');
+  // Pointers to skills of our library, and copies of folders.
+  const added = { 'plain-words': 'plain-words', 'api-review': 'api-review', 'log-reader': 'log-reader' };
+  for (const name of ['one', 'two', 'three']) {
+    added[name] = path.join(project, name);
+    fs.mkdirSync(added[name]);
+    fs.writeFileSync(path.join(added[name], 'SKILL.md'), `---\nname: ${name}\ndescription: Use it when a test needs a skill.\n---\n`);
+  }
+  const names = Object.keys(added);
   const adding = names.map((name) => {
-    const child = spawn(process.execPath, [launcher, 'add', name, '--area', 'workflow', '--branch', 'Team', '--why', 'We use it every week.'], { cwd: library, env });
+    const child = spawn(process.execPath, [launcher, 'add', added[name], '--area', 'workflow', '--branch', 'Team', '--why', 'We use it every week.'], { cwd: library, env });
     let said = '';
     for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk) => (said += chunk));
     return new Promise((resolve) => child.on('close', (code) => resolve({ code, said })));
@@ -144,11 +151,11 @@ test('a library takes what several commands add at once', async () => {
 });
 
 test('text is for people, and what goes wrong is told on standard error', () => {
-  const { stdout, stderr, status } = run(['install', 'best-practise', '--format', 'text']);
+  const { stdout, stderr, status } = run(['install', 'relase-notes', '--format', 'text']);
   assert.equal(status, 1);
   assert.equal(stdout.trim(), '');
-  assert.match(stderr, /best-practise.*\n.*best-practices/);
-  assert.match(run(['info', 'pdf', '--format', 'text']).stdout, /pdf/);
+  assert.match(stderr, /relase-notes.*\n.*release-notes/);
+  assert.match(run(['info', 'plain-words', '--format', 'text']).stdout, /plain-words/);
   assert.doesNotMatch(run(['list', '--format', 'text']).stdout, /\x1b/);
 });
 
@@ -161,10 +168,11 @@ test('mcp answers a program', () => {
 test('the browser finds a skill, installs it and ends with Ctrl-C', () => {
   const typist = path.join(folder, 'typist.exe');
   execFileSync('blood', ['build', '--dev', '-o', typist], { cwd: path.join(__dirname, 'typist'), stdio: 'pipe' });
-  const steps = ['see Frontend', 'type best-pr', 'see results', 'type \r', 'see Why it is here'];
+  publish();
+  const steps = ['see Writing', 'type plain-w', 'see results', 'type \r', 'see Why it is here'];
   steps.push('type i', 'see Every project', 'type \r', 'see 1 installed', 'type \x03');
   const { stderr, status } = spawnSync(typist, [...steps, '--', process.execPath, launcher], { cwd: project, env, encoding: 'utf8' });
   assert.equal(status, 0, stderr);
-  assert.ok(fs.existsSync(path.join(home, '.claude/skills/best-practices/SKILL.md')));
+  assert.ok(fs.existsSync(path.join(home, '.claude/skills/plain-words/SKILL.md')));
   assert.deepEqual(fs.readdirSync(downloads), []);
 });
