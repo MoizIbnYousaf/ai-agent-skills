@@ -11,6 +11,9 @@ const DRY_RUN: str = "command, dryRun: boolean, actions: [{type, target?, detail
 /// What happened to each copy.
 const RESULTS: str = "results: [{name, target, path, status, reason?}]"
 
+/// The agents on this computer. Those that do not take the plugin are `manual`.
+const SET_UP: str = "agents: [{name, status: installed|updated|planned|manual|failed, version?, commands: [string], reason?}]"
+
 const PAGING: str = "total: integer, returned: integer, limit: integer?, offset: integer, fields: [string]"
 const FILTERS: str = "filters: {category?, tags?, collection?, workArea?}"
 
@@ -74,6 +77,7 @@ priv fn Command.forms(c: Command) -> Vec<Form> {
     match c {
         .Browse => [messages]
         .Mcp => [.Mcp]
+        .Setup => [.Document("$MESSAGES, $SET_UP"), .Document("$DRY_RUN, $SET_UP")]
         .Swift => [messages]
         .Mktg => [results, found]
         .Install => [results, found]

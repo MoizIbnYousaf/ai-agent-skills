@@ -135,6 +135,7 @@ priv fn Call.answer(call: Call, mut answer: skills.core.Answer) -> Next
     match call.command {
         .Browse => return call.browse()?
         .Mcp => return .ServeAgents
+        .Setup => call.setup(mut answer)?
         .Swift => fail skills.core.Problem {
             message: "The Swift skills left this library. Their authors still have them."
             hint: .Some("Install them, as version 6 did, with `${skills.catalog.SWIFT_COMMAND}`.")

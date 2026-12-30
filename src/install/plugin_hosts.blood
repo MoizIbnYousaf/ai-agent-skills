@@ -1,0 +1,119 @@
+/// The agents that take this library as a plugin. Each has commands of its own for that, and nothing here writes into
+/// its folders.
+namespace skills.install
+
+/// The name of the plugin, and of the marketplace that it comes from.
+pub const PLUGIN: str = "ai-agent-skills"
+const FULL_NAME: str = "ai-agent-skills@ai-agent-skills"
+
+/// In the order of every list.
+@derive(Copy, Eq, Show, std.Variants)
+pub enum PluginHost { Claude, Codex, Antigravity }
+
+pub fn PluginHost.title(h: PluginHost) -> str { match h { .Claude => "Claude Code", .Codex => "Codex", .Antigravity => "Antigravity" } }
+
+pub fn PluginHost.program(h: PluginHost) -> str { match h { .Claude => "claude", .Codex => "codex", .Antigravity => "agy" } }
+
+/// Where skills that were installed one by one are, when this program knows a folder for it.
+pub fn PluginHost.agent(h: PluginHost) -> Option<Agent> { match h { .Claude => .Some(.Claude), .Codex => .Some(.Codex), .Antigravity => .None } }
+
+/// The arguments of the commands that install the plugin.
+pub fn PluginHost.first(h: PluginHost) -> Vec<Vec<str>> {
+    let repository = skills.catalog.OWN_REPOSITORY
+    match h {
+        .Claude => [["plugin", "marketplace", "add", repository], ["plugin", "install", FULL_NAME]]
+        .Codex => [["plugin", "marketplace", "add", repository], ["plugin", "add", FULL_NAME]]
+        .Antigravity => [["plugin", "install", "https://github.com/$repository"]]
+    }
+}
+
+/// The same for a plugin that is there already: they bring the newest version.
+pub fn PluginHost.again(h: PluginHost) -> Vec<Vec<str>> {
+    match h {
+        .Claude => [["plugin", "marketplace", "update", PLUGIN], ["plugin", "update", FULL_NAME]]
+        .Codex => [["plugin", "marketplace", "upgrade", PLUGIN], ["plugin", "add", FULL_NAME]]
+        .Antigravity => h.first()
+    }
+}
+
+/// As somebody types it.
+pub fn PluginHost.typed(h: PluginHost, args: Vec<str>) -> str { "${h.program()} ${std.text.join(args, " ")}" }
+
+/// How to turn the plugin on again.
+pub fn PluginHost.enabling(h: PluginHost) -> str {
+    match h {
+        .Claude => "Turn it on with `claude plugin enable $FULL_NAME`."
+        .Codex => "Turn it on in Codex, with /plugins."
+        .Antigravity => "Turn it on with `agy plugin enable $PLUGIN`."
+    }
+}
+
+/// What an agent says about the plugin.
+@derive(Eq, Show)
+pub struct ListedPlugin { pub version: str, pub is_enabled: bool }
+
+/// The plugin in the agent's own list, or `.None` when it is not there.
+pub fn PluginHost.listed(h: PluginHost) -> Option<ListedPlugin>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Trouble }
+{
+    // Codex asks every marketplace on the network when none is named.
+    let (args, key, name): (Vec<str>, str, str) = match h {
+        .Claude => (["plugin", "list", "--json"], "id", FULL_NAME)
+        .Codex => (["plugin", "list", "--marketplace", PLUGIN, "--json"], "pluginId", FULL_NAME)
+        .Antigravity => (["plugin", "list", "--json"], "name", PLUGIN)
+    }
+    let said = skills.core.run(h.program(), args, std.time.seconds(60))?
+    let all = skills.core.parse_json(said) catch { _p => fail .Failed { said: "Its list of plugins cannot be read." } }
+    let found: Option<ListedPlugin> = .None
+    for row in if h == .Codex { skills.core.items_at(all, "installed") } else { skills.core.list_items(all) } {
+        if skills.core.text_at(row, key) != .Some(name.clone()) { continue }
+        let one = ListedPlugin { version: skills.core.text_at(row, "version") ?? "", is_enabled: skills.core.flag_at(row, "enabled") == .Some(true) }
+        // Claude Code has a line for each scope.
+        if one.is_enabled { return .Some(one) }
+        found = .Some(one)
+    }
+    found
+}
+
+/// Whether there is a program with this name in PATH.
+@derive(Copy, Eq, Show)
+pub enum Presence {
+    Here
+    /// Only as a script, as npm installs programs on Windows. This program starts none.
+    AsScript
+    Missing
+}
+
+pub fn presence(program: str) -> Presence needs { std.sys.Env, std.sys.Fs } { presence_in(std.path.host_flavor(), program) }
+
+priv fn presence_in(system: std.path.PathFlavor, program: str) -> Presence needs { std.sys.Env, std.sys.Fs } {
+    if std.sys.which_for(system, program, .BinaryOnly).is_some() { return .Here }
+    if std.sys.which_for(system, program, .AllowScripts).is_some() { .AsScript } else { .Missing }
+}
+
+/// The program of an agent that does not take the plugin and can have the skills in a folder.
+pub fn Agent.program_without_plugin(a: Agent) -> Option<str> {
+    match a {
+        .Claude | .Codex | .Project => .None
+        .Cursor => .Some("cursor")
+        .Amp => .Some("amp")
+        .Vscode => .Some("code")
+        .Copilot => .Some("copilot")
+        .Goose => .Some("goose")
+        .Opencode => .Some("opencode")
+        .Letta => .Some("letta")
+        .Kilocode => .Some("kilocode")
+        .Rovo => .Some("acli")
+        .Gemini => .Some("gemini")
+        .Windsurf => .Some("windsurf")
+        .Qwen => .Some("qwen")
+    }
+}
+
+/// Whether its folder belongs to one project.
+pub fn Agent.is_for_project(a: Agent) -> bool {
+    match a {
+        .Cursor | .Vscode | .Copilot | .Project | .Windsurf => true
+        .Claude | .Amp | .Goose | .Opencode | .Codex | .Letta | .Kilocode | .Rovo | .Gemini | .Qwen => false
+    }
+}

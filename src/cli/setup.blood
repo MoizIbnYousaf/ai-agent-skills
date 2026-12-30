@@ -1,0 +1,169 @@
+/// `setup`: this library as a plugin of the agents that take one, by their own commands.
+namespace skills.cli
+
+/// An agent on this computer, and what became of the plugin there.
+priv struct SetUp {
+    host: skills.install.PluginHost
+    status: SetUpStatus
+    /// The commands that were run, or that are to be run.
+    commands: Vec<str>
+    version: str = ""
+}
+
+priv enum SetUpStatus {
+    Installed
+    Updated
+    /// Only a dry run.
+    Planned
+    /// Its program cannot be started from here.
+    LeftToUser
+    Failed { problem: skills.core.Problem }
+}
+
+priv fn SetUpStatus.name(s: SetUpStatus) -> str {
+    match s { .Installed => "installed", .Updated => "updated", .Planned => "planned", .LeftToUser => "manual", .Failed { .. } => "failed" }
+}
+
+pub fn Call.setup(call: Call, mut answer: skills.core.Answer)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt, skills.core.Progress }
+    fails { skills.core.Problem }
+{
+    let is_dry = call.args.has(.DryRun)
+    let done: Vec<SetUp> = []
+    for host in skills.install.PluginHost.values() {
+        match skills.install.presence(host.program()) {
+            .Missing => ()
+            .AsScript => done.push(SetUp { host, status: .LeftToUser, commands: [host.typed(args) for args in host.first()] })
+            .Here => done.push(set_up(host, is_dry)?)
+        }
+    }
+    let planned = [d.clone() for d in done if d.status is .Planned]
+    let others = other_agents()
+    let agents = [d.json() for d in done]
+    for a in others { agents.push(agent_json(a.name(), "manual", .None, ["$COPY_ALL --agent ${a.name()}"], .Some("There is no plugin for it."))) }
+    if is_dry {
+        let actions: Vec<skills.core.Action> = []
+        for d in planned { for command in d.commands { actions.push(action("command", command, "")) } }
+        call.would(actions, [("agents", skills.core.list(agents))], mut answer)
+        answer.say("")
+    } else {
+        answer.put("agents", skills.core.list(agents))
+    }
+    for d in done { d.tell(mut answer) }
+    if done.any({ d => d.status is .Installed || d.status is .Updated }) { answer.info("Sessions that are open do not have it yet. Start a new one.") }
+    if done.is_empty() {
+        answer.failed(skills.core.Problem {
+            message: "None of ${skills.core.listed([h.title() for h in skills.install.PluginHost.values()])} was found."
+            hint: .Some("Install one of them first. For another agent, copy the skills with `$COPY_ALL --agent <name>`.")
+        })
+    }
+    tell_other_agents(others, mut answer)
+    for d in done { d.tell_copies(mut answer)? }
+}
+
+const COPY_ALL: str = "npx ai-agent-skills install ${skills.catalog.OWN_REPOSITORY}"
+
+/// Installs or updates the plugin in one agent. What counts is the agent's own list afterwards. A failure is a part of
+/// the result, so that the other agents still get theirs.
+priv fn set_up(host: skills.install.PluginHost, is_dry: bool) -> SetUp
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt, skills.core.Progress } fails { skills.core.Problem }
+{
+    let before: Option<skills.install.ListedPlugin> = listed_now(host)?.ok() ?? .None
+    let steps = if before.is_some() { host.again() } else { host.first() }
+    let commands = [host.typed(args) for args in steps]
+    if is_dry { return SetUp { host, status: .Planned, commands } }
+    let trouble: Option<str> = .None
+    for args in steps {
+        skills.core.Progress.say(host.typed(args))
+        if (try skills.core.run(host.program(), args, std.time.seconds(300))) is .Err(why) && trouble.is_none() { trouble = .Some(words_of(why)?) }
+    }
+    let (after, version) = (listed_now(host)?, "")
+    let status: SetUpStatus = match after {
+        .Err(why) => .Failed(host.problem("The plugin may be missing in ${host.title()}: $why", commands))
+        .Ok(.None) => .Failed(host.problem("The plugin is not in ${host.title()}. ${trouble ?? "Its commands reported no error."}", commands))
+        .Ok(.Some(now)) => {
+            version = now.version.clone()
+            if !now.is_enabled { .Failed(skills.core.Problem { message: "${host.title()} has the plugin, but it is turned off.", hint: .Some(host.enabling()) }) }
+            // The first commands also fail when the marketplace was known already.
+            else if before.is_some() && trouble is .Some(why) { .Failed(host.problem("The plugin in ${host.title()} is still version $version. $why", commands)) }
+            else if before.is_some() { .Updated } else { .Installed }
+        }
+    }
+    SetUp { host, status, commands, version }
+}
+
+/// The plugin in the agent's list, or why the list could not be read.
+priv fn listed_now(host: skills.install.PluginHost) -> Result<Option<skills.install.ListedPlugin>, str>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
+{
+    match try host.listed() { .Ok(found) => .Ok(found), .Err(why) => .Err(words_of(why)?) }
+}
+
+/// Why a command of an agent failed. Somebody who stops this one stops all of it.
+priv fn words_of(t: skills.core.Trouble) -> str fails { skills.core.Problem } {
+    match t {
+        .Interrupted => fail skills.core.stopped()
+        .Missing => "Its program is gone."
+        .TimedOut => "It took too long."
+        .Failed { said } => skills.core.clean(said)
+    }
+}
+
+priv fn skills.install.PluginHost.problem(h: skills.install.PluginHost, message: str, commands: Vec<str>) -> skills.core.Problem {
+    skills.core.Problem { message: message.clone(), hint: .Some("Try it yourself:\n${indented(commands)}") }
+}
+
+priv fn indented(commands: Vec<str>) -> str { std.text.join(["  $c" for c in commands], "\n") }
+
+priv fn SetUp.json(d: SetUp) -> std.json.Value {
+    let reason: Option<str> = if d.status is .Failed { problem } { .Some(problem.message.clone()) } else { .None }
+    agent_json(d.host.title(), d.status.name(), d.known_version(), d.commands, reason)
+}
+
+/// For a program. All keys are always there.
+priv fn agent_json(name: str, status: str, version: Option<str>, commands: Vec<str>, reason: Option<str>) -> std.json.Value {
+    skills.core.object([
+        ("name", skills.core.text(name)), ("status", skills.core.text(status)), ("version", skills.core.text_or_null(version))
+        ("commands", skills.core.texts(commands)), ("reason", skills.core.text_or_null(reason))
+    ])
+}
+
+priv fn SetUp.known_version(d: SetUp) -> Option<str> { if d.version.is_empty() { .None } else { .Some(skills.core.clean_line(d.version)) } }
+
+priv fn SetUp.tell(d: SetUp, mut answer: skills.core.Answer) {
+    let what = "${skills.install.PLUGIN}${if d.known_version() is .Some(v) { " $v" } else { "" }}"
+    match d.status {
+        .Installed => answer.success("${d.host.title()} has $what")
+        .Updated => answer.success("${d.host.title()} has $what, which is up to date")
+        .Planned => ()
+        .LeftToUser => answer.warn("${d.host.title()} can only be started by you here. Run:\n${indented(d.commands)}")
+        .Failed { problem } => answer.failed(problem.clone())
+    }
+}
+
+/// The agents on this computer that do not take the plugin.
+priv fn other_agents() -> Vec<skills.install.Agent> needs { std.sys.Env, std.sys.Fs } {
+    [a for a in skills.install.Agent.values() if a.program_without_plugin() is .Some(program) && skills.install.presence(program) != .Missing]
+}
+
+priv fn tell_other_agents(others: Vec<skills.install.Agent>, mut answer: skills.core.Answer) {
+    let (own, by_project) = ([a.name() for a in others if !a.is_for_project()], [a.name() for a in others if a.is_for_project()])
+    if !own.is_empty() { answer.info("There is no plugin for ${skills.core.listed(own)}. Copy the skills with:\n  $COPY_ALL --agent ${std.text.join(own, ",")}") }
+    if !by_project.is_empty() {
+        answer.info("There is no plugin for ${skills.core.listed(by_project)}, and the skills go to one project. In its folder, copy them with:\n  $COPY_ALL --agent ${std.text.join(by_project, ",")}")
+    }
+}
+
+/// Skills of the plugin that the agent also has one by one, and so twice.
+priv fn SetUp.tell_copies(d: SetUp, mut answer: skills.core.Answer) needs { std.sys.Env, std.sys.Fs, std.sys.Process, skills.core.Here } fails { skills.core.Problem } {
+    let is_there = d.status is .Installed || d.status is .Updated
+    let .Some(agent) = d.host.agent() else { return }
+    if !is_there { return }
+    let library = skills.catalog.Catalog.load(skills.catalog.Library.ours()?)?
+    let copies = [c.clone() for c in skills.install.copies([.Agent(agent)])? if library.has(c.name)]
+    let (ours, others) = (names_of_copies([c.clone() for c in copies if c.is_ours()]), names_of_copies([c.clone() for c in copies if !c.is_ours()]))
+    if !ours.is_empty() {
+        answer.info("${d.host.title()} now has ${skills.core.listed(ours)} twice. Remove the older copies with:\n  npx ai-agent-skills uninstall ${std.text.join([skills.catalog.quoted(n) for n in ours], " ")} --agent ${agent.name()}")
+    }
+    if !others.is_empty() { answer.info("${d.host.title()} also has skills with these names that this program did not install: ${skills.core.listed(others)}") }
+}

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Stands in for claude, codex and agy, by the name that it is started with: writes down how it was called, and lists the
+# plugins in the file `lists-NAME` of the sandbox. A command that installs or updates puts `gives-NAME` there first, when
+# there is one. With `fails-NAME-WORD` the command `plugin WORD` fails with the words in that file.
+PATH=/usr/bin:/bin:$PATH
+me=$(basename "$0")
+echo "$me $*" >>"$SANDBOX/agents.log"
+if [ -f "$SANDBOX/fails-$me-$2" ]; then cat "$SANDBOX/fails-$me-$2" >&2; exit 1; fi
+case $2 in
+  list) if [ -f "$SANDBOX/lists-$me" ]; then cat "$SANDBOX/lists-$me"; else echo '[]'; fi ;;
+  marketplace) echo done ;;
+  *) if [ -f "$SANDBOX/gives-$me" ]; then cp "$SANDBOX/gives-$me" "$SANDBOX/lists-$me"; fi ;;
+esac

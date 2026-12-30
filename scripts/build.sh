@@ -83,7 +83,7 @@ for platform; do
     BLOOD_CPU=generic BLOOD_MUSL_SYSROOT=$sysroot blood build --opt z --lto full --target "$target" -o "$out")
   # Windows starts no scripts, so the tests there need programs that do.
   if [ "$package $platform" = 'test/stand-in win32-x64' ]; then
-    for script in git curl ai-agent-skills; do cp "$out" "test/fixtures/bin/$script.exe"; done
+    for script in git curl ai-agent-skills claude codex agy; do cp "$out" "test/fixtures/bin/$script.exe"; done
   fi
 done
 ls -l "$package"/bin/*/*
