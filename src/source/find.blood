@@ -69,13 +69,16 @@ priv fn Search.look_below(s: Search, folder: str, depth: u64, mut found: Vec<str
 
 priv fn Search.read(s: Search, folder: str) -> FoundSkill needs { std.sys.Fs } {
     let path = if folder.is_empty() { s.root.clone() } else { std.path.join(s.root, folder) }
-    let bytes: Vec<u8> = std.sys.Fs.read(std.path.join(path, "SKILL.md")) ?? []
-    let front = FrontMatter.parse(std.text.from_utf8_lossy(bytes.view_of()))
+    let text = try { std.sys.Fs.read_regular_bounded(std.path.join(path, "SKILL.md"), skills.core.SKILL_LIMIT)? } catch { std.sys.IoError { .. } => std.bytes.Bytes.new() }
+    let front = FrontMatter.parse(std.text.from_utf8_lossy(text.view_of()))
     let (title, description) = match front { .Some(f) => (f.text("name") ?? "", f.text("description") ?? ""), .None => ("", "") }
     let slug = folder_name(title)
-    let name = if slug.is_empty() { std.path.file_name(path) ?? "" } else { slug }
+    let name = if slug.is_empty() { undotted(std.path.file_name(path) ?? "") } else { slug }
     FoundSkill { name, title, description, folder: folder.clone(), path, front }
 }
+
+/// Names that start with a dot are for this program: `.pdf.old-7` is a `pdf` that stepped aside, and comes back.
+priv fn undotted(name: str) -> str { if name.starts_with(".") { undotted(name[1..].clone()) } else { name.clone() } }
 
 /// `My Skill` becomes `my-skill`, the form that agents expect.
 priv fn folder_name(title: str) -> str {

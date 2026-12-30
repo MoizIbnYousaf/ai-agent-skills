@@ -18,6 +18,7 @@ test "a skill is found in the folder itself, in the usual places, or anywhere el
         assert found_in(["x/y/SKILL.md", "x/y/z/SKILL.md", "b/SKILL.md"])? == "b:b y:x/y"
         assert found_in(["1/2/3/4/5/6/SKILL.md", "1/2/3/4/5/x/7/SKILL.md"])? == "6:1/2/3/4/5/6"
         assert found_in(["node_modules/a/SKILL.md", "dist/a/SKILL.md", "build/a/SKILL.md", "__pycache__/a/SKILL.md", ".git/a/SKILL.md", "README.md"])? == ""
+        assert found_in(["skills/.pdf.old-7/SKILL.md", "skills/..a/SKILL.md"])? == "a:skills/..a pdf.old-7:skills/.pdf.old-7"
         assert found_in(["skills/Same/SKILL.md", ".agents/skills/same/SKILL.md"])? == "Same:skills/Same"
     }
 }
