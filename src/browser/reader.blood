@@ -161,5 +161,5 @@ pub fn State.step_back(mut s: State) -> bool {
 /// Shows more or less about every skill, until the browser closes.
 pub fn State.fold_about(mut s: State) {
     s.page.is_folded = .Some(!s.window.is_folded)
-    s.page.reader.focus = .Text
+    if s.page.reader.focus is .Link { .. } { s.page.reader.focus = .Text }
 }

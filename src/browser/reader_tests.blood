@@ -197,6 +197,12 @@ test "m shows less and more about every skill" {
     assert !s.window.is_folded
 }
 
+test "m leaves the keys to the files" {
+    let s = reading(few())?
+    s.keys("f m")
+    assert s.window.is_folded && s.page.reader.focus == .Files
+}
+
 test "a file that failed is loaded again with r, in the list too" {
     let s = list_of([])?
     s.pass(s.now + 500)
