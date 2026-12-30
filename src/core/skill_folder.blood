@@ -70,7 +70,7 @@ pub fn replace_skill(source: str, destination: str, reader: CopyFor, finish: str
     let folder = std.path.parent(destination) ?? "."
     let (from, parent) = try {
         std.sys.Fs.make_dir_all(folder)?
-        (std.sys.Fs.resolve(source)?, std.sys.Fs.resolve(folder)?)
+        (real_path(source)?, real_path(folder)?)
     } catch { e => fail file_problem("open", e.path, e.kind) }
     let name = std.path.file_name(destination) ?? ""
     let target = std.path.join(parent, name)
@@ -138,7 +138,7 @@ pub fn remove_skill(path: str, folder: str) needs { std.sys.Fs } fails { Problem
     if !is_below(path, folder) { fail problem("$path is not inside $folder, so nothing was deleted.") }
     if !is_file(std.path.join(path, "SKILL.md")) { fail problem("$path holds no SKILL.md, so nothing was deleted.") }
     let aside = try {
-        let real = std.sys.Fs.resolve(path)?
+        let real = real_path(path)?
         let name = std.path.file_name(real) ?? ""
         let (pid, _) = std.sys.Fs.temp_seed(name)
         let aside = half_path(std.path.parent(real) ?? "/", name, pid.to_u64())

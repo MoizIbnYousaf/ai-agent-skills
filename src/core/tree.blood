@@ -60,10 +60,10 @@ priv fn set_mode(folder: str, mode: u32) needs { std.sys.Fs } fails { std.sys.Io
 
 /// A new folder of our own in the system's temporary folder, which only this user can read. The caller removes it.
 pub fn temporary_folder(prefix: str) -> str needs { std.sys.Env, std.sys.Fs } fails { Problem } {
-    let base = std.sys.temp_dir()
+    let base = slashed(std.sys.temp_dir())
     for _ in 0..16 {
         let (pid, seed) = std.sys.Fs.temp_seed(prefix)
-        let path = std.os.temp_name_in(std.path.host_flavor(), base, prefix, pid, seed)
+        let path = slashed(std.os.temp_name_in(std.path.host_flavor(), base, prefix, pid, seed))
         match try std.sys.Fs.create_dir_mode(path, 0o700) {
             .Ok(_) => return path
             .Err(e) => if e.kind != .Exists { fail file_problem("make a folder in", base, e.kind) }

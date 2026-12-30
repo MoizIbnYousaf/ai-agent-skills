@@ -72,7 +72,7 @@ pub fn check_branch(source: skills.source.Source) fails { skills.core.Problem } 
 
 /// The place of `path` below the library.
 priv fn folder_in(l: skills.catalog.Library, path: str) -> Option<str> needs { std.sys.Fs } {
-    let (whole, root) = (std.sys.Fs.resolve(path) ?? path.clone(), std.sys.Fs.resolve(l.root) ?? l.root.clone())
+    let (whole, root) = (skills.core.real_path(path) ?? path.clone(), skills.core.real_path(l.root) ?? l.root.clone())
     try whole.strip_prefix("$root/")
 }
 

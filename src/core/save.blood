@@ -47,7 +47,7 @@ priv struct Before { bytes: Vec<u8>, mode: u32 }
 
 priv fn stage(d: Draft) -> Staged needs { std.sys.Fs, std.sys.Process } fails { Problem } {
     try {
-        let real = std.sys.Fs.resolve(d.path)?
+        let real = real_path(d.path)?
         let old = entry_at(real)
         if old is .Some(kind) && kind != .File { fail problem("Could not save ${d.path}: it is not a file") }
         let folder = std.path.parent(real) ?? "/"

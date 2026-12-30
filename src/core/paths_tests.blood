@@ -10,6 +10,17 @@ test "a path starts from the home folder, the current one or the root" {
     }
 }
 
+test "on Windows a path has a drive and either slash, and every path of ours has the one that all systems take" {
+    provide { std.sys.Env.Fixed(std.sys.EnvMap.from([("HOME", "C:/Users/ada")])?), Here.At("C:/work") } {
+        for (typed, whole) in [
+            (r"C:\a\..\b\", "C:/b"), ("d:/x", "d:/x"), (r"..\lib", "C:/lib"), ("skills/pdf", "C:/work/skills/pdf"), ("~", "C:/Users/ada"),
+            (r"~\x", "C:/Users/ada/x"), (r"\tools", "C:/tools"), (r"\\server\share\x\..\y", "//server/share/y"), (r"C:\", "C:/"),
+        ] { assert absolute_in(.Windows, typed)? == whole }
+    }
+    for path in [r"..\lib", r"~\x", r"\\server\share", r"C:\x", "../x"] { assert is_path_in(.Windows, path) }
+    assert !is_path_in(.Posix, r"..\lib") && !is_path_in(.Windows, r"a\b") && slashed_in(.Posix, r"a\b") == r"a\b"
+}
+
 test "a path is told from a name and from an address" {
     for path in [".", "..", "~", "./x", "../x", "../..", "/x", "~/x", ".\\x", "C:\\x", "c:/x"] { assert is_path(path) }
     for other in ["", "x", ".x", "..x", "~x", "a/b", "C:x", "https://a/b", "git@a:b"] { assert !is_path(other) }

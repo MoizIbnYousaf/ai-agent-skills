@@ -84,7 +84,8 @@ priv fn Screen.answer(mut screen: Screen, mut s: skills.browser.State, mut o: Ou
         for effect in std.mem.take(mut s.effects) {
             match effect {
                 .Leave { finish } => return .Some(.Left { finish })
-                .Suspend => std.sys.Process.kill(std.sys.Process.pid().to_u64(), std.os.SIGTSTP) ?? ()
+                // Windows has nothing like it: there this would end the program.
+                .Suspend => if std.os.target() != .Windows { std.sys.Process.kill(std.sys.Process.pid().to_u64(), std.os.SIGTSTP) ?? () }
                 .CopyText { text } => {
                     let _ = host.write(terminal.clip_seq_for(text, screen.out.caps.mux))
                     s.hear(.Copied { text: text.clone(), is_certain: put_on_clipboard(text) })
