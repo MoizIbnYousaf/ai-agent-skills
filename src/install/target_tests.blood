@@ -6,7 +6,7 @@ test "a folder with a SKILL.md is an installed skill, also when it is a link" {
         defer s.remove()
         for path in ["b/SKILL.md", "a/SKILL.md", ".c/SKILL.md", "notes/README.md"] { s.write("home/.claude/skills/$path", "x")? }
         s.write("elsewhere/linked/SKILL.md", "x")?
-        std.sys.Fs.symlink("${s.root}/elsewhere/linked", "${s.home}/.claude/skills/linked")?
+        skills.testing.link("${s.root}/elsewhere/linked", "${s.home}/.claude/skills/linked")?
         s.write("project/.agents/skills/a/SKILL.md", "x")?
         provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
             assert Target.skills(.Scope(.Global))? == ["a", "b", "linked"]

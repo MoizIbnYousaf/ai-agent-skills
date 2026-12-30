@@ -39,8 +39,7 @@ pub fn Command.poll(mut c: Command) -> bool needs { std.sys.Clock, std.sys.Proce
 /// Asks it to end. It stops git and takes back what it did by halves, so it needs a moment.
 pub fn Command.stop(mut c: Command) needs { std.sys.Clock, std.sys.Process } {
     if c.ends_by.is_some() { return }
-    c.job.ask_to_end()
-    let time = if std.os.target() == .Windows { 0 } else { TIME_TO_TIDY_UP.ns.to_u64() }
+    let time = if c.job.ask_to_end() { TIME_TO_TIDY_UP.ns.to_u64() } else { 0 }
     c.ends_by = .Some(std.sys.Clock.now() + time)
 }
 

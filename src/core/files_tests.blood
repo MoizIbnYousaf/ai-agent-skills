@@ -9,14 +9,14 @@ test "what is missing or is not text says so" {
         assert (try read_text("$t/none")) is .Err(p) && p.message == "Could not read $t/none: No such file or directory"
         std.sys.Fs.write("$t/bytes", [0xff, 0xfe])?
         assert (try read_text("$t/bytes")) is .Err(p) && p.message.ends_with("it is not text")
-        std.sys.Fs.symlink("$t/gone", "$t/broken")?
+        skills.testing.link("$t/gone", "$t/broken")?
         assert read_text_if_there("$t/broken")?.is_none()
         assert kind_at("$t/broken").is_none() && entry_at("$t/broken") == .Some(.Symlink)
     }
 }
 
 test "a pipe or a device is not read, as it would never end" {
-    if std.os.target() is .Windows { return }
+    skills.testing.not_on_windows("Windows has no pipes and devices among its files.")
     provide { std.sys.Host, Interrupt.Never } {
         let t = temporary_folder("files-")?
         defer remove_tree(t)
@@ -40,7 +40,7 @@ test "a file that cannot be looked at is not a missing one" {
     provide { std.sys.Host } {
         let t = temporary_folder("files-")?
         defer remove_tree(t)
-        std.sys.Fs.symlink("$t/round", "$t/round")?
+        skills.testing.link("$t/round", "$t/round")?
         assert (try read_text_if_there("$t/round")) is .Err(p) && p.message.starts_with("Could not read $t/round: ")
     }
 }

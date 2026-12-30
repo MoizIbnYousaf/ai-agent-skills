@@ -106,6 +106,23 @@ test "somebody who asks for the documents gets both, whatever was there" {
     }
 }
 
+test "documents that git checked out with CR LF are current, and stay that way" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        for name in ["README.md", "WORK_AREAS.md"] { s.write("library/$name", s.read("library/$name")?.replace("\n", "\r\n"))? }
+        let c = Catalog.load(Library.bundled(s.library))?
+        assert c.documents()? == Documents { is_readme_current: true, is_work_areas_current: true }
+        assert without_collections(c).save()?.is_empty()
+        s.write("library/README.md", "Mine\r\n")?
+        Catalog.load(Library.bundled(s.library))?.write_documents()?
+        for name in ["README.md", "WORK_AREAS.md"] {
+            let text = s.read("library/$name")?
+            assert !text.contains("first-week") && text.split("\n").len() > 20 && text.split("\n").len() == text.split("\r\n").len()
+        }
+    }
+}
+
 test "a README gets only the sections that it does not have" {
     let whole = with_all_sections("# Mine\n\n")
     assert whole.starts_with("# Mine\n\n## Managed Library\n\nThis repo is initialized") && whole.ends_with("### Sources\n\n${Section.Sources.empty()}\n")

@@ -42,7 +42,7 @@ test "skills of the library's own folder stay where they are" {
         let l = new_library(s)?
         write_skill(s, "project/expo-app", "expo-app", "tags: [a, b]\n")?
         // The way that leads there does not matter.
-        std.sys.Fs.symlink(s.project, "${s.root}/link")?
+        skills.testing.link(s.project, "${s.root}/link")?
         let contents = Contents.of("${s.root}/link")?
         provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Interrupt.Never } {
             assert try_import(l, contents, true)?.is_in_place && skills.catalog.Catalog.load(l)?.skills.is_empty()
@@ -64,7 +64,7 @@ test "a copy says where others can get it, and never where it was on this comput
         let l = new_library(s)?
         for name in ["one", "two", "taken"] { write_skill(s, "home/from/skills/$name", name, "")? }
         s.write("project/skills/taken/mine.txt", "")?
-        std.sys.Fs.symlink("/etc", "${s.home}/from/skills/two/link")?
+        skills.testing.link("/etc", "${s.home}/from/skills/two/link")?
         provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Interrupt.Never } {
             let done = import(l, Contents.of("${s.home}/from")?, false)?
             assert [k.entry.name.clone() for k in done.skills] == ["one", "two"] && done.notes[0] == "Skipping symlink: two/link"

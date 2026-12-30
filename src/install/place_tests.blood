@@ -27,7 +27,7 @@ test "what this program did not install stays until somebody insists" {
         let s = skills.testing.Sandbox.make()?
         defer s.remove()
         s.write("home/.claude/skills/release-notes/SKILL.md", "My own.")?
-        std.sys.Fs.symlink("${s.root}/nowhere", "${s.home}/.claude/skills/gone")?
+        skills.testing.link("${s.root}/nowhere", "${s.home}/.claude/skills/gone")?
         provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never } {
             for name in ["release-notes", "gone"] {
                 let refused = from_library(s, name).place(HERE, false)?

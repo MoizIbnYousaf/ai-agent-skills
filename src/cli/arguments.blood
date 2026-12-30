@@ -153,7 +153,7 @@ pub fn Arguments.agents(a: Arguments) -> Option<Vec<skills.install.Agent>> fails
     let names: Vec<str> = []
     for g in a.given {
         if g.flag == .AllAgents { names.push("all") }
-        if g.flag == .Agent || g.flag == .Agents { for name in skills.core.comma_list(g.value) { names.push(name.clone()) } }
+        if g.flag == .Agent || g.flag == .Agents { for name in skills.core.word_list(g.value) { names.push(name.clone()) } }
     }
     if names.is_empty() { return .None }
     let unknown = [n.clone() for n in names if n != "all" && skills.install.Agent.named(n).is_none()]

@@ -25,15 +25,14 @@ pub fn home() -> str needs { std.sys.Env } fails { Problem } {
     slashed(found)
 }
 
-/// Whether `text` is written as a path, and not as a name or an address: `.`, `../lib`, `~/skills`, `/a/b`, `C:\x`.
-/// Windows also has `..\lib` and `\\server\share`.
+/// Whether `text` is written as a path, and not as a name or an address: `.`, `../lib`, `~/skills`, `/a/b`, `C:\x`. On
+/// Windows also `skills\pdf`, as its shells complete it.
 pub fn is_path(text: str) -> bool { is_path_in(std.path.host_flavor(), text) }
 
 priv fn is_path_in(system: std.path.PathFlavor, text: str) -> bool {
-    let typed = slashed_in(system, text)
-    if is_one_of(typed, [".", "..", "~"]) { return true }
-    for start in ["./", ".\\", "../", "/", "~/"] { if typed.starts_with(start) { return true } }
-    typed.len() > 2 && std.text.is_ascii_alpha(typed.byte(0)) && typed.byte(1) == ':' && (typed.byte(2) == '/' || typed.byte(2) == '\\')
+    if is_one_of(text, [".", "..", "~"]) || (system == .Windows && text.split("/")[0].contains("\\")) { return true }
+    for start in ["./", ".\\", "../", "/", "~/"] { if text.starts_with(start) { return true } }
+    text.len() > 2 && std.text.is_ascii_alpha(text.byte(0)) && text.byte(1) == ':' && (text.byte(2) == '/' || text.byte(2) == '\\')
 }
 
 /// `path` as a whole path: `~` is the home folder, and anything else starts from the current one.

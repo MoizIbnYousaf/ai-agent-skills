@@ -48,7 +48,7 @@ test "numbers and lists read as sentences" {
     assert listed(["a"]) == "a"
     assert listed(["a", "b"]) == "a and b"
     assert listed(["a", "b", "c"]) == "a, b, and c"
-    assert comma_list(" a, b,,a ,c") == ["a", "b", "c"]
+    assert comma_list(" a, b,,a ,c d") == ["a", "b", "c d"] && word_list("a, b c") == ["a", "b", "c"]
 }
 
 test "text from others cannot steer the terminal" {

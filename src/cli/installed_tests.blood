@@ -73,18 +73,18 @@ test "sync says why it did not do what it was asked for" {
         defer s.remove()
         s.write("home/.claude/skills/mine/SKILL.md", "mine")?
         s.write("project/.agents/skills/lost/SKILL.md", "old")?
-        s.write("project/.agents/skills/lost/.skill-meta.json", r#"{"source":"local","path":"/nowhere/lost"}"#)?
+        s.write("project/.agents/skills/lost/.skill-meta.json", r#"{"source":"local","path":"/nowhere/lost"}"#.replace("/nowhere", s.root))?
         for (line, message) in [
             ("sync", "Please specify a skill name or use --all.\nUsage:"), ("sync nope", "Skill \"nope\" is not installed.\nUse 'install' to add it first."), ("sync lost -g", "Skill \"lost\" is not installed in global.\nIt is there with --project.")
             ("sync mine", "\"mine\" was not installed by ai-agent-skills, so it was left alone.\nTo replace it with the library's version, use 'install mine --force'.")
-            ("sync lost", "Failed to update lost: Source path no longer exists: /nowhere/lost")
+            ("sync lost", "Failed to update lost: Source path no longer exists: ${s.root}/lost")
             ("sync mine --agent claude", "\"mine\" was not installed by ai-agent-skills"), ("sync lost -p --agent codex", "Skill \"lost\" is not installed in codex.")
         ] {
             let refused = person(s, line)?
             assert refused.code == 1 && skills.core.clean(refused.err).contains(message)
         }
-        assert skills.core.clean(person(s, "sync lost -n")?.out) == "\nDry Run (no changes made)\n\nWould update: lost (from local:/nowhere/lost)\nTarget: project\nPath: ${s.project}/.agents/skills/lost\n"
-        assert skills.core.clean(person(s, "check")?.out).contains("  ? lost      could not compare: Source path no longer exists: /nowhere/lost\n")
+        assert skills.core.clean(person(s, "sync lost -n")?.out) == "\nDry Run (no changes made)\n\nWould update: lost (from local:${s.root}/lost)\nTarget: project\nPath: ${s.project}/.agents/skills/lost\n"
+        assert skills.core.clean(person(s, "check")?.out).contains("  ? lost      could not compare: Source path no longer exists: ${s.root}/lost\n")
         assert skills.core.clean(person(s, "sync --all --agent codex")?.err) == "No skills installed in codex\n"
         assert s.read("project/.agents/skills/lost/SKILL.md")? == "old"
     }

@@ -17,7 +17,7 @@ test "a skill is replaced whole, without links and leftovers of tools" {
         put_file("$t/src/.env", "secret")?
         put_file("$t/src/.git/HEAD", "ref")?
         std.sys.Fs.make_dir_all("$t/src/empty")?
-        std.sys.Fs.symlink("/etc/passwd", "$t/src/passwd")?
+        skills.testing.link("/etc/passwd", "$t/src/passwd")?
         put_file("$t/skills/pdf/SKILL.md", "old")?
         put_file("$t/skills/pdf/gone.md", "old")?
         assert replace_skill("$t/src", "$t/skills/pdf", .Agent, { copy => save("$copy/$RECORD", "{}")? })? == ["passwd"]
@@ -28,6 +28,7 @@ test "a skill is replaced whole, without links and leftovers of tools" {
 }
 
 test "a script can still be run after it was copied" {
+    skills.testing.not_on_windows("On Windows no file says whether it can be run.")
     provide { std.sys.Host, Interrupt.Never } {
         let t = temporary_folder("skill-")?
         defer remove_tree(t)
@@ -43,7 +44,7 @@ test "a skill whose SKILL.md is a link is refused, as it would arrive without on
         defer remove_tree(t)
         put_file("$t/shared.md", "x")?
         std.sys.Fs.make_dir_all("$t/src")?
-        std.sys.Fs.symlink("../shared.md", "$t/src/SKILL.md")?
+        skills.testing.link("../shared.md", "$t/src/SKILL.md")?
         assert (try replace_skill("$t/src", "$t/skills/pdf", .Agent, { _ => () })) is .Err(p) && p.message == "Its SKILL.md is a link, and links are not copied."
         assert names("$t/skills")? == ""
     }
@@ -68,7 +69,7 @@ test "a link at the destination is replaced, not followed" {
         put_file("$t/src/SKILL.md", "new")?
         put_file("$t/mine/SKILL.md", "mine")?
         std.sys.Fs.make_dir_all("$t/skills")?
-        std.sys.Fs.symlink("$t/mine", "$t/skills/pdf")?
+        skills.testing.link("$t/mine", "$t/skills/pdf")?
         let _ = replace_skill("$t/src", "$t/skills/pdf", .Agent, { _ => () })?
         assert entry_at("$t/skills/pdf") == .Some(.Dir)
         assert read_text("$t/mine/SKILL.md")? == "mine"
@@ -139,7 +140,7 @@ test "only a skill strictly inside the folder is deleted" {
         put_file("$t/library/skills/pdf/SKILL.md", "x")?
         put_file("$t/library/notes/todo.md", "x")?
         put_file("$t/other/SKILL.md", "x")?
-        std.sys.Fs.symlink("$t/other", "$t/library/skills/link")?
+        skills.testing.link("$t/other", "$t/library/skills/link")?
         for path in ["$t/library/.", "$t/library", "$t/library/../other", "$t/library/skills/link", "$t/library/notes", "$t/library/none"] {
             assert (try remove_skill(path, "$t/library")) is .Err(p) && p.message.ends_with("so nothing was deleted.")
         }
@@ -155,7 +156,7 @@ test "a deletion that stops halfway leaves no half skill, and says where the res
         put_file("$t/pdf/SKILL.md", "x")?
         provide { Fs.Worn } {
             assert (try remove_skill("$t/pdf", t)) is .Err(p) && p.message == "Could not delete all of $t/pdf: Input/output error"
-                && p.hint is .Some(hint) && hint.starts_with("What is left of it is in ${std.sys.Fs.resolve(t)?}/.pdf.new-")
+                && p.hint is .Some(hint) && hint.starts_with("What is left of it is in ${real_path(t)?}/.pdf.new-")
         }
         assert entry_at("$t/pdf").is_none()
     }
@@ -178,10 +179,11 @@ test "a skill takes a place that another program fills at the last moment" {
     }
 }
 
-/// Another program is always a moment earlier at a free place.
+/// Another program is a moment earlier at the free place of `pdf`, once.
 priv layer Fs.Busy: std.sys.Fs needs { std.sys.Fs } {
     fn rename(from: str, to: str) fails { std.sys.IoError } {
-        if entry_at(to).is_none() { put_file("$to/theirs.md", "theirs")? }
+        let came = "${std.path.parent(to) ?? ""}.came"
+        if to.ends_with("/pdf") && !is_file(came) && entry_at(to).is_none() { put_file("$to/theirs.md", "theirs")?; put_file(came, "")? }
         std.sys.Fs.rename(from, to)?
     }
     ..
@@ -264,6 +266,7 @@ test "a file that somebody locked is copied, but not its lock" {
 }
 
 test "a problem names the place that was asked for" {
+    skills.testing.not_on_windows("On Windows a folder does not say who may write to it.")
     provide { std.sys.Host, Interrupt.Never } {
         let t = temporary_folder("skill-")?
         defer remove_tree(t)

@@ -5,9 +5,7 @@ priv fn share(s: skills.testing.Sandbox) needs { std.sys.Fs, std.sys.Process, st
     s.write("upstream/team/library/tools/.ai-agent-skills/config.json", r#"{"libraryName":"Team"}"#)?
     s.write("upstream/team/library/tools/skills.json", s.read("library/skills.json")?)?
     s.write("upstream/team/library/tools/skills/release-notes/SKILL.md", "---\nname: release-notes\n---\n")?
-    std.sys.Fs.symlink("${s.root}/upstream/team/library", "${s.root}/upstream/team/library.git")?
-    s.git("${s.root}/upstream/team/library", ["init", "-q", "-b", "main"])?
-    s.commit("${s.root}/upstream/team/library")?
+    s.start_repository("${s.root}/upstream/team/library")?
 }
 
 priv fn opened(typed: str) -> SharedLibrary

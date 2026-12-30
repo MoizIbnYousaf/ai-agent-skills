@@ -6,7 +6,7 @@ pub struct Page { pub fields: Vec<str> = [], pub limit: Option<u64> = .None, pub
 
 /// Reads the three options as they were typed. `command` is for the message.
 pub fn Page.read(command: str, fields: Option<str>, limit: Option<str>, offset: Option<str>) -> Page fails { Problem } {
-    let page = Page { fields: comma_list(fields ?? "") }
+    let page = Page { fields: word_list(fields ?? "") }
     if limit is .Some(typed) {
         page.limit = .Some(whole_number(typed) ?? fail Problem {
             code: .InvalidLimit, message: "Invalid --limit value for $command.", hint: .Some("Use a non-negative integer such as `--limit 10`.")

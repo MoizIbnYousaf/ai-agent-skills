@@ -8,10 +8,10 @@ pub linear struct Job { priv child: std.sys.IoChild, priv out: std.bytes.Bytes, 
 pub struct Ended { pub ok: bool, pub code: Option<u8>, pub out: str, pub err: str }
 
 /// Starts `program`. With `apart` it is a group of its own: it cannot ask on the terminal, and what it starts is stopped
-/// with it.
+/// with it. On Windows it always is one, as nothing there hears Ctrl-C with us or can be asked to end.
 pub fn Job.start(program: str, args: Vec<str>, env: Option<Vec<str>>, apart: bool) -> Job needs { std.sys.Process } fails { std.sys.IoError } {
     let command = std.sys.Command { args: args.clone(), env: env.clone(), ..std.sys.command(program) }
-    let options = std.sys.SpawnOptions { stdin: .Null, own_group: apart, ..std.sys.SpawnOptions.piped() }
+    let options = std.sys.SpawnOptions { stdin: .Null, own_group: apart || std.os.target() == .Windows, ..std.sys.SpawnOptions.piped() }
     Job { child: std.sys.spawn_io(command, options)?, out: std.bytes.Bytes.new(), err: std.bytes.Bytes.new() }
 }
 
@@ -60,15 +60,16 @@ pub fn Job.cancel(move j: Job) needs { std.sys.Process } {
     std.sys.IoChild.abort(move child)
 }
 
-/// Asks a job to end, so that it can tidy up, and goes on. Windows has no such request.
-pub fn Job.ask_to_end(j: Job) needs { std.sys.Process } {
-    if std.os.target() != .Windows { std.sys.Process.kill(j.child.pid().to_u64(), std.sys.Signal.Term.number()) ?? () }
+/// Asks a job to end, so that it can tidy up, and goes on. False on Windows, which has no such request.
+pub fn Job.ask_to_end(j: Job) -> bool needs { std.sys.Process } {
+    if std.os.target() == .Windows { return false }
+    std.sys.Process.kill(j.child.pid().to_u64(), std.sys.Signal.Term.number()) ?? ()
+    true
 }
 
 /// Asks a job to end, and kills it when it has not after `grace`.
 pub fn Job.stop(move j: Job, grace: std.time.Duration) needs { std.sys.Process, std.sys.Clock } {
     let end = std.sys.Clock.now() + grace.ns.to_u64()
-    j.ask_to_end()
-    while std.sys.Clock.now() < end && !j.wait(std.time.millis(20)) {}
+    if j.ask_to_end() { while std.sys.Clock.now() < end && !j.wait(std.time.millis(20)) {} }
     Job.cancel(move j)
 }

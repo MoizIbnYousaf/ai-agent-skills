@@ -31,7 +31,7 @@ test "the last value counts, and names add up" {
 }
 
 test "agents have many spellings" {
-    for line in ["install x --agent cursor,codex", "install x --agents codex --agents cursor", "install x --cursor -a codex", "--agent=codex install x --cursor"] {
+    for line in ["install x --agent cursor,codex", "install x --agents codex --agents cursor", "install x --cursor -a codex", "--agent=codex install x --cursor", "install x --agent=cursor --agent codex"] {
         let agents = read(line).agents()? ?? []
         assert agents.len() == 2 && agents.contains(.Cursor) && agents.contains(.Codex)
     }

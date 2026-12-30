@@ -48,7 +48,7 @@ test "a folder or a file in it can be named, and everything in it counts" {
         let .Some(got) = check.summary else { assert false; return }
         assert got.name == "release-notes" && got.total_size > got.file_size
         // A link that leads nowhere does not stop the count.
-        std.sys.Fs.symlink("/nowhere", "$folder/a-link")?
+        skills.testing.link("/nowhere", "$folder/a-link")?
         assert check_skill(folder, front)?.summary is .Some(again) && again.file_size == got.file_size
         assert check_skill("${s.project}/nothing", front)?.findings.errors == ["No SKILL.md found"]
     }

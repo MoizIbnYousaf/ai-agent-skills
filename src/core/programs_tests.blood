@@ -1,6 +1,6 @@
 namespace skills.core
 
-priv fn sh(script: str) -> Job needs { std.sys.Process } fails { std.sys.IoError } { Job.start("/bin/sh", ["-c", script.clone()], .None, true)? }
+priv fn sh(script: str) -> Job needs { std.sys.Process } fails { std.sys.IoError } { Job.start("sh", ["-c", script.clone()], .None, true)? }
 
 priv fn wait_for(mut j: Job) needs { std.sys.Process } { while !j.wait(std.time.millis(20)) {} }
 
@@ -19,7 +19,8 @@ test "a program runs, says why it failed, and is killed when it takes too long" 
         assert run("sh", ["-c", "echo yes"], long)? == "yes\n"
         assert (try run("sh", ["-c", "echo no >&2; exit 3"], long)) is .Err(.Failed { said }) && said == "no"
         assert (try run("sh", ["-c", "exit 3"], long)) is .Err(.Failed { said }) && said == "It ended with 3 and gave no reason."
-        assert (try run("sh", ["-c", "kill -9 $$$$"], long)) is .Err(.Failed { said }) && said == "It was killed."
+        // There is no such end on Windows.
+        assert std.os.target() == .Windows || ((try run("sh", ["-c", "kill -9 $$$$"], long)) is .Err(.Failed { said }) && said == "It was killed.")
         assert (try run("no-such-program", [], long)) is .Err(.Missing)
         assert (try run("sh", ["-c", "exec sleep 9"], std.time.millis(100))) is .Err(.TimedOut)
     }
@@ -69,10 +70,12 @@ test "a job is asked to end first, and killed with what it started when it does 
     provide { std.sys.Host } {
         let t = temporary_folder("job-")?
         defer remove_tree(t)
-        let polite = sh("trap 'touch $t/tidied; exit 0' TERM; touch $t/ready; while :; do sleep 0.01; done")?
-        wait_for_file("$t/ready")
-        Job.stop(move polite, std.time.seconds(5))
-        assert is_file("$t/tidied")
+        if std.os.target() != .Windows {
+            let polite = sh("trap 'touch $t/tidied; exit 0' TERM; touch $t/ready; while :; do sleep 0.01; done")?
+            wait_for_file("$t/ready")
+            Job.stop(move polite, std.time.seconds(5))
+            assert is_file("$t/tidied")
+        }
         let deaf = sh("trap '' TERM; touch $t/deaf; (sleep 0.3; touch $t/late) & while :; do sleep 0.01; done")?
         wait_for_file("$t/deaf")
         Job.stop(move deaf, std.time.millis(50))
@@ -85,14 +88,14 @@ test "a program that is left alone does its work without us, and one is given wh
     provide { std.sys.Host } {
         let t = temporary_folder("leave-")?
         defer remove_tree(t)
-        assert leave(std.sys.Command { args: ["-c", "sleep 0.05; touch '$t/left'"], ..std.sys.command("/bin/sh") })
+        assert leave(std.sys.Command { args: ["-c", "sleep 0.05; touch '$t/left'"], ..std.sys.command("sh") })
         assert !is_file("$t/left")
-        assert give(std.sys.Command { args: ["-c", "cat > '$t/given'"], ..std.sys.command("/bin/sh") }, "héllo\n")
+        assert give(std.sys.Command { args: ["-c", "cat > '$t/given'"], ..std.sys.command("sh") }, "héllo\n")
         assert read_text("$t/given")? == "héllo\n"
         wait_for_file("$t/left")
         assert !leave(std.sys.command("no-such-program")) && !give(std.sys.command("no-such-program"), "x")
         // One that does not read to the end is no reason for this program to die.
-        assert !give(std.sys.Command { args: ["-c", "exit 0"], ..std.sys.command("/bin/sh") }, "x".repeat(1_000_000))
+        assert !give(std.sys.Command { args: ["-c", "exit 0"], ..std.sys.command("sh") }, "x".repeat(1_000_000))
     }
 }
 

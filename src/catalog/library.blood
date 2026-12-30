@@ -37,7 +37,7 @@ pub fn Library.check_closed(l: Library) needs { std.sys.Fs } fails { skills.core
     for name in ["skills.json", "README.md", "WORK_AREAS.md", "skills", SETTINGS] {
         let path = "${l.root}/$name"
         if skills.core.is_below(path, l.root) { continue }
-        fail skills.core.Problem { message: "$name leads out of the library, to ${std.sys.Fs.resolve(path) ?? path}, so nothing was changed.", hint: .Some("Put the file or folder itself in place of the link.") }
+        fail skills.core.Problem { message: "$name leads out of the library, to ${skills.core.real_path(path) ?? path}, so nothing was changed.", hint: .Some("Put the file or folder itself in place of the link.") }
     }
 }
 

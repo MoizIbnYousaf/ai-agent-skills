@@ -47,9 +47,9 @@ pub fn with_all_sections(readme: str) -> str {
     let missing = missing_sections(readme)
     if missing.is_empty() { return readme.clone() }
     let parts: Vec<str> = ["## Managed Library\n\nThis repo is initialized as an `ai-agent-skills` workspace.\n\nUse `ai-agent-skills` to keep the catalog, shelf docs, and house copies in sync."]
-    if !readme.is_empty() { parts = [readme.trim_end(), parts[0].clone()] }
     for s in missing { parts.push(if s == .Stats { s.empty() } else { "### ${s.heading()}\n\n${s.empty()}" }) }
-    whole_lines(std.text.join(parts, "\n\n"))
+    let new = whole_lines(std.text.join(parts, "\n\n"))
+    if readme.is_empty() { new } else { "${readme.trim_end()}${with_line_ends_of(readme, "\n\n$new")}" }
 }
 
 /// `readme` with its sections as the catalog has them now. Sections that it has no place for are left out.
@@ -57,10 +57,13 @@ pub fn Catalog.readme(c: Catalog, readme: str) -> str {
     let out = readme.clone()
     for s in Section.all() {
         let .Some(old) = s.place(out) else { continue }
-        out = "${out[..old.start]}${s.around(c.section(s))}${out[old.end..]}"
+        out = "${out[..old.start]}${with_line_ends_of(readme, s.around(c.section(s)))}${out[old.end..]}"
     }
     whole_lines(out)
 }
+
+/// `text` for the file that says `old`. Git can check files out with CR LF, and what is written then has to be the same.
+priv fn with_line_ends_of(old: str, text: str) -> str { if old.contains("\r\n") { text.replace("\n", "\r\n") } else { text.clone() } }
 
 /// `text` with a line break at its end.
 priv fn whole_lines(text: str) -> str { if text.ends_with("\n") { text.clone() } else { "$text\n" } }

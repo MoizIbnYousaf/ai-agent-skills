@@ -5,7 +5,8 @@ namespace skills.browser.agent
 priv fn only_home(home: str) -> std.sys.EnvMap fails { std.Malformed } { std.sys.EnvMap.from([("HOME", home.clone())])? }
 
 /// A home folder for one test. The path of a socket has to be short, and the usual temporary folder is not.
-priv fn new_home() -> str needs { std.sys.Fs } fails { skills.core.Problem, std.Malformed } {
+priv fn new_home() -> str needs { std.sys.Fs, std.test.Asserts } fails { skills.core.Problem, std.Malformed } {
+    skills.testing.not_on_windows("The browser has no door for other programs on Windows yet.")
     provide { std.sys.Env.Fixed(std.sys.EnvMap.from([("TMPDIR", "/tmp")])?) } { skills.core.temporary_folder("a-")? }
 }
 

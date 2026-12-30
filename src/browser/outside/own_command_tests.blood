@@ -22,7 +22,8 @@ test "a command answers in JSON, and its downloads are gone afterwards" {
             let said = run_to_its_end(stand_in()?, "install pdf --global")?
             assert said.is_ok && said.documents.len() == 1 && said.trouble == ""
             assert s.read("own.log")? == "install pdf --global --format json\n"
-            assert s.read("own-downloads")?.starts_with("${s.root}/tmp/.ai-skills-browser-")
+            // In front of that, the shell on Windows has another name for the folder.
+            assert s.read("own-downloads")?.contains("/tmp/.ai-skills-browser-")
             assert s.names("tmp")? == ""
             assert run_to_its_end(stand_in()?, "check")?.documents.len() == 2
         }
@@ -61,7 +62,9 @@ test "a command that is stopped is asked to end, and nothing of it stays" {
             c.wait()
             let said = Command.finish(move c)
             assert was_running && said.was_stopped && !said.is_ok
-            assert s.read("own.log")?.ends_with("stopped\n") && s.names("tmp")? == ""
+            assert s.names("tmp")? == ""
+            // Windows has no way to ask, and ends it.
+            assert std.os.target() == .Windows || s.read("own.log")?.ends_with("stopped\n")
         }
     }
 }

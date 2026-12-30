@@ -117,7 +117,7 @@ test "files that are not here come from GitHub, and the names of a repository on
         let s = skills.testing.Sandbox.make()?
         defer s.remove()
         s.write("web/raw.githubusercontent.com/acme/skills/HEAD/skills/plain-words/SKILL.md", "---\nname: plain-words\n---\nShort words.\n")?
-        s.write("web/api.github.com/repos/acme/skills/git/trees/HEAD?recursive=1", r#"{"tree":[{"path":"skills/plain-words/SKILL.md","type":"blob"},{"path":"skills/plain-words/a.md","type":"blob"},{"path":"skills/api-review/b.md","type":"blob"}],"truncated":true}"#)?
+        s.write("web/api.github.com/repos/acme/skills/git/trees/HEAD recursive=1", r#"{"tree":[{"path":"skills/plain-words/SKILL.md","type":"blob"},{"path":"skills/plain-words/a.md","type":"blob"},{"path":"skills/api-review/b.md","type":"blob"}],"truncated":true}"#)?
         provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
             assert after("", s, .LoadFile { key: skills.browser.FileKey { skill: "plain-words" } })? == "file: Short words."
             assert after("", s, .LoadFile { key: skills.browser.FileKey { skill: "api-review" } })? == "no file: GitHub answered 404."

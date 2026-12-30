@@ -7,7 +7,7 @@ pub struct Documents { pub is_readme_current: bool, pub is_work_areas_current: b
 pub fn Catalog.documents(c: Catalog) -> Documents needs { std.sys.Fs } fails { skills.core.Problem } {
     let readme = skills.core.read_text_if_there(c.library.readme())? ?? ""
     let work_areas = skills.core.read_text_if_there(c.library.work_areas())? ?? ""
-    Documents { is_readme_current: c.readme(readme) == whole_lines(readme) && missing_sections(readme).is_empty(), is_work_areas_current: c.work_areas() == whole_lines(work_areas) }
+    Documents { is_readme_current: c.readme(readme) == whole_lines(readme) && missing_sections(readme).is_empty(), is_work_areas_current: with_line_ends_of(work_areas, c.work_areas()) == whole_lines(work_areas) }
 }
 
 /// Saves the catalog with what is written from it, all of it or nothing. Returns what a person should know: a README
@@ -27,7 +27,7 @@ pub fn Catalog.save(c: Catalog) -> Vec<str> needs { std.sys.Fs, std.sys.Process 
     if old is .Some(text) && !is_generated(text) {
         notes.push("WORK_AREAS.md is not from this program, so it stays as it is. `npx ai-agent-skills build-docs` replaces it.")
     } else {
-        drafts.push(skills.core.Draft { path: c.library.work_areas(), text: c.work_areas(), was: old })
+        drafts.push(skills.core.Draft { path: c.library.work_areas(), text: with_line_ends_of(old ?? "", c.work_areas()), was: old })
     }
     skills.core.save_all(drafts)?
     notes
@@ -40,6 +40,6 @@ pub fn Catalog.write_documents(c: Catalog) needs { std.sys.Fs, std.sys.Process }
     let work_areas = skills.core.read_text_if_there(c.library.work_areas())?
     skills.core.save_all([
         skills.core.Draft { path: c.library.readme(), text: c.readme(with_all_sections(readme ?? "")), was: readme.clone() }
-        skills.core.Draft { path: c.library.work_areas(), text: c.work_areas(), was: work_areas }
+        skills.core.Draft { path: c.library.work_areas(), text: with_line_ends_of(work_areas ?? "", c.work_areas()), was: work_areas }
     ])?
 }

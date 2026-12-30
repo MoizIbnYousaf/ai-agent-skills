@@ -16,7 +16,7 @@ test "only a skill of the library itself is deleted with its entry" {
         defer s.remove()
         for folder in ["skills/x", "skills/both", "skills/both/y", "mine", "../beside"] { s.write("project/$folder/SKILL.md", "")? }
         s.write("project/skills/empty/notes.md", "")?
-        std.sys.Fs.symlink("${s.root}/beside", "${s.project}/skills/link")?
+        skills.testing.link("${s.root}/beside", "${s.project}/skills/link")?
         for path in [".", "skills/..", "skills", "skills/empty", "..", "../beside", "${s.root}/beside", "skills/link", "skills/both", "mine"] {
             let l = with_path(s, path)?
             let before = s.names(".")?

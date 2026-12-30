@@ -130,6 +130,9 @@ pub fn comma_list(value: str) -> Vec<str> {
     out
 }
 
+/// The same for words that hold no space. PowerShell takes `a,b` for a list, and what it gives a program is `a b`.
+pub fn word_list(value: str) -> Vec<str> { comma_list(value.replace(" ", ",")) }
+
 /// `s` without what could steer a terminal: escape sequences, control characters, marks that turn the direction of
 /// writing, and our own marks of style. Line breaks stay, a tab becomes a space.
 pub fn clean(s: str) -> str { unstyled(terminal.sanitize(s)) }

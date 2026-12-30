@@ -26,7 +26,7 @@ scripts/build.sh --stand-in              # the small program that the launcher i
 npm test                                 # the launcher, and the package: packed, installed and started
 ```
 
-`npm test` needs both builds first. Building needs Clang, and for Linux also `ld.lld` (`brew install lld` or `apt install lld`). An Apple silicon Mac builds for macOS and Linux, Linux for Linux, and Windows for Windows with the C++ build tools of Visual Studio. The programs for Linux are static, so they run on every distribution; the script downloads the C library for them once.
+`npm test` needs both builds first, and on Windows `blood test` needs the second one. Building needs Clang, and for Linux also `ld.lld` (`brew install lld` or `apt install lld`). An Apple silicon Mac builds for macOS and Linux, Linux for Linux, and Windows for Windows with the C++ build tools of Visual Studio. The programs for Linux are static, so they run on every distribution; the script downloads the C library for them once.
 
 ## Where things are
 

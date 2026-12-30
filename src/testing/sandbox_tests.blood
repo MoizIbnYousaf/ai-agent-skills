@@ -14,13 +14,20 @@ namespace skills.testing
 pub struct Sandbox { pub root: str, pub home: str, pub project: str, pub library: str, pub env: std.sys.EnvMap }
 
 pub fn Sandbox.make() -> Sandbox needs { std.sys.Env, std.sys.Fs } fails { skills.core.Problem, std.sys.IoError, std.Malformed } {
-    let root = std.sys.Fs.resolve(skills.core.temporary_folder("sandbox-")?)?
+    let root = skills.core.real_path(skills.core.temporary_folder("sandbox-")?)?
     for name in ["home", "project", "tmp", "upstream"] { std.sys.Fs.create_dir("$root/$name")? }
     copy("test/fixtures/library", "$root/library")?
     let path = std.sys.Env.var("PATH") ?? "/usr/bin:/bin"
+    let programs = skills.core.real_path("test/fixtures/bin")?
+    let (system, between) = (std.path.host_flavor(), if std.os.target() == .Windows { ";" } else { ":" })
+    let .Some(git) = std.sys.which_for(system, "git", .BinaryOnly) else { fail skills.core.problem("These tests need git.") }
+    if std.os.target() == .Windows && !skills.core.is_file("$programs/git.exe") { fail skills.core.problem("Run scripts/build.sh --stand-in first.") }
     let env = std.sys.EnvMap.from([
-        ("SANDBOX", root.clone()), ("HOME", "$root/home"), ("USERPROFILE", "$root/home"), ("TMPDIR", "$root/tmp"),
-        ("AI_AGENT_SKILLS_ROOT", "$root/library"), ("PATH", "${std.sys.Fs.resolve("test/fixtures/bin")?}:$path"), ("REAL_PATH", path),
+        ("SANDBOX", root.clone()), ("HOME", "$root/home"), ("USERPROFILE", "$root/home"), ("TMPDIR", "$root/tmp"), ("TEMP", "$root/tmp"),
+        ("AI_AGENT_SKILLS_ROOT", "$root/library"), ("PATH", "$programs$between$path"), ("REAL_GIT", skills.core.slashed(git)),
+        // Git for Windows needs the first, changes arguments that look like paths without the second, and writes links as
+        // links only with the third.
+        ("SystemRoot", std.sys.Env.var("SystemRoot") ?? ""), ("MSYS_NO_PATHCONV", "1"), ("MSYS", "winsymlinks:nativestrict"),
         ("GIT_CONFIG_GLOBAL", "/dev/null"), ("GIT_CONFIG_NOSYSTEM", "1"),
         ("GIT_AUTHOR_NAME", "Ada"), ("GIT_AUTHOR_EMAIL", "ada@example.com"), ("GIT_AUTHOR_DATE", "2026-11-01T10:00:00Z"),
         ("GIT_COMMITTER_NAME", "Ada"), ("GIT_COMMITTER_EMAIL", "ada@example.com"), ("GIT_COMMITTER_DATE", "2026-11-01T10:00:00Z"),
@@ -33,11 +40,24 @@ pub fn Sandbox.make() -> Sandbox needs { std.sys.Env, std.sys.Fs } fails { skill
 pub fn Sandbox.publish(s: Sandbox, repository: str) -> str needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Problem, skills.core.Trouble, std.sys.IoError } {
     let folder = "${s.root}/upstream/$repository"
     copy("test/fixtures/upstream/$repository", folder)?
-    // GitHub takes the address with and without `.git`.
-    std.sys.Fs.symlink(folder, "$folder.git")?
-    s.git(folder, ["init", "-q", "-b", "main"])?
-    s.commit(folder)?
+    s.start_repository(folder)?
     folder
+}
+
+/// Makes a repository of `folder`. GitHub takes the address with and without `.git`, so a file of that name leads there.
+pub fn Sandbox.start_repository(s: Sandbox, folder: str) needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Trouble, std.sys.IoError } {
+    s.git(folder, ["init", "-q", "-b", "main"])?
+    std.sys.write_text("$folder.git", "gitdir: $folder/.git\n")?
+    s.commit(folder)?
+}
+
+/// Makes a link at `path`. Blood makes none on Windows, so a command of the system does, for an account that may.
+pub fn link(target: str, path: str) needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    if std.os.target() != .Windows { return std.sys.Fs.symlink(target, path)? }
+    let whole = std.path.join_in(.Windows, std.path.parent(path) ?? "", target)
+    let kind = if skills.core.is_folder(whole) { "/D " } else { "" }
+    let made = std.sys.Process.run_status(std.sys.Command.win_shell("cmd.exe", "mklink $kind\"${path.replace("/", "\\")}\" \"${target.replace("/", "\\")}\""))?
+    if !(made.status is .Code { code: 0 }) { fail std.sys.io(.Denied, path) }
 }
 
 /// Commits everything in a published repository.
@@ -104,3 +124,6 @@ test "a sandbox has a library, and a git that clones from folders only" {
         }
     }
 }
+
+/// Skips a test that cannot mean anything on Windows, and says why.
+pub fn not_on_windows(why: str) needs { std.test.Asserts } { if std.os.target() == .Windows { std.test.skip(why) } }

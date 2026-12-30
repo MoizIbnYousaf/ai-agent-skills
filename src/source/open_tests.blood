@@ -36,6 +36,25 @@ test "skills of one repository come with one download, only what is needed, and 
     }
 }
 
+test "files come as their author wrote them, whatever this git usually does to line ends" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let _ = s.publish("acme/skills")?
+        s.write("gitconfig", "[core]\n\tautocrlf = true\n")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never, skills.core.Progress.Silent } {
+            provide { std.sys.Env.Overlay(std.sys.EnvPatch.new().set("GIT_CONFIG_GLOBAL", "${s.root}/gitconfig")?) } {
+                provide { Downloads.Git } {
+                    for source in ["acme/skills/skills/plain-words", "acme/skills"] {
+                        let path = open(source_at(source)?, [])?.choose(["plain-words"])?[0].path.clone()
+                        assert skills.core.read_text("$path/SKILL.md")? == skills.core.read_text("test/fixtures/upstream/acme/skills/skills/plain-words/SKILL.md")?
+                    }
+                }
+            }
+        }
+    }
+}
+
 test "folders that are wanted later come with the first download, and a folder that is gone is told" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?
@@ -116,9 +135,9 @@ test "a link in somebody else's repository leads nowhere, in a folder of one's o
         let folder = s.publish("beta/tools")?
         s.write("project/private/secret/SKILL.md", "secret")?
         s.write("upstream/beta/tools/.claude/skills/fine/SKILL.md", "fine")?
-        std.sys.Fs.symlink("${s.project}/private", "$folder/skills")?
+        skills.testing.link("${s.project}/private", "$folder/skills")?
         std.sys.Fs.create_dir("$folder/.claude/skills/linked")?
-        std.sys.Fs.symlink("${s.project}/private/secret/SKILL.md", "$folder/.claude/skills/linked/SKILL.md")?
+        skills.testing.link("${s.project}/private/secret/SKILL.md", "$folder/.claude/skills/linked/SKILL.md")?
         s.commit(folder)?
         provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never, skills.core.Progress.Silent, Downloads.Git } {
             assert names_in(open(source_at("beta/tools")?, [])?.skills) == "fine"

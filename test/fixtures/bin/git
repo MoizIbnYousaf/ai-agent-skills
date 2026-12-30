@@ -10,4 +10,4 @@ fi
 if [ -f "$SANDBOX/git-is-old" ]; then
     case " $* " in *" --sparse "*) cat "$SANDBOX/git-is-old" >&2 && exit 129 ;; esac
 fi
-PATH=$REAL_PATH exec git -c "url.$SANDBOX/upstream/.insteadOf=https://github.com/" -c protocol.allow=never -c protocol.file.allow=always "$@"
+exec "$REAL_GIT" -c "url.$SANDBOX/upstream/.insteadOf=https://github.com/" -c protocol.allow=never -c protocol.file.allow=always "$@"

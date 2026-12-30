@@ -29,7 +29,9 @@ priv fn clone(s: Source, to: str, folders: Vec<str>) -> Vec<str>
 
 priv fn clone_command(s: Source, options: Vec<str>, to: str) -> Vec<str> {
     let address = clone_address(s.place)
-    let out: Vec<str> = ["clone"]
+    // Files come as their author wrote them, with paths of any length. Git for Windows else gives scripts line ends that no
+    // shell takes, and refuses long paths.
+    let out: Vec<str> = ["clone", "-c", "core.autocrlf=false", "-c", "core.longpaths=true"]
     for option in options { out.push(option.clone()) }
     // Git copies a folder on this computer faster whole.
     if !address.starts_with("file://") { out.push("--depth"); out.push("1") }

@@ -98,8 +98,8 @@ test "only what is ours is deleted, and of a link only the link" {
         s.write("home/.claude/skills/ours/SKILL.md", "")?
         s.write("home/.claude/skills/ours/.skill-meta.json", r#"{"source":"registry"}"#)?
         s.write("elsewhere/SKILL.md", "")?
-        std.sys.Fs.symlink("${s.root}/elsewhere", "${s.home}/.claude/skills/linked")?
-        std.sys.Fs.symlink("${s.root}/nowhere", "${s.home}/.claude/skills/broken")?
+        skills.testing.link("${s.root}/elsewhere", "${s.home}/.claude/skills/linked")?
+        skills.testing.link("${s.root}/nowhere", "${s.home}/.claude/skills/broken")?
         provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
             assert copy_of("mine")?.remove(false)?.problem() is .Some(p) && p.message.contains("Uninstall with --force to delete it.")
             for name in ["ours", "linked", "broken"] { assert copy_of(name)?.remove(false)?.status is .Removed }

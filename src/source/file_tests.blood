@@ -27,8 +27,8 @@ test "files on this computer are listed and read, and never outside the skill" {
             s.write("project/skill/$name", "text of $name")?
         }
         s.write("project/secret", "secret")?
-        std.sys.Fs.symlink("../secret", "$skill/link")?
-        std.sys.Fs.symlink("b.txt", "$skill/fine")?
+        skills.testing.link("../secret", "$skill/link")?
+        skills.testing.link("b.txt", "$skill/fine")?
         s.write("project/skill/big", "x".repeat(1_250_000))?
 
         let files = FileNames.read(skill)?

@@ -3,6 +3,7 @@
 /.blood/
 bin/*/
 /test/stand-in/bin/
+/test/fixtures/bin/*.exe
 
 # npm
 node_modules/

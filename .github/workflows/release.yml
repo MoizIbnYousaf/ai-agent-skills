@@ -55,8 +55,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/blood
       - run: blood check
+      - run: scripts/build.sh --stand-in # check.yml says why
       - run: blood test
-        if: runner.os != 'Windows' # check.yml says why
       - run: scripts/build.sh ${{ matrix.platforms }}
       - run: node --test test/program.test.js
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

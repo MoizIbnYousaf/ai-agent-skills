@@ -1,7 +1,9 @@
 /// What the tests here share: a browser on the library of a sandbox, with a stand-in for this program.
 namespace skills.browser.outside
 
-pub fn stand_in() -> str needs { std.sys.Fs } fails { std.sys.IoError } { std.sys.Fs.resolve("test/fixtures/bin/ai-agent-skills")? }
+pub fn stand_in() -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    skills.core.real_path(if std.os.target() == .Windows { "test/fixtures/bin/ai-agent-skills.exe" } else { "test/fixtures/bin/ai-agent-skills" })?
+}
 
 /// The library of the sandbox, which came with the program there.
 pub fn library_in(s: skills.testing.Sandbox) -> skills.catalog.Library { skills.catalog.Library.bundled(s.library) }

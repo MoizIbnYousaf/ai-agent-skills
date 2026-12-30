@@ -79,7 +79,7 @@ test "add copies a skill of a folder, and leaves one of the library where it is"
         defer s.remove()
         let here = in_own_library(s)?
         for name in ["one", "two"] { s.write("project/repo/skills/$name/SKILL.md", "---\nname: $name\ndescription: Use when one or two is needed.\nauthor: Ada\n---\n")? }
-        std.sys.Fs.symlink("/etc/hosts", "${s.project}/repo/skills/one/hosts")?
+        skills.testing.link("/etc/hosts", "${s.project}/repo/skills/one/hosts")?
         assert read_out(here, "add ../repo $PLACE")?.starts_with("Vendor requires --skill <name> ")
         assert read_out(here, "vendor ../repo --skill One $PLACE")? == "Vendored one as a house copy\nWriting / Notes\nSkipping symlink: hosts\n"
         let one = entry(here, "one")?

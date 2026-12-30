@@ -17,9 +17,9 @@ test "every installed copy is found once, whoever has it" {
         s.write("home/.claude/skills/empty/notes.md", "")?
         // An agent can be given the skills of another one by a link to all of them, or to one.
         std.sys.Fs.make_dir_all("${s.home}/.gemini")?
-        std.sys.Fs.symlink("${s.home}/.claude/skills", "${s.home}/.gemini/skills")?
-        std.sys.Fs.symlink("${s.home}/.claude/skills/a", "${s.project}/.agents/skills/a")?
-        std.sys.Fs.symlink("${s.root}/elsewhere/e", "${s.project}/.agents/skills/e")?
+        skills.testing.link("${s.home}/.claude/skills", "${s.home}/.gemini/skills")?
+        skills.testing.link("${s.home}/.claude/skills/a", "${s.project}/.agents/skills/a")?
+        skills.testing.link("${s.root}/elsewhere/e", "${s.project}/.agents/skills/e")?
         provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
             assert told(copies(every_target())?).contains("project:a@ project:b project:e@")
             assert told(without_repeats(copies(every_target())?)) == "claude:a claude:mine? project:b project:e@ vscode:c opencode:d codex:a"

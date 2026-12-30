@@ -11,14 +11,14 @@ test "a path starts from the home folder, the current one or the root" {
 }
 
 test "on Windows a path has a drive and either slash, and every path of ours has the one that all systems take" {
-    provide { std.sys.Env.Fixed(std.sys.EnvMap.from([("HOME", "C:/Users/ada")])?), Here.At("C:/work") } {
+    provide { std.sys.Env.Fixed(std.sys.EnvMap.from([("HOME", "C:/home/ada")])?), Here.At("C:/work") } {
         for (typed, whole) in [
-            (r"C:\a\..\b\", "C:/b"), ("d:/x", "d:/x"), (r"..\lib", "C:/lib"), ("skills/pdf", "C:/work/skills/pdf"), ("~", "C:/Users/ada"),
-            (r"~\x", "C:/Users/ada/x"), (r"\tools", "C:/tools"), (r"\\server\share\x\..\y", "//server/share/y"), (r"C:\", "C:/"),
+            (r"C:\a\..\b\", "C:/b"), ("d:/x", "d:/x"), (r"..\lib", "C:/lib"), ("skills/pdf", "C:/work/skills/pdf"), ("~", "C:/home/ada"),
+            (r"~\x", "C:/home/ada/x"), (r"\tools", "C:/tools"), (r"\\server\share\x\..\y", "//server/share/y"), (r"C:\", "C:/"),
         ] { assert absolute_in(.Windows, typed)? == whole }
     }
-    for path in [r"..\lib", r"~\x", r"\\server\share", r"C:\x", "../x"] { assert is_path_in(.Windows, path) }
-    assert !is_path_in(.Posix, r"..\lib") && !is_path_in(.Windows, r"a\b") && slashed_in(.Posix, r"a\b") == r"a\b"
+    for path in [r"..\lib", r"~\x", r"\\server\share", r"C:\x", "../x", r"skills\pdf"] { assert is_path_in(.Windows, path) }
+    assert !is_path_in(.Posix, r"..\lib") && !is_path_in(.Posix, r"a\b") && !is_path_in(.Windows, "a/b") && !is_path_in(.Windows, r"a/b/c\d") && slashed_in(.Posix, r"a\b") == r"a\b"
 }
 
 test "a path is told from a name and from an address" {
@@ -39,7 +39,7 @@ test "links are followed to tell what is inside a folder" {
         defer remove_tree(t)
         std.sys.Fs.make_dir_all("$t/a/b")?
         std.sys.Fs.make_dir_all("$t/ab")?
-        std.sys.Fs.symlink("$t/ab", "$t/a/out")?
+        skills.testing.link("$t/ab", "$t/a/out")?
         assert is_below("$t/a/b", "$t/a") && is_below("$t/a/not/yet", "$t/a")
         assert !is_below("$t/a", "$t/a") && !is_below("$t/ab", "$t/a") && !is_below("$t/a/out", "$t/a") && !is_below("$t/a/../ab", "$t/a")
         check_output("$t/a", "$t/a")?

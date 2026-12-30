@@ -56,7 +56,7 @@ test "the files of a skill are in its library when they are there, whatever its 
         for path in ["..", "../home", "skills/../.."] {
             assert (try c.files(Skill { name: "odd", path: path.clone(), tier: .Upstream, source: "a/b" })) is .Err(p) && p.message.starts_with("The library entry for \"odd\" points outside the library: ")
         }
-        std.sys.Fs.symlink(s.home, "${s.library}/skills/link")?
+        skills.testing.link(s.home, "${s.library}/skills/link")?
         assert (try c.files(Skill { name: "link" })) is .Err(_)
     }
 }
@@ -72,7 +72,7 @@ test "a library whose parts lead out of it by a link is not changed" {
             let (path, aside) = ("${s.library}/$name", "${s.root}/aside")
             let was_there = skills.core.entry_at(path).is_some()
             if was_there { std.sys.Fs.rename(path, aside)? }
-            std.sys.Fs.symlink("../home/$to", path)?
+            skills.testing.link("../home/$to", path)?
             assert (try l.hold({ => () })) is .Err(p) && p.message.starts_with("$name") && p.message.ends_with(" leads out of the library, to ${s.home}/${if name == ".ai-agent-skills" { "not-there/config.json" } else { to }}, so nothing was changed.")
             skills.core.remove_file(path)
             if was_there { std.sys.Fs.rename(aside, path)? }
@@ -80,7 +80,7 @@ test "a library whose parts lead out of it by a link is not changed" {
         // A link that stays inside is fine.
         std.sys.Fs.make_dir_all("${s.library}/docs")?
         std.sys.Fs.rename(l.readme(), "${s.library}/docs/README.md")?
-        std.sys.Fs.symlink("docs/README.md", l.readme())?
+        skills.testing.link("docs/README.md", l.readme())?
         l.hold({ => () })?
         assert s.names("home")? == ".profile skills"
     }
