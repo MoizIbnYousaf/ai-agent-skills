@@ -1,0 +1,8 @@
+Package {
+    name: "typist"
+    version: "0.0.0"
+    toolchain: "0.0.26"
+    entry: "typist.main"
+    ffi: .Some { value: Ffi { symbols: [] } }
+    deps: [Dep { name: "vt", source: .Blood }, Dep { name: "pty", source: .Blood, allow_ffi: true }]
+}

@@ -1,6 +1,7 @@
 'use strict';
 
 // Does with the program what people do with it, the same on every system. Build it first: scripts/build.sh
+// The browser runs in a terminal that nobody sees, which test/typist makes with Blood.
 // Each test has a home folder of its own, and git answers for github.com from test/fixtures/upstream.
 
 const assert = require('node:assert/strict');
@@ -155,4 +156,15 @@ test('mcp answers a program', () => {
   const ask = { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } } };
   const { stdout } = run(['mcp'], project, `${JSON.stringify(ask)}\n`);
   assert.equal(JSON.parse(stdout.split('\n')[0]).result.serverInfo.version, version);
+});
+
+test('the browser finds a skill, installs it and ends with Ctrl-C', () => {
+  const typist = path.join(folder, 'typist.exe');
+  execFileSync('blood', ['build', '--dev', '-o', typist], { cwd: path.join(__dirname, 'typist'), stdio: 'pipe' });
+  const steps = ['see Frontend', 'type best-pr', 'see results', 'type \r', 'see Why it is here'];
+  steps.push('type i', 'see Every project', 'type \r', 'see 1 installed', 'type \x03');
+  const { stderr, status } = spawnSync(typist, [...steps, '--', process.execPath, launcher], { cwd: project, env, encoding: 'utf8' });
+  assert.equal(status, 0, stderr);
+  assert.ok(fs.existsSync(path.join(home, '.claude/skills/best-practices/SKILL.md')));
+  assert.deepEqual(fs.readdirSync(downloads), []);
 });

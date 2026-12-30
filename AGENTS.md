@@ -23,7 +23,7 @@ scripts/build.sh linux-x64 linux-arm64   # for others
 node bin/cli.js list                     # start it as npx does
 
 scripts/build.sh --stand-in              # the small program that the launcher is tested with
-npm test                                 # the launcher, and the package: packed, installed and started
+npm test                                 # the launcher, the package as npm installs it, and the program itself
 ```
 
 `npm test` needs both builds first, and on Windows `blood test` needs the second one. Building needs Clang, and for Linux also `ld.lld` (`brew install lld` or `apt install lld`). An Apple silicon Mac builds for macOS and Linux, Linux for Linux, and Windows for Windows with the C++ build tools of Visual Studio. The programs for Linux are static, so they run on every distribution; the script downloads the C library for them once.
@@ -48,7 +48,8 @@ One namespace for each folder in `src/`, named `skills.<folder>`. A folder uses 
 | `skills.json` | The catalog |
 | `skills/` | Skills kept in this repository |
 | `test/fixtures/` | The small library that the tests use, and the repositories it points to |
-| `test/*.test.js`, `test/stand-in/` | The tests of the launcher and the package, and the program they start |
+| `test/*.test.js` | The tests of the launcher, the package and the finished program, from outside |
+| `test/stand-in/`, `test/typist/` | What these start: a small program in place of ours, and one that uses ours in a terminal that nobody sees |
 | `.github/workflows/` | The checks of every change, the weekly look at the upstream skills, and the release |
 
 ## Rules
