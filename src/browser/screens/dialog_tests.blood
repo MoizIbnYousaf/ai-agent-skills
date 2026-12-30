@@ -95,3 +95,21 @@ test "a dialog over another one leads back to it" {
     assert screen.contains("Second") && !screen.contains("First")
     assert screen.contains("esc back")
 }
+
+test "what is under the pointer is underlined in a dialog and in the footer too" {
+    let s = list_of([copy_of("pdf", EVERYWHERE)])?
+    let looks: Vec<(str, str, Target)> = [
+        ("", "install   space", .Hint { action: .Install }),
+        ("#", "Sources   Sets", .DialogTab { at: 1 }),
+        ("#", "Documents     4", .DialogRow { at: 1 }),
+        ("#", "cancel", .DialogHint { key: .Back }),
+    ]
+    for (key, words, target) in looks {
+        if !key.is_empty() { s.keys(key) }
+        let before = s.look_of(words)
+        assert s.mouse(target, .Move)
+        let after = s.look_of(words)
+        assert before != after && after == under_pointer(before)
+        s.keys("escape")
+    }
+}

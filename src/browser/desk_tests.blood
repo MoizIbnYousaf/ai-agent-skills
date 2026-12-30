@@ -154,6 +154,17 @@ pub fn State.row_with(mut s: State, words: str) -> str {
     ""
 }
 
+/// How these words are drawn, the first time they are on the screen.
+pub fn State.look_of(mut s: State, words: str) -> terminal.Style {
+    let grid = s.draw(theme(.None, true), terminal.new_grid(s.window.columns.to_u64(), s.window.rows.to_u64()))
+    for y in 0..grid.rows {
+        let row = row_of(grid, y)
+        let .Ok(at) = try row.find(words) else { continue }
+        return terminal.cell_style(grid, wide(row[..at]).to_u64(), y)
+    }
+    terminal.default_style()
+}
+
 pub fn State.resize(mut s: State, columns: i64, rows: i64) {
     s.take(.Resize { columns, rows })
     let _ = s.frame()

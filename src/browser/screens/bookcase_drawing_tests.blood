@@ -65,3 +65,14 @@ test "a bookcase that is higher than its room shows the lines around the chosen 
     let shown = [row[..7].clone() for row in s.frame() if row.starts_with("Shelf")]
     assert shown.contains("Shelf 9") && !shown.contains("Shelf 0")
 }
+
+test "featured books have their names beside the shelf, and the last place says how many more there are" {
+    let l = shelves_of([[30], [40]])
+    for skill in mut l.skills { skill.is_featured = skill.area == "shelf-0" }
+    let s = opened(l, Start {})
+    s.pass(10_000)
+    s.resize(120, 40)
+    assert s.row_with(" ▘book-0-0-2 ").ends_with("   ▘book-0-0-2   ▘book-0-0-6   ▘book-0-0-10")
+    assert s.row_with(" more").ends_with("   ▘book-0-0-3   ▘book-0-0-7    +19 more")
+    assert s.click(.Book { skill: "book-0-0-6" }) && s.on() == "book-0-0-6"
+}

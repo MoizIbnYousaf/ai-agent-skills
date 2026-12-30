@@ -30,6 +30,11 @@ test "a file that is on its way, that failed, and that is there" {
     assert s.click(.Button { action: .Reload })
     s.pass(s.now + 500)
     assert s.effects == [.LoadFile { key: FileKey { skill: "frontend-design" } }]
+    let near = library_with(ten_names(), [])?
+    for skill in mut near.skills { skill.folder = .Some("/library/ours/skills/${skill.name}") }
+    s.hear(.LibraryRead(near))
+    s.pass(s.now + 500)
+    assert !s.row_with("Loading it from this computer…").is_empty()
 }
 
 test "a file that looks like an attack is announced, and one that is cut says so" {
@@ -79,4 +84,14 @@ test "the names of the files can still be on their way, or be only a part of the
     assert !s.row_with("Looking for more files…").is_empty()
     s.hear(.FilesListed { skill: "frontend-design", folder: "", listing: Listing { names: few(), status: .Partial } })
     assert !s.row_with("GitHub did not list them all.").is_empty()
+}
+
+test "the page of an installed skill says where it is, and whether it differs from its source" {
+    let s = list_of([copy_of("frontend-design", EVERYWHERE), copy_of("frontend-design", HERE)])?
+    s.resize(120, 40)
+    assert s.row_with("Status").ends_with("Status    ✓ installed globally + project")
+    s.hear(.Compared { copies: [compared("frontend-design", EVERYWHERE, .Same)] })
+    assert s.row_with("Status").ends_with("✓ installed globally + project, the same as its source")
+    s.hear(.Compared { copies: [compared("frontend-design", EVERYWHERE, .Differs)] })
+    assert s.row_with("Status").ends_with("! installed globally + project, differs from its")
 }
