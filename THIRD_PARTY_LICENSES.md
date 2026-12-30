@@ -27,6 +27,7 @@ The programs in `bin/` are written in [Blood](https://github.com/anomalyco/blood
 | Linux: the C library | Rich Felker and others, [musl](https://musl.libc.org/) 1.2.5 | MIT |
 | Linux: start-up code and arithmetic | [LLVM](https://llvm.org/) contributors, in part through Rust's [compiler-builtins](https://github.com/rust-lang/compiler-builtins) | Apache-2.0 with LLVM exceptions, and MIT |
 | Linux: rounding | Jorge Aparicio and others, Rust's [libm](https://github.com/rust-lang/compiler-builtins/tree/main/libm) | MIT |
+| Windows: start-up code of the C runtime | Microsoft | [Visual Studio's terms for code that may be distributed](https://visualstudio.microsoft.com/license-terms/) |
 
 The terminal browser of versions 5.0 to 5.2 was built with [tui](https://github.com/vercel-labs/tui) by Vercel. The browser in version 6 looks and works the same, without it.
 

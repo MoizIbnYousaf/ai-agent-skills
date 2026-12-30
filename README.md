@@ -192,16 +192,16 @@ Version 6 is a new program, written in [Blood](https://github.com/anomalyco/bloo
 
 | | 5.2.0 | 6.0.0 |
 | --- | --- | --- |
-| `--version` | 51 ms | 28 ms |
-| `search pdf` | 56 ms | 32 ms |
-| `list` | 60 ms | 34 ms |
-| The bookcase is on the screen | 87 ms | 40 ms |
-| Memory while you browse | 86 MB | 10 MB |
-| Size of the npm package | 0.5 MB | 6 MB |
+| `--version` | 43 ms | 26 ms |
+| `search pdf` | 49 ms | 27 ms |
+| `list` | 49 ms | 28 ms |
+| The bookcase is on the screen | 74 ms | 38 ms |
+| Memory while you browse | 87 MB | 11 MB |
+| Size of the npm package | 0.5 MB | 7.8 MB |
 
-Nearly all that is left is Node: started without it, the program lists the library in 6 ms and draws the bookcase in 15 ms. `npx` adds about 170 ms of its own to both versions. The package is larger because it holds a finished program for each system. The size here is without the one for Windows.
+Nearly all that is left is Node: started without it, the program lists the library in 6 ms and draws the bookcase in 13 ms. `npx` adds about 170 ms of its own to both versions. The package is larger because it holds a finished program for each system.
 
-<sub>Medians of 15 runs of the installed command on an Apple M6 with macOS 27.2 and Node 24.22, while the computer was busy with other work. The terminal had 120 columns and 40 rows.</sub>
+<sub>Medians of 15 runs of the installed command on an Apple M6 with macOS 27.2 and Node 24.22. The terminal had 120 columns and 40 rows.</sub>
 
 ## Where the skills come from
 
