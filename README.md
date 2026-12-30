@@ -35,7 +35,6 @@ That opens the library in your terminal as a bookcase, with a shelf for each kin
 - macOS 15 or newer, 64-bit Linux, or Windows 10 or 11 with an x64 processor
 - Node 20 or newer, which `npx` comes with, and Git to download skills
 - `curl`, with which the browser shows you a skill before you install it. macOS, Windows and most of Linux have it
-- on Windows also Microsoft's [Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) for x64, which many computers already have
 
 On any other system use `npx ai-agent-skills@5`, which needs Node 22. After `npm install --global ai-agent-skills` you can leave out `npx`.
 

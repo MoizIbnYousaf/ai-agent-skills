@@ -72,6 +72,8 @@ for platform; do
     win32-x64)
       target=x86_64-pc-windows-msvc
       out+=.exe
+      # Puts Microsoft's vcruntime140.dll into the program, as not every Windows has it. Its linker reads this variable.
+      export LINK='-nodefaultlib:libucrt libcmt.lib libvcruntime.lib'
       ;;
     *) echo "Unknown platform $platform." >&2 && exit 1 ;;
   esac
@@ -79,5 +81,9 @@ for platform; do
   # Any processor of the kind will do, not only new ones. Blood strips the program itself, and Apple's linker signs it.
   (cd "$package" &&
     BLOOD_CPU=generic BLOOD_MUSL_SYSROOT=$sysroot blood build --opt z --lto full --target "$target" -o "$out")
+  # Windows starts no scripts, so the tests there need programs that do.
+  if [ "$package $platform" = 'test/stand-in win32-x64' ]; then
+    for script in git curl ai-agent-skills; do cp "$out" "test/fixtures/bin/$script.exe"; done
+  fi
 done
 ls -l "$package"/bin/*/*

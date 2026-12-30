@@ -44,8 +44,6 @@ function runAsChild() {
   const child = require('node:child_process').spawn(program, args, { stdio: 'inherit' });
   child.on('error', (error) => giveUp(`cannot start ${program} (${error.code})`));
   child.on('exit', (code, signal) => {
-    // Windows ends a program with this code when a library that it needs is missing.
-    if (windows && code === 0xc0000135) giveUp('needs the Microsoft Visual C++ Redistributable (x64), which is not installed');
     if (!signal) process.exit(code);
     process.exitCode = 128 + os.constants.signals[signal];
     process.removeAllListeners(signal);
