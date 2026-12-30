@@ -27,8 +27,9 @@ docs/*
 docs/workflows/*
 !docs/workflows/*.md
 
-# Skills installed while working on this repository
-.agents/
+# Skills installed while working on this repository. .agents/plugins/ is the marketplace that Codex reads.
+/.agents/*
+!/.agents/plugins/
 .codex/
 .cursor/
 .skills/

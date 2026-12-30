@@ -1,7 +1,7 @@
 {
   "name": "ai-agent-skills",
-  "version": "6.0.0",
-  "description": "A package manager for agent skills, with a library to browse and install from, or to build for your team.",
+  "version": "7.0.0",
+  "description": "Skills for coding agents as one plugin, and a package manager to browse, install and keep your own.",
   "bin": {
     "ai-agent-skills": "npm/cli.js"
   },
@@ -18,10 +18,15 @@
     "FOR_YOUR_AGENT.md",
     "THIRD_PARTY_LICENSES.md"
   ],
+  "pi": {
+    "skills": [
+      "./skills"
+    ]
+  },
   "preferUnplugged": true,
   "scripts": {
     "build": "scripts/build.sh",
-    "test": "node --test test/launcher.test.js test/package.test.js test/program.test.js",
+    "test": "node --test test/launcher.test.js test/package.test.js test/plugin.test.js test/program.test.js",
     "prepublishOnly": "echo 'A checkout does not hold the programs for every system. Publish the tarball of the release.' && exit 1"
   },
   "repository": {

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "ai-agent-skills",
+  "displayName": "AI Agent Skills",
+  "version": "7.0.0",
+  "description": "Skills for planning, building, reviewing and explaining work. Start with ask, which picks the right one.",
+  "suggestedPrompts": [
+    "Which skill should I use to review this branch?",
+    "Review this screen and give me one ranked list",
+    "Find out why this test fails now and then"
+  ],
+  "author": {
+    "name": "Moiz Ibn Yousaf",
+    "url": "https://github.com/MoizIbnYousaf"
+  },
+  "homepage": "https://github.com/MoizIbnYousaf/Ai-Agent-Skills",
+  "repository": "https://github.com/MoizIbnYousaf/Ai-Agent-Skills",
+  "license": "MIT",
+  "keywords": [
+    "agent-skills",
+    "code-review",
+    "design",
+    "debugging",
+    "planning",
+    "writing"
+  ]
+}
