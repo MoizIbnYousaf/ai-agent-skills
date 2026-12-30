@@ -102,6 +102,12 @@ test "the preview under the bookcase opens the skill" {
     assert s.mode == .Skill && s.on() == "frontend-design"
 }
 
+test "a click anywhere on the page beside the list opens the skill" {
+    let s = list_of([])?
+    s.at(s.panes().page, .Press)
+    assert s.mode == .Skill
+}
+
 test "the wheel scrolls what is under it, and the choice stays" {
     let s = list_of([])?
     s.take(.Resize { columns: 100, rows: 14 })

@@ -50,7 +50,9 @@ pub fn Canvas.page(mut c: Canvas, r: Rect, mut s: State) {
     s.page.scroll.fit(text.h, lines.len().to_i64())
     s.window.links = links_in(lines)
     c.cover(cover, s, skill, CoverLook { is_open, leads_back: is_open, position: s.page.scroll.words() })
-    c.wheel(Rect { w: bar - r.x, ..body }, .Page)
+    let turns = Rect { w: bar - r.x, ..body }
+    c.wheel(turns, .Page)
+    c.hit(turns, .Page)
     let chosen: Option<PageLink> = if is_open && s.page.reader.focus is .Link { at: link } { s.window.links.get_cloned(link) } else { .None }
     for y in 0..least(text.h, lines.len().to_i64() - s.page.scroll.at) {
         let row = s.page.scroll.at + y
