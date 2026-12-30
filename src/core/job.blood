@@ -26,9 +26,11 @@ pub fn Job.wait(mut j: Job, limit: std.time.Duration) -> bool needs { std.sys.Pr
     drain(mut j.child, mut j.out, true)
     drain(mut j.child, mut j.err, false)
     let has_ended = try { j.child.wait_within(limit.ns.to_u64())?.is_some() } catch { std.sys.IoError { .. } => true }
-    if !has_ended && j.out.len() + j.err.len() >= OUTPUT_LIMIT { std.sys.Process.kill(j.child.pid().to_u64(), std.sys.SIGKILL) ?? () }
+    if !has_ended && j.has_written_too_much() { std.sys.Process.kill(j.child.pid().to_u64(), std.sys.SIGKILL) ?? () }
     has_ended
 }
+
+priv fn Job.has_written_too_much(j: Job) -> bool { j.out.len() + j.err.len() >= OUTPUT_LIMIT }
 
 priv fn drain(mut child: std.sys.IoChild, mut into: std.bytes.Bytes, is_out: bool) {
     while into.len() < OUTPUT_LIMIT {
@@ -39,12 +41,14 @@ priv fn drain(mut child: std.sys.IoChild, mut into: std.bytes.Bytes, is_out: boo
     }
 }
 
-/// Collects a job that has ended.
+/// Collects a job that has ended. Of one that wrote too much nothing is kept.
 pub fn Job.finish(move j: Job) -> Ended needs { std.sys.Process } {
+    let is_too_much = j.has_written_too_much()
     let Job { child, out, err } = move j
     let last = try { std.sys.IoChild.close(move child)? } catch {
         std.sys.IoError { kind, .. } => std.sys.Output { status: .Unknown, stdout: "", stderr: kind.message() }
     }
+    if is_too_much { return Ended { ok: false, code: .None, out: "", err: "It wrote more than ${OUTPUT_LIMIT / 1024 / 1024} MB, so it was stopped." } }
     let code: Option<u8> = if last.status is .Code { code: c } { .Some(c) } else { .None }
     Ended {
         ok: code == .Some(0)

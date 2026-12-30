@@ -36,13 +36,18 @@ priv fn size_of(path: str) -> u64 needs { std.sys.Fs } fails { Problem } {
 /// folder by itself, and the rest is tidied up by the next run.
 pub fn remove_tree(path: str) needs { std.sys.Fs } { delete_tree(path) ?? () }
 
-/// Removes a folder with everything in it, also what nobody may write to: git keeps its files like that.
+/// How often a folder is tried that something still writes into.
+const TRIES: u64 = 5
+
+/// Removes a folder with everything in it, also what nobody may write to: git keeps its files like that. What a stopped
+/// program had started can go on for a moment, so a folder that is not empty in the end is tried again.
 priv fn delete_tree(path: str) needs { std.sys.Fs } fails { std.sys.IoError } {
-    try { std.sys.Fs.remove_tree(path)? } catch { e => {
-        if e.kind != .Denied { fail e }
-        allow_changes(path)?
-        std.sys.Fs.remove_tree(path)?
-    } }
+    for _ in 1..TRIES {
+        try { return std.sys.Fs.remove_tree(path)? } catch { e => {
+            if e.kind == .Denied { allow_changes(path)? } else if e.kind != .NotEmpty { fail e }
+        } }
+    }
+    std.sys.Fs.remove_tree(path)?
 }
 
 /// On Windows a file itself says whether it can go, elsewhere the folder that it is in.
