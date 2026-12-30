@@ -86,6 +86,8 @@ pub fn Hint.pieces(h: Hint, key: terminal.Style, label: terminal.Style) -> Vec<P
         if !out.is_empty() { out.push(piece(" ", label)) }
         out.push(Piece { target: .Some(k.target.clone()), ..piece(k.name, key) })
     }
-    out.push(Piece { target: .Some(h.keys[0].target.clone()), ..piece(" ${h.label}", label) })
+    // An action without a key here is only a button.
+    let has_key = h.keys.any({ k => !k.name.is_empty() })
+    out.push(Piece { target: .Some(h.keys[0].target.clone()), ..piece(if has_key { " ${h.label}" } else { h.label.clone() }, label) })
     out
 }

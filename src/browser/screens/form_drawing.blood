@@ -6,11 +6,11 @@ const LIST_ROWS: i64 = 9
 
 /// How the parts of a form look.
 @derive(Copy)
-struct FormColors { button: terminal.Style, hint: terminal.Style, on: terminal.Style }
+struct FormColors { field: terminal.Style, button: terminal.Style, hint: terminal.Style, on: terminal.Style }
 
 priv fn Canvas.form_colors(c: Canvas) -> FormColors {
     let overlay = c.theme.overlay.clone()
-    FormColors { button: overlay.button, hint: on(overlay.muted, overlay.button), on: overlay.button_on }
+    FormColors { field: overlay.button, button: with(overlay.button, terminal.ATTR_BOLD), hint: on(overlay.muted, overlay.button), on: overlay.button_on }
 }
 
 /// Returns the place of the text that has the keys, which is empty when none has.
@@ -67,17 +67,22 @@ priv fn Canvas.answer(mut c: Canvas, r: Rect, answer: Answer, part: u64, is_on: 
     c.hit(r, .FormPart { at: part })
     match answer {
         .Text(field) => {
-            c.fill(r, colors.button)
-            c.field(r, field, FieldLook { text: colors.button, hint: "empty", hint_style: colors.hint, has_keys: is_on })
+            c.fill(r, colors.field)
+            c.field(r, field, FieldLook { text: colors.field, hint: "empty", hint_style: colors.hint, has_keys: is_on })
         }
         .Select { options, at, .. } => {
             let _ = c.text(r, "${fit(name_of(options, at), r.w - 2)} ▾", if is_on { colors.on } else { colors.button })
         }
         .OneOf { options, at } => {
+            let columns: i64 = 0
+            for option in options { columns += wide(option.label) + 4 }
+            let gap: i64 = if columns - 2 <= r.w { 2 } else { 1 }
             let x = r.x
             for i in 0..options.len() {
-                let style = if i != at { overlay.text } else if is_on { overlay.accent } else { overlay.strong }
-                x = c.button(r.after(x - r.x), "${if i == at { "◉" } else { "○" }} ${options[i].label}", style, .FormOption { part, option: i }) + 2
+                let (mark, label) = if i != at { (overlay.muted, overlay.text) } else if is_on { (colors.on, colors.on) } else { (overlay.accent, overlay.strong) }
+                let target: Target = .FormOption { part, option: i }
+                x = c.button(r.after(x - r.x), if i == at { "◉ " } else { "○ " }, mark, target)
+                x = c.button(r.after(x - r.x), options[i].label, label, target) + gap
             }
         }
         .Switch { is_on: is_yes } => {
@@ -106,17 +111,17 @@ priv fn Canvas.form_buttons(mut c: Canvas, r: Rect, form: Form) {
     }
 }
 
-/// The list of a select, over the fields under it. A free row keeps it apart from them.
+/// The list of a select, over the fields under it. A free row keeps it apart from them. It leaves the buttons in view.
 priv fn Canvas.open_list(mut c: Canvas, r: Rect, mut form: Form, plan: FormPlan) {
     let part = form.at
     let .Some(field) = form.fields.get_cloned(part) else { return }
     let .Select { options, at, list: .Some(open) } = field.answer else { return }
     let y = plan.places[part].y - form.scroll.at + (if plan.is_wide { 0 } else { 1 })
-    let place = r.below(y).after(if plan.is_wide { LABEL_COLUMNS } else { 1 })
+    let place = r.above(1).below(y).after(if plan.is_wide { LABEL_COLUMNS } else { 1 })
     let raised = c.theme.raised.clone()
-    let rows = least(least(options.len().to_i64() + 1, LIST_ROWS), place.h - 1)
+    let rows = least(least(options.len().to_i64() + 1, LIST_ROWS), place.h)
     c.fill(Rect { h: least(rows + 1, place.h), ..place }, raised.surface)
-    let _ = c.text(place.row(0), "${fit(name_of(options, at), place.w - 2)} ▴", raised.text)
+    let _ = c.text(place.row(0), "${fit(name_of(options, at), place.w - 2)} ▴", c.theme.overlay.button_on)
     c.hit(place.row(0), .FormPart { at: part })
     let area = Rect { h: rows - 1, ..place.below(1) }
     let list = open.clone()
@@ -127,7 +132,6 @@ priv fn Canvas.open_list(mut c: Canvas, r: Rect, mut form: Form, plan: FormPlan)
         let is_chosen = at == .Some(option)
         let style = if option == list.at { c.theme.overlay.button_on } else if is_chosen { raised.strong } else { raised.text }
         let target: Target = .FormOption { part, option }
-        c.fill(area.row(y), style)
         let _ = c.button(area.row(y), fit("${if is_chosen { "✓" } else { " " }} ${options[option].label}", area.w), style, target)
         c.hit(area.row(y), target)
     }

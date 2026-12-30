@@ -127,8 +127,8 @@ priv fn Canvas.board(mut c: Canvas, r: Rect, s: State, case: Case, line: BookLin
 /// The name of a book above its spine, or beside the top of it where no row above is free.
 priv fn Canvas.tag(mut c: Canvas, tag: NameTag, s: State, is_on: bool) {
     let row = most(tag.top - 1, tag.at.r.y - (if tag.at.has_room { 1 } else { 0 }))
-    // The case reaches one column further than its books on both sides.
-    let case = Rect { x: tag.at.r.x - 1, y: row, w: tag.at.r.w + 2, h: 1 }
+    // The case reaches one column further than its books on both sides, but not over the bar at the edge of the screen.
+    let case = Rect { x: tag.at.r.x - 1, y: row, w: tag.at.r.w + 2, h: 1 }.cut(Rect { w: c.size().w - 1, ..c.size() })
     let book = tag.at.of(tag.place)
     let label = " ${s.library.skills[tag.place.skill].name} "
     let place = if row < tag.top { case.with_end(least(book.x - 1, case.right() - wide(label))) } else { case.beside(book, wide(label)) }

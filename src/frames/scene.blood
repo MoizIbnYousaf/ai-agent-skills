@@ -21,6 +21,8 @@ pub struct Opened {
     pub commands: Outcome = .Works
     pub files: Files = .Ready
     pub is_compared: bool = false
+    /// Two skills need a look.
+    pub has_reviews: bool = false
     pub can_copy: bool = true
 }
 
@@ -122,11 +124,12 @@ priv fn pages() -> Vec<Scene> {
     ]
 }
 
+/// The clock of 5.2.0 stood still in `idle`, so the waits here are shorter by it.
 priv fn footers() -> Vec<Scene> {
     let slow = Opened { commands: .Waits }
     [
-        scene("footer-busy", "list, press i enter, idle, wait 4200", slow)
-        scene("footer-queue", "list, press i enter, idle, press down i enter, idle, wait 4200", slow)
+        scene("footer-busy", "list, press i enter, idle, wait 3970", slow)
+        scene("footer-queue", "list, press i enter, idle, press down i enter, idle, wait 3740", slow)
         scene("footer-several", "list, press space shift+down shift+down i enter, idle, answer, idle, wait 1000", slow)
         scene("footer-canceling", "list, press i enter, idle, press ctrl+x", slow)
         scene("footer-done", "list, press i enter, idle", Opened {})
@@ -152,9 +155,9 @@ priv fn dialogs() -> Vec<Scene> {
         scene("dialog-numbers-sources", "list, press # tab", plain)
         scene("dialog-numbers-sets", "list, press # tab tab", plain)
         scene("dialog-skill-menu", "list, press .", Opened { is_workspace: true, ..with_copies })
-        scene("dialog-more", "list, click More", plain)
-        scene("dialog-more-home", "click More", plain)
-        scene("dialog-leave", "list, press i enter, idle, press q", Opened { commands: .Waits })
+        scene("dialog-more", "list, click ⋯ More", plain)
+        scene("dialog-more-home", "click ⋯ More", plain)
+        scene("dialog-leave", "list, press i enter, idle, wait 250, press q", Opened { commands: .Waits })
         scene("dialog-failed", "list, press i enter, idle", failing)
         scene("dialog-failed-many", "list, press space shift+down i enter, idle", failing)
         scene("dialog-command", "list, press y, idle", Opened { can_copy: false })
@@ -174,7 +177,7 @@ priv fn library_dialogs() -> Vec<Scene> {
         scene("dialog-unsaved", "list, press c tab, type  more, press escape", own)
         scene("dialog-remove-entry", "list, press c shift+tab enter", own)
         scene("dialog-library", "list, press :", own)
-        scene("dialog-review", "list, press : end up enter", own)
+        scene("dialog-review", "list, press : end up enter", Opened { has_reviews: true, ..own })
         scene("dialog-add-github", "list, press : enter", own)
         scene("dialog-add-github-typed", "list, press : enter, type anthropics/skills", own)
         scene("dialog-source-skills", "list, press : enter, type anthropics/skills, press enter, idle", own)

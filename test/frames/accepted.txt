@@ -1,1 +1,32 @@
 # The differences between the browser and the screens of 5.2.0 that are meant to be. Each comment says why.
+
+# Both screens have one header now. It says "skills" after every count, has the installed ones last, and in the color that
+# marks them on the shelves.
+* text 0: "* of 225" is "* of 225 skills"
+* text 0: "* of 225" is "* of 225 skills · 3 installed"
+* text 1: "* of 225" is "* of 225 skills"
+* text 1: "* of 225" is "* of 225 skills · 3 installed"
+* text 0: "* 3 installed · 225 skills" is "* 225 skills · 3 installed"
+* text 1: "* 3 installed · 225 skills" is "* 225 skills · 3 installed"
+* look #a1a4b2 on default is #7fe36a on default (1 from *
+* look #595c6a on default is #227a00 on default (1 from *
+
+# One skill is "1 skill", and not "1 skills".
+home-one-skill.* text * 1 skills" is * 1 skill"
+
+# The skill that is open keeps the strong color of its row in the list. In 5.2.0 it looked like one under the pointer.
+skill* look * on #272b43* is * on #364064*
+footer-copied* look * on #272b43* is * on #364064*
+
+# Every text is easy to read on what is behind it.
+* look #b2b5c3 on #424e75 is #bfc2d0 on #424e75 *
+* look #b2b5c3 on #6a445b is #bfc2d0 on #6a445b *
+
+# A line no longer begins with the comma of the line before it, so the text under it moves.
+* text *│    Make interfaces that people remember │" is *│    Make interfaces that people          │"
+* text *│    , with care for each detail and      │" is *│    remember, with care for each detail  │"
+* text "                                        Make interfaces that people remember │" is "                                        Make interfaces that people          │"
+* text "                                        , with care for each detail and      │" is "                                        remember, with care for each detail  │"
+
+# The results of a search have a bar and scroll with the wheel. In 5.2.0 the wheel went through the choice.
+home-*search* text *" is "* ┃"

@@ -90,7 +90,7 @@ priv fn Canvas.news(mut c: Canvas, r: Rect, s: State, news: News) -> i64 {
         c.meter(Rect { w: METER_COLUMNS, ..r.after(x - r.x) }, share, colors.accent, colors.faint)
         x += METER_COLUMNS + 1
     }
-    let used = wide(news.after) + wide(APART) + (if offers.is_empty() { 0 } else { width_of_hints(offers) + wide(APART) })
+    let used = wide(news.after) + (if offers.is_empty() { 0 } else { wide(APART) + width_of_hints(offers) })
     x = c.fitted(Rect { w: most(8, r.right() - x - used), ..r.after(x - r.x) }, news.text, news.style)
     x = c.text(r.after(x - r.x), "${news.after}$APART", colors.muted)
     if offers.is_empty() { return x }

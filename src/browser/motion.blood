@@ -56,8 +56,8 @@ pub const ARRIVAL: u64 = LAST_BOOK + BOOK_COMES
 
 /// How far a book at column `x` has come in, when the first one began at `began`.
 pub fn arrived(began: u64, x: i64, columns: i64, now: u64) -> f64 {
-    let waits = (most(0, x) * LAST_BOOK.to_i64() / most(1, columns)).to_u64()
-    Move { from: 0.0, to: 1.0, began: began + waits, takes: BOOK_COMES, curve: .Straight }.at(now)
+    let waits = most(0, x).to_f64() * LAST_BOOK.to_f64() / most(1, columns).to_f64()
+    within_unit((now - began).to_f64() / BOOK_COMES.to_f64() - waits / BOOK_COMES.to_f64())
 }
 
 /// How high a book stands that is being installed: up and down, or in the middle when nothing may move.

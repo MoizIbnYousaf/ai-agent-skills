@@ -3,7 +3,7 @@ namespace skills.browser
 
 const LEGEND_GAP: i64 = 3
 
-/// Only what is on the shelves now, and as much of it as fits on one row.
+/// Only what the books that are lit have, and as much of it as fits on one row.
 pub fn Canvas.legend(mut c: Canvas, r: Rect, s: State, look: CaseLook) {
     let x = r.x
     for (sign, name) in s.legend(c.theme, look) {
@@ -14,15 +14,15 @@ pub fn Canvas.legend(mut c: Canvas, r: Rect, s: State, look: CaseLook) {
 
 priv fn State.legend(s: State, t: Theme, look: CaseLook) -> Vec<(Piece, str)> {
     let out: Vec<(Piece, str)> = []
-    let all = s.library.skills.view_of()
+    let lit = [s.library.skills[at].clone() for at in s.found.lit]
     let is_flat = look.rows == 1
     let heights: [(skills.catalog.Trust, str, str, str); 3] = [(.Verified, "▇", "█", "verified"), (.Reviewed, "▅", "█", "reviewed"), (.Listed, "▃", "▄", "listed")]
     for (trust, high, low, name) in heights {
-        if all.any({ skill => skill.trust == trust }) { out.push((piece(if is_flat { low } else { high }, t.base.muted), name.clone())) }
+        if lit.any({ skill => skill.trust == trust }) { out.push((piece(if is_flat { low } else { high }, t.base.muted), name.clone())) }
     }
-    if all.any({ skill => skill.is_featured }) { out.push((piece("▘", t.paper()), "featured")) }
-    if all.any({ skill => skill.is_installed() }) { out.push((piece("▀", t.mark(.Installed)), "installed")) }
-    if all.any({ skill => skill.is_installed() && s.comparison.differs(skill.name) }) { out.push((piece("↑", t.mark(.Changed)), "changed")) }
+    if lit.any({ skill => skill.is_featured }) { out.push((piece("▘", t.paper()), "featured")) }
+    if lit.any({ skill => skill.is_installed() }) { out.push((piece("▀", t.mark(.Installed)), "installed")) }
+    if lit.any({ skill => skill.is_installed() && s.comparison.differs(skill.name) }) { out.push((piece("↑", t.mark(.Changed)), "changed")) }
     if !s.picks.skills.is_empty() { out.push((piece("●", t.mark(.Picked)), "chosen")) }
     out
 }

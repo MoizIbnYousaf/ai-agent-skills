@@ -8,7 +8,7 @@ const COUNTS_COLUMNS: i64 = 24
 
 /// How many skills are shown. A click opens the library in numbers.
 priv fn State.shown_count(s: State, style: terminal.Style) -> Piece {
-    let shown = if s.mode == .Home { s.found.lit.len() } else { s.found.hits.len() }
+    let shown = if s.mode == .Home || s.is_over_home() { s.found.lit.len() } else { s.found.hits.len() }
     let total = skills.core.count(s.library.skills.len(), "skill")
     Piece { target: .Some(.Button { action: .Numbers }), ..piece(if shown == s.library.skills.len() { total } else { "$shown of $total" }, style) }
 }

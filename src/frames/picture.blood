@@ -83,8 +83,7 @@ priv fn row_text(g: terminal.Grid, y: u64) -> str {
 pub fn Picture.differences(p: Picture, g: terminal.Grid) -> Vec<str> {
     let out: Vec<str> = []
     for y in 0..p.rows {
-        // 5.2.0 left the space before the sign of a text that was cut.
-        let old = (p.text.get_cloned(y) ?? "").replace(" …", "… ")
+        let old = tight(p.text.get_cloned(y) ?? "")
         let new = row_text(g, y)
         if old.trim_end() != new { out.push("text $y: \"${old.trim_end()}\" is \"$new\"") }
     }
@@ -94,6 +93,9 @@ pub fn Picture.differences(p: Picture, g: terminal.Grid) -> Vec<str> {
     if new_cursor != old_cursor { out.push("cursor $old_cursor is $new_cursor") }
     out
 }
+
+/// 5.2.0 left one space before the sign of a text that was cut. A text that begins with the sign has more before it.
+priv fn tight(row: str) -> str { std.text.join([part.replace(" …", "… ") for part in row.split("  …")], "  …") }
 
 /// Looks are compared only where the same character stands.
 priv fn Picture.changed_looks(p: Picture, g: terminal.Grid) -> Vec<str> {
