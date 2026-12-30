@@ -180,6 +180,9 @@ test "the right button opens the menu of what is under it" {
     s.at(s.panes().page, .PressRight)
     assert s.asked()[0] == "colors"
     s.keys("escape")
+    let links: Vec<Target> = [hit.target.clone() for hit in s.window.hits if hit.target is .SkillLink { .. }]
+    assert links.len() > 0 && s.mouse(links[0], .PressRight) && s.asked()[0] == "colors"
+    s.keys("escape")
     assert s.mouse(.Title, .PressRight)
     assert s.asked()[0] == "Everything you can do here"
     s.keys("escape ?")

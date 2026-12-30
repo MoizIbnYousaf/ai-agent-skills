@@ -67,12 +67,12 @@ pub enum Pane {
     Shelves, Books
 }
 
-/// The skill that it is about, for the menu of the right button and for what lights up.
+/// The skill that it is about, for the menu of the right button and for what lights up. A link belongs to the page it is on.
 pub fn Target.skill(t: Target) -> Option<view str> {
     match t {
-        .Row { skill } | .PickBox { skill } | .SkillLink { skill } | .Book { skill } => .Some(skill)
+        .Row { skill } | .PickBox { skill } | .Book { skill } => .Some(skill)
         .Nothing | .Title | .Button { .. } | .Hint { .. } | .SearchBox | .ClearSearch | .ShelfPill { .. } | .MorePills { .. }
-        | .MoreSets | .Divider | .Bar { .. } | .Page | .SetLink { .. } | .File { .. } | .Folder { .. } | .ShelfName { .. } | .SetPill { .. }
+        | .MoreSets | .Divider | .Bar { .. } | .Page | .SkillLink { .. } | .SetLink { .. } | .File { .. } | .Folder { .. } | .ShelfName { .. } | .SetPill { .. }
         | .TurnPage { .. } | .Outside | .DialogRow { .. } | .DialogTab { .. } | .DialogHint { .. } | .FormPart { .. }
         | .FormText { .. } | .FormOption { .. } | .HelpRow { .. } => .None
     }
