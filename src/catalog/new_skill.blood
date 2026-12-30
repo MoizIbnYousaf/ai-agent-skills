@@ -25,10 +25,11 @@ priv fn first_said(texts: Vec<str>) -> str {
     ""
 }
 
-/// The entry for a skill of the library that comes with this program, in somebody else's library: it leads to the same
-/// files, and what the curators here said about it does not count there.
+/// The entry for a skill of the library that comes with this program, in somebody else's library. It leads to the author
+/// when our copy is unchanged, and to our files when they differ. What the curators here said about it does not count there.
 pub fn Skill.pointer(s: Skill) -> Skill {
-    let home = Address { repository: OWN_REPOSITORY.clone(), folder: s.folder() }
+    let at_author: Option<Address> = if s.sync == .Snapshot { Address.read(s.source_url) } else { .None }
+    let home = at_author ?? Address { repository: OWN_REPOSITORY.clone(), folder: s.folder() }
     Skill {
         tier: .Upstream, origin: .Curated, sync: .Live, trust: .Listed, featured: false, path: ""
         install_source: if s.tier == .House || s.install_source.is_empty() { home.written() } else { s.install_source.clone() }
