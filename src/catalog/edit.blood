@@ -3,7 +3,7 @@
 namespace skills.catalog
 
 /// Runs `work` while no other command changes the library. The catalog has to be loaded in it.
-pub fn Library.hold<T>(l: Library, work: () -> T fails E) -> T needs { std.sys.Fs, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem, E } {
+pub fn Library.hold<T>(l: Library, work: () -> T fails E) -> T needs { std.sys.Env, std.sys.Fs, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem, E } {
     let lock = skills.core.Lock.take(l.root, PATIENCE)?
     defer skills.core.Lock.release(move lock)
     l.check_closed()?

@@ -27,11 +27,11 @@ test "a shelf needs an id that can be typed" {
 }
 
 /// Makes the library that `typed` names, in the project of the sandbox.
-priv fn made(s: skills.testing.Sandbox, typed: str) -> Vec<str> needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Problem } {
+priv fn made(s: skills.testing.Sandbox, typed: str) -> Vec<str> needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Problem } {
     provide { skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never } { NewLibrary.at(typed)?.write(Starter.read(.None, .None)?)? }
 }
 
-priv fn why_not(s: skills.testing.Sandbox, typed: str) -> str needs { std.sys.Fs, std.sys.Process, std.sys.Clock } {
+priv fn why_not(s: skills.testing.Sandbox, typed: str) -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock } {
     match try made(s, typed) { .Ok(_) => "", .Err(p) => p.message.replace(s.root, "~") }
 }
 

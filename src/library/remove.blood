@@ -30,7 +30,7 @@ pub struct Removed { pub files: FilesAfter, pub notes: Vec<str> }
 
 /// The entry goes first: files that nothing leads to are better than an entry without files.
 pub fn remove(library: skills.catalog.Library, name: str) -> Removed
-    needs { std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
 {
     library.hold() {
         let c = skills.catalog.Catalog.load(library)?

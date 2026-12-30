@@ -87,7 +87,7 @@ pub struct Added { pub skill: skills.catalog.Skill, pub count: u64, pub notes: V
 
 /// Adds it. A copy goes again when the catalog cannot be saved.
 pub fn Addition.add_to(a: Addition, library: skills.catalog.Library, said: skills.catalog.Said, collections: Vec<str>) -> Added
-    needs { std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
 {
     library.hold() {
         let c = skills.catalog.Catalog.load(library)?

@@ -2,7 +2,7 @@
 namespace skills.cli
 
 pub fn Call.curate(call: Call, mut answer: skills.core.Answer)
-    needs { std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt } fails { skills.core.Problem }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt } fails { skills.core.Problem }
 {
     skills.library.check_editable(call.library, "curate")?
     let name = call.args.operand()
@@ -39,7 +39,7 @@ priv fn Arguments.add_names(a: Arguments, key: str, flag: Flag, mut out: Vec<(st
 }
 
 priv fn Call.edit(call: Call, name: str, changes: Vec<(str, std.json.Value)>, mut answer: skills.core.Answer)
-    needs { std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
 {
     let library = call.library.clone()
     let (join, leave, said) = (call.args.names(.Collection), call.args.names(.RemoveFromCollection), call.args.said())
@@ -57,7 +57,7 @@ priv fn Call.edit(call: Call, name: str, changes: Vec<(str, std.json.Value)>, mu
 }
 
 priv fn Call.remove_from_library(call: Call, name: str, mut answer: skills.core.Answer)
-    needs { std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
 {
     let what = "$name from the library"
     if call.args.has(.DryRun) {

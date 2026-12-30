@@ -36,7 +36,7 @@ priv fn NewLibrary.occupied(n: NewLibrary) -> skills.core.Problem { skills.core.
 
 /// Writes the library, and returns what a person should know about the documents that were there.
 pub fn NewLibrary.write(n: NewLibrary, starter: Starter) -> Vec<str>
-    needs { std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
 {
     let is_new = skills.core.entry_at(n.root).is_none()
     try { std.sys.Fs.make_dir_all(n.root)? } catch { e => fail skills.core.file_problem("create", n.root, e.kind) }

@@ -3,11 +3,11 @@ namespace skills.core
 /// Only one command at a time changes a library. The others wait for it.
 pub linear struct Lock { priv held: Option<std.os.Fd> }
 
-/// Locks `folder` itself, so that no file stays behind. After `patience` it gives up.
-pub fn Lock.take(folder: str, patience: std.time.Duration) -> Lock needs { std.sys.Fs, std.sys.Clock, Interrupt } fails { Problem } {
+/// Locks `folder`. After `patience` it gives up.
+pub fn Lock.take(folder: str, patience: std.time.Duration) -> Lock needs { std.sys.Env, std.sys.Fs, std.sys.Clock, Interrupt } fails { Problem } {
     let end = std.sys.Clock.now() + patience.ns.to_u64()
     // Where a folder cannot be opened or locked, comparing a file before it is replaced has to do.
-    let fd = try { std.sys.Fs.open(folder, .Read)? } catch { std.sys.IoError { .. } => return Lock { held: .None } }
+    let fd = try { open_to_lock(folder)? } catch { std.sys.IoError { .. } => return Lock { held: .None } }
     errdefer std.sys.Fs.close_quiet(move fd)
     while true {
         match try std.sys.Fs.lock(fd, .ExclusiveNonBlocking) {
@@ -21,6 +21,14 @@ pub fn Lock.take(folder: str, patience: std.time.Duration) -> Lock needs { std.s
         }
     }
     Lock { held: .Some(move fd) }
+}
+
+/// Opens `folder` itself, so that no file stays behind. Windows only locks files: there an empty one among the temporary
+/// files stands for the folder.
+priv fn open_to_lock(folder: str) -> std.os.Fd needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
+    if std.os.target() != .Windows { return std.sys.Fs.open(folder, .Read)? }
+    let id = std.text.fmt_hex_u64(std.hash.xxh64(std.bytes.of_str(real_path(folder)?), 0), 16)
+    std.sys.Fs.open(std.path.join(slashed(std.sys.temp_dir()), "ai-agent-skills-$id.lock"), .ReadWriteCreate)?
 }
 
 pub fn Lock.release(move l: Lock) needs { std.sys.Fs } {

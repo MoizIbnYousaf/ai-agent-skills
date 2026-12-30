@@ -2,7 +2,7 @@
 namespace skills.cli
 
 pub fn Call.build_docs(call: Call, mut answer: skills.core.Answer)
-    needs { std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt } fails { skills.core.Problem }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt } fails { skills.core.Problem }
 {
     let library = call.library.clone()
     skills.library.check_editable(library, "build-docs")?

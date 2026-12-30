@@ -13,6 +13,6 @@ test "one command at a time changes a library" {
     }
 }
 
-priv fn refused(folder: str) -> str needs { std.sys.Fs, std.sys.Clock, Interrupt } {
+priv fn refused(folder: str) -> str needs { std.sys.Env, std.sys.Fs, std.sys.Clock, Interrupt } {
     try { Lock.release(move Lock.take(folder, std.time.millis(30))?); "" } catch { p => p.message.clone() }
 }
