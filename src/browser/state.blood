@@ -227,7 +227,9 @@ pub fn Window.is_too_small(w: Window) -> bool { w.columns < LEAST_COLUMNS || w.r
 pub fn opened(move library: Library, move start: Start) -> State {
     let mode: Mode = if library.skills.is_empty() { .List } else { .Home }
     let book: Option<str> = match library.skills.find_index({ s => s.is_featured }) { .Some(i) => .Some(library.skills[i].name.clone()), .None => .None }
-    State { library, start, mode, home: Home { book } }
+    let s = State { library, start, mode, home: Home { book } }
+    s.look()
+    s
 }
 
 pub fn State.filter(s: State) -> Filter { Filter { query: s.search.text.clone(), shelf: s.shelf.clone(), set: s.set.clone() } }
