@@ -148,7 +148,10 @@ pub fn Screen.hear(mut screen: Screen, mut s: skills.browser.State, input: [u8])
     while true {
         match screen.out.read_event(input) {
             .None => break
-            .Key { code, mods, kind, .. } => if kind != terminal.KEY_RELEASE { add_key(mut inputs, skills.browser.Key { code, mods, is_held: kind == terminal.KEY_REPEAT }) }
+            .Key { code, mods, kind, .. } => if kind != terminal.KEY_RELEASE {
+                let is_held = kind == terminal.KEY_REPEAT
+                add_key(mut inputs, if screen.is_line_feed() { skills.browser.Key { code: 'j', mods: terminal.MOD_CTRL, is_held } } else { skills.browser.Key { code, mods, is_held } })
+            }
             .Paste { span } => inputs.push(.Paste { text: std.text.from_utf8_lossy(screen.out.rx.view_of()[span.off..(span.off + span.len)]) })
             .Mouse { kind, button, col, row, .. } => if mouse(kind, button) is .Some(does) { inputs.push(.Mouse { x: col.to_i64(), y: row.to_i64(), does }) }
             .Focus { gained } => inputs.push(.Focus { is_in: gained })
@@ -161,6 +164,12 @@ pub fn Screen.hear(mut screen: Screen, mut s: skills.browser.State, input: [u8])
     }
     let is_alone = inputs.filter({ came => came is .Key(_) || came is .Typed { .. } }).len() == 1
     for came in inputs { s.take(if came is .Key(key) { .Key(skills.browser.Key { is_alone, ..key }) } else { came.clone() }) }
+}
+
+/// Whether the last key was a line feed. Most terminals send that for ctrl+j, and `read_event` takes it for Enter.
+priv fn Screen.is_line_feed(screen: Screen) -> bool {
+    let at = screen.out.keys.last_span.off.to_u64()
+    at < screen.out.rx.len() && screen.out.rx.view_of()[at] == '\n'
 }
 
 /// Letters that follow each other are one text, so that a long one does not take a search for each of them.

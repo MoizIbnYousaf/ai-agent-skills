@@ -34,6 +34,11 @@ test "letters that come together go into the text that is open, or are keys one 
     assert heard("\rij").dialogs.open.len() == 1
 }
 
+test "ctrl+j is not Enter, also where the terminal sends a line feed for it" {
+    assert heard("\n").mode == .Home && heard("\x1b[106;5u").mode == .Home
+    assert heard("\r").mode == .Skill
+}
+
 test "only a key that comes alone answers a question" {
     assert heard("\ri").dialogs.open.len() == 1
     let s = heard("\ri1")
