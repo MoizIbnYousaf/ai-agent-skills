@@ -28,6 +28,13 @@ test "only a skill of the library itself is deleted with its entry" {
             assert remove(with_path(s, "./skills/x")?, "x")?.files == .Deleted("skills/x")
             assert remove(with_path(s, "skills/gone")?, "x")?.files == .None
         }
+        s.write("project/skills/z/SKILL.md", "")?
+        // When the folder of the skills is itself a link to somewhere else, what is there is not the library's.
+        std.sys.Fs.rename("${s.project}/skills", "${s.home}/skills")?
+        skills.testing.link("${s.home}/skills", "${s.project}/skills")?
+        provide { skills.core.Interrupt.Never } { assert remove(with_path(s, "skills/z")?, "x")?.files == .Kept("skills/z") }
+        skills.core.remove_file("${s.project}/skills")
+        std.sys.Fs.rename("${s.home}/skills", "${s.project}/skills")?
         assert !s.names("project/skills")?.contains("x ") && s.names("project/skills")?.starts_with("both both/SKILL.md both/y")
     }
 }

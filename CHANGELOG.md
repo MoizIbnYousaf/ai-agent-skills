@@ -38,6 +38,7 @@ The whole program is new, written in [Blood](https://github.com/anomalyco/blood)
 ### Security
 - A skill that another tool installed is no longer taken for one of ours and replaced, also when that tool left a `.skill-meta.json`.
 - Taking a skill out of a library deletes only its own folder. A wrong `path` in `skills.json` could delete the whole library.
+- A library whose `skills.json`, `README.md`, `WORK_AREAS.md` or `skills` is a link to something with another name outside the library is not changed. A library from somebody else could write into any file of yours that way.
 - Control codes in descriptions and skill files no longer reach your terminal.
 - The browser's warning about prompt injection also catches lines with invisible characters in them.
 - Links in a skill open only when they lead to a web or mail address.

@@ -67,8 +67,10 @@ test "a library whose parts lead out of it by a link is not changed" {
         defer s.remove()
         let l = Library.bundled(s.library)
         s.write("home/.profile", "mine")?
-        std.sys.Fs.make_dir_all("${s.home}/skills")?
-        for (name, to) in [("README.md", ".profile"), ("WORK_AREAS.md", "not-there"), ("skills.json", ".profile"), ("skills", "skills"), (".ai-agent-skills", "not-there")] {
+        s.write("home/a/skills", "a file")?
+        std.sys.Fs.make_dir_all("${s.home}/notes")?
+        std.sys.Fs.make_dir_all("${s.home}/b/README.md")?
+        for (name, to) in [("README.md", ".profile"), ("README.md", "b/README.md"), ("WORK_AREAS.md", "not-there"), ("skills.json", ".profile"), ("skills", "notes"), ("skills", "a/skills"), (".ai-agent-skills", "not-there")] {
             let (path, aside) = ("${s.library}/$name", "${s.root}/aside")
             let was_there = skills.core.entry_at(path).is_some()
             if was_there { std.sys.Fs.rename(path, aside)? }
@@ -82,7 +84,28 @@ test "a library whose parts lead out of it by a link is not changed" {
         std.sys.Fs.rename(l.readme(), "${s.library}/docs/README.md")?
         skills.testing.link("docs/README.md", l.readme())?
         l.hold({ => () })?
-        assert s.names("home")? == ".profile skills"
+        assert s.names("home")? == ".profile a a/skills b b/README.md notes"
+    }
+}
+
+test "a library whose parts are links to files of the same names is changed where they are" {
+    provide { std.sys.Host, skills.core.Interrupt.Never } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let l = Library.bundled(s.library)
+        std.sys.Fs.make_dir_all("${s.home}/dotfiles")?
+        for name in ["skills.json", "README.md", "WORK_AREAS.md", "skills"] {
+            std.sys.Fs.rename("${s.library}/$name", "${s.home}/dotfiles/$name")?
+            skills.testing.link("../home/dotfiles/$name", "${s.library}/$name")?
+        }
+        let _ = l.hold() { Catalog.load(l)?.with_changes("release-notes", Said { notes: .Some("Kept elsewhere.") }, [], [], "2026-12-30")?.save()? }?
+        assert s.read("home/dotfiles/skills.json")?.contains("Kept elsewhere.") && Catalog.load(l)?.documents()? == Documents { is_readme_current: true, is_work_areas_current: true }
+        for name in ["skills.json", "README.md", "WORK_AREAS.md"] { assert skills.core.entry_at("${s.library}/$name") == .Some(.Symlink) }
+        // Only the settings of a library are called like this, and not those of another program.
+        s.write("home/.docker/config.json", "{}")?
+        std.sys.Fs.make_dir_all("${s.library}/.ai-agent-skills")?
+        skills.testing.link("../../home/.docker/config.json", l.settings())?
+        assert (try l.hold({ => () })) is .Err(p) && p.message.ends_with("/.docker/config.json, so nothing was changed.")
     }
 }
 

@@ -31,13 +31,20 @@ pub fn Library.is_own(l: Library) -> bool {
     }
 }
 
-/// Refuses a library with a part that a link takes out of its folder. A library can come from anybody, and what a change
-/// writes into it would then go to any file of this computer.
+/// Refuses a library with a part that a link takes out of its folder to something else. A library can come from anybody, and
+/// what a change writes into it would then go to any file of this computer. A link to a file or folder of the same name is
+/// fine: people keep a `skills.json` among their dotfiles.
 pub fn Library.check_closed(l: Library) needs { std.sys.Fs } fails { skills.core.Problem } {
-    for name in ["skills.json", "README.md", "WORK_AREAS.md", "skills", SETTINGS] {
+    let parts: Vec<(str, std.sys.FileKind)> = [("skills.json", .File), ("README.md", .File), ("WORK_AREAS.md", .File), ("skills", .Dir), (SETTINGS, .File)]
+    for (name, kind) in parts {
         let path = "${l.root}/$name"
         if skills.core.is_below(path, l.root) { continue }
-        fail skills.core.Problem { message: "$name leads out of the library, to ${skills.core.real_path(path) ?? path}, so nothing was changed.", hint: .Some("Put the file or folder itself in place of the link.") }
+        let real = skills.core.real_path(path) ?? path
+        if real.ends_with("/$name") && skills.core.kind_at(real) == .Some(kind) { continue }
+        fail skills.core.Problem {
+            message: "$name leads out of the library, to $real, so nothing was changed."
+            hint: .Some("Put the file or folder itself in place of the link, or let the link lead to one that is called $name too.")
+        }
     }
 }
 

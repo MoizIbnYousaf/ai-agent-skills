@@ -18,7 +18,7 @@ pub fn files_after(c: skills.catalog.Catalog, skill: skills.catalog.Skill) -> Fi
     let path = std.path.join(c.library.root, folder)
     if skills.core.entry_at(path).is_none() || skill.tier == .Upstream { return .None }
     let is_ours = is_nested(folder) && skills.core.entry_at(path) == .Some(.Dir) && skills.core.is_file("$path/SKILL.md")
-        && skills.core.is_below(path, "${c.library.root}/skills") && !c.skills.any({ s => s.name != skill.name && is_in("${c.library.root}/${s.folder()}", path) })
+        && skills.core.is_below(path, c.library.root) && skills.core.is_below(path, "${c.library.root}/skills") && !c.skills.any({ s => s.name != skill.name && is_in("${c.library.root}/${s.folder()}", path) })
     if is_ours { .Deleted(folder) } else { .Kept(folder) }
 }
 
