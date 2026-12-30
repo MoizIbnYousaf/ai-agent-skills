@@ -233,12 +233,14 @@ test "validate --sources asks each repository once" {
     }
 }
 
-test "swift lists its collection from our library, and installs nothing" {
+test "swift says how to get the skills that left, whatever comes with it" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?
         defer s.remove()
-        s.write("library/skills.json", s.read("library/skills.json")?.replace("\"on-call\"", "\"swift-agent-skills\""))?
-        assert names_of(records(s, "swift --list")?, "skill") == ["log-reader"]
-        assert read_by_person(s, "swift --list")?.starts_with("On Call [swift-agent-skills]")
+        for line in ["swift", "swift --list", "swift --agent codex --area mobile -n"] {
+            let told = person(s, line)?
+            assert told.code == 1 && told.out.is_empty() && skills.core.clean(told.err) == "The Swift skills left this library. Their authors still have them.\nInstall them, as version 6 did, with `npx ai-agent-skills@6 swift`.\n"
+        }
+        assert document(s, "swift")?.encode().starts_with(r#"{"command":"swift","status":"error""#) && s.names("home")? == ""
     }
 }

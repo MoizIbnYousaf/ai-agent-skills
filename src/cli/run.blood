@@ -83,7 +83,7 @@ priv fn prepare(move args: Arguments, format: skills.core.Format, mut answer: sk
     let agents = args.agents()?
     let library = skills.library.active()?
     let command = args.meant()
-    let is_for_two = command == .Swift || command == .Mktg
+    let is_for_two = command == .Mktg
         || (args.command.is_none() && !args.words.is_empty() && meaning(args.words[0], library)? == .Source)
     if args.command.is_none() && args.words.is_empty() && !Person.is_there() { command = .Help }
     if args.has(.Json) && command.reads_json() { args.add_payload(skills.core.Payload.read(command.keys())?)? }
@@ -135,8 +135,11 @@ priv fn Call.answer(call: Call, mut answer: skills.core.Answer) -> Next
     match call.command {
         .Browse => return call.browse()?
         .Mcp => return .ServeAgents
-        .Swift => call.of_our_own("swift-agent-skills")?.install(mut answer)?
-        .Mktg => call.of_our_own("mktg")?.install(mut answer)?
+        .Swift => fail skills.core.Problem {
+            message: "The Swift skills left this library. Their authors still have them."
+            hint: .Some("Install them, as version 6 did, with `${skills.catalog.SWIFT_COMMAND}`.")
+        }
+        .Mktg => call.install_marketing(mut answer)?
         .List => call.list(mut answer)?
         .Collections => call.collections(mut answer)?
         .Install => call.install(mut answer)?
@@ -165,11 +168,6 @@ priv fn Call.answer(call: Call, mut answer: skills.core.Answer) -> Next
         }
     }
     .Exit(0)
-}
-
-/// The same call for a collection of the library that comes with this program, wherever somebody is.
-priv fn Call.of_our_own(call: Call, collection: str) -> Call needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { skills.core.Problem } {
-    Call { library: skills.catalog.Library.ours()?, args: call.args.with(.Collection, collection), ..call.clone() }
 }
 
 priv fn Call.browse(call: Call) -> Next needs { std.sys.Env, Person } fails { skills.core.Problem } {

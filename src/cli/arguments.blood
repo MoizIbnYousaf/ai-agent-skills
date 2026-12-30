@@ -96,6 +96,8 @@ pub fn Arguments.meant(a: Arguments) -> Command { a.command ?? (if a.words.is_em
 /// Refuses options and words that the command has no use for, instead of doing something else than was asked.
 priv fn Arguments.check_words(mut a: Arguments) {
     let command = a.meant()
+    // Its answer is the same for every option that it once took.
+    if command == .Swift { return }
     let info = command.info()
     for g in a.given.clone() {
         if !command.takes(g.flag) { a.refuse(bad_flags("`${info.name}` does not take ${g.flag.info().name}.")) }
@@ -105,13 +107,6 @@ priv fn Arguments.check_words(mut a: Arguments) {
         .Some(operand) => match operand.count { .One => 1, .Many => std.u64.MAX, .Phrase => std.u64.MAX }
     }
     if a.words.len() > room { a.refuse(bad_flags("Unexpected argument: ${a.words[room]}")) }
-}
-
-/// The same with one more option.
-pub fn Arguments.with(a: Arguments, flag: Flag, value: str) -> Arguments {
-    let out = a.clone()
-    out.given.push(Given { flag, value: value.clone() })
-    out
 }
 
 // Asking

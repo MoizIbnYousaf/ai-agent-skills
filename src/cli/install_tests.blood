@@ -222,6 +222,24 @@ test "a skill that left the library stops with the command that gets it, and tha
     }
 }
 
+test "mktg installs marketing-cli for Claude Code and Codex, and names its plugin" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.publish_marketing()?
+        let plugin = "marketing-cli also has a plugin of its own, which needs no copies: npm i -g marketing-cli && mktg update --plugins\n"
+        let planned = person(s, "mktg --dry-run")?
+        assert planned.code == 0 && skills.core.clean(planned.out).contains(plugin) && s.names("home")? == ""
+        assert results_of(ran(s, "marketing-cli", .Program, "")?.out)? == "brand-voice claude installed, brand-voice codex installed, cmo claude installed, cmo codex installed"
+        assert s.read("home/.codex/skills/cmo/.skill-meta.json")?.contains("\"repo\": \"MoizIbnYousaf/marketing-cli\"")
+        assert skills.core.clean(person(s, "mktg")?.out).contains(plugin) && results_of(ran(s, "mktg --agent cursor", .Program, "")?.out)? == "brand-voice cursor installed, cmo cursor installed"
+        for (id, command) in [("mktg", "npx ai-agent-skills install MoizIbnYousaf/marketing-cli"), ("swift-agent-skills", "npx ai-agent-skills@6 swift")] {
+            let told = person(s, "install --collection $id")?
+            assert told.code == 1 && told.out.is_empty() && skills.core.clean(told.err) == "The skills of the collection \"$id\" left this library.\nGet them with `$command`.\n"
+        }
+    }
+}
+
 test "a library that points to a skill that left gets it from where it is now" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?

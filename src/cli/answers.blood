@@ -70,13 +70,12 @@ priv fn Command.forms(c: Command) -> Vec<Form> {
         summary: "kind: summary|plan, source?, $PAGING, requested: integer, resolved: integer, targets: [string]"
         item: FOUND
     }
-    let listed: Form = .Records { summary: "kind: summary, $PAGING, $FILTERS, collection: {id, title, description}?", item: "kind: item, skill: {$SKILL}" }
     let added: Vec<Form> = [.Document("$MESSAGES, skills: [{name, description, isInLibrary: boolean}]"), .Document("$DRY_RUN, entry: {$ENTRY_JSON}, collections: [string]")]
     match c {
         .Browse => [messages]
         .Mcp => [.Mcp]
-        .Swift => [results, listed]
-        .Mktg => [results, listed]
+        .Swift => [messages]
+        .Mktg => [results, found]
         .Install => [results, found]
         .Add => added
         .Catalog => added
