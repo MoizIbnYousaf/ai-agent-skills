@@ -1,0 +1,23 @@
+namespace skills.browser
+
+/// Draws what these keys lead to in windows from one cell to a large screen, as a person makes them while it is open.
+priv fn draw_in_all_sizes(move started: State, keys: str) {
+    let s = started
+    s.keys(keys)
+    for rows in [1i64, 2, 3, 7, 11, 12, 13, 16, 19, 24, 29, 41, 66] {
+        for columns in [1i64, 2, 5, 23, 39, 40, 41, 50, 60, 75, 79, 97, 133, 220] { s.resize(columns, rows) }
+    }
+    s.resize(100, 30)
+    assert s.window.hits.len() > 0
+}
+
+test "every screen can be drawn in every size" {
+    for keys in ["right space", "p d down", "home left enter right"] { draw_in_all_sizes(browser([copy_of("pdf", EVERYWHERE)])?, keys) }
+    for keys in ["down space", "/ p", "v"] { draw_in_all_sizes(list_of([copy_of("pdf", EVERYWHERE)])?, keys) }
+    for keys in ["f down", "end"] { draw_in_all_sizes(reading(few())?, keys) }
+    draw_in_all_sizes(opened(library_with([], [])?, Start {}), "down")
+}
+
+test "every dialog can be drawn in every size" {
+    for keys in ["? end", ". end", "# tab end", ": down", "i", "c", "c enter down", "c shift+tab"] { draw_in_all_sizes(list_of([])?, keys) }
+}
