@@ -10,4 +10,5 @@ fi
 if [ -f "$SANDBOX/git-is-old" ]; then
     case " $* " in *" --sparse "*) cat "$SANDBOX/git-is-old" >&2 && exit 129 ;; esac
 fi
-exec "$REAL_GIT" -c "url.$SANDBOX/upstream/.insteadOf=https://github.com/" -c protocol.allow=never -c protocol.file.allow=always "$@"
+# GitHub takes a name in any case, and the folders on Linux do not.
+exec "$REAL_GIT" -c "url.$SANDBOX/upstream/.insteadOf=https://github.com/" -c "url.$SANDBOX/upstream/acme/.insteadOf=https://github.com/Acme/" -c protocol.allow=never -c protocol.file.allow=always "$@"
