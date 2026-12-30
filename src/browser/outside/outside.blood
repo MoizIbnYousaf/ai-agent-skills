@@ -141,13 +141,15 @@ priv fn read_names(folder: str) -> skills.browser.Listing needs { std.sys.Fs } {
     }
 }
 
-/// Stops what still runs, and waits until it has tidied up.
-pub fn Outside.close(move o: Outside) needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here } {
+/// Stops what still runs, and waits until it has tidied up. Another ctrl+c does not cut that short.
+pub fn Outside.close(move o: Outside) needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Signals, skills.core.Here } {
     let Outside { running, web, .. } = move o
+    let ending = Ending.watch()
     Web.close(move web)
     std.Vec.drain_with(move running) { move r => {
         r.command.stop()
         while !r.command.poll() { std.sys.Clock.sleep(std.time.millis(10)) }
         let _ = Running.ended(move r)
     } }
+    Ending.close(move ending)
 }

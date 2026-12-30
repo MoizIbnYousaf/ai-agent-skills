@@ -2,7 +2,7 @@ namespace skills.browser.outside
 
 /// What the browser hears after `effect`, as a line.
 priv fn after(program: str, s: skills.testing.Sandbox, effect: skills.browser.Effect) -> str
-    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here } fails { skills.core.Problem }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Signals, skills.core.Here } fails { skills.core.Problem }
 {
     let browser = skills.browser.opened(read_library(library_in(s))?, skills.browser.Start {})
     let o = Outside.new(program, library_in(s))
@@ -93,6 +93,23 @@ test "only what runs can be stopped" {
             heard.push(!o.is_busy())
             Outside.close(move o)
             assert heard == [false, true, true, true, true, true, true, true]
+        }
+    }
+}
+
+test "ctrl+c while the commands tidy up does not cut that short" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        for name in ["keep-back", "interrupts"] { s.write(name, "")? }
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            let browser = skills.browser.opened(read_library(library_in(s))?, skills.browser.Start {})
+            let program = stand_in()?
+            let o = Outside.new(program, library_in(s))
+            let _ = o.do(.RunStep { job: 1, command: ["install", "pdf"] }, browser)
+            wait_for_a_download(s)
+            Outside.close(move o)
+            assert s.names("tmp")? == ""
         }
     }
 }
