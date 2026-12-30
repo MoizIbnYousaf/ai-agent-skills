@@ -44,6 +44,31 @@ pub fn Sandbox.publish(s: Sandbox, repository: str) -> str needs { std.sys.Fs, s
     folder
 }
 
+/// Puts two repositories on the stand-in for GitHub, and lines for skills that left into the library: `poems` is with its
+/// author, `acme/skills`, where `verses` became a part of it, and `tidy` is only at v6.0.0 of our own repository. Returns the
+/// folder of `acme/skills`.
+pub fn Sandbox.publish_skills_that_left(s: Sandbox) -> str needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Problem, skills.core.Trouble, std.sys.IoError } {
+    let ours = "MoizIbnYousaf/Ai-Agent-Skills"
+    s.write("upstream/$ours/skills/tidy/SKILL.md", "---\nname: tidy\ndescription: Use it when a folder is full.\n---\n")?
+    s.write("upstream/$ours/skills/release-notes/SKILL.md", s.read("library/skills/release-notes/SKILL.md")?)?
+    s.start_repository("${s.root}/upstream/$ours")?
+    s.git("${s.root}/upstream/$ours", ["tag", "v6.0.0"])?
+    s.git("${s.root}/upstream/$ours", ["rm", "-rq", "skills/tidy"])?
+    s.commit("${s.root}/upstream/$ours")?
+    s.write("library/skills.json", s.read("library/skills.json")?.replace("\"workAreas\":", """
+        "moved": [
+            {"from": "$ours/skills/poems", "to": "acme/skills/skills/poems"},
+            {"from": "$ours/skills/tidy", "to": "https://github.com/$ours/tree/v6.0.0/skills/tidy"},
+            {"from": "acme/skills/skills/verses", "to": "poems"}
+        ],
+        "workAreas":
+        """))?
+    let author = s.publish("acme/skills")?
+    s.write("upstream/acme/skills/skills/poems/SKILL.md", "---\nname: poems\ndescription: Use it when words should rhyme.\n---\n")?
+    s.commit(author)?
+    author
+}
+
 /// Makes a repository of `folder`. GitHub takes the address with and without `.git`, so a file of that name leads there.
 pub fn Sandbox.start_repository(s: Sandbox, folder: str) needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Trouble, std.sys.IoError } {
     s.git(folder, ["init", "-q", "-b", "main"])?

@@ -53,8 +53,8 @@ priv fn normal_in(system: std.path.PathFlavor, path: str) -> str { slashed_in(sy
 pub fn package_root() -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { Problem } {
     if std.sys.Env.var_non_empty("AI_AGENT_SKILLS_ROOT") is .Some(root) { return slashed(root) }
     let real = try { real_path(std.sys.Process.self_path()?)? } catch { e => fail file_problem("find", "the folder of this program", e.kind) }
-    let bin = std.path.parent(std.path.parent(real) ?? "/") ?? "/"
-    std.path.parent(bin) ?? "/"
+    let programs = std.path.parent(std.path.parent(real) ?? "/") ?? "/"
+    std.path.parent(programs) ?? "/"
 }
 
 /// `folder/name`, for a name that comes from outside. One that would lead anywhere else is refused.

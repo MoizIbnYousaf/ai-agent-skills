@@ -1,4 +1,4 @@
-/// `install`, and `swift` and `mktg`, which install a collection.
+/// `install`: skills of the library, of a repository or of a folder.
 namespace skills.cli
 
 pub fn Call.install(call: Call, mut answer: skills.core.Answer)
@@ -67,7 +67,7 @@ priv fn tell_item(item: skills.install.Item, outcomes: Vec<skills.install.Outcom
 }
 
 priv fn tell_moves(item: skills.install.Item, mut answer: skills.core.Answer) {
-    for old in item.instead_of { answer.info("${skills.catalog.moved_text(old, item.name)} That one is installed in its place.") }
+    for old in item.instead_of { answer.info("$old is now part of ${item.name}. That one is installed in its place.") }
 }
 
 /// The problem with the name of the skill, when its text does not hold it.

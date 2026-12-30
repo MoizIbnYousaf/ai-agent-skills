@@ -27,8 +27,23 @@ pub fn Command.info(c: Command) -> CommandInfo {
             about: "MCP server for a browser that was opened with --agent-access. It can look, and change nothing."
             forms: ["mcp"]
         }
-        .Swift => shortcut("swift", [], "Install the Swift collection, for Claude Code and Codex.")
-        .Mktg => shortcut("mktg", ["marketing-cli"], "Install the marketing collection, for Claude Code and Codex.")
+        .Setup => CommandInfo {
+            name: "setup", group: .Install
+            about: "Install or update the plugin with all skills, in Claude Code, Codex and Antigravity."
+            flags: [.DryRun]
+            forms: ["setup"]
+            examples: ["setup --dry-run"]
+        }
+        .Swift => CommandInfo {
+            name: "swift", group: .Other
+            about: "Say how to get the Swift skills, which left the library."
+            forms: ["swift"]
+        }
+        .Mktg => CommandInfo {
+            name: "mktg", also: ["marketing-cli"], group: .Other
+            about: "Say how to get the marketing skills, which left the library."
+            forms: ["mktg"]
+        }
         .List => CommandInfo {
             name: "list", also: ["ls"], group: .Find
             about: "List the skills of the library, or the installed ones."
@@ -52,7 +67,7 @@ pub fn Command.info(c: Command) -> CommandInfo {
             flags: flags([.Skill, .Collection, .Ref, .All, .List, .DryRun, .Force, .Yes, .NoDeps], [TARGET[..], PAGE[..]])
             forms: ["install <source> [-p]", "install --collection <id> [-p]"]
             examples: [
-                "install frontend-design", "install pdf docx -p", "install --collection swift-agent-skills"
+                "install frontend-design", "install pdf docx -p", "install --collection my-picks"
                 "install anthropics/skills --list", "install anthropics/skills --skill pdf --agent cursor,codex"
                 "install anthropics/skills@frontend-design", "install ./my-skills -p"
             ]
@@ -93,7 +108,7 @@ pub fn Command.info(c: Command) -> CommandInfo {
             operand: .Some(Operand { name: "query", count: .Phrase, is_required: true, input: .Text, asks: "Please specify a search query." })
             flags: flags([.Area, .Category, .Tags, .Collection], [PAGE[..]])
             forms: ["search <query>"]
-            examples: ["search code review", "search testing --area mobile"]
+            examples: ["search code review", "search testing --area workflow"]
         }
         .Info => about_one_skill("info", ["show"], "Show everything about a skill: why it is here, where it comes from, how to install it.")
         .Preview => about_one_skill("preview", [], "Read a skill before you install it.")
@@ -206,15 +221,6 @@ pub fn Command.info(c: Command) -> CommandInfo {
             about: "Show the version."
             forms: ["version"]
         }
-    }
-}
-
-priv fn shortcut(name: str, also: Vec<str>, about: str) -> CommandInfo {
-    CommandInfo {
-        name: name.clone(), also: also.clone(), group: .Install, about: about.clone()
-        flags: flags([.List, .All, .DryRun, .Force, .Yes, .NoDeps, .Area, .Category, .Tags], [TARGET[..], PAGE[..]])
-        forms: [name.clone()]
-        examples: ["$name --list", "$name --dry-run"]
     }
 }
 

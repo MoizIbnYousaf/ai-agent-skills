@@ -1,0 +1,9 @@
+namespace skills.install
+
+test "on Windows a program of npm is seen and never started" {
+    provide { std.sys.MemFs, std.sys.Env.Fixed(std.sys.EnvMap.from([("PATH", "C:\\tools"), ("PATHEXT", ".EXE;.CMD")])?) } {
+        std.sys.Fs.make_dir_all("C:\\tools")?
+        for file in ["claude.cmd", "codex.exe"] { std.sys.write_text("C:\\tools\\$file", "")? }
+        assert presence_in(.Windows, "claude") == .AsScript && presence_in(.Windows, "codex") == .Here && presence_in(.Windows, "agy") == .Missing
+    }
+}

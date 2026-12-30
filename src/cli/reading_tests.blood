@@ -134,8 +134,8 @@ test "a skill that is not there leads to one that is" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?
         defer s.remove()
-        assert document(s, "info plain-wrds")?.encode() == r#"{"command":"info","status":"error","data":{"name":"plain-wrds","suggestions":["plain-words"]},"errors":[{"code":"SKILL","message":"Skill \"plain-wrds\" not found.","hint":"Did you mean: plain-words?"}]}"#
-        assert document(s, "preview zzz")?.encode() == r#"{"command":"preview","status":"error","data":{"name":"zzz"},"errors":[{"code":"SKILL","message":"Skill \"zzz\" not found.","hint":null}]}"#
+        assert document(s, "info plain-wrds")?.encode() == r#"{"command":"info","status":"error","data":{"name":"plain-wrds","suggestions":["plain-words"]},"errors":[{"code":"SKILL","message":"Skill \"plain-wrds\" not found.","hint":"Did you mean: plain-words? Version 6 had more skills: `npx ai-agent-skills@6 install plain-wrds`."}]}"#
+        assert document(s, "preview zzz")?.encode() == r#"{"command":"preview","status":"error","data":{"name":"zzz"},"errors":[{"code":"SKILL","message":"Skill \"zzz\" not found.","hint":"Version 6 had more skills: `npx ai-agent-skills@6 install zzz`."}]}"#
         s.write("library/skills.json", s.read("library/skills.json")?.replace("\"version\"", "\"moved\": [{\"from\": \"acme/skills/skills/jargon\", \"to\": \"plain-words\"}], \"version\""))?
         assert document(s, "info jargon")?.encode().contains(r#""suggestions":["plain-words"]},"errors":[{"code":"SKILL","message":"jargon is now part of plain-words.""#)
     }
@@ -233,12 +233,23 @@ test "validate --sources asks each repository once" {
     }
 }
 
-test "swift lists its collection from our library, and installs nothing" {
+test "swift and mktg say how to get the skills that left, whatever comes with them, and install nothing" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?
         defer s.remove()
-        s.write("library/skills.json", s.read("library/skills.json")?.replace("\"on-call\"", "\"swift-agent-skills\""))?
-        assert names_of(records(s, "swift --list")?, "skill") == ["log-reader"]
-        assert read_by_person(s, "swift --list")?.starts_with("On Call [swift-agent-skills]")
+        let cases: Vec<(Vec<str>, str)> = [
+            (["swift"], "The Swift skills left this library. Their authors still have them.\nInstall them, as version 6 did, with `npx ai-agent-skills@6 swift`.\n")
+            (["mktg", "marketing-cli"], "The marketing skills left this library. They are in marketing-cli.\nInstall them with `npx ai-agent-skills install MoizIbnYousaf/marketing-cli`.\nmarketing-cli also has a plugin and a program of its own: https://github.com/MoizIbnYousaf/marketing-cli\n")
+        ]
+        for (names, said) in cases {
+            for name in names {
+                for options in ["", " --list", " --agent codex --area mobile -n --yes"] {
+                    let told = person(s, "$name$options")?
+                    assert told.code == 1 && told.out.is_empty() && skills.core.clean(told.err) == said
+                }
+            }
+            assert document(s, names[0])?.encode().starts_with("{\"command\":\"${names[0]}\",\"status\":\"error\"")
+        }
+        assert s.names("home")? == "" && s.git_calls().is_empty()
     }
 }

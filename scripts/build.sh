@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Builds the program and puts it where bin/cli.js looks for it: bin/<platform>-<arch>/ai-agent-skills
+# Builds the program and puts it where npm/cli.js looks for it: npm/<platform>-<arch>/ai-agent-skills
 #
 #   scripts/build.sh                          for this machine
 #   scripts/build.sh linux-x64 linux-arm64    for others
-#   scripts/build.sh --stand-in [...]         test/stand-in, into its own bin, to test what is around the program
+#   scripts/build.sh --stand-in [...]         test/stand-in, into its own npm/, to test what is around the program
 #
 # Needs Blood and Clang. An Apple silicon Mac builds for macOS and Linux, Linux for Linux, Windows for Windows.
 # Building for Linux also needs ld.lld: `brew install lld` or `apt install lld`.
@@ -56,7 +56,7 @@ musl() {
 }
 
 for platform; do
-  out=$PWD/$package/bin/$platform/ai-agent-skills
+  out=$PWD/$package/npm/$platform/ai-agent-skills
   sysroot=
   case $platform in
     darwin-arm64) target=aarch64-apple-darwin ;;
@@ -83,7 +83,7 @@ for platform; do
     BLOOD_CPU=generic BLOOD_MUSL_SYSROOT=$sysroot blood build --opt z --lto full --target "$target" -o "$out")
   # Windows starts no scripts, so the tests there need programs that do.
   if [ "$package $platform" = 'test/stand-in win32-x64' ]; then
-    for script in git curl ai-agent-skills; do cp "$out" "test/fixtures/bin/$script.exe"; done
+    for script in git curl ai-agent-skills claude codex agy; do cp "$out" "test/fixtures/bin/$script.exe"; done
   fi
 done
-ls -l "$package"/bin/*/*
+ls -l "$package"/npm/*/*

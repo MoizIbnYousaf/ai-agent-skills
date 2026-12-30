@@ -75,7 +75,7 @@ after(() => fs.rmSync(folder, { recursive: true, force: true }));
 
 test('the package holds what it should, and nothing else', () => {
   const names = files.map(({ name }) => name);
-  const programs = names.filter((name) => /^bin\/[^/]+\/ai-agent-skills(\.exe)?$/.test(name));
+  const programs = names.filter((name) => /^npm\/[^/]+\/ai-agent-skills(\.exe)?$/.test(name));
   const platforms = [...new Set(programs.map((name) => name.split('/')[1]))].sort();
   if (process.env.TARBALL) assert.deepEqual(platforms, PLATFORMS);
   else assert.ok(platforms.includes(machine), `No program for ${machine}. Run scripts/build.sh first.`);
@@ -85,7 +85,7 @@ test('the package holds what it should, and nothing else', () => {
     names.sort(),
     [
       ...['LICENSE', 'README.md', 'THIRD_PARTY_LICENSES.md', 'FOR_YOUR_AGENT.md'],
-      ...['package.json', 'skills.json', 'bin/cli.js'],
+      ...['package.json', 'skills.json', 'npm/cli.js'],
       ...programs,
       ...kept.split('\n').filter(Boolean),
     ].sort(),
@@ -93,12 +93,12 @@ test('the package holds what it should, and nothing else', () => {
 });
 
 test('programs may be started, and there are no links', { skip: windows && !process.env.TARBALL }, () => {
-  for (const { mode, name } of files) assert.match(mode, name.startsWith('bin/') ? /^-rwxr-xr-x$/ : /^-rw/, name);
+  for (const { mode, name } of files) assert.match(mode, name.startsWith('npm/') ? /^-rwxr-xr-x$/ : /^-rw/, name);
 });
 
 test('it stays small', () => {
   assert.ok(fs.statSync(tarball).size < MAX_PACKED, `${fs.statSync(tarball).size} bytes packed`);
-  for (const { name } of files.filter(({ name }) => /^bin\/.+\//.test(name))) {
+  for (const { name } of files.filter(({ name }) => /^npm\/.+\//.test(name))) {
     const { size } = fs.statSync(path.join(installed, name));
     assert.ok(size < MAX_PROGRAM, `${name} has ${size} bytes`);
   }
@@ -112,7 +112,7 @@ test('installing it runs nothing and brings nothing else', () => {
   for (const script of ['preinstall', 'install', 'postinstall', 'prepare']) {
     assert.equal(manifest.scripts?.[script], undefined, script);
   }
-  assert.deepEqual(manifest.bin, { 'ai-agent-skills': 'bin/cli.js' });
+  assert.deepEqual(manifest.bin, { 'ai-agent-skills': 'npm/cli.js' });
   assert.deepEqual(fs.readdirSync(path.join(installed, '..')).sort(), ['.bin', '.package-lock.json', 'ai-agent-skills']);
 });
 
@@ -146,7 +146,7 @@ test('npx, in a folder that has nothing', () => {
 test('links to the command and to the program itself', { skip: windows }, () => {
   const targets = {
     command: path.join(installed, '../.bin/ai-agent-skills'),
-    program: path.join(installed, 'bin', machine, 'ai-agent-skills'),
+    program: path.join(installed, 'npm', machine, 'ai-agent-skills'),
   };
   for (const [name, target] of Object.entries(targets)) {
     const link = path.join(folder, name);

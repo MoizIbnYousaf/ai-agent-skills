@@ -190,6 +190,71 @@ test "a skill that is part of another one now leads there" {
     }
 }
 
+test "a skill that left the library stops with the command that gets it, and that command works" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let _ = s.publish_skills_that_left()?
+        let (at_author, at_tag) = ("install acme/skills/skills/poems", "install https://github.com/MoizIbnYousaf/Ai-Agent-Skills/tree/v6.0.0/skills/tidy")
+        for line in ["poems", "install poems", "info poems", "preview poems", "install plain-words poems", "install MoizIbnYousaf/Ai-Agent-Skills/skills/poems"] {
+            let told = person(s, line)?
+            assert told.code == 1 && told.out.is_empty() && skills.core.clean(told.err).ends_with("poems left this library.\nGet it with `npx ai-agent-skills $at_author`.\n")
+        }
+        for line in ["tidy", "install tidy", "install MoizIbnYousaf/Ai-Agent-Skills@tidy", "install MoizIbnYousaf/Ai-Agent-Skills/skills/tidy"] {
+            let told = person(s, line)?
+            assert told.code == 1 && skills.core.clean(told.err).ends_with("tidy left this library.\nGet it with `npx ai-agent-skills $at_tag`.\n")
+        }
+        assert skills.core.clean(person(s, "install verses")?.err) == "verses is now part of poems.\nGet it with `npx ai-agent-skills $at_author`.\n"
+        let told = document(s, "info poems")?
+        assert at(told, "data").encode() == r#"{"name":"poems","suggestions":["acme/skills/skills/poems"]}"# && at(told, "errors").encode().contains(r#""code":"SKILL""#)
+        assert !ran(s, "search poems", .Program, "")?.out.contains("rhyme") && !person(s, "list")?.out.contains("poems")
+        assert s.names("home")? == ""
+        for line in [at_author.clone(), at_tag] { assert person(s, line)?.code == 0 }
+        let all = ran(s, "sync --all", .Program, "")?
+        assert all.code == 0 && results_of(all.out)? == "poems claude updated, tidy claude updated"
+        // Copies that 6.0 made from its own library stay as they are, and that is no failure.
+        for name in ["poems", "tidy"] { s.write("home/.claude/skills/$name/.skill-meta.json", r#"{"source":"catalog"}"#)? }
+        for line in ["sync --all", "sync poems", "check"] {
+            let kept = person(s, line)?
+            assert kept.code == 0 && skills.core.clean("${kept.out}${kept.err}").contains("poems left this library. Get it with `npx ai-agent-skills $at_author`.")
+        }
+        assert person(s, at_author)?.code == 0 && s.read("home/.claude/skills/poems/.skill-meta.json")?.contains("\"repo\": \"acme/skills\"")
+    }
+}
+
+test "the collections that left the library say where their skills are" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        for (id, command) in [("mktg", "npx ai-agent-skills install MoizIbnYousaf/marketing-cli"), ("swift-agent-skills", "npx ai-agent-skills@6 swift")] {
+            for line in ["install --collection $id", "list --collection $id"] {
+                let told = person(s, line)?
+                assert told.code == 1 && told.out.is_empty() && skills.core.clean(told.err) == "The skills of the collection \"$id\" left this library.\nGet them with `$command`.\n"
+            }
+        }
+    }
+}
+
+test "a library that points to a skill that left gets it from where it is now" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let _ = s.publish_skills_that_left()?
+        s.write("project/team/.ai-agent-skills/config.json", "{}")?
+        s.write("project/team/skills.json", r#"
+            {"skills": [
+                {"name": "tidy", "tier": "upstream", "source": "MoizIbnYousaf/Ai-Agent-Skills", "installSource": "MoizIbnYousaf/Ai-Agent-Skills/skills/tidy"},
+                {"name": "poems", "tier": "upstream", "source": "acme/skills", "installSource": "acme/skills/skills/poems"},
+                {"name": "verses", "tier": "upstream", "source": "acme/skills", "installSource": "acme/skills/skills/verses"}
+            ]}
+            "#)?
+        assert skills.core.clean(person(s, "install ./team -n")?.out).contains("  tidy (live from https://github.com/MoizIbnYousaf/Ai-Agent-Skills/tree/v6.0.0/skills/tidy)\n")
+        let done = ran(s, "install ./team --yes", .Program, "")?
+        assert done.code == 0 && results_of(done.out)? == "tidy claude installed, poems claude installed" && done.out.contains("verses is now part of poems. That one is installed in its place.")
+        assert results_of(ran(s, "sync --all", .Program, "")?.out)? == "poems claude updated, tidy claude updated"
+    }
+}
+
 test "a program that installs a source gets a folder of files and no words that look like an error" {
     provide { std.sys.Host } {
         let s = full_sandbox()?

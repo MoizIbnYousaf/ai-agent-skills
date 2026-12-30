@@ -28,10 +28,10 @@ pub fn Call.select(call: Call, stock: Stock, page: skills.core.Page, asked: Vec<
     } }
 }
 
-/// Shows the collections that there are to somebody who asked for an unknown one. `p` is what is wrong: a collection that
-/// is gone for good comes without a hint, and no other one is meant.
+/// Shows the collections that there are to somebody who asked for an unknown one. `p` is what is wrong: when a collection
+/// is gone for good, no other one is meant.
 priv fn tell_collections(c: skills.catalog.Catalog, p: skills.core.Problem, mut answer: skills.core.Answer) {
-    if p.hint.is_none() || c.collections.is_empty() { return }
+    if !(p.hint ?? "").ends_with(skills.catalog.SEE_COLLECTIONS) || c.collections.is_empty() { return }
     answer.say("\n${skills.core.dim("Available collections:")}")
     for k in c.collections { answer.say("  ${skills.core.cyan(k.id)} - ${skills.core.clean_line(k.title)}") }
 }

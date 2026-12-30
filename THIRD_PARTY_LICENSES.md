@@ -16,7 +16,7 @@ Some of these skills were edited for this library. Skills that install from thei
 
 ## The program
 
-The programs in `bin/` are written in [Blood](https://github.com/anomalyco/blood) and contain parts of its standard library and packages, with some work by others. The ones for Linux also hold a C library, because they use none from the system.
+The programs in `npm/` are written in [Blood](https://github.com/anomalyco/blood) and contain parts of its standard library and packages, with some work by others. The ones for Linux also hold a C library, because they use none from the system.
 
 | Part | Author | License |
 | --- | --- | --- |

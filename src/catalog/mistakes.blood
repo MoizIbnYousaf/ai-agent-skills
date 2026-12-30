@@ -33,7 +33,7 @@ pub fn Catalog.mistakes(c: Catalog) -> Findings {
     group_mistakes("workAreas", "shelf", skills.core.items_at(c.value, "workAreas"), mut f)
     group_mistakes("collections", "collection", skills.core.items_at(c.value, "collections"), mut f)
     for k in c.collections { for name in k.skills { if !c.has(name) { f.errors.push("Collection \"${k.id}\" references unknown skill \"$name\"") } } }
-    for m in c.moved { if end_of(c, m).is_none() || Address.read(m.from).is_none() { f.errors.push("\"moved\" leads from \"${m.from}\" to \"${m.to}\", which is not in the catalog") } }
+    for m in c.moved { if end_of(c, m).is_none() || Address.read(m.from).is_none() { f.errors.push("\"moved\" leads from \"${m.from}\" to \"${m.to}\", which is neither in the catalog nor an address") } }
     let count = skills.core.number(c.skills.len())
     match c.value.get_view("total") {
         .Some(total) => if total.clone() != count { f.errors.push("skills.json \"total\" is ${std.json.encode(total)} but actual count is ${c.skills.len()}") }
@@ -81,8 +81,8 @@ priv fn entry_mistakes(c: Catalog, entry: std.json.Value, s: Skill) -> Findings 
     }
     if repeated(skills.core.texts_at(entry, "requires")) is .Some(twice) { f.errors.push("Skill \"$name\" has duplicate dependency \"$twice\"") }
     if s.is_verified() && s.last_verified.is_empty() { f.warnings.push("Verified skill $name has no lastVerified date") }
-    // Authors write their own descriptions, so only the copies that are kept here are held to this.
-    if s.tier == .House && !s.description.is_empty() && !says_when(s.description) {
+    // Other authors write their own descriptions, also in the copies that are kept here, so only our own skills are held to this.
+    if s.tier == .House && s.sync == .Authored && !s.description.is_empty() && !says_when(s.description) {
         f.warnings.push("$name: description reads like a summary, not a trigger condition. Consider starting with \"Use when...\" or similar action-oriented language.")
     }
     f

@@ -32,6 +32,23 @@ test "add takes a skill of ours as a pointer, and with --copy its files" {
     }
 }
 
+test "add leads to where a skill of ours went, and takes it from there" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let _ = s.publish_skills_that_left()?
+        let here = in_own_library(s)?
+        for (name, said, source) in [
+            ("poems", "poems left this library.", "acme/skills/skills/poems"), ("verses", "verses is now part of poems.", "acme/skills/skills/poems")
+            ("tidy", "tidy left this library.", "https://github.com/MoizIbnYousaf/Ai-Agent-Skills/tree/v6.0.0/skills/tidy")
+        ] {
+            for line in ["add $name $PLACE", "add $name --list"] { assert read_out(here, line)? == "$said\nAdd it with `npx ai-agent-skills add $source`.\n" }
+        }
+        for source in ["acme/skills/skills/poems", "https://github.com/MoizIbnYousaf/Ai-Agent-Skills/tree/v6.0.0/skills/tidy"] { assert person(here, "add $source $PLACE")?.code == 0 }
+        assert entry(here, "tidy")?.install_source == "https://github.com/MoizIbnYousaf/Ai-Agent-Skills/tree/v6.0.0/skills/tidy"
+    }
+}
+
 test "add says what is wrong before it asks or copies" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?

@@ -36,7 +36,7 @@ priv fn overview(library: Option<str>) -> str {
     out.push("  Any agent with shell access can run this. In a pipe the answers are JSON, and nothing is asked:")
     out.push("  give what add needs with --area, --branch, and --why. `help --json` describes every command.")
     section(mut out, "Examples")
-    for line in ["swift", "install frontend-design -p", "init-library my-library"] { out.push("  npx ai-agent-skills $line") }
+    for line in ["install frontend-design -p", "init-library my-library"] { out.push("  npx ai-agent-skills $line") }
     out.push("\nMore about a command: npx ai-agent-skills help <command>")
     out.push("https://github.com/MoizIbnYousaf/Ai-Agent-Skills")
     std.text.join(out, "\n")
@@ -44,7 +44,7 @@ priv fn overview(library: Option<str>) -> str {
 
 const SOURCES: [(str, str); 7] = [
     ("install pdf", "This library"),
-    ("install --collection swift-agent-skills", "A collection of it"),
+    ("install --collection my-picks", "A collection of it"),
     ("install anthropics/skills", "Every skill of a repository"),
     ("install anthropics/skills --skill pdf", "One of them; --list shows them all"),
     ("install ./local-path", "A folder"),

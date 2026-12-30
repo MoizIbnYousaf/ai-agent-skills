@@ -37,13 +37,13 @@ pub fn InstalledCopy.origin_label(c: InstalledCopy) -> str needs { std.sys.Env, 
     match c.record { .Some(record) => record.origin()?.label()?, .None => "nowhere" }
 }
 
-/// The skill that this one is a part of now, when its author or the library moved it.
-pub fn InstalledCopy.moved_to(c: InstalledCopy, l: Libraries) -> Option<str> fails { skills.core.Problem } {
+/// Where the skill went, when its author or the library moved it. A copy from the place where it is now has not moved.
+pub fn InstalledCopy.moved_to(c: InstalledCopy, l: Libraries) -> Option<skills.catalog.NewPlace> fails { skills.core.Problem } {
     let .Some(record) = c.record else { return .None }
     match record.origin()? {
         .Bundled => l.bundled.moved_to(c.name)
         .Own { .. } => .None
-        .Author { source } => if source.on_github() is .Some(repository) { l.bundled.moved_from(std.path.join(repository, source.folder)) } else { .None }
+        .Author { source } => if source.on_github() is .Some(repository) { l.bundled.moved_at(skills.catalog.Address { repository, ref: source.ref ?? "", folder: source.folder }) } else { .None }
     }
 }
 

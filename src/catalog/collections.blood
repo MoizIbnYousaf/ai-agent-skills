@@ -33,10 +33,14 @@ pub fn Catalog.skills_in(c: Catalog, collection: Collection) -> Vec<Skill> {
 
 pub fn Catalog.collections_with(c: Catalog, name: str) -> Vec<Collection> { c.collections.filter({ k => k.skills.contains(name) }) }
 
-/// An id that a collection had before 5.0, and the one it has now, or "".
+/// The Swift skills, as they were when they left, and where the marketing ones are.
+pub const SWIFT_COMMAND: str = "npx ai-agent-skills@6 swift"
+pub const MARKETING: str = "MoizIbnYousaf/marketing-cli"
+
+/// An id that a collection had, and the one it has now, or "" when it is gone. `more` says how to go on.
 priv struct OldId { id: str, now: str, more: str = "" }
 
-const OLD_IDS: [OldId; 7] = [
+const OLD_IDS: [OldId; 9] = [
     OldId { id: "web-product", now: "build-apps" },
     OldId { id: "mobile-expo", now: "build-apps", more: " Use tags like \"expo\" when you want the mobile slice." },
     OldId { id: "backend-systems", now: "build-systems" },
@@ -44,18 +48,21 @@ const OLD_IDS: [OldId; 7] = [
     OldId { id: "docs-files", now: "docs-and-research" },
     OldId { id: "business-research", now: "" },
     OldId { id: "creative-media", now: "" },
+    OldId { id: "swift-agent-skills", now: "", more: "Get them with `$SWIFT_COMMAND`." },
+    OldId { id: "mktg", now: "", more: "Get them with `npx ai-agent-skills install $MARKETING`." },
 ]
 
 /// A collection that somebody asked for, and a line for them when it had another id.
 pub struct FoundCollection { pub collection: Collection, pub note: Option<str> }
 
-const SEE_COLLECTIONS: str = "Run `npx ai-agent-skills collections` to inspect valid collection ids."
+pub const SEE_COLLECTIONS: str = "Run `npx ai-agent-skills collections` to inspect valid collection ids."
 
 /// Finds a collection by its id, also by the one that it had in an older version.
 pub fn Catalog.collection(c: Catalog, id: str) -> FoundCollection fails { skills.core.Problem } {
     if c.collection_with_id(id) is .Some(collection) { return FoundCollection { collection, note: .None } }
     for old in OLD_IDS {
         if old.id != id { continue }
+        if old.now.is_empty() && !old.more.is_empty() { fail skills.core.Problem { hint: .Some(old.more.clone()), ..collection_problem("The skills of the collection \"$id\" left this library.") } }
         if old.now.is_empty() { fail collection_problem("Collection \"$id\" is no longer a top-level collection. Use search or tags for those skills.") }
         let .Some(collection) = c.collection_with_id(old.now) else {
             fail skills.core.Problem { hint: .Some(SEE_COLLECTIONS), ..collection_problem("Collection \"$id\" now maps to \"${old.now}\", but that collection is missing from skills.json.") }

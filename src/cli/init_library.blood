@@ -85,7 +85,7 @@ priv fn Call.would_init(call: Call, new: skills.library.NewLibrary, starter: ski
 priv fn first_steps(new: skills.library.NewLibrary, starter: skills.library.Starter) -> str {
     let lines: Vec<str> = ["\n${skills.core.dim("Next steps:")}"]
     // Inside the new folder these two would look at the new library, which is still empty.
-    if !new.is_here { for line in ["npx ai-agent-skills list --area frontend", "npx ai-agent-skills search react-native", "cd ${new.slug}"] { lines.push("  $line") } }
+    if !new.is_here { for line in ["npx ai-agent-skills list --area frontend", "npx ai-agent-skills search testing", "cd ${new.slug}"] { lines.push("  $line") } }
     let shelf = if starter.shelves.any({ s => s.id == "frontend" }) { "frontend" } else { starter.shelves[0].id.clone() }
     lines.push("  npx ai-agent-skills add frontend-design --area $shelf --branch Implementation --why \"Anchors the $shelf shelf with stronger UI craft and production-ready interface direction.\" --collection starter-pack")
     lines.push("  git init")

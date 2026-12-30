@@ -25,6 +25,9 @@
     { "from": "emilkowalski/skills/skills/fade", "to": "ease" },
     { "from": "https://github.com/emilkowalski/skills/tree/main/skills/ease", "to": "animate" },
     { "from": "acme/skills/lost", "to": "nowhere" },
-    { "from": "acme/skills/pdf", "to": "pdf-forms" }
+    { "from": "acme/skills/pdf", "to": "pdf-forms" },
+    { "from": "MoizIbnYousaf/Ai-Agent-Skills/skills/cmo", "to": "acme/marketing/skills/cmo" },
+    { "from": "acme/marketing/skills/brief", "to": "cmo" },
+    { "from": "MoizIbnYousaf/Ai-Agent-Skills/skills/tidy", "to": "https://github.com/MoizIbnYousaf/Ai-Agent-Skills/tree/v6.0.0/skills/tidy" }
   ]
 }

@@ -48,16 +48,15 @@ test "what a command prints is what help --json says" {
         let s = skills.testing.Sandbox.make()?
         defer s.remove()
         s.write("home/.claude/skills/plain-words/SKILL.md", "x")?
-        s.write("library/skills.json", s.read("library/skills.json")?.replace("\"on-call\"", "\"swift-agent-skills\""))?
         let wrong: Vec<str> = []
         for (command, line) in [
             (Command.List, "list --fields ${std.text.join(SKILL_FIELDS.to_vec(), ",")}"), (.List, "list --collection first-week"), (.List, "list --installed")
-            (.List, "list --installed --fields ${std.text.join(SKILL_FIELDS.to_vec(), ",")}"), (.Swift, "swift --list"), (.Search, "search notes"), (.Search, "search plain-wrds")
+            (.List, "list --installed --fields ${std.text.join(SKILL_FIELDS.to_vec(), ",")}"), (.Swift, "swift"), (.Mktg, "mktg"), (.Search, "search notes"), (.Search, "search plain-wrds")
             (.Collections, "collections"), (.Info, "info release-notes"), (.Info, "info plain-words --fields name,tier"), (.Preview, "preview release-notes")
             (.Preview, "preview plain-words"), (.Validate, "validate release-notes"), (.Validate, "validate nowhere"), (.Validate, "validate ${s.library}"), (.Validate, "validate ${s.library} --sources")
             (.Config, "config"), (.Config, "config --default-agent codex"), (.Version, "version"), (.Help, "help --json"), (.Describe, "describe list")
             (.Init, "init one --dry-run"), (.Init, "init one"), (.Install, "install release-notes --no-deps -n"), (.Install, "install release-notes --no-deps -p")
-            (.Install, "install ${s.library} --list --fields name,description,relativeDir"), (.Install, "install release-notes --list"), (.Swift, "swift -n"), (.Sync, "sync --all")
+            (.Install, "install ${s.library} --list --fields name,description,relativeDir"), (.Install, "install release-notes --list"), (.Sync, "sync --all")
             (.Uninstall, "uninstall release-notes -p"), (.Check, "check"), (.Doctor, "doctor")
         ] {
             for found in undescribed(command, ran(s, line, .Program, "")?.out) { wrong.push("$line: $found") }

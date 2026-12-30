@@ -11,6 +11,9 @@ const DRY_RUN: str = "command, dryRun: boolean, actions: [{type, target?, detail
 /// What happened to each copy.
 const RESULTS: str = "results: [{name, target, path, status, reason?}]"
 
+/// The agents on this computer. Those that do not take the plugin are `manual`.
+const SET_UP: str = "agents: [{name, status: installed|updated|planned|manual|failed, version?, commands: [string], reason?}]"
+
 const PAGING: str = "total: integer, returned: integer, limit: integer?, offset: integer, fields: [string]"
 const FILTERS: str = "filters: {category?, tags?, collection?, workArea?}"
 
@@ -70,13 +73,13 @@ priv fn Command.forms(c: Command) -> Vec<Form> {
         summary: "kind: summary|plan, source?, $PAGING, requested: integer, resolved: integer, targets: [string]"
         item: FOUND
     }
-    let listed: Form = .Records { summary: "kind: summary, $PAGING, $FILTERS, collection: {id, title, description}?", item: "kind: item, skill: {$SKILL}" }
     let added: Vec<Form> = [.Document("$MESSAGES, skills: [{name, description, isInLibrary: boolean}]"), .Document("$DRY_RUN, entry: {$ENTRY_JSON}, collections: [string]")]
     match c {
         .Browse => [messages]
         .Mcp => [.Mcp]
-        .Swift => [results, listed]
-        .Mktg => [results, listed]
+        .Setup => [.Document("$MESSAGES, $SET_UP"), .Document("$DRY_RUN, $SET_UP")]
+        .Swift => [messages]
+        .Mktg => [messages]
         .Install => [results, found]
         .Add => added
         .Catalog => added

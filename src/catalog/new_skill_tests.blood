@@ -30,6 +30,12 @@ test "a skill of this program as an entry of another library" {
         assert (kept.tier, kept.trust, kept.origin, kept.sync) == (.Upstream, .Listed, .Curated, .Live) && !kept.featured && kept.path == "" && kept.last_verified == ""
         assert kept.install_source == "MoizIbnYousaf/Ai-Agent-Skills/skills/release-notes" && kept.source_url == "https://github.com/example/library/tree/main/skills/release-notes"
         assert kept.source == "example/library" && kept.depends_on == ["plain-words"] && kept.tags == ["changelog", "git"]
+        // Only a copy that nobody changed is the same at its author.
+        let page = "https://github.com/acme/skills/tree/main/skills/x"
+        let copy = Skill { name: "x", tier: .House, sync: .Snapshot, source: "acme/skills", source_url: page.clone() }
+        assert copy.pointer().install_source == page && copy.pointer().source_url == page && copy.pointer().source == "acme/skills"
+        assert Skill { sync: .Adapted, ..copy.clone() }.pointer().install_source == "MoizIbnYousaf/Ai-Agent-Skills/skills/x"
+        assert Skill { source_url: "", ..copy.clone() }.pointer().install_source == "MoizIbnYousaf/Ai-Agent-Skills/skills/x"
         assert c.wanted("log-reader")?.pointer().install_source == "beta/tools/log-reader"
         assert Skill { name: "x", tier: .House }.pointer().source_url == "https://github.com/MoizIbnYousaf/Ai-Agent-Skills/tree/HEAD/skills/x"
     }

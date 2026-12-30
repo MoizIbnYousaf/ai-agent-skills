@@ -87,9 +87,13 @@ pub fn Catalog.files(c: Catalog, skill: Skill) -> Files needs { std.sys.Fs } fai
     if skill.tier == .Upstream && !skill.source.is_empty() { .Elsewhere } else { .Missing(folder) }
 }
 
-/// The skill with this name. When there is none, the problem says where it went or what was meant.
+/// The skill with this name. When there is none, the problem says where it went or what was meant, and for the library of
+/// this program that version 6 had more.
 pub fn Catalog.wanted(c: Catalog, name: str) -> Skill fails { skills.core.Problem } {
     if c.find(name) is .Some(found) { return found }
-    if c.moved_to(name) is .Some(to) { fail moved_problem(name, to) }
-    fail skills.core.Problem { code: .Skill, message: "Skill \"$name\" not found.", hint: skills.core.suggestion(name, [s.name.clone() for s in c.skills]) }
+    if c.moved_to(name) is .Some(to) { fail to.problem(name) }
+    let hints: Vec<str> = []
+    if skills.core.suggestion(name, [s.name.clone() for s in c.skills]) is .Some(near) { hints.push(near) }
+    if !c.library.is_own() { hints.push("Version 6 had more skills: `npx ai-agent-skills@6 install ${quoted(name)}`.") }
+    fail skills.core.Problem { code: .Skill, message: "Skill \"$name\" not found.", hint: if hints.is_empty() { .None } else { .Some(std.text.join(hints, " ")) } }
 }

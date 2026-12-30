@@ -5,6 +5,7 @@ namespace skills.cli
 pub enum Command {
     Browse
     Mcp
+    Setup
     Swift
     Mktg
     List

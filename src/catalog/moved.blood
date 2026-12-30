@@ -1,51 +1,84 @@
-/// Skills whose authors took them away or made them a part of another one.
+/// Skills that are no longer in the catalog under their own name: their authors made them a part of another one, or they left
+/// the library.
 namespace skills.catalog
 
-/// A skill that was at `from`, `owner/repo/folder`, and that `to` does the work of now: the name of a skill in the same catalog.
+/// A skill that was at `from`, `owner/repo/folder`, and where it went: `to` is the name of a skill in the same catalog that
+/// does its work now, or the address that it can be had from. An address says so when it stands at a tag.
 @derive(Eq, Show)
 pub struct Move { pub from: str, pub to: str }
+
+/// Where a skill is now.
+@derive(Eq, Show)
+pub enum NewPlace {
+    /// This skill of the catalog does its work.
+    Skill { name: str }
+    /// It left the library, and is here. `part_of` names the skill that does its work there, when that is another one.
+    Away { at: Address, part_of: Option<str> }
+}
 
 priv fn read_moves(catalog: std.json.Value) -> Vec<Move> {
     [Move { from: word(m, "from"), to: word(m, "to") } for m in skills.core.items_at(catalog, "moved")]
 }
 
-/// The skill that `name` is a part of now, or `.None` when it was not moved or the catalog has it.
-pub fn Catalog.moved_to(c: Catalog, name: str) -> Option<str> {
-    if c.has(name) { return .None }
-    for m in c.moved { if Address.read(m.from) is .Some(from) && from.name() == name { return end_of(c, m) } }
-    .None
-}
+/// Where the skill `name` went, or `.None` when nobody moved it or the catalog has it.
+pub fn Catalog.moved_to(c: Catalog, name: str) -> Option<NewPlace> { if c.has(name) { .None } else { end_of(c, c.move_of(name)?) } }
 
-/// The skill that is offered now instead of the one at `source`, such as `owner/repo/folder` or its page on GitHub.
-pub fn Catalog.moved_from(c: Catalog, source: str) -> Option<str> {
-    let .Some(old) = Address.read(source) else { return .None }
-    for m in c.moved { if Address.read(m.from) is .Some(from) && from.is_same_folder(old) { return end_of(c, m) } }
-    .None
-}
+/// Where the skill at `source` went, such as `owner/repo/folder` or its page on GitHub. `.None` also for the very place that
+/// it went to.
+pub fn Catalog.moved_from(c: Catalog, source: str) -> Option<NewPlace> { c.moved_at(Address.read(source)?) }
 
-/// The same for a skill of `repository` that somebody asks for by its name.
-pub fn Catalog.moved_in(c: Catalog, repository: str, name: str) -> Option<str> {
-    for m in c.moved { if Address.read(m.from) is .Some(from) && from.name() == name && std.text.eq_ignore_ascii_case(from.repository, repository) { return end_of(c, m) } }
-    .None
-}
-
-/// Follows a move to a skill that the catalog has, also when it moved more than once.
-priv fn end_of(c: Catalog, first: Move) -> Option<str> {
-    let to = first.to.clone()
-    for _ in 0..c.moved.len() {
-        if c.has(to) { return .Some(to) }
-        let next: Option<str> = .None
-        for m in c.moved { if Address.read(m.from) is .Some(from) && from.name() == to { next = .Some(m.to.clone()) } }
-        let .Some(found) = next else { return .None }
-        to = found
+pub fn Catalog.moved_at(c: Catalog, old: Address) -> Option<NewPlace> {
+    for m in c.moved {
+        if !(Address.read(m.from) is .Some(from) && from.is_same_folder(old)) { continue }
+        let found = end_of(c, m)
+        return if found is .Some(.Away { at, .. }) && at.is_same_folder(old) && at.ref == old.ref { .None } else { found }
     }
     .None
 }
 
-/// `animate is now part of emil-design-eng.`
-pub fn moved_text(name: str, to: str) -> str { "$name is now part of $to." }
+/// The same for a skill of `repository` that somebody asks for by its name.
+pub fn Catalog.moved_in(c: Catalog, repository: str, name: str) -> Option<NewPlace> {
+    for m in c.moved { if Address.read(m.from) is .Some(from) && from.name() == name && std.text.eq_ignore_ascii_case(from.repository, repository) { return end_of(c, m) } }
+    .None
+}
+
+/// The first move of a skill with this name.
+priv fn Catalog.move_of(c: Catalog, name: str) -> Option<Move> {
+    for m in c.moved { if Address.read(m.from) is .Some(from) && from.name() == name { return .Some(m.clone()) } }
+    .None
+}
+
+/// Follows a move to a skill that the catalog has or to an address, also when the skill moved more than once.
+priv fn end_of(c: Catalog, first: Move) -> Option<NewPlace> {
+    let to = first.to.clone()
+    let part_of: Option<str> = .None
+    for _ in 0..c.moved.len() {
+        if c.has(to) { return .Some(.Skill(to)) }
+        if Address.read(to) is .Some(at) { return .Some(.Away { at, part_of }) }
+        let next = c.move_of(to)?
+        part_of = .Some(to)
+        to = next.to
+    }
+    .None
+}
+
+/// What to give to `install` for it.
+pub fn NewPlace.source(p: NewPlace) -> str { match p { .Skill { name } => name.clone(), .Away { at, .. } => at.written() } }
+
+/// `animate is now part of emil-design-eng.` or `cmo left this library.`
+pub fn NewPlace.text(p: NewPlace, name: str) -> str {
+    match p {
+        .Skill { name: other } | .Away { part_of: .Some(other), .. } => "$name is now part of $other."
+        .Away { part_of: .None, .. } => "$name left this library."
+    }
+}
+
+/// The same with the way to it, in one line.
+pub fn NewPlace.note(p: NewPlace, name: str) -> str { "${p.text(name)} ${p.advice()}" }
+
+priv fn NewPlace.advice(p: NewPlace) -> str { "Get it with `${install_command(p.source())}`." }
 
 /// The problem of somebody who asks for a skill that was moved.
-pub fn moved_problem(name: str, to: str) -> skills.core.Problem {
-    skills.core.Problem { code: .Skill, message: moved_text(name, to), hint: .Some("Get it with `${install_command(to)}`.") }
+pub fn NewPlace.problem(p: NewPlace, name: str) -> skills.core.Problem {
+    skills.core.Problem { code: .Skill, message: p.text(name), hint: .Some(p.advice()) }
 }

@@ -38,7 +38,7 @@ jobs:
       - run: scripts/build.sh --stand-in
       - run: blood test
       - run: npm test
-      - run: node bin/cli.js validate --format text
+      - run: node npm/cli.js validate --format text
       - run: blood lint
 
       # The oldest Node that the package promises to work with.

@@ -3,7 +3,7 @@ namespace skills.catalog
 test "a skill that moved, also twice, leads to the one that the catalog has" {
     provide { std.sys.Host } {
         let c = old_catalog()?
-        assert c.moved_to("fade") == .Some("animate") && c.moved_to("ease") == .Some("animate")
+        assert c.moved_to("fade") == .Some(.Skill("animate")) && c.moved_to("ease") == .Some(.Skill("animate"))
         // Moved to a skill that is gone too, never moved, and moved away while another one has the name.
         assert c.moved_to("lost").is_none() && c.moved_to("code-review").is_none() && c.moved_to("pdf").is_none()
     }
@@ -12,10 +12,26 @@ test "a skill that moved, also twice, leads to the one that the catalog has" {
 test "a source that moved is known however it is written" {
     provide { std.sys.Host } {
         let c = old_catalog()?
-        for source in ["emilkowalski/skills/skills/fade", "https://github.com/EmilKowalski/skills/tree/HEAD/skills/fade", "https://github.com/emilkowalski/skills/tree/v2/skills/fade/"] { assert c.moved_from(source) == .Some("animate") }
-        assert c.moved_from("acme/skills/pdf") == .Some("pdf-forms")
-        assert c.moved_in("EmilKowalski/skills", "fade") == .Some("animate") && c.moved_in("acme/skills", "fade").is_none()
+        for source in ["emilkowalski/skills/skills/fade", "https://github.com/EmilKowalski/skills/tree/HEAD/skills/fade", "https://github.com/emilkowalski/skills/tree/v2/skills/fade/"] { assert c.moved_from(source) == .Some(.Skill("animate")) }
+        assert c.moved_from("acme/skills/pdf") == .Some(.Skill("pdf-forms"))
+        assert c.moved_in("EmilKowalski/skills", "fade") == .Some(.Skill("animate")) && c.moved_in("acme/skills", "fade").is_none()
         assert c.moved_from("acme/skills").is_none() && c.moved_from("./skills/fade").is_none() && c.moved_from("other/skills/skills/fade").is_none()
+    }
+}
+
+test "a skill that left the library is at its author or at a tag, and says how to get it" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        for (name, note) in [
+            ("cmo", "cmo left this library. Get it with `npx ai-agent-skills install acme/marketing/skills/cmo`.")
+            ("tidy", "tidy left this library. Get it with `npx ai-agent-skills install https://github.com/MoizIbnYousaf/Ai-Agent-Skills/tree/v6.0.0/skills/tidy`.")
+            // It became a part of a skill that left later.
+            ("brief", "brief is now part of cmo. Get it with `npx ai-agent-skills install acme/marketing/skills/cmo`.")
+        ] { assert c.moved_to(name) is .Some(to) && to.note(name) == note }
+        // Who has it from there already has nothing to change.
+        assert c.moved_from("acme/marketing/skills/cmo").is_none() && c.moved_from("https://github.com/moizibnyousaf/ai-agent-skills/tree/v6.0.0/skills/tidy").is_none()
+        for source in ["MoizIbnYousaf/Ai-Agent-Skills/skills/tidy", "https://github.com/MoizIbnYousaf/Ai-Agent-Skills/tree/main/skills/tidy"] { assert c.moved_from(source).is_some() }
+        assert c.moved_in("MoizIbnYousaf/Ai-Agent-Skills", "cmo") is .Some(to) && to.source() == "acme/marketing/skills/cmo"
     }
 }
 
