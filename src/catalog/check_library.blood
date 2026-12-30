@@ -7,7 +7,7 @@ pub fn Catalog.check(c: Catalog, read_front: str -> Option<Front>) -> Findings n
     let f = c.mistakes()
     let kept: Vec<str> = []
     for s in c.skills {
-        if s.tier == .Upstream { continue }
+        if s.tier == .Upstream || s.name.is_empty() { continue }
         kept.push(std.path.normalize(s.folder()))
         match try c.files(s) {
             .Ok(.Kept { folder }) => for e in check_skill(folder, read_front)?.findings.errors { f.errors.push("${s.name}: $e") }

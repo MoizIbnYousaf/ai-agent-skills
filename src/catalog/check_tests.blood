@@ -86,6 +86,8 @@ test "a library on disk has the skills that it says, and documents and versions 
         assert found_in(s)?.0 == "release-notes: its folder skills/release-notes is missing"
         s.write("library/skills.json", s.read("library/skills.json")?.replace("\"path\": \"skills/release-notes\"", "\"path\": \"../home\""))?
         assert found_in(s)?.0 == "The library entry for \"release-notes\" points outside the library: ${s.home}"
+        s.write("library/skills.json", s.read("library/skills.json")?.replace("\"name\": \"release-notes\"", "\"name\": \"\""))?
+        assert found_in(s)?.0.starts_with("(unnamed) missing name; ") && !found_in(s)?.0.contains("outside the library")
     }
 }
 
