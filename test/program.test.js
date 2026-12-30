@@ -45,7 +45,8 @@ beforeEach(() => {
   };
 });
 
-afterEach(() => fs.rmSync(folder, { recursive: true, force: true, maxRetries: 3 }));
+// Unlike `rmSync`, this one also removes read-only files on Windows.
+afterEach(() => fs.promises.rm(folder, { recursive: true, force: true, maxRetries: 3 }));
 
 const run = (args, cwd = project, input = '') => spawnSync(process.execPath, [launcher, ...args], { cwd, env, input, encoding: 'utf8' });
 
