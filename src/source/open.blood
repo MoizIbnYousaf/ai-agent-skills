@@ -92,5 +92,5 @@ priv fn names_of(s: FoundSkill) -> [str; 4] { [s.name.clone(), s.title.clone(), 
 
 priv fn no_such_skill(skills: Vec<FoundSkill>, wanted: str) -> skills.core.Problem {
     let names = std.text.join(["  ${s.name}" for s in skills], "\n")
-    skills.core.Problem { message: "Skill \"$wanted\" not found in source", hint: .Some("\nAvailable skills:\n$names") }
+    skills.core.Problem { message: "Skill \"$wanted\" not found in source", hint: .Some("Available skills:\n$names") }
 }

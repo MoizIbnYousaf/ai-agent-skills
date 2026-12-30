@@ -27,7 +27,7 @@ test "a field that an old entry does not have gets its usual value" {
 test "a file that cannot be read says which one and why" {
     provide { std.sys.Host } {
         assert (try Catalog.read(Library.bundled("/library"), "{\n  \"skills\": [}")) is .Err(p) && p.message.contains("line 2")
-        assert (try Catalog.load(Library.bundled("/nowhere"))) is .Err(p) && p.code == .Catalog && p.message.starts_with("Failed to load skills.json: Could not read /nowhere/skills.json")
+        assert (try Catalog.load(Library.bundled("/nowhere"))) is .Err(p) && p.code == .Error && p.message.starts_with("Failed to load skills.json: Could not read /nowhere/skills.json")
         assert Catalog.read(Library.bundled("/library"), "{\"skills\": 3, \"collections\": null}")?.skills.is_empty()
         assert (try Catalog.read(Library.bundled("/library"), "[]")) is .Err(_)
     }

@@ -21,7 +21,7 @@ pub struct Shelf { pub id: str, pub title: str, pub description: str }
 
 pub fn Catalog.load(library: Library) -> Catalog needs { std.sys.Fs } fails { skills.core.Problem } {
     try { Catalog.read(library, skills.core.read_text(library.skills_json())?)? } catch { p => fail skills.core.Problem {
-        code: .Catalog, message: "Failed to load skills.json: ${p.message}", hint: .Some("Fix ${library.skills_json()}, or restore it from Git.")
+        message: "Failed to load skills.json: ${p.message}", hint: .Some("Fix ${library.skills_json()}, or restore it from Git.")
     } }
 }
 

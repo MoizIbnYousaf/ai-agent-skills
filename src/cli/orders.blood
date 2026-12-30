@@ -81,7 +81,7 @@ pub fn Call.order_collection(call: Call, bundled: skills.catalog.Catalog, mut ou
     let catalog = skills.catalog.Catalog.load(call.library)?
     let id = call.args.text(.Collection) ?? ""
     let found = try { catalog.collection(id)? } catch { p => {
-        answer.say("Available collections:\n${std.text.join(["  ${k.id} - ${skills.core.clean_line(k.title)}" for k in catalog.collections], "\n")}")
+        tell_collections(catalog, p, mut answer)
         fail p
     } }
     if found.note is .Some(note) { answer.info(note) }
@@ -108,7 +108,7 @@ pub fn Call.order_source(call: Call, typed: str, bundled: skills.catalog.Catalog
     if call.args.has(.Collection) {
         fail skills.core.Problem { code: .InvalidFlags, message: "${opened.source.label()?} is no library, so it has no collections.", hint: .Some("Choose from its skills with --skill <name>, and see them with --list.") }
     }
-    if opened.skills.is_empty() { fail skills.core.Problem { code: .Source, message: "No skills found in source" } }
+    if opened.skills.is_empty() { fail skills.core.problem("No skills found in source") }
     let chosen = try { opened.choose(wanted)? } catch { p => {
         if opened.source.skill is .Some(name) { wanted.push(name.clone()) }
         for name in wanted { if bundled.moved_in(opened.source.on_github() ?? "", name) is .Some(to) { fail skills.catalog.moved_problem(name, to) } }

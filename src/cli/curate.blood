@@ -31,7 +31,11 @@ priv fn Arguments.changes(a: Arguments) -> Vec<(str, std.json.Value)> {
 }
 
 priv fn Arguments.add_names(a: Arguments, key: str, flag: Flag, mut out: Vec<(str, std.json.Value)>) {
-    if a.has(flag) { out.push((key.clone(), skills.core.text(std.text.join(a.names(flag), ",")))) }
+    if !a.has(flag) { return }
+    let said = skills.core.text(std.text.join(a.names(flag), ","))
+    // A list on standard input is told as one.
+    if a.payload is .Some(p) && p.value(flag.keys()) is .Some(piped) && piped == skills.core.texts(a.names(flag)) { said = piped }
+    out.push((key.clone(), said))
 }
 
 priv fn Call.edit(call: Call, name: str, changes: Vec<(str, std.json.Value)>, mut answer: skills.core.Answer)

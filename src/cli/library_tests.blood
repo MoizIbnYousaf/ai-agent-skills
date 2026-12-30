@@ -59,6 +59,7 @@ test "init-library makes a library and says what comes next" {
         assert text.starts_with("Created library workspace: team\nPath: ~/project/team\n\nNext steps:\n") && text.contains("add frontend-design --area mobile ") && text.contains("gh repo create <owner>/team --private ")
         assert read_out(s, "init-library team")? == "Workspace already initialized at ~/project/team\n"
         let piped = ran(s, "init-library --json", .Program, r#"{"name":"C# Skills","areas":["code"],"collections":[{"id":"first","skills":["x"]}]}"#)?.out.replace(s.root, "~")
+        assert ran(s, "init-library --json --areas mobile -n", .Program, r#"{"name":"two","areas":["code"]}"#)?.out.contains("\"detail\": \"code\"")
         assert piped.contains(r#""config": "~/project/c-skills/.ai-agent-skills/config.json""#) && piped.contains("starts without x")
     }
 }
@@ -96,6 +97,7 @@ test "curate changes only what is said" {
         let dry = data_of(here, "curate log-reader --branch Logs --collection first-week --tags a,b --dry-run")?
         assert dry.starts_with(r#"{"dryRun":true,"actions":[{"type":"update-skill","target":"Update log-reader","detail":"Code / Logs"},{"type":"collection-membership","target":"Add log-reader to collections","detail":"first-week"}],"command":"curate","skill":{"name":"log-reader""#)
         assert dry.ends_with(r#""changes":{"branch":"Logs","tags":"a,b","collectionsAdd":"first-week"}}"#)
+        assert ran(here, "curate --json", .Program, r#"{"name":"log-reader","tags":["a","b"],"labels":"c, d","dryRun":true}"#)?.out.contains("\"tags\": [\n        \"a\",\n        \"b\"\n      ],\n      \"labels\": \"c,d\"")
         assert read_out(here, "curate log-reader --branch Logs --notes")?.starts_with("--notes needs a value.")
         assert data_of(here, "curate log-reader --branch Logs --unfeature --remove-from-collection on-call")? == r#"{"messages":[{"level":"success","message":"Updated log-reader"}]}"#
         let log_reader = skills.catalog.Catalog.load(skills.catalog.Library.bundled(s.library))?.wanted("log-reader")?

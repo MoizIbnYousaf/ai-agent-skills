@@ -29,6 +29,7 @@ test "a part of a name leads to it, and a longer name to the shorter one" {
 }
 
 test "nothing is near what is quite different" {
+    assert did_you_mean("--", ["--installed", "--area"]).is_empty()
     assert near("kubernetes") == "" && near("") == "" && near("x") == ""
     assert suggestion("kubernetes", NAMES.to_vec()).is_none()
     assert suggestion("practices", NAMES.to_vec()) == .Some("Did you mean: best-practices, react-best-practices?")

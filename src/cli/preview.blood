@@ -7,7 +7,7 @@ pub fn Call.preview(call: Call, mut answer: skills.core.Answer) needs { std.sys.
     let page = call.page(PREVIEW_FIELDS.to_vec(), [])?
     let name = call.args.operand()
     let shown = try { call.look_up(name)? } catch { p => {
-        answer.set_data(skills.core.object([("name", skills.core.text(name))]))
+        if p.code == .Skill { answer.set_data(skills.core.object([("name", skills.core.text(name))])) }
         fail p
     } }
     let data = shown.json(name)

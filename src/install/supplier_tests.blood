@@ -23,7 +23,7 @@ test "a skill comes after what it needs, and only once" {
             assert planned(from.items(["release-notes", "plain-words"], true, own)?) == "plain-words $words, $house"
             assert planned(from.items(["release-notes"], false, own)?) == house
             assert planned(from.items(["unlisted"], true, own)?) == "unlisted house ${s.library}/skills/unlisted"
-            assert (try from.items(["release-note"], true, own)) is .Err(p) && p.code == .Skill && (p.hint ?? "").contains("release-notes")
+            assert (try from.items(["release-note"], true, own)) is .Err(p) && p.code == .Error && (p.hint ?? "").contains("release-notes")
             assert (try from.items(["a/b"], true, own)) is .Err(p) && p.message.contains("Invalid skill name")
         }
     }

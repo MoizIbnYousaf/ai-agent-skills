@@ -121,13 +121,15 @@ test "options that say nothing about what was named are refused" {
             ("install", "Please specify a skill name, collection, GitHub repo, or local path.\nUsage:"), ("install plain-words --collection on-call", "Cannot combine --collection with a local catalog skill name.")
             ("install --collection on-call --skill log-reader", "Cannot combine --collection and --skill"), ("install plain-words --skill x", "--skill chooses skills from a source, and none was given.")
             ("install plain-words --ref v1", "--ref chooses a branch or a tag of a source, and none was given."), ("install acme/skills --collection on-call", "acme/skills is no library, so it has no collections.")
-            ("install --collection nope", "Unknown collection \"nope\""), ("install acme/skills --skill nope", "Skill \"nope\" not found in source\n\nAvailable skills:\n  api-review\n  plain-words")
+            ("install --collection nope", "Unknown collection \"nope\""), ("install acme/skills --skill nope", "Skill \"nope\" not found in source\nAvailable skills:\n  api-review\n  plain-words")
             ("install acme/skills --ref nope", "There is no branch or tag \"nope\" in acme/skills."), ("install ./none", "Path not found: ${s.project}/none")
         ] {
             let refused = person(s, line)?
             assert refused.code == 1 && skills.core.clean(refused.err).contains(message)
         }
-        assert skills.core.clean(person(s, "install --collection nope")?.out).contains("Available collections:\n  first-week - First Week\n  on-call - On Call")
+        let there_are = "\nAvailable collections:\n  first-week - First Week\n  on-call - On Call\n"
+        for line in ["install --collection nope", "list --collection nope", "search notes --collection nope"] { assert skills.core.clean(person(s, line)?.out) == there_are }
+        assert person(s, "install --collection business-research")?.out.is_empty()
         assert s.names("home")? == ""
     }
 }

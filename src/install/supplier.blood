@@ -51,7 +51,8 @@ pub fn Supplier.skill(s: Supplier, name: str) -> skills.catalog.Skill needs { st
     let near = skills.core.suggestion(name, [k.name.clone() for k in s.catalog.skills])
     try { skills.core.check_skill_name(name)? } catch { p => fail skills.core.Problem { hint: near, ..p } }
     if skills.core.is_file("${s.catalog.library.root}/skills/$name/SKILL.md") { return skills.catalog.Skill { name: name.clone() } }
-    s.catalog.wanted(name)?
+    // 5.x had no code of its own for this, and programs find the text in `data.messages`.
+    try { s.catalog.wanted(name)? } catch { p => fail skills.core.Problem { code: .Error, ..p } }
 }
 
 /// Where the files of an entry are.

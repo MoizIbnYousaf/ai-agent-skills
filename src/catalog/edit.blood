@@ -109,7 +109,7 @@ priv fn Catalog.collections_to_leave(c: Catalog, ids: Vec<str>) -> Vec<str> fail
     let missing = [id.clone() for id in wanted if !c.collections.any({ k => k.id == id })]
     if !missing.is_empty() {
         let known = [k.id.clone() for k in c.collections]
-        fail skills.core.Problem { code: .Collection, message: "Unknown collection${if missing.len() == 1 { "" } else { "s" }}: ${std.text.join(missing, ", ")}", hint: skills.core.suggestion(missing[0], known) }
+        fail skills.core.Problem { message: "Unknown collection${if missing.len() == 1 { "" } else { "s" }}: ${std.text.join(missing, ", ")}", hint: skills.core.suggestion(missing[0], known) }
     }
     wanted
 }

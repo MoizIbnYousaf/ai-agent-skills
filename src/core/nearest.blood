@@ -24,7 +24,7 @@ priv fn plain_name(s: str) -> str { std.text.lower(s.trim()).replace(" ", "-").r
 /// How far a name is from what was typed. A few wrong letters come first, then names that begin with it, then names that
 /// have it as one of their words or somewhere inside, then names that are a part of it.
 priv fn how_far(typed: str, name: str) -> Option<u64> {
-    if typed.is_empty() || name.is_empty() { return .None }
+    if typed.trim_matches("-").is_empty() || name.is_empty() { return .None }
     let wrong = std.text.damerau_levenshtein(typed, name, typed.len() / 3)
     if wrong.is_some() { return wrong }
     let is_long = typed.len() > 2

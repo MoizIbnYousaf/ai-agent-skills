@@ -29,11 +29,11 @@ pub fn Call.init_library(call: Call, mut answer: skills.core.Answer)
     answer.set_data(skills.core.object(data))
 }
 
-/// The shelves and collections that were asked for, by an option or in the JSON.
+/// The shelves and collections that were asked for. The JSON can say more about a shelf than `--areas`, so it counts first.
 priv fn Call.starter(call: Call) -> skills.library.Starter fails { skills.core.Problem } {
     let areas: Option<std.json.Value> = if call.args.payload is .Some(p) { p.value(["workAreas", "areas"]) } else { .None }
     let collections: Option<std.json.Value> = if call.args.payload is .Some(p) { p.value(["collections"]) } else { .None }
-    if call.args.text(.Areas) is .Some(typed) {
+    if areas.is_none() && call.args.text(.Areas) is .Some(typed) {
         let ids = skills.core.comma_list(typed)
         if ids.is_empty() { fail skills.core.problem("--areas requires at least one non-empty work area id.") }
         areas = .Some(skills.core.texts(ids))

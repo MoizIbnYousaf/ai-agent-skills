@@ -8,6 +8,7 @@ test "names, sources and texts are held to their rules" {
     assert refusal(["catalog", "a/b/../c"]) == "Invalid source: path traversal is not allowed."
     assert refusal(["search", "front\x07end"]) == "Invalid query: control characters are not allowed."
     assert refusal(["install", "pdf", "--skill", "ok,../x"]) == "Invalid skill[1]: path traversal is not allowed."
+    assert refusal(["install", "pdf", "--skill", "ok", "--skill", "../x"]) == "Invalid skill[1]: path traversal is not allowed."
     assert refusal(["pdf", "--skill", "../x"]) == "Invalid skill[0]: path traversal is not allowed."
     assert refusal(["list", "--area", "../x"]) == "Invalid workArea: path traversal is not allowed."
     assert refusal(["curate", "x", "--notes", "Why? 100%2f"]) == ""

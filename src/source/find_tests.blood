@@ -33,7 +33,7 @@ priv fn three_skills(skill: Option<str>) -> Opened {
     Opened { source: Source { place: .GitHub { owner: "o", repo: "r" }, skill: skill.clone() }, root: "/r", path: "/r", skills: all }
 }
 
-priv fn chosen(o: Opened, wanted: Vec<str>) -> str { try { names_in(o.choose(wanted)?) } catch { p => "${p.message}${p.hint ?? ""}" } }
+priv fn chosen(o: Opened, wanted: Vec<str>) -> str { try { names_in(o.choose(wanted)?) } catch { p => "${p.message}\n${p.hint ?? ""}" } }
 
 test "skills are chosen by name, title or folder, each one once" {
     let all = three_skills(.None)

@@ -157,6 +157,8 @@ test "preview shows a file of the library, or what the catalog says" {
         assert draft.out.contains("Safe.\nAlso safe.") && !draft.out.contains("title") && draft.err.contains("was sanitized to remove suspicious instructions.")
         skills.core.remove_file("${s.library}/skills/release-notes/SKILL.md")
         assert document(s, "preview release-notes")?.encode().contains("The files of \\\"release-notes\\\" are missing")
+        s.write("library/skills.json", s.read("library/skills.json")?.replace("skills/release-notes", "../home"))?
+        assert document(s, "preview release-notes")?.encode().contains(r#""data":{"messages":[{"level":"error","message":"The library entry for \"release-notes\" points outside the library"#)
     }
 }
 
