@@ -18,9 +18,10 @@ pub enum Target {
     SearchBox
     ClearSearch
 
-    /// Filters above the list. `MorePills` goes to the next one that has no room.
+    /// Filters above the list. `MorePills` goes to the next one that has no room, and `MoreSets` lists all sets.
     ShelfPill { shelf: Shelf }
     MorePills { next: u64 }
+    MoreSets
     /// A row of the list or of the results on the bookcase, and the box at its start.
     Row { skill: str }
     PickBox { skill: str }
@@ -69,7 +70,7 @@ pub fn Target.skill(t: Target) -> Option<view str> {
     match t {
         .Row { skill } | .PickBox { skill } | .SkillLink { skill } | .Book { skill } => .Some(skill)
         .Nothing | .Title | .Button { .. } | .Hint { .. } | .SearchBox | .ClearSearch | .ShelfPill { .. } | .MorePills { .. }
-        | .Divider | .Bar { .. } | .Page | .SetLink { .. } | .File { .. } | .Folder { .. } | .ShelfName { .. } | .SetPill { .. }
+        | .MoreSets | .Divider | .Bar { .. } | .Page | .SetLink { .. } | .File { .. } | .Folder { .. } | .ShelfName { .. } | .SetPill { .. }
         | .TurnPage { .. } | .Outside | .DialogRow { .. } | .DialogTab { .. } | .DialogHint { .. } | .FormPart { .. }
         | .FormOption { .. } | .HelpRow { .. } => .None
     }

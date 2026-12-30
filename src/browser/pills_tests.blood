@@ -30,8 +30,8 @@ test "pills without room are counted, and the chosen one is always in view" {
 }
 
 test "the count of hidden pills can open something else" {
-    let c = pills_at(40, Pills { more: .Some(.Button { action: .ShowSets }), has_keys: true, ..shelf_pills(0) })
-    assert hit_at(c.hits, 33, 0) is .Some(h) && h.target == .Button { action: .ShowSets }
+    let c = pills_at(40, Pills { more: .Some(.MoreSets), has_keys: true, ..shelf_pills(0) })
+    assert hit_at(c.hits, 33, 0) is .Some(h) && h.target == .MoreSets
     assert terminal.cell_style(c.grid, 1, 0) == c.theme.base.button_on
 }
 

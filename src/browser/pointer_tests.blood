@@ -47,6 +47,15 @@ test "a book is chosen with a click, and read with another one" {
     assert s.mode == .Skill
 }
 
+test "a row under the pointer raises no book after the way back" {
+    let s = list_of([])?
+    let _ = s.frame()
+    s.take(.Mouse { x: 6, y: 9, does: .Move })
+    assert s.pointer.over is .Some(.Row { .. })
+    s.keys("escape")
+    assert s.mode == .Home && s.pointer.over.is_none()
+}
+
 test "a dark book brings the light back" {
     let s = browser([])?
     s.keys("down down down right")
@@ -144,10 +153,13 @@ test "a scroll bar follows the pointer until the button is let go" {
 
 test "the gap between the list and the page is dragged" {
     let s = list_of([])?
-    let width = s.panes().list.w
-    assert s.mouse(.Divider, .Press)
-    s.take(.Mouse { x: s.panes().list.x + width + 5, y: 10, does: .Drag })
-    assert s.panes().list.w == width + 5
+    let list = s.panes().list
+    // It is taken in its second column, and stays in the hand there.
+    s.take(.Mouse { x: list.right() + 1, y: 10, does: .Press })
+    s.take(.Mouse { x: list.right() + 1, y: 12, does: .Drag })
+    assert s.panes().list.w == list.w
+    s.take(.Mouse { x: list.right() + 6, y: 10, does: .Drag })
+    assert s.panes().list.w == list.w + 5
     s.take(.Mouse { x: 0, y: 10, does: .Drag })
     assert s.panes().list.w == 24
 }

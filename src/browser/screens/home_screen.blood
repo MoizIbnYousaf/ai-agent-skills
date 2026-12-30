@@ -46,5 +46,5 @@ priv fn Canvas.sets(mut c: Canvas, r: Rect, s: State) {
         if s.set == .Some(set.id.clone()) { at = choices.len() }
         choices.push(Pill { title: set.title.clone(), count: .Some(set.skills.len()), target: .SetPill { id: .Some(set.id.clone()) } })
     }
-    c.pills(r, Pills { choices, at, has_keys: s.home.stop == .Sets, more: .Some(.Button { action: .ShowSets }) }, c.theme.base)
+    c.pills(r, Pills { choices, at, has_keys: s.home.stop == .Sets, more: .Some(.MoreSets) }, c.theme.base)
 }

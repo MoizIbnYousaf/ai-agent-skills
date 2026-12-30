@@ -30,8 +30,10 @@ pub fn Scroll.fit(mut s: Scroll, rows: i64, total: i64) {
     s.go(s.at)
 }
 
-/// Moves just enough to have row `row` in view, with some rows around it.
+/// Moves just enough to have row `row` in view, with some rows around it. A place that was never drawn has no height
+/// yet, and stays at its top until it has one.
 pub fn Scroll.show(mut s: Scroll, row: i64) {
+    if s.rows == 0 { return }
     let around = most(0, least(CONTEXT, (s.rows - 1) / 2))
     s.go(most(row - s.rows + 1 + around, least(s.at, row - around)))
 }

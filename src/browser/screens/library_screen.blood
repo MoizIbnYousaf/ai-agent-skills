@@ -35,7 +35,7 @@ priv fn Canvas.shelves(mut c: Canvas, r: Rect, s: State) {
 /// The space between the list and the page. It shows a line while the pointer is on it.
 priv fn Canvas.divider(mut c: Canvas, list: Rect, s: State) {
     let r = Rect { x: list.right(), w: PANE_GAP, ..list }
-    let is_held = c.over == .Some(.Divider) || s.pointer.drag == .Some(.Divider)
+    let is_held = c.over == .Some(.Divider) || s.pointer.drag is .Some(.Divider { .. })
     let middle = r.h / 2
     for y in 0..r.h {
         if is_held { let _ = c.text(r.row(y).after(1), "┃", c.theme.base.accent) }

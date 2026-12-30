@@ -79,6 +79,8 @@ pub fn State.go_home(mut s: State) {
     if name is .Some(on) { let _ = s.choose_skill(on) }
     s.home.book = name
     s.home.stop = .Books
+    // What the pointer was over in the list is not under it here.
+    s.pointer.over = .None
     if !s.library.skills.is_empty() { s.mode = .Home }
 }
 

@@ -27,6 +27,14 @@ test "the chosen row comes into view with two rows around it" {
     assert s.at == 0
 }
 
+test "a list that opens for the first time begins at its top when the chosen row fits" {
+    let s = Scroll {}
+    s.fit(0, 40)
+    s.show(6)
+    s.settle(18, 40, 6)
+    assert s.at == 0
+}
+
 test "a place of one or two rows still shows the chosen one" {
     for rows in 1i64..=2 {
         let s = Scroll { rows, total: 9 }

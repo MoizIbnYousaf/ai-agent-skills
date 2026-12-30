@@ -60,8 +60,8 @@ priv fn State.click_in_dialog(mut s: State, target: Target, x: i64, y: i64) {
             s.go_to_part(part)
             if s.form_on() is .Some(form) { s.take_option(form, option) }
         }
-        .Nothing | .Title | .Button { .. } | .Hint { .. } | .SearchBox | .ClearSearch | .ShelfPill { .. } | .MorePills { .. } | .Row { .. }
-        | .PickBox { .. } | .Divider | .Bar { .. } | .Page | .SkillLink { .. } | .SetLink { .. } | .File { .. } | .Folder { .. }
+        .Nothing | .Title | .Button { .. } | .Hint { .. } | .SearchBox | .ClearSearch | .ShelfPill { .. } | .MorePills { .. } | .MoreSets
+        | .Row { .. } | .PickBox { .. } | .Divider | .Bar { .. } | .Page | .SkillLink { .. } | .SetLink { .. } | .File { .. } | .Folder { .. }
         | .ShelfName { .. } | .Book { .. } | .SetPill { .. } | .TurnPage { .. } | .HelpRow { .. } => ()
     }
 }
@@ -82,6 +82,7 @@ pub fn State.click_on(mut s: State, target: Target) {
         .ClearSearch => s.set_filter(Filter { query: "", ..s.filter() })
         .ShelfPill { shelf } => s.set_filter(Filter { shelf: shelf.clone(), ..s.filter() })
         .MorePills { next } => if s.found.shelves.get_view(next) is .Some(pill) { s.set_filter(Filter { shelf: pill.shelf.clone(), ..s.filter() }) }
+        .MoreSets => s.act(.ShowSets)
         .Row { skill } => s.click_row(skill)
         .PickBox { skill } => s.toggle_pick(skill)
         .Page => if s.mode != .Skill { s.act(.Open) }
@@ -197,7 +198,7 @@ priv fn State.scroll_pane(mut s: State, pane: Pane, step: i64) {
 
 /// Whether a drag begins at this place. A bar jumps to the pointer at once.
 priv fn State.start_drag(mut s: State, target: Target, area: Rect, x: i64, y: i64) -> bool {
-    if target == .Divider { s.pointer.drag = .Some(.Divider) }
+    if target == .Divider { s.pointer.drag = .Some(.Divider { grab: x - s.panes().list.right() }) }
     if target is .Bar { pane } {
         let drag: Drag = .Bar { pane, area, grab: s.scroll_of(pane).grab(y - area.y) }
         s.pointer.drag = .Some(drag)
@@ -213,7 +214,7 @@ priv fn State.drag_to(mut s: State, drag: Drag, x: i64, y: i64) {
             scroll.drag(y - area.y, grab)
             s.set_scroll(pane, scroll)
         }
-        .Divider => s.resize_list(x - s.panes().list.x)
+        .Divider { grab } => s.resize_list(x - grab - s.panes().list.x)
     }
 }
 

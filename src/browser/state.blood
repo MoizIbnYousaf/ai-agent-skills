@@ -169,7 +169,7 @@ pub struct Pointer {
 }
 
 @derive(Copy, Eq, Show)
-pub enum Drag { Bar { pane: Pane, area: Rect, grab: i64 }, Divider }
+pub enum Drag { Bar { pane: Pane, area: Rect, grab: i64 }, Divider { grab: i64 } }
 
 pub struct Moves {
     /// The books come in when the browser opens.
