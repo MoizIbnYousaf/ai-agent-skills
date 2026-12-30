@@ -71,7 +71,7 @@ priv fn entry_mistakes(c: Catalog, entry: std.json.Value, s: Skill) -> Findings 
     let words: Vec<(str, bool)> = [("category", s.category.is_some()), ("origin", Origin.named(word(entry, "origin")).is_some()), ("trust", Trust.named(word(entry, "trust")).is_some()), ("syncMode", SyncMode.named(word(entry, "syncMode")).is_some())]
     for (key, is_known) in words { if !is_known && !word(entry, key).is_empty() { f.errors.push("Invalid $key \"${word(entry, key)}\" for $name") } }
     if !s.shelf.is_empty() && !c.has_shelf(s.shelf) { f.errors.push("Invalid workArea \"${s.shelf}\" for $name") }
-    if !s.name.is_empty() && !is_skill_name(s.name) { f.errors.push("Invalid name format: ${s.name}") }
+    if !s.name.is_empty() && !skills.core.has_plain_letters(s.name) { f.errors.push("Invalid name format: ${s.name}") }
     if !s.source_url.is_empty() && !s.source_url.starts_with(GITHUB) { f.errors.push("Invalid sourceUrl for $name") }
     if s.tier == .Upstream && s.source_url.is_empty() { f.errors.push("Upstream skill \"$name\" missing sourceUrl") }
     if s.tier == .Upstream && s.install_source.is_empty() { f.errors.push("Upstream skill \"$name\" missing installSource") }
@@ -94,13 +94,6 @@ priv fn is_wrong(entry: std.json.Value, key: str, is_right: std.json.Value -> bo
         .Some(v) => !(v is .Null) && !is_right(v)
         .None => false
     }
-}
-
-/// Lowercase letters, digits and hyphens, with a letter or a digit at both ends.
-priv fn is_skill_name(name: str) -> bool {
-    if name.starts_with("-") || name.ends_with("-") { return false }
-    for b in std.bytes.of_str(name) { if !std.text.is_ascii_lower(b) && !std.text.is_ascii_digit(b) && b != '-' { return false } }
-    !name.is_empty()
 }
 
 /// The first name that is there twice.

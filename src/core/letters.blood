@@ -1,0 +1,56 @@
+/// Letters: how names are sorted, and how a name becomes that of a folder.
+namespace skills.core
+
+/// The order of `localeCompare`, in which the documents and lists of 5.x are sorted: marks, digits, then letters without
+/// regard to accents and capitals. These decide only between words that are otherwise the same.
+pub fn collate(a: str, b: str) -> Ordering {
+    let (x, y) = (a.chars(), b.chars())
+    let accents = Ordering.Equal
+    let capitals = Ordering.Equal
+    loop {
+        let (left, right) = (x.next(), y.next())
+        let .Some(l) = left else { return if right.is_some() { .Less } else if accents != .Equal { accents } else { capitals } }
+        let .Some(r) = right else { return .Greater }
+        let (p, q) = (letter(l), letter(r))
+        if p.rank != q.rank { return p.rank.cmp(q.rank) }
+        if accents == .Equal { accents = p.accent.cmp(q.accent) }
+        if capitals == .Equal { capitals = p.capital.cmp(q.capital) }
+    }
+}
+
+@derive(Copy)
+priv struct Letter { rank: u32, accent: u32, capital: u32 }
+
+const MARKS_IN_ORDER: str = " _-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$0123456789"
+
+/// The letters U+00C0 to U+017F without their accents.
+const BARE_LETTERS: str = "AAAAAAACEEEEIIIIDNOOOOO*OUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuytyAaAaAaCcCcCcCcDdDdEeEeEeEeEeGgGgGgGgHhHhIiIiIiIiIiIiJjKkkLlLlLlLlLlNnNnNnnNnOoOoOoOoRrRrRrSsSsSsSsTtTtTtUuUuUuUuUuUuWwYyYZzZzZzs"
+
+priv fn letter(c: u32) -> Letter {
+    let bare = bare_letter(c)
+    let accent = if bare == c { 0 } else { c }
+    if bare >= 'a' && bare <= 'z' { return Letter { rank: 100 + bare - 'a', accent, capital: 0 } }
+    if bare >= 'A' && bare <= 'Z' { return Letter { rank: 100 + bare - 'A', accent, capital: 1 } }
+    for i in 0..MARKS_IN_ORDER.len() { if MARKS_IN_ORDER.byte(i).to_u32() == bare { return Letter { rank: 1 + i.to_u32(), accent, capital: 0 } } }
+    Letter { rank: 1000 + bare, accent, capital: 0 }
+}
+
+priv fn bare_letter(c: u32) -> u32 { if c >= 0xC0 && c < 0x180 { BARE_LETTERS.byte((c - 0xC0).to_u64()).to_u32() } else { c } }
+
+/// `C# Skills` as `c-skills`, which can be the name of a folder everywhere. Accents go, and so does what has no Latin
+/// letters: of `日本` nothing is left.
+pub fn slug(text: str) -> str {
+    let bare = ""
+    // Files on a Mac are named with the accent as a character of its own.
+    for c in text.chars() { if c < 0x300 || c >= 0x370 { bare.push(std.text.from_scalar(bare_letter(c))) } }
+    folder_name(bare)
+}
+
+/// The same for a text whose letters with accents count as marks.
+pub fn folder_name(text: str) -> str {
+    let out = ""
+    for b in std.bytes.of_str(std.text.ascii_lower_str(text)) {
+        if std.text.is_ascii_alnum(b) { out.push(std.text.from_scalar(b.to_u32())) } else if !out.is_empty() && !out.ends_with("-") { out.push("-") }
+    }
+    out.strip_suffix("-") ?? out.clone()
+}

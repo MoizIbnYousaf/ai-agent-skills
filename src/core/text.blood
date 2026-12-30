@@ -1,4 +1,4 @@
-/// Texts as a person sees them: how wide they are, where they break, how they sort and read.
+/// Texts as a person sees them: how wide they are, where they break and how they read.
 namespace skills.core
 
 /// How many cells of a terminal `s` takes. Styles take none.
@@ -109,6 +109,12 @@ pub fn count(n: u64, one: str) -> str { count_of(n, one, "${one}s") }
 /// `1 copy`, `2 copies`, for a word whose plural is not an s away.
 pub fn count_of(n: u64, one: str, many: str) -> str { "$n ${if n == 1 { one } else { many }}" }
 
+/// `1.5`, for 1536 when a `unit` is 1024.
+pub fn in_units(n: u64, unit: u64) -> str {
+    let tenths = (n * 10 + unit / 2) / unit
+    "${tenths / 10}.${tenths % 10}"
+}
+
 /// `a`, `a and b`, `a, b, and c`.
 pub fn listed(items: Vec<str>) -> str {
     let n = items.len()
@@ -120,15 +126,18 @@ pub fn listed(items: Vec<str>) -> str {
     }
 }
 
-/// The parts of a value such as `a, b,,c`: trimmed, without empty and repeated ones.
-pub fn comma_list(value: str) -> Vec<str> {
+/// The items without spaces around them, without empty and repeated ones.
+pub fn tidy(items: Vec<str>) -> Vec<str> {
     let out: Vec<str> = []
-    for part in value.split(",") {
-        let item = part.trim()
-        if !item.is_empty() && !out.contains(item) { out.push(item) }
+    for item in items {
+        let plain = item.trim()
+        if !plain.is_empty() && !out.contains(plain) { out.push(plain) }
     }
     out
 }
+
+/// The parts of a value such as `a, b,,c`.
+pub fn comma_list(value: str) -> Vec<str> { tidy(value.split(",")) }
 
 /// The same for words that hold no space. PowerShell takes `a,b` for a list, and what it gives a program is `a b`.
 pub fn word_list(value: str) -> Vec<str> { comma_list(value.replace(" ", ",")) }
@@ -140,56 +149,8 @@ pub fn clean(s: str) -> str { unstyled(terminal.sanitize(s)) }
 /// `clean`, in one line and with single spaces.
 pub fn clean_line(s: str) -> str { std.text.join([w.clone() for w in clean(s).replace("\n", " ").split(" ") if !w.is_empty()], " ") }
 
-// Sorting
-
-/// The order of `localeCompare`, in which the documents and lists of 5.x are sorted: marks, digits, then letters without
-/// regard to accents and capitals. These decide only between words that are otherwise the same.
-pub fn collate(a: str, b: str) -> Ordering {
-    let (x, y) = (a.chars(), b.chars())
-    let accents = Ordering.Equal
-    let capitals = Ordering.Equal
-    loop {
-        let (left, right) = (x.next(), y.next())
-        let .Some(l) = left else { return if right.is_some() { .Less } else if accents != .Equal { accents } else { capitals } }
-        let .Some(r) = right else { return .Greater }
-        let (p, q) = (letter(l), letter(r))
-        if p.rank != q.rank { return p.rank.cmp(q.rank) }
-        if accents == .Equal { accents = p.accent.cmp(q.accent) }
-        if capitals == .Equal { capitals = p.capital.cmp(q.capital) }
-    }
-}
-
-@derive(Copy)
-priv struct Letter { rank: u32, accent: u32, capital: u32 }
-
-const MARKS_IN_ORDER: str = " _-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$0123456789"
-
-/// The letters U+00C0 to U+017F without their accents.
-const BARE_LETTERS: str = "AAAAAAACEEEEIIIIDNOOOOO*OUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuytyAaAaAaCcCcCcCcDdDdEeEeEeEeEeGgGgGgGgHhHhIiIiIiIiIiIiJjKkkLlLlLlLlLlNnNnNnnNnOoOoOoOoRrRrRrSsSsSsSsTtTtTtUuUuUuUuUuUuWwYyYZzZzZzs"
-
-priv fn letter(c: u32) -> Letter {
-    let bare = bare_letter(c)
-    let accent = if bare == c { 0 } else { c }
-    if bare >= 'a' && bare <= 'z' { return Letter { rank: 100 + bare - 'a', accent, capital: 0 } }
-    if bare >= 'A' && bare <= 'Z' { return Letter { rank: 100 + bare - 'A', accent, capital: 1 } }
-    for i in 0..MARKS_IN_ORDER.len() { if MARKS_IN_ORDER.byte(i).to_u32() == bare { return Letter { rank: 1 + i.to_u32(), accent, capital: 0 } } }
-    Letter { rank: 1000 + bare, accent, capital: 0 }
-}
-
-priv fn bare_letter(c: u32) -> u32 { if c >= 0xC0 && c < 0x180 { BARE_LETTERS.byte((c - 0xC0).to_u64()).to_u32() } else { c } }
-
-/// `C# Skills` as `c-skills`, which can be the name of a folder everywhere. Accents go, and so does what has no Latin
-/// letters: of `日本` nothing is left.
-pub fn slug(text: str) -> str {
-    let out = ""
-    for c in text.chars() {
-        // Files on a Mac are named with the accent as a character of its own.
-        if c >= 0x300 && c < 0x370 { continue }
-        let word = std.text.ascii_lower_str(std.text.from_scalar(bare_letter(c)))
-        if std.text.is_ascii_alnum(word.byte(0)) { out.push(word) } else if !out.is_empty() && !out.ends_with("-") { out.push("-") }
-    }
-    out.strip_suffix("-") ?? out.clone()
-}
+/// What to type in place of a word that is none of `words`.
+pub fn expected(words: Vec<str>) -> str { "Expected one of: ${std.text.join(words, ", ")}" }
 
 /// Whether `s` is one of `all`, letter for letter.
 pub fn is_one_of(s: str, all: [str]) -> bool {

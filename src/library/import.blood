@@ -73,7 +73,7 @@ priv fn placed_entry(skill: Importable, place: Place, from: CameFrom, path: str,
     if !place.is_sure { labels.push(skills.catalog.NEEDS_CURATION.clone()) }
     skills.catalog.Skill {
         shelf: place.shelf.clone(), branch: place.branch.clone(), why_here: place.why_here.clone(), labels
-        tags: skills.catalog.tidy(skill.front.texts("tags")), notes: if place.is_sure { note.clone() } else { "$note Needs work area review." }
+        tags: skills.core.tidy(skill.front.texts("tags")), notes: if place.is_sure { note.clone() } else { "$note Needs work area review." }
         ..skills.catalog.Skill.kept_copy(skill.name, skill.front.for_catalog(), from.source, from.page, path)
     }
 }

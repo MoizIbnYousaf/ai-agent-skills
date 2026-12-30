@@ -53,7 +53,7 @@ priv fn tell_left_out(title: str, all: Vec<skills.library.LeftOut>, mut answer: 
 }
 
 /// The shelves that got something, each one once.
-priv fn shelves_of(done: skills.library.Import) -> Vec<str> { skills.catalog.tidy([s.entry.shelf.clone() for s in done.skills]) }
+priv fn shelves_of(done: skills.library.Import) -> Vec<str> { skills.core.tidy([s.entry.shelf.clone() for s in done.skills]) }
 
 priv fn next_steps(shelves: Vec<str>, waiting: Vec<str>) -> str {
     let lines: Vec<str> = ["\n${skills.core.bold("Next steps")}"]

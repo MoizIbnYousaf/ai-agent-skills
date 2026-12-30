@@ -5,7 +5,7 @@ const LONGEST_ADDRESS: u64 = 2048
 
 /// Whether git can be given `address`: `https://host/repo`, also with `http`, `ssh`, `git` and `file`, or `git@host:repo`.
 pub fn is_git_address(address: str) -> bool {
-    if address.len() > LONGEST_ADDRESS || has_control(address) || has_any(address, " `$\\\"<>|^{}?#") { return false }
+    if address.len() > LONGEST_ADDRESS || skills.core.has_control(address) || has_any(address, " `$\\\"<>|^{}?#") { return false }
     if address.contains("://") {
         for scheme in ["https://", "http://", "ssh://", "git://", "file://"] {
             if address.len() > scheme.len() && std.text.ascii_lower_str(address).starts_with(scheme) { return true }
@@ -19,7 +19,7 @@ pub fn is_git_address(address: str) -> bool {
 
 /// Whether git allows the name for a branch or a tag.
 pub fn is_ref(name: str) -> bool {
-    !name.is_empty() && !name.starts_with("-") && !name.starts_with("/") && !name.ends_with("/") && !name.contains("..") && !has_control(name) && !has_any(name, " ~^:?*[\\")
+    !name.is_empty() && !name.starts_with("-") && !name.starts_with("/") && !name.ends_with("/") && !name.contains("..") && !skills.core.has_control(name) && !has_any(name, " ~^:?*[\\")
 }
 
 /// Whether `s` has only letters, digits and `marks`, and is no `.` or `..`.
@@ -30,11 +30,6 @@ priv fn is_word(s: str, marks: str) -> bool {
 
 priv fn has_any(s: str, marks: str) -> bool {
     for c in s.chars() { if marks.contains(std.text.from_scalar(c)) { return true } }
-    false
-}
-
-priv fn has_control(s: str) -> bool {
-    for b in std.bytes.of_str(s) { if b < 0x20 || b == 0x7f { return true } }
     false
 }
 

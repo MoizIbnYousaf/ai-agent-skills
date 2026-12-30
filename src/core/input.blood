@@ -13,13 +13,18 @@ pub enum Input {
 
 /// Refuses what has no place in `value`. `field` is how the message calls it.
 pub fn check_input(value: str, field: str, input: Input) fails { Problem } {
-    for b in std.bytes.of_str(value) { if b < 0x20 || b == 0x7f { fail bad_input(field, "control characters are not allowed") } }
+    if has_control(value) { fail bad_input(field, "control characters are not allowed") }
     match input {
         .Text => return
         .Name => check_segments(value, field)?
         // Whoever types the path to a folder may lead anywhere with it.
         .Source => if !is_path(value.trim()) { check_segments(without_branch(value), field)? }
     }
+}
+
+pub fn has_control(s: str) -> bool {
+    for b in std.bytes.of_str(s) { if b < 0x20 || b == 0x7f { return true } }
+    false
 }
 
 priv fn check_segments(value: str, field: str) fails { Problem } {
@@ -50,8 +55,13 @@ priv fn without_branch(source: str) -> str {
 pub fn check_skill_name(name: str) fails { Problem } {
     if name.is_empty() { fail problem("Skill name is required") }
     if name.contains("..") || name.contains("/") || name.contains("\\") { fail problem("Invalid skill name: \"$name\" contains path characters") }
-    let is_plain = !name.starts_with("-") && !name.ends_with("-")
-    for c in name.chars() { if !(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9') && c != '-' { is_plain = false } }
-    if !is_plain { fail problem("Invalid skill name: \"$name\" must be lowercase alphanumeric with hyphens") }
+    if !has_plain_letters(name) { fail problem("Invalid skill name: \"$name\" must be lowercase alphanumeric with hyphens") }
     if name.len() > 64 { fail problem("Skill name too long: ${name.len()} > 64 characters") }
+}
+
+/// Lowercase letters, digits and hyphens, with a letter or a digit at both ends.
+pub fn has_plain_letters(name: str) -> bool {
+    if name.is_empty() || name.starts_with("-") || name.ends_with("-") { return false }
+    for b in std.bytes.of_str(name) { if !std.text.is_ascii_lower(b) && !std.text.is_ascii_digit(b) && b != '-' { return false } }
+    true
 }

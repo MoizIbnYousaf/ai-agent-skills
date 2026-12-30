@@ -55,8 +55,7 @@ priv fn Search.is_skill(s: Search, folder: str) -> bool needs { std.sys.Fs } {
 /// The folders in `folder` by name, without links and without those that never hold skills of their own. What cannot be
 /// read holds none.
 priv fn Search.folders_in(s: Search, folder: str) -> Vec<str> needs { std.sys.Fs } {
-    let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(std.path.join(s.root, folder)) ?? []
-    [inside(folder, e.name) for e in entries if e.kind == .Dir && !skills.core.is_one_of(e.name, [".git", "node_modules", "dist", "build", "__pycache__"])]
+    [inside(folder, e.name) for e in skills.core.entries_in(std.path.join(s.root, folder)) if e.kind == .Dir && !skills.core.is_one_of(e.name, [".git", "node_modules", "dist", "build", "__pycache__"])]
 }
 
 /// Skills do not hold other skills, so the search stops at each one.
@@ -72,19 +71,11 @@ priv fn Search.read(s: Search, folder: str) -> FoundSkill needs { std.sys.Fs } {
     let text = try { std.sys.Fs.read_regular_bounded(std.path.join(path, "SKILL.md"), skills.core.SKILL_LIMIT)? } catch { std.sys.IoError { .. } => std.bytes.Bytes.new() }
     let front = FrontMatter.parse(std.text.from_utf8_lossy(text.view_of()))
     let (title, description) = match front { .Some(f) => (f.text("name") ?? "", f.text("description") ?? ""), .None => ("", "") }
-    let slug = folder_name(title)
+    // `My Skill` becomes `my-skill`, the form that agents expect.
+    let slug = skills.core.folder_name(title)
     let name = if slug.is_empty() { undotted(std.path.file_name(path) ?? "") } else { slug }
     FoundSkill { name, title, description, folder: folder.clone(), path, front }
 }
 
 /// Names that start with a dot are for this program: `.pdf.old-7` is a `pdf` that stepped aside, and comes back.
 priv fn undotted(name: str) -> str { if name.starts_with(".") { undotted(name[1..].clone()) } else { name.clone() } }
-
-/// `My Skill` becomes `my-skill`, the form that agents expect.
-priv fn folder_name(title: str) -> str {
-    let out = ""
-    for b in std.bytes.of_str(std.text.ascii_lower_str(title)) {
-        if std.text.is_ascii_alnum(b) { out.push(std.text.from_scalar(b.to_u32())) } else if !out.is_empty() && !out.ends_with("-") { out.push("-") }
-    }
-    out.strip_suffix("-") ?? out.clone()
-}

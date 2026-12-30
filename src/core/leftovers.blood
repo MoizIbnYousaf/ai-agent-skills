@@ -25,9 +25,8 @@ priv struct Half { path: str, name: str, is_old: bool, pid: u64 }
 /// Those of programs that are gone. This program may be doing two things at once, so its own are not among them.
 priv fn dead_halves(folder: str) -> Vec<Half> needs { std.sys.Fs, std.sys.Process } {
     let own = std.sys.Process.pid().to_u64()
-    let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(folder) ?? []
     let out: Vec<Half> = []
-    for entry in entries {
+    for entry in entries_in(folder) {
         if half_of(folder, entry.name) is .Some(half) && half.pid != own && !is_running(half.pid) { out.push(half.clone()) }
     }
     out

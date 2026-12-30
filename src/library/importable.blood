@@ -59,8 +59,7 @@ priv fn skill_folders(root: str) -> Vec<str> needs { std.sys.Fs } {
 
 /// The visible folders in `folder` by name. One that is missing or cannot be read has none.
 priv fn folders_in(folder: str) -> Vec<str> needs { std.sys.Fs } {
-    let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(folder) ?? []
-    [e.name.clone() for e in entries if e.kind == .Dir && !e.name.starts_with(".")]
+    [e.name.clone() for e in skills.core.entries_in(folder) if e.kind == .Dir && !e.name.starts_with(".")]
 }
 
 /// The skill in `folder`, or what keeps it from being one.

@@ -46,15 +46,9 @@ pub fn FileText.read(folder: str, name: str) -> FileText needs { std.sys.Fs } fa
     }
     if !skills.core.is_below(path, folder) { fail unreadable("It is a link to a place outside the skill.") }
     if found.kind != .File { fail unreadable("It is not a file.") }
-    if found.len > FILE_LIMIT { fail unreadable("It is too large to show here: ${megabytes(found.len)} MB.") }
+    if found.len > FILE_LIMIT { fail unreadable("It is too large to show here: ${skills.core.in_units(found.len, 1_000_000)} MB.") }
     let bytes = std.sys.Fs.read(path) catch { e => fail skills.core.file_problem("read", path, e.kind) }
     FileText.of(std.text.from_utf8_lossy(bytes.view_of()), name)?
-}
-
-/// `1.2` for 1,234,567 bytes.
-priv fn megabytes(bytes: u64) -> str {
-    let tenths = (bytes + 50_000) / 100_000
-    "${tenths / 10}.${tenths % 10}"
 }
 
 priv fn unreadable(message: str) -> skills.core.Problem { skills.core.Problem { code: .Skill, message: message.clone() } }

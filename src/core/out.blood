@@ -11,7 +11,7 @@ pub fn Format.usual() -> Format needs { std.sys.Stdio } { if std.sys.Stdio.is_tt
 pub fn Format.named(name: str) -> Format fails { Problem } {
     if name == "text" { return .Text }
     if name == "json" { return .Json }
-    fail problem("Invalid format \"$name\". Expected one of: text, json")
+    fail problem("Invalid format \"$name\". ${expected(["text", "json"])}")
 }
 
 /// Prints `a`: a program gets all of it on standard output, a person gets problems and warnings on standard error.

@@ -57,7 +57,7 @@ pub fn Skill.read(entry: std.json.Value) -> Skill {
         install_source: if install_source.is_empty() && tier == .Upstream { source.clone() } else { install_source }
         source_url: word(entry, "sourceUrl")
         path: skills.core.text_at(entry, "path") ?? (if tier == .House { "skills/$name" } else { "" })
-        depends_on: tidy(skills.core.texts_at(entry, "requires"))
+        depends_on: skills.core.tidy(skills.core.texts_at(entry, "requires"))
         tags: skills.core.texts_at(entry, "tags")
         labels: skills.core.texts_at(entry, "labels")
         trust: Trust.named(word(entry, "trust")) ?? (if is_verified { .Verified } else if featured { .Reviewed } else { .Listed })
@@ -81,16 +81,6 @@ priv fn usual_sync(origin: Origin) -> SyncMode {
         .Adapted => .Adapted
         .Curated => .Snapshot
     }
-}
-
-/// The items without spaces around them, without empty and repeated ones.
-pub fn tidy(items: Vec<str>) -> Vec<str> {
-    let out: Vec<str> = []
-    for item in items {
-        let plain = item.trim()
-        if !plain.is_empty() && !out.contains(plain) { out.push(plain) }
-    }
-    out
 }
 
 pub fn Skill.is_verified(s: Skill) -> bool { s.trust == .Verified }

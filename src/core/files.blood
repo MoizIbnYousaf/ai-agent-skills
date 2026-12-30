@@ -14,6 +14,9 @@ pub fn entry_at(path: str) -> Option<std.sys.FileKind> needs { std.sys.Fs } {
     try { .Some(std.sys.Fs.lstat(path)?.kind) } catch { std.sys.IoError { .. } => .None }
 }
 
+/// What is in `folder`, by name. One that is missing or cannot be read has nothing.
+pub fn entries_in(folder: str) -> Vec<std.sys.DirEntry> needs { std.sys.Fs } { std.sys.Fs.list(folder) ?? [] }
+
 /// More than a skill may have, so that a check can read a SKILL.md that is too large, and say so.
 const TEXT_LIMIT: u64 = 512 * 1024 * 1024
 

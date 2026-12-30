@@ -4,7 +4,7 @@ namespace skills.cli
 pub fn Call.uninstall(call: Call, mut answer: skills.core.Answer) needs { std.sys.Env, std.sys.Fs, skills.core.Here, skills.core.Progress, Person } fails { skills.core.Problem } {
     let chosen: Vec<skills.install.InstalledCopy> = []
     let from: Vec<str> = []
-    for word in skills.catalog.tidy(call.args.words) {
+    for word in skills.core.tidy(call.args.words) {
         match skills.source.Source.parse(word) {
             .Some(source) if !(source.place is .Folder { .. }) => {
                 for c in call.installed_from(source, mut answer)? { chosen.push(c.clone()) }

@@ -15,7 +15,7 @@ pub fn Arguments.check(a: Arguments) fails { skills.core.Problem } {
         } else { skills.core.check_input(g.value, field, info.input)? }
         let choices = g.flag.choices()
         if !choices.is_empty() && !g.value.is_empty() && !choices.any({ word => std.text.eq_fold(word, g.value) }) {
-            fail skills.core.Problem { message: "Invalid $field \"${g.value}\". Expected one of: ${std.text.join(choices, ", ")}" }
+            fail skills.core.Problem { message: "Invalid $field \"${g.value}\". ${skills.core.expected(choices)}" }
         }
     }
     let .Some(operand) = a.meant().info().operand else { return }

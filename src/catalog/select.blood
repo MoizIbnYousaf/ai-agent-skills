@@ -24,12 +24,12 @@ pub fn Catalog.select(c: Catalog, f: Filter) -> Selection fails { skills.core.Pr
     let all = match found { .Some(k) => c.skills_in(k.collection), .None => c.by_curation(c.skills) }
     if f.category is .Some(name) {
         let word = std.text.lower(name)
-        let .Some(category) = Category.named(word) else { fail unknown("category", name, [k.name() for k in Category.all()], .InvalidInput, "Expected one of: ${std.text.join([k.name() for k in Category.all()], ", ")}.") }
+        let .Some(category) = Category.named(word) else { fail unknown("category", name, [k.name() for k in Category.all()], .InvalidInput, "${skills.core.expected([k.name() for k in Category.all()])}.") }
         all = all.filter { s => s.category == .Some(category) }
     }
     if f.shelf is .Some(id) {
         let ids = c.shelf_ids().filter { known => !known.is_empty() }
-        if !ids.any({ known => std.text.eq_fold(known, id) }) { fail unknown("work area", id, ids, .InvalidInput, "Expected one of: ${std.text.join(ids, ", ")}.") }
+        if !ids.any({ known => std.text.eq_fold(known, id) }) { fail unknown("work area", id, ids, .InvalidInput, "${skills.core.expected(ids)}.") }
         all = all.filter { s => std.text.eq_fold(s.shelf, id) }
     }
     if !f.tags.is_empty() { all = all.filter { s => s.tags.any({ tag => f.tags.any({ wanted => std.text.eq_fold(wanted, tag) }) }) } }

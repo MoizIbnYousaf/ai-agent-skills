@@ -15,8 +15,7 @@ priv struct Socket { path: str, pid: u64 }
 /// The one that was opened last comes first.
 priv fn sockets_in(folder: str) -> Vec<Socket> needs { std.sys.Fs } {
     let found: Vec<(i64, Socket)> = []
-    let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(folder) ?? []
-    for entry in entries {
+    for entry in skills.core.entries_in(folder) {
         if !entry.name.ends_with(ENDING) { continue }
         let pid: Option<u64> = try std.num.parse_u64(entry.name[..(entry.name.len() - ENDING.len())])
         let path = std.path.join(folder, entry.name)

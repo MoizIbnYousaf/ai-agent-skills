@@ -36,7 +36,7 @@ pub fn State.update_all(mut s: State) {
         if s.comparison.copies.is_some() { s.say_compared() } else { s.show_installed() }
         return
     }
-    s.start_job(.Update { skills: skills.catalog.tidy([c.skill.clone() for c in changed]) }, [sync_step(c.skill, c.place) for c in changed])
+    s.start_job(.Update { skills: skills.core.tidy([c.skill.clone() for c in changed]) }, [sync_step(c.skill, c.place) for c in changed])
 }
 
 pub fn State.remove(mut s: State, copy: InstalledCopy) {

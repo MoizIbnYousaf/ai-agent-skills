@@ -32,10 +32,7 @@ pub fn Catalog.check(c: Catalog, read_front: str -> Option<Front>) -> Findings n
 
 /// The folders in `folder` by name. Hidden ones are not skills.
 priv fn folders_in(folder: str) -> Vec<str> needs { std.sys.Fs } {
-    let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(folder) ?? []
-    let names = [e.name.clone() for e in entries if !e.name.starts_with(".") && skills.core.is_folder("$folder/${e.name}")]
-    names.sort()
-    names
+    [e.name.clone() for e in skills.core.entries_in(folder) if !e.name.starts_with(".") && skills.core.is_folder("$folder/${e.name}")]
 }
 
 /// The program and its catalog are published together, so they have one version. Files that a package leaves out say nothing.

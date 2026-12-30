@@ -45,7 +45,7 @@ priv fn read_collections(asked: std.json.Value) -> Vec<skills.catalog.Collection
         if out.any({ c => c.id == id }) { continue }
         out.push(skills.catalog.Collection {
             title: text_or(item, "title", skills.catalog.title_of(id)), description: text_or(item, "description", "")
-            skills: skills.catalog.tidy(skills.core.texts_at(item, "skills")), id
+            skills: skills.core.tidy(skills.core.texts_at(item, "skills")), id
         })
     }
     out

@@ -23,7 +23,7 @@ priv fn State.books_up(s: State) -> Vec<str> {
     let out: Vec<str> = []
     if s.home.stop == .Books && s.skill_on() is .Some(skill) { out.push(skill.name.clone()) }
     if s.pointer.over is .Some(target) && target.skill() is .Some(name) { out.push(name.to_owned()) }
-    skills.catalog.tidy(out)
+    skills.core.tidy(out)
 }
 
 /// Sends everything that has another place now on its way.

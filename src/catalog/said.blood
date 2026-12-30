@@ -38,11 +38,11 @@ priv fn curated(c: Catalog, skill: Skill, said: Said, today: str) -> Skill fails
     if said.category is .Some(text) {
         let name = not_blank("category", text)?
         s.category = Category.named(name)
-        if s.category.is_none() { fail skills.core.problem("Invalid category \"$name\". Expected one of: ${std.text.join([k.name() for k in Category.all()], ", ")}") }
+        if s.category.is_none() { fail skills.core.problem("Invalid category \"$name\". ${skills.core.expected([k.name() for k in Category.all()])}") }
     }
     if said.featured is .Some(yes) { s.featured = yes }
-    if said.tags is .Some(items) { s.tags = tidy(items) }
-    if said.labels is .Some(items) { s.labels = tidy(items) }
+    if said.tags is .Some(items) { s.tags = skills.core.tidy(items) }
+    if said.labels is .Some(items) { s.labels = skills.core.tidy(items) }
     if said.notes is .Some(text) { s.notes = text.trim() }
     if said.trust is .Some(text) { s.trust = read_trust(text)? }
     if said.clear_verified {
@@ -74,7 +74,7 @@ priv fn read_trust(text: str) -> Trust fails { skills.core.Problem } {
     let name = text.trim()
     if name.is_empty() { return .Listed }
     let .Some(trust) = Trust.named(name) else {
-        fail skills.core.problem("Invalid trust \"$name\". Expected one of: ${std.text.join([t.name() for t in Trust.all()], ", ")}")
+        fail skills.core.problem("Invalid trust \"$name\". ${skills.core.expected([t.name() for t in Trust.all()])}")
     }
     trust
 }

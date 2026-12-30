@@ -75,7 +75,7 @@ priv fn words_of(shelf: skills.catalog.Shelf) -> Vec<str> {
         _ => []
     }
     for word in usual { out.push(word.clone()) }
-    skills.catalog.tidy(out)
+    skills.core.tidy(out)
 }
 
 /// What the start of a name says in many collections of skills: `gh-` is GitHub.

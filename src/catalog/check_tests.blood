@@ -54,8 +54,7 @@ test "a folder or a file in it can be named, and everything in it counts" {
     }
 }
 
-test "sizes are said with one digit" {
-    assert megabytes(50 * 1024 * 1024) == "50.0" && megabytes(52_953_088) == "50.5" && megabytes(0) == "0.0"
+test "a skill that is too large is told with its size" {
     let big = SkillSummary { name: "x", description: "Use it when needed.", total_size: 60 * 1024 * 1024, file_size: 51 * 1024 * 1024 }
     assert skill_findings(big, BODY, "x").errors == ["SKILL.md exceeds 50MB", "Skill directory is 60.0MB (max 50MB)"]
 }

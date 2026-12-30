@@ -57,7 +57,7 @@ test "the list of keys has one row for each thing to do, and then the mouse" {
     let s = list_of([])?
     let rows = s.help()
     let names: Vec<str> = [row.does.clone() for row in rows]
-    assert skills.catalog.tidy(names).len() == names.len()
+    assert skills.core.tidy(names).len() == names.len()
     assert rows.any({ row => row.does == "Next shelf" && row.keys == "tab ]" })
     assert rows[rows.len() - 1].keys == "shift drag" && rows[rows.len() - 1].action.is_none()
 }

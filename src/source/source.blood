@@ -96,7 +96,7 @@ priv fn folder_parts(path: str) -> Option<Vec<str>> {
     for written in path.replace("\\", "/").split("/") {
         let part = ""
         try { std.url.decode_segment(written, mut part)? } catch { std.Malformed { .. } => part = written.clone() }
-        if part == ".." || part.contains("/") || has_control(part) { return .None }
+        if part == ".." || part.contains("/") || skills.core.has_control(part) { return .None }
         if !part.is_empty() && part != "." { out.push(part) }
     }
     .Some(out)

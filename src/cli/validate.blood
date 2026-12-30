@@ -72,8 +72,7 @@ priv fn about_skill(check: skills.catalog.SkillCheck) -> str {
         .Some(s) => (s.name.clone(), safe_line(s.description), s.total_size)
         .None => return ""
     }
-    let tenths = (size * 10 + 512) / 1024
-    "  Name: ${known_or_none(name)}\n  Description: ${known_or_none(description)}\n  Size: ${tenths / 10}.${tenths % 10}KB\n  Path: ${check.folder}\n"
+    "  Name: ${known_or_none(name)}\n  Description: ${known_or_none(description)}\n  Size: ${skills.core.in_units(size, 1024)}KB\n  Path: ${check.folder}\n"
 }
 
 priv fn known_or_none(text: str) -> str { if text.is_empty() { "n/a" } else { text.clone() } }

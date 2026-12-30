@@ -48,6 +48,7 @@ test "numbers and lists read as sentences" {
     assert listed(["a"]) == "a"
     assert listed(["a", "b"]) == "a and b"
     assert listed(["a", "b", "c"]) == "a, b, and c"
+    assert in_units(50 * 1024 * 1024, 1024 * 1024) == "50.0" && in_units(1536, 1024) == "1.5" && in_units(1_250_000, 1_000_000) == "1.3" && in_units(0, 1024) == "0.0"
     assert comma_list(" a, b,,a ,c d") == ["a", "b", "c d"] && word_list("a, b c") == ["a", "b", "c"]
 }
 
@@ -57,21 +58,8 @@ test "text from others cannot steer the terminal" {
     assert clean_line("  a\n\n b\t\x07c ") == "a b c"
 }
 
-test "sorting follows localeCompare" {
-    let names = ["b", "B", "a-b", "a b", "ab", "Zed", "éclair", "eclair", "edge", "10", "2", "_x", "a/b", "AvdLee/x", "andrewgleave/y"]
-    names.sort_by { a, b => collate(a, b) }
-    assert names == ["_x", "10", "2", "a b", "a-b", "a/b", "ab", "andrewgleave/y", "AvdLee/x", "b", "B", "eclair", "éclair", "edge", "Zed"]
-    assert collate("same", "same") == .Equal
-    assert collate("ab", "abc") == .Less
-}
-
 test "a style inside another gives way to it again" {
     assert coloured(red("a${bold("b")}c")) == "\x1b[31ma\x1b[1mb\x1b[0m\x1b[31mc\x1b[0m"
     assert unstyled(red("a${bold("b")}c")) == "abc"
     assert coloured("a\u{FDD0}b") == "a\x1b[1mb\x1b[0m" && coloured("a\u{FDDF}b") == "ab"
-}
-
-test "a name for a folder is made of what is typed" {
-    assert slug("C# Skills") == "c-skills" && slug(" --My_Own  Library! ") == "my-own-library"
-    assert slug("Équipe Été") == "equipe-ete" && slug("E\u{301}quipe") == "equipe" && slug("日本") == "" && slug("") == ""
 }

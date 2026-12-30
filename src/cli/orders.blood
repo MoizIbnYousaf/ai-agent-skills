@@ -36,7 +36,7 @@ pub fn Call.orders(call: Call, mut answer: skills.core.Answer) -> Vec<Order>
 pub fn Call.names_and_sources(call: Call) -> (Vec<str>, Vec<str>) fails { skills.core.Problem } {
     let names: Vec<str> = []
     let sources: Vec<str> = []
-    for word in skills.catalog.tidy(call.args.words) {
+    for word in skills.core.tidy(call.args.words) {
         if skills.source.Source.parse(word).is_some() {
             sources.push(word.clone())
         } else if word.contains("github.com/") {

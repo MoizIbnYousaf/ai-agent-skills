@@ -35,16 +35,10 @@ priv fn skill_findings(s: SkillSummary, body: str, folder_name: str) -> Findings
     let letters = std.text.char_count(s.description)
     if letters == 0 { f.errors.push("Missing required frontmatter field: description") } else if letters < 10 { f.errors.push("Description is too short (minimum 10 characters)") }
     if s.file_size > skills.core.SKILL_LIMIT { f.errors.push("SKILL.md exceeds $most") }
-    if s.total_size > skills.core.SKILL_LIMIT { f.errors.push("Skill directory is ${megabytes(s.total_size)}MB (max $most)") }
+    if s.total_size > skills.core.SKILL_LIMIT { f.errors.push("Skill directory is ${skills.core.in_units(s.total_size, 1024 * 1024)}MB (max $most)") }
     if letters > LONGEST_DESCRIPTION { f.warnings.push("Description is over $LONGEST_DESCRIPTION characters and may route poorly") }
     if std.text.char_count(body) < 50 { f.warnings.push("Very little content in SKILL.md") }
     if !body.contains("#") { f.warnings.push("No headings found; the skill could use more structure") }
     if !s.name.is_empty() && folder_name != s.name { f.warnings.push("Directory name \"$folder_name\" does not match skill name \"${s.name}\"") }
     f
-}
-
-/// With one digit after the point.
-priv fn megabytes(bytes: u64) -> str {
-    let tenths = (bytes * 10 + 512 * 1024) / (1024 * 1024)
-    "${tenths / 10}.${tenths % 10}"
 }

@@ -84,7 +84,7 @@ priv fn State.copy_is_new(mut s: State, skill: str, place: Place) {
 /// The job again, with only the steps that did not work.
 priv fn Job.what_is_left(j: Job) -> Job {
     let steps = [Step { outcome: .Waiting, ..step.clone() } for step in j.steps if step.outcome != .Worked]
-    let names = skills.catalog.tidy([step.skill.clone() for step in steps])
+    let names = skills.core.tidy([step.skill.clone() for step in steps])
     let task: Task = match j.task {
         .Install { wanted: .Picked { .. }, places } => .Install { wanted: .Picked { skills: names }, places: places.clone() }
         .Update { .. } => .Update { skills: names }

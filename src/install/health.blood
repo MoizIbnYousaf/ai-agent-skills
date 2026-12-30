@@ -40,9 +40,8 @@ priv fn can_write(folder: str) -> bool needs { std.sys.Fs, std.sys.Process } {
 
 /// Folders without a `SKILL.md`, and links that lead nowhere. What starts with a dot belongs to the agent.
 priv fn broken_in(folder: str) -> Vec<str> needs { std.sys.Fs } {
-    let entries: Vec<std.sys.DirEntry> = std.sys.Fs.list(folder) ?? []
     let out: Vec<str> = []
-    for e in entries {
+    for e in skills.core.entries_in(folder) {
         let path = "$folder/${e.name}"
         let kind = skills.core.kind_at(path)
         if !e.name.starts_with(".") && (kind.is_none() || kind == .Some(.Dir)) && !skills.core.is_file("$path/SKILL.md") { out.push(e.name.clone()) }

@@ -5,7 +5,7 @@ pub fn Call.sync(call: Call, mut answer: skills.core.Answer)
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Progress, skills.core.Interrupt }
     fails { skills.core.Problem }
 {
-    let names = skills.catalog.tidy(call.args.words)
+    let names = skills.core.tidy(call.args.words)
     if names.is_empty() && !call.args.has(.All) { fail call.command.usage("Please specify a skill name or use --all.") }
     let libraries = skills.install.Libraries.load(call.library)?
     let installed = call.installed_here()?
@@ -43,7 +43,7 @@ pub fn Call.installed_here(call: Call) -> Vec<skills.install.InstalledCopy> need
 /// ` in codex, cursor`, when somebody named them.
 pub fn Call.place_named(call: Call) -> str { if call.has_targets() { " in ${std.text.join([t.name() for t in call.targets()], ", ")}" } else { "" } }
 
-priv fn names_of_copies(copies: Vec<skills.install.InstalledCopy>) -> Vec<str> { skills.catalog.tidy([skills.core.clean_line(c.name) for c in copies]) }
+priv fn names_of_copies(copies: Vec<skills.install.InstalledCopy>) -> Vec<str> { skills.core.tidy([skills.core.clean_line(c.name) for c in copies]) }
 
 /// Where a skill should be and is not, such as ` in codex`. When nobody named a place, one copy anywhere is enough.
 priv fn Call.places_without(call: Call, name: str, installed: Vec<skills.install.InstalledCopy>) -> Vec<str>

@@ -43,7 +43,7 @@ priv fn tell_checked(all: Vec<Compared>, changed: Vec<Compared>, mut answer: ski
     if changed.is_empty() {
         answer.say("\nChecked ${all.len()} skill(s).${if unknown == 0 { " None of them needs an update." } else { "" }}")
     } else {
-        let commands = skills.catalog.tidy(["npx ai-agent-skills sync --all ${c.copy.target.scoped().option()}" for c in changed])
+        let commands = skills.core.tidy(["npx ai-agent-skills sync --all ${c.copy.target.scoped().option()}" for c in changed])
         answer.say(skills.core.yellow("\n${changed.len()} skill(s) differ from their source. To replace them with the current version:"))
         for command in commands { answer.say("  $command") }
     }

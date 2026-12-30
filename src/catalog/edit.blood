@@ -99,13 +99,13 @@ priv fn Catalog.sets_with(c: Catalog, name: str, join: Vec<str>, leave: Vec<str>
 /// Checks the collections that a skill should join. In a library of one's own a new id makes a new collection.
 priv fn Catalog.collections_to_join(c: Catalog, ids: Vec<str>) -> Vec<str> fails { skills.core.Problem } {
     if !c.library.is_own() { return c.collections_to_leave(ids)? }
-    let wanted = tidy(ids)
+    let wanted = skills.core.tidy(ids)
     for id in wanted { if !is_slug(id) && !c.collections.any({ k => k.id == id }) { fail skills.core.problem("Invalid collection \"$id\". Use lowercase words with hyphens.") } }
     wanted
 }
 
 priv fn Catalog.collections_to_leave(c: Catalog, ids: Vec<str>) -> Vec<str> fails { skills.core.Problem } {
-    let wanted = tidy(ids)
+    let wanted = skills.core.tidy(ids)
     let missing = [id.clone() for id in wanted if !c.collections.any({ k => k.id == id })]
     if !missing.is_empty() {
         let known = [k.id.clone() for k in c.collections]
@@ -115,8 +115,4 @@ priv fn Catalog.collections_to_leave(c: Catalog, ids: Vec<str>) -> Vec<str> fail
 }
 
 /// Lowercase words with a hyphen between them.
-priv fn is_slug(id: str) -> bool {
-    if id.is_empty() || id.starts_with("-") || id.ends_with("-") || id.contains("--") { return false }
-    for b in std.bytes.of_str(id) { if !std.text.is_ascii_lower(b) && !std.text.is_ascii_digit(b) && b != '-' { return false } }
-    true
-}
+priv fn is_slug(id: str) -> bool { skills.core.has_plain_letters(id) && !id.contains("--") }

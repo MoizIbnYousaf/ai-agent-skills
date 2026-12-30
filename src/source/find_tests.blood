@@ -23,10 +23,6 @@ test "a skill is found in the folder itself, in the usual places, or anywhere el
     }
 }
 
-test "a title becomes a name that agents can use" {
-    for (title, name) in [("My Skill", "my-skill"), (" -- C++ & Rust!! ", "c-rust"), ("pdf", "pdf"), ("日本語", ""), ("", "")] { assert folder_name(title) == name }
-}
-
 /// `count` skills, called by their letters: the name `a`, the title `A Title`, the folder `skills/a-folder`.
 priv fn three_skills(skill: Option<str>) -> Opened {
     let all = [FoundSkill { name: n.clone(), title: "$n Title", description: "", folder: "skills/$n-folder", path: "/r/skills/$n-folder", front: .None } for n in ["a", "b", "c"]]

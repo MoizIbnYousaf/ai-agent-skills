@@ -64,7 +64,7 @@ priv fn name_of_repository(s: Source) -> Option<str> {
             parts[parts.len() - 1].clone()
         }
     }
-    let name = folder_name(last)
+    let name = skills.core.folder_name(last)
     if name.is_empty() { .None } else { .Some(name) }
 }
 
