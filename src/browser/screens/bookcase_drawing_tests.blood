@@ -66,6 +66,14 @@ test "a bookcase that is higher than its room shows the lines around the chosen 
     assert shown.contains("Shelf 9") && !shown.contains("Shelf 0")
 }
 
+test "a shelf that goes on in the next line can be clicked beside that line too" {
+    let s = opened(shelves_of([[40]]), Start {})
+    s.pass(10_000)
+    s.resize(40, 12)
+    let at = s.frame().find_index({ row => row.starts_with("Shelf 0") }) ?? 0
+    for down in 0..2 { assert hit_at(s.window.hits, 1, (at + down).to_i64()) is .Some(hit) && hit.target is .ShelfName { .. } }
+}
+
 test "featured books have their names beside the shelf, and the last place says how many more there are" {
     let l = shelves_of([[30], [40]])
     for skill in mut l.skills { skill.is_featured = skill.area == "shelf-0" }

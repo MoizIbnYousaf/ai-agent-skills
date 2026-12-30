@@ -32,7 +32,7 @@ pub fn Canvas.bookcase(mut c: Canvas, r: Rect, s: State, case: Case) -> DrawnCas
         let is_top = at == scroll.at
         let standing = Standing { r: Rect { y, h: case.look.rows, ..area }, look: case.look, has_board: case.look.has_board(line), has_room, is_top }
         if line.is_first || is_top { c.shelf_label(Rect { x: r.x, w: case.labels, ..standing.r }, s, case, line.area) }
-        c.hit(standing.r, .ShelfName { area: s.library.areas[line.area].id.clone() })
+        for part in [Rect { x: r.x, w: case.labels - 1, ..standing.r }, standing.r] { c.hit(part, .ShelfName { area: s.library.areas[line.area].id.clone() }) }
         c.fill(Rect { x: area.x - 1, w: area.w + 2, ..standing.r }, c.theme.inside.surface)
         if line.is_last { c.featured_names(standing, s, case, line) }
         if !drawn.shelves.contains(line.area) { drawn.shelves.insert(line.area, standing.r) }
@@ -89,12 +89,11 @@ priv fn Canvas.standing_book(mut c: Canvas, at: Standing, s: State, case: Case, 
 /// The name of a shelf and its count. In a flat bookcase the count is at the end of the same row.
 priv fn Canvas.shelf_label(mut c: Canvas, r: Rect, s: State, case: Case, area: u64) {
     let base = c.theme.base.clone()
-    let target: Target = .ShelfName { area: s.library.areas[area].id.clone() }
     let lit = s.lit_on(area)
     let count = s.count_on(area)
     let style = if lit == 0 { base.faint } else { with(base.hue(area), terminal.ATTR_BOLD) }
     if s.home.stop == (.Shelf { id: s.library.areas[area].id.clone() }) { style = with(style, terminal.ATTR_REVERSE) }
-    if c.over == .Some(target.clone()) { style = under_pointer(style) }
+    if c.over == .Some(.ShelfName { area: s.library.areas[area].id.clone() }) { style = under_pointer(style) }
     let room = Rect { w: r.w - 2, ..r }
     let title = s.library.areas[area].title.clone()
     if r.h == 1 {
@@ -105,7 +104,6 @@ priv fn Canvas.shelf_label(mut c: Canvas, r: Rect, s: State, case: Case, area: u
         let _ = c.fitted(room.row(r.h - 2), title, style)
         let _ = c.text(room.row(r.h - 1), count, if lit == 0 { base.faint } else { base.muted })
     }
-    c.hit(Rect { w: r.w - 1, ..r }, target)
 }
 
 /// The board under a line of books, with a mark under each that is installed, changed or on its way.
