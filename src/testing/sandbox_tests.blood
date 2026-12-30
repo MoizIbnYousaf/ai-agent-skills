@@ -107,6 +107,9 @@ priv fn copy(from: str, to: str) needs { std.sys.Fs } fails { skills.core.Proble
     }
 }
 
+/// Skips a test that cannot mean anything on Windows, and says why.
+pub fn not_on_windows(why: str) needs { std.test.Asserts } { if std.os.target() == .Windows { std.test.skip(why) } }
+
 test "a sandbox has a library, and a git that clones from folders only" {
     provide { std.sys.Host } {
         let s = Sandbox.make()?
@@ -124,6 +127,3 @@ test "a sandbox has a library, and a git that clones from folders only" {
         }
     }
 }
-
-/// Skips a test that cannot mean anything on Windows, and says why.
-pub fn not_on_windows(why: str) needs { std.test.Asserts } { if std.os.target() == .Windows { std.test.skip(why) } }

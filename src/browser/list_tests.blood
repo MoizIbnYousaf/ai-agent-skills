@@ -149,7 +149,8 @@ test "v gives the mouse to the terminal until the next key, which does nothing e
     let s = list_of([])?
     s.keys("v")
     assert s.pointer.selects_text
-    assert !s.click(.Title) || s.mode == .List
+    let _ = s.click(.Title)
+    assert s.mode == .List
     s.keys("q")
     assert !s.pointer.selects_text && s.leaving.is_none()
     s.keys("q")
@@ -172,11 +173,11 @@ test "the file of a skill is asked for when the list rests on it" {
 
 test "a window that is made wider shows the file of the skill that is on" {
     let s = list_of([])?
-    s.take(.Resize { columns: 60, rows: 30 })
+    s.resize(60, 30)
     s.keys("j")
     s.pass(s.now + 1000)
     s.effects = []
-    s.take(.Resize { columns: 120, rows: 30 })
+    s.resize(120, 30)
     s.pass(s.now + 1000)
     assert s.effects == [.LoadFile { key: FileKey { skill: s.on() } }]
 }

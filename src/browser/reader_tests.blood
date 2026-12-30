@@ -49,8 +49,7 @@ test "the keys of the page scroll it, and the list beside it stays" {
 
 test "tab goes over the links and the files, and back to the text" {
     let s = reading(few())?
-    s.take(.Resize { columns: 180, rows: 40 })
-    let _ = s.frame()
+    s.resize(180, 40)
     let links = s.window.links.len()
     assert links > 1
     s.keys("tab")

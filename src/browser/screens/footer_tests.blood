@@ -18,7 +18,7 @@ test "what runs says for how long, and leaves its key whole in a narrow window" 
     let s = list_of([])?
     s.keys("i 1")
     s.pass(s.now + 12_000)
-    assert s.last_line().contains(" Installing frontend-design… · 13s   ^x cancel   ") || s.last_line().contains(" Installing frontend-design… · 12s   ^x cancel   ")
+    assert s.last_line().contains(" Installing frontend-design… · 12s   ^x cancel   ")
     s.resize(40, 12)
     let line = s.last_line()
     assert line.contains("…") && line.ends_with("^x cancel")

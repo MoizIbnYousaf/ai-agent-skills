@@ -25,8 +25,7 @@ test "the arrows choose a row, and enter does it" {
 
 test "enter without a chosen row closes nothing by accident, and the end is reached" {
     let s = list_of([])?
-    s.take(.Resize { columns: 80, rows: 14 })
-    let _ = s.frame()
+    s.resize(80, 14)
     s.keys("? end")
     assert s.help is .Some(help) && help.at == .Some(help.rows.len() - 1) && help.scroll.at > 0
     s.keys("enter")
@@ -37,18 +36,17 @@ test "enter without a chosen row closes nothing by accident, and the end is reac
 
 test "the first page down shows the second page" {
     let s = list_of([])?
-    s.take(.Resize { columns: 80, rows: 14 })
-    s.keys("?")
-    let _ = s.frame()
-    s.keys("pagedown")
+    s.resize(80, 14)
+    s.keys("? pagedown")
     assert s.help is .Some(help) && help.scroll.rows > 0 && help.scroll.at == help.scroll.rows
 }
 
 test "a row of the list of keys can be clicked, and a click beside it closes" {
     let s = list_of([])?
     s.keys("?")
-    assert s.click(.HelpRow { at: 0 }) || s.click(.HelpRow { at: 1 })
-    assert s.help.is_none()
+    let search = s.help().find_index({ row => row.action == .Some(.Search) }) ?? 0
+    assert s.click(.HelpRow { at: search })
+    assert s.help.is_none() && s.mode == .Search
     s.keys("?")
     s.take(.Mouse { x: 0, y: 0, does: .Press })
     assert s.help.is_none()

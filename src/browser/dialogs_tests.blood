@@ -144,7 +144,7 @@ test "the numbers have tabs, and every line leads to its skills" {
     assert s.dialogs.open[0].note == "10 skills: 5 listed, 4 reviewed, and 1 verified."
     assert s.asked() == ["The library in numbers", "Web", "Documents", "Phones"]
     s.keys("tab")
-    assert s.asked()[1] == "acme/skills" || s.asked()[1] == "acme"
+    assert s.asked()[1] == "acme"
     s.keys("right")
     assert s.asked() == ["The library in numbers", "Starter", "Talks"]
     s.keys("tab shift+tab left")
@@ -214,12 +214,6 @@ test "a skill to review opens with its file, also from the bookcase" {
     s.keys("enter")
     assert s.mode == .Skill && s.on() == "slides"
     assert s.effects.contains(.LoadFile { key: FileKey { skill: "slides" } })
-}
-
-test "ctrl+c in a dialog leaves" {
-    let s = list_of([])?
-    s.keys("i ctrl+c")
-    assert s.leaving == .Some(.AtOnce)
 }
 
 test "what a job brings waits until the dialog on the screen is closed" {

@@ -60,8 +60,7 @@ pub fn browser(copies: Vec<InstalledCopy>) -> State fails { skills.core.Problem 
     let folders: Vec<PlaceFolder> = [PlaceFolder { place: EVERYWHERE, folder: "~/.claude/skills" }, PlaceFolder { place: HERE, folder: ".agents/skills" }]
     let s = opened(library_with(ten_names(), copies)?, Start { folders })
     s.pass(10_000)
-    s.take(.Resize { columns: 100, rows: 30 })
-    let _ = s.frame()
+    s.resize(100, 30)
     s
 }
 

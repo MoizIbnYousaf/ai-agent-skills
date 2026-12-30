@@ -75,8 +75,11 @@ test "trust and featured are changed with the arrows and with space" {
 
 test "enter saves from a text, a new line needs shift or ctrl+j" {
     let s = list_of([])?
-    s.keys("c tab tab ctrl+j")
-    assert s.answer_to(.Why).starts_with("\n") || s.answer_to(.Why).contains("\n")
+    s.keys("c tab tab ctrl+u")
+    s.type("One")
+    s.keys("ctrl+j")
+    s.type("two of twenty letters")
+    assert s.answer_to(.Why) == "One\ntwo of twenty letters"
     s.effects = []
     s.keys("enter")
     assert s.commands().len() == 1 && s.dialogs.open.is_empty()

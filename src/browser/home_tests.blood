@@ -139,8 +139,7 @@ test "a shelf that is out keeps the arrows on it" {
 
 test "in a low window a shelf opens as a list" {
     let s = browser([])?
-    s.take(.Resize { columns: 100, rows: 20 })
-    let _ = s.frame()
+    s.resize(100, 20)
     s.keys("tab enter")
     assert s.mode == .List && s.shelf == .Area { id: "docs" }
 }
@@ -234,8 +233,7 @@ test "ctrl+l looks for the words on every shelf" {
 
 test "a small window only leaves" {
     let s = browser([])?
-    s.take(.Resize { columns: 39, rows: 30 })
-    let _ = s.frame()
+    s.resize(39, 30)
     s.keys("enter i x ?")
     assert s.mode == .Home && s.dialogs.open.is_empty() && s.help.is_none() && s.leaving.is_none()
     s.take(.Mouse { x: 3, y: 3, does: .Press })

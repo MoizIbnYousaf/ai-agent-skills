@@ -34,11 +34,20 @@ test "the page beside the list has the new text at once after a job" {
 
 test "a shelf, a set and a skill that are gone make way" {
     let s = list_of([])?
+    s.set_filter(Filter { shelf: .Area { id: "web" }, set: .Some("talks") })
+    assert s.on() == "motion"
+    let left = library_with(["pdf"], [])?
+    left.areas = left.areas.filter({ area => area.id == "docs" })
+    s.hear(.LibraryRead(left))
+    assert s.shelf == .All && s.set.is_none() && s.on() == "pdf"
+}
+
+test "the list takes over from an open skill when it is gone and nothing else is found" {
+    let s = list_of([])?
     s.set_filter(Filter { shelf: .Area { id: "phone" } })
     s.keys("enter")
-    s.hear(.LibraryRead(library_with(["pdf", "slides"], [])?))
-    assert s.shelf == .All || s.found.hits.is_empty()
-    assert s.mode == .List
+    s.hear(.LibraryRead(library_with(["pdf"], [])?))
+    assert s.mode == .List && s.found.hits.is_empty()
 }
 
 test "a library that cannot be read keeps the old one on the screen" {

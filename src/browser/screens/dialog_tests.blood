@@ -33,7 +33,7 @@ test "a menu has its title, its note, its rows with their numbers, and its keys"
 test "a menu row leaves a free column before its number" {
     let labels: Vec<str> = ["Add a skill from AI Agent Skills", "Add a skill from a repository"]
     let (c, _) = drawn_dialog(Dialog { title: "Team library", body: .Menu(menu_of(labels, "with its description")) }, 40, 12)
-    assert screen_of(c)[5].contains("… 1") || screen_of(c)[4].contains("… 1") || screen_of(c)[3].contains("… 1")
+    assert screen_of(c)[4].contains("… 1")
 }
 
 test "a note that is too long ends in a sign and leaves room for the answers" {
