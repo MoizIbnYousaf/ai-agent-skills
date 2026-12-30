@@ -1,7 +1,7 @@
 <h1 align="center">AI Agent Skills</h1>
 
 <p align="center">
-  The package manager for agent skills. Install the ones I like, or keep a library of your own.
+  The skills I work with, as one plugin for your coding agent. And the program that keeps them, or a library of your own.
 </p>
 
 <!-- GENERATED:library-stats:start -->
@@ -9,26 +9,100 @@
   <a href="https://github.com/MoizIbnYousaf/Ai-Agent-Skills"><img alt="GitHub stars" src="https://img.shields.io/github/stars/MoizIbnYousaf/Ai-Agent-Skills?style=for-the-badge&label=stars&labelColor=313244&color=89b4fa&logo=github&logoColor=cdd6f4" /></a>
   <a href="https://www.npmjs.com/package/ai-agent-skills"><img alt="npm version" src="https://img.shields.io/npm/v/ai-agent-skills?style=for-the-badge&label=version&labelColor=313244&color=b4befe&logo=npm&logoColor=cdd6f4" /></a>
   <a href="https://www.npmjs.com/package/ai-agent-skills"><img alt="npm total downloads" src="https://img.shields.io/npm/dt/ai-agent-skills?style=for-the-badge&label=downloads&labelColor=313244&color=f5e0dc&logo=npm&logoColor=cdd6f4" /></a>
-  <a href="https://github.com/MoizIbnYousaf/Ai-Agent-Skills#the-library"><img alt="Library structure" src="https://img.shields.io/badge/library-211%20skills%20%C2%B7%206%20shelves-cba6f7?style=for-the-badge&labelColor=313244&logo=bookstack&logoColor=cdd6f4" /></a>
+  <a href="https://github.com/MoizIbnYousaf/Ai-Agent-Skills#the-library"><img alt="Library structure" src="https://img.shields.io/badge/library-95%20skills%20%C2%B7%204%20shelves-cba6f7?style=for-the-badge&labelColor=313244&logo=bookstack&logoColor=cdd6f4" /></a>
 </p>
 
-<p align="center"><sub>18 copies kept here · 193 installed from their authors</sub></p>
+<p align="center"><sub>73 copies kept here · 22 installed from their authors</sub></p>
 <!-- GENERATED:library-stats:end -->
 
 ```bash
-npx ai-agent-skills
+npx ai-agent-skills setup    # the plugin, in every agent on this computer that takes it
+npx ai-agent-skills          # the library, in your terminal
 ```
 
-That opens the library in your terminal as a bookcase, with a shelf for each kind of work and a book for each skill. Type to light up the books that match, pull out a shelf to read the spines, open a skill to read its files, and install one or several without leaving. It all works with the keyboard and with the mouse, and it is on your screen [in a blink](#how-fast-it-is). Press `?` to see every key.
+Most of these skills are by other people: [Lauren Tan](https://github.com/cursor/plugins/tree/main/pstack), [Emil Kowalski](https://github.com/emilkowalski/skills), [Jakub Krehel](https://github.com/jakubkrehel/skills), [Matt Pocock](https://github.com/mattpocock/skills) and [more](./THIRD_PARTY_LICENSES.md). I chose them, put them in one place and made them work together. Each one belongs to its author under its own license.
+
+> **These are personal picks.** This is a set of skills I like, not a ranking, an official list or a security review. Skills are instructions your agent will follow, so read one before you install it.
+
+## Install the plugin
+
+You need nothing but your agent. In Claude Code, inside a session:
+
+```text
+/plugin marketplace add MoizIbnYousaf/Ai-Agent-Skills
+/plugin install ai-agent-skills@ai-agent-skills
+```
+
+Then start a new session and say what you want in plain words. When you do not know which skill fits, type `/ai-agent-skills:ask`, or `$ask` in Codex. Some skills start only when you call them, so that your agent does not begin a large review by itself.
+
+| Agent | In your shell | Tried |
+| --- | --- | --- |
+| Claude Code | `claude plugin marketplace add MoizIbnYousaf/Ai-Agent-Skills`<br>`claude plugin install ai-agent-skills@ai-agent-skills` | Installed in every check of this repository |
+| Codex | `codex plugin marketplace add MoizIbnYousaf/Ai-Agent-Skills`<br>`codex plugin add ai-agent-skills@ai-agent-skills` | Installed in every check of this repository |
+| Antigravity | `agy plugin install https://github.com/MoizIbnYousaf/Ai-Agent-Skills` | Installed by hand |
+| Pi | `pi install git:github.com/MoizIbnYousaf/Ai-Agent-Skills` | Installed by hand |
+| Cursor | `git clone --depth 1 https://github.com/MoizIbnYousaf/Ai-Agent-Skills ~/.cursor/plugins/local/ai-agent-skills` | Not yet |
+| Devin | `devin plugins install MoizIbnYousaf/Ai-Agent-Skills` | Not yet |
+| Copilot CLI, Droid, Grok, Kimi, oh-my-pi, Qwen | Add this repository with the agent's own plugin command. Each finds its file here | Not yet |
+| Amp, Gemini CLI, Goose, OpenCode, Windsurf and others | `npx ai-agent-skills install MoizIbnYousaf/Ai-Agent-Skills --agent opencode` copies the skills | Copying is tested |
+
+`setup` runs the lines for Claude Code, Codex and Antigravity where it finds them, and updates a plugin that is there already. `--dry-run` shows them first. Please [tell me](https://github.com/MoizIbnYousaf/Ai-Agent-Skills/issues) how it went in an agent I have not tried.
+
+<details>
+<summary>Update or remove it</summary>
+
+| Agent | Update | Remove |
+| --- | --- | --- |
+| Claude Code | `claude plugin marketplace update ai-agent-skills`<br>`claude plugin update ai-agent-skills@ai-agent-skills` | `claude plugin uninstall ai-agent-skills@ai-agent-skills`<br>`claude plugin marketplace remove ai-agent-skills` |
+| Codex | `codex plugin marketplace upgrade ai-agent-skills`<br>`codex plugin add ai-agent-skills@ai-agent-skills` | `codex plugin remove ai-agent-skills@ai-agent-skills`<br>`codex plugin marketplace remove ai-agent-skills` |
+| Antigravity | the same line as for installing | `agy plugin uninstall ai-agent-skills` |
+| Pi | `pi update` | `pi remove git:github.com/MoizIbnYousaf/Ai-Agent-Skills` |
+
+Do not add the plugin and copies of the same skills to one agent, or it shows them twice.
+
+</details>
+
+### Two more, from their authors
+
+```bash
+npx ai-agent-skills setup --all
+```
+
+That also installs these two in Claude Code, Codex and Antigravity. Nothing of them is kept here. They come from their own repositories, and what their authors change there reaches you with the next `setup --all`.
+
+| Plugin | What it brings |
+| --- | --- |
+| [`marketing-cli`](https://github.com/MoizIbnYousaf/marketing-cli) | My marketing skills. Start with `cmo`. They use a program of their own: `npm install -g marketing-cli` |
+| [`emil`](https://github.com/emilkowalski/skills) | All of Emil Kowalski's skills for motion, gestures and polish |
+
+### Where to start
+
+| You want to | Skill |
+| --- | --- |
+| know which skill fits | `ask` |
+| agree on what to build | `grilling`, `vision`, `reframe` |
+| plan something large | `figure-it-out`, `architect`, `wayfinder` |
+| understand code | `how`, `why`, `blast-radius` |
+| find a bug | `diagnosing-bugs` |
+| have a change reviewed | `code-review`, `interrogate`, `thermo-nuclear-code-quality-review` |
+| build or polish an interface | `frontend-design`, `build-design`, `better-interface`, `emil-design-eng` |
+| animate it | `better-motion`, `choreograph`, `gestures` |
+| look something up | `research`, `deep-research`, `ui-research` |
+| write | `technical-writing`, `readme`, `unslop`, `pr` |
+| catch up or hand over | `ketchup`, `recap`, `handoff`, `meta` |
+
+`emil-design-eng`, `choreograph`, `gestures` and `ui-research` come with Emil Kowalski's plugin.
+
+## The program
+
+`npx ai-agent-skills` opens the library in your terminal as a bookcase, with a shelf for each kind of work and a book for each skill. Type to light up the books that match, pull out a shelf to read the spines, open a skill to read its files, and install one or several without leaving. It all works with the keyboard and with the mouse, and it is on your screen [in a blink](#how-fast-it-is). Press `?` to see every key.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/MoizIbnYousaf/Ai-Agent-Skills/main/docs/images/browser-light.png">
-    <img alt="The library in a terminal, drawn as a bookcase: six shelves of colored book spines, a search box above them, and the chosen skill described below" src="https://raw.githubusercontent.com/MoizIbnYousaf/Ai-Agent-Skills/main/docs/images/browser-dark.png" width="860">
+    <img alt="The library in a terminal, drawn as a bookcase: four shelves of colored book spines, a search box above them, and the chosen skill described below" src="https://raw.githubusercontent.com/MoizIbnYousaf/Ai-Agent-Skills/main/docs/images/browser-dark.png" width="860">
   </picture>
 </p>
-
-> **These are personal picks.** This is a set of skills I like, not a ranking, an official list or a security review. Other people wrote most of them, and each one belongs to its author under its own license. Skills are instructions your agent will follow, so read one before you install it.
 
 ### What you need
 
@@ -38,7 +112,7 @@ That opens the library in your terminal as a bookcase, with a shelf for each kin
 
 On any other system use `npx ai-agent-skills@5`, which needs Node 22. After `npm install --global ai-agent-skills` you can leave out `npx`.
 
-## Install a skill
+### Install one skill
 
 ```bash
 npx ai-agent-skills install frontend-design          # for every project
@@ -51,7 +125,7 @@ npx ai-agent-skills install openai/skills --list     # look before you install
 
 Add `--dry-run` to see what would happen without changing anything. `--list` never installs. `--ref` takes a branch or a tag.
 
-Skills go to `~/.claude/skills/`, or to `.agents/skills/` with `-p`. The short forms `swift`, `mktg` and `owner/repo` also install for Codex, in `~/.codex/skills/`. A skill folder that you made yourself is never replaced or removed unless you add `--force`.
+Skills go to `~/.claude/skills/`, or to `.agents/skills/` with `-p`. The short form `owner/repo` also installs for Codex, in `~/.codex/skills/`. A skill folder that you made yourself is never replaced or removed unless you add `--force`.
 
 To install for another agent, use `--agent` with `cursor`, `codex`, `amp`, `vscode`, `copilot`, `gemini`, `goose`, `opencode`, `letta`, `kilocode`, `rovo`, `windsurf`, `qwen` or `project`. Several work too, as in `--agent claude,codex`, and `--agent all` takes every one.
 
@@ -71,15 +145,15 @@ npx ai-agent-skills uninstall anthropics/skills      # remove all that came from
 <!-- GENERATED:shelf-table:start -->
 | Shelf | Skills | What it covers |
 | --- | --- | --- |
-| Frontend | 24 | Interfaces, design systems, browser work, and product polish. |
-| Backend | 12 | Systems, data, security, and runtime operations. |
-| Mobile | 25 | Swift, SwiftUI, iOS, and Apple-platform development. |
-| Workflow | 41 | Files, docs, planning, release work, and research-to-output flows. |
-| Agent Engineering | 66 | MCP, skill-building, prompting discipline, and LLM application work. |
-| Marketing | 43 | Brand, strategy, copy, distribution, creative, SEO, conversion, and growth work. |
+| Frontend | 31 | Interfaces, design systems, browser work, and product polish. |
+| Backend | 8 | Systems, data, security, and runtime operations. |
+| Workflow | 32 | Files, docs, planning, release work, and research-to-output flows. |
+| Agent Engineering | 24 | MCP, skill-building, prompting discipline, and LLM application work. |
 <!-- GENERATED:shelf-table:end -->
 
-[WORK_AREAS.md](./WORK_AREAS.md) lists every skill. Some are copies kept in this repository, which install offline. The rest install from their authors' repositories, so you get the current version. A weekly check confirms that each of those still exists. When an author merges a skill into another one, installing the old name tells you the new one.
+[WORK_AREAS.md](./WORK_AREAS.md) lists every skill. The 73 in the plugin are kept in this repository, each at a fixed commit of its author, and install offline. The other 22 install from their authors' repositories, so you get the current version: Emil Kowalski's, and ten that are large or that your agent already has something like. A weekly check confirms that each of those still exists. When a skill moves or leaves, its old name tells you where to find it.
+
+Version 6 had 211 skills. `npx ai-agent-skills@6 install <name>` still installs every one of them, and the [changelog](./CHANGELOG.md) lists the ones that left.
 
 ### Sets by other people
 
@@ -87,27 +161,27 @@ npx ai-agent-skills uninstall anthropics/skills      # remove all that came from
 | --- | --- | --- | --- |
 | [pstack](https://github.com/cursor/plugins/tree/main/pstack) | Lauren Tan, at Cursor | `install --collection pstack` | `install cursor/plugins/pstack/skills` |
 | [Emil Kowalski's skills](https://github.com/emilkowalski/skills) | Emil Kowalski | `install --collection emil-kowalski` | `install emilkowalski/skills` |
+| [Jakub Krehel's skills](https://github.com/jakubkrehel/skills) | Jakub Krehel | `install --collection jakub-krehel` | `install jakubkrehel/skills` |
 | [Matt Pocock's skills](https://github.com/mattpocock/skills) | Matt Pocock | `install --collection matt-pocock` | `install mattpocock/skills` |
 
-Put `npx ai-agent-skills` in front of each command. Three names appear in two sets, and your agent can hold only one skill per name, so this library lists Matt's `tdd`, `teach` and `prototype`. Matt's beta skills come only from the source.
+Put `npx ai-agent-skills` in front of each command. This library has the part of each set that I use. Three names appear in two sets, and your agent can hold only one skill per name, so this library has Matt's `tdd`, `teach` and `prototype`.
 
-The marketing shelf comes from [marketing-cli](https://github.com/MoizIbnYousaf/marketing-cli), a separate project of mine. Install all of it with `npx ai-agent-skills mktg`. Many of its skills began with other people, above all with [Corey Haines' marketing skills](https://github.com/coreyhaines31/marketingskills), and its [notices](https://github.com/MoizIbnYousaf/marketing-cli/blob/main/THIRD_PARTY_NOTICES.md) name each of them.
+For marketing there is [marketing-cli](https://github.com/MoizIbnYousaf/marketing-cli), a separate project of mine with its own plugin, which `setup --all` installs.
 
 ### Collections
 
 <!-- GENERATED:collection-table:start -->
 | Collection | Why it exists | Start here |
 | --- | --- | --- |
-| `my-picks` | A short starter stack. These are the skills I reach for first. | `frontend-design`, `mcp-builder`, `pdf` |
-| `build-apps` | Frontend, UI, and design work for shipping polished apps. | `frontend-design`, `figma-implement-design`, `shadcn` |
-| `swift-agent-skills` | The main Swift and Apple-platform set in this library. Install it all at once or pick from it. | `swiftui-pro`, `swiftui-ui-patterns`, `swiftui-design-principles` |
-| `build-systems` | Backend, architecture, MCP, and security work. | `mcp-builder`, `backend-development`, `database-design` |
-| `test-and-debug` | QA, debugging, CI cleanup, and observability. | `playwright`, `webapp-testing`, `gh-fix-ci` |
-| `docs-and-research` | Docs, files, research, and writing work. | `pdf`, `doc-coauthoring`, `docx` |
-| `mktg` | The full upstream marketing-cli playbook. Install the whole set at once or pick from it. | `cmo`, `brand-voice`, `positioning-angles` |
-| `pstack` | Lauren Tan's engineering skills from Cursor. Start with poteto-mode. | `poteto-mode`, `setup-pstack`, `poteto-help` |
-| `emil-kowalski` | Emil Kowalski's skills for motion, polish and interface craft. | `emil-design-eng`, `animate-expo`, `animation-vocabulary` |
-| `matt-pocock` | Matt Pocock's skills for planning, specs and well-designed code. | `setup-matt-pocock-skills`, `ask-matt`, `grill-me` |
+| `my-picks` | A short starter stack. These are the skills I reach for first. | `ask`, `no-prose`, `thermo-nuclear-code-quality-review` |
+| `build-apps` | Frontend, UI, and design work for shipping polished apps. | `frontend-design`, `build-design`, `better-interface` |
+| `build-systems` | Backend, architecture, MCP, and security work. | `architect`, `codebase-design`, `domain-modeling` |
+| `test-and-debug` | Tests, debugging, reviews and CI cleanup. | `diagnosing-bugs`, `tdd`, `code-review` |
+| `docs-and-research` | Docs, files, research, and writing work. | `readme`, `technical-writing`, `deep-research` |
+| `pstack` | Lauren Tan's engineering skills from Cursor. Start with figure-it-out. | `figure-it-out`, `architect`, `arena` |
+| `emil-kowalski` | Emil Kowalski's skills for motion, polish and interface craft. | `emil-design-eng`, `animation-vocabulary`, `apple-design` |
+| `jakub-krehel` | Jakub Krehel's skills for building, reviewing and polishing interfaces. | `better-interface`, `interface-review`, `build-design` |
+| `matt-pocock` | Matt Pocock's skills for planning, specs and well-designed code. | `code-review`, `codebase-design`, `diagnosing-bugs` |
 <!-- GENERATED:collection-table:end -->
 
 ## Build your own library
@@ -179,6 +253,7 @@ The agent sees your screen as text, and can search, open skills and read them in
 | `info`, `preview` | Read about one skill |
 | `install`, `uninstall`, `sync` | Manage installed skills |
 | `check`, `doctor`, `validate` | Find problems |
+| `setup` | Install the plugin in your agents |
 | `init-library`, `import`, `add`, `build-docs` | Build your own library |
 | `curate` | Move a skill to another shelf, change its note, or take it out |
 | `catalog`, `vendor` | Other names for `add` and `add --copy` |
@@ -188,7 +263,7 @@ The agent sees your screen as text, and can search, open skills and read them in
 
 ## How fast it is
 
-Version 6 is a new program, written in [Blood](https://github.com/anomalyco/blood). Node only starts it.
+The program is written in [Blood](https://github.com/anomalyco/blood). Node only starts it.
 
 | | 5.2.0 | 6.0.0 |
 | --- | --- | --- |
@@ -211,46 +286,32 @@ Nearly all that is left is Node: started without it, the program lists the libra
 <!-- GENERATED:source-table:start -->
 | Source repo | Skills |
 | --- | --- |
-| `cursor/plugins` | 58 |
-| `MoizIbnYousaf/marketing-cli` | 43 |
-| `mattpocock/skills` | 30 |
-| `emilkowalski/skills` | 16 |
-| `MoizIbnYousaf/Ai-Agent-Skills` | 12 |
-| `anthropics/skills` | 11 |
-| `openai/skills` | 9 |
-| `Dimillian/Skills` | 4 |
-| `wshobson/agents` | 4 |
-| `rgmez/apple-accessibility-skills` | 3 |
-| `ComposioHQ/awesome-claude-skills` | 2 |
-| `andrewgleave/skills` | 1 |
-| `arjitj2/swiftui-design-principles` | 1 |
-| `AvdLee/Core-Data-Agent-Skill` | 1 |
-| `AvdLee/Swift-Concurrency-Agent-Skill` | 1 |
-| `AvdLee/Swift-Testing-Agent-Skill` | 1 |
-| `bocato/swift-testing-agent-skill` | 1 |
-| `conorluddy/ios-simulator-skill` | 1 |
-| `dadederk/iOS-Accessibility-Agent-Skill` | 1 |
-| `efremidze/swift-architecture-skill` | 1 |
-| `Erikote04/Swift-API-Design-Guidelines-Agent-Skill` | 1 |
-| `ivan-magda/swift-security-skill` | 1 |
-| `PasqualeVittoriosi/swift-accessibility-skill` | 1 |
-| `raphaelsalaja/userinterface-wiki` | 1 |
+| `cursor/plugins` | 28 |
+| `mattpocock/skills` | 16 |
+| `jakubkrehel/skills` | 14 |
+| `emilkowalski/skills` | 12 |
+| `anthropics/skills` | 7 |
+| `MoizIbnYousaf/Ai-Agent-Skills` | 4 |
+| `openai/skills` | 3 |
+| `caldoai/skills` | 2 |
+| `ibelick/skills` | 2 |
+| `github/gh-pr-artifact` | 1 |
+| `google-gemini/demolab` | 1 |
+| `janestreet/agent_skills` | 1 |
+| `kunchenguid/vision` | 1 |
+| `MaTriXy/skills-shpigford` | 1 |
 | `shadcn-ui/ui` | 1 |
-| `twostraws/Swift-Concurrency-Agent-Skill` | 1 |
-| `twostraws/Swift-Testing-Agent-Skill` | 1 |
-| `twostraws/SwiftData-Agent-Skill` | 1 |
-| `twostraws/SwiftUI-Agent-Skill` | 1 |
-| `vanab/swiftdata-agent-skill` | 1 |
+| `ychampion/ystack` | 1 |
 <!-- GENERATED:source-table:end -->
 
 </details>
 
-Two skills counted under this repository began with other people. [shersdk](https://github.com/shersdk) wrote and contributed `verification-agent`, and `ask-questions-if-underspecified` follows a post by [thsottiaux](https://github.com/thsottiaux). Thank you both. [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md) names the authors and licenses of everything that comes with the package.
+[THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md) names the authors and licenses of everything that comes with the package.
 
 ## Contributing
 
 Bug reports and fixes are welcome. For a new skill, read [CURATION.md](./CURATION.md) first: these are personal picks, so most suggestions are turned down. [AGENTS.md](./AGENTS.md) explains how the code is laid out.
 
-Thanks to [addozhang](https://github.com/addozhang) for Kilo Code support, [modten](https://github.com/modten) for installing from Git addresses, [sraizada42](https://github.com/sraizada42) for the Rovo CLI, u/n00bmechanic13 on Reddit for the right VS Code folder, and everyone who reported a bug or asked for something. The [changelog](./CHANGELOG.md) names more of them.
+Thanks to [shersdk](https://github.com/shersdk), who wrote and contributed `verification-agent`, [thsottiaux](https://github.com/thsottiaux), whose post became `ask-questions-if-underspecified`, [addozhang](https://github.com/addozhang) for Kilo Code support, [modten](https://github.com/modten) for installing from Git addresses, [sraizada42](https://github.com/sraizada42) for the Rovo CLI, u/n00bmechanic13 on Reddit for the right VS Code folder, and everyone who reported a bug or asked for something. The [changelog](./CHANGELOG.md) names more of them.
 
 [MIT license](./LICENSE)
