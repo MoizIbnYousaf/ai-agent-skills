@@ -33,7 +33,8 @@ pub fn Canvas.header(mut c: Canvas, r: Rect, s: State) {
     let x = c.logo(r, shelves, base) + 1
     let place = Rect { w: end.x - x - 2, ..r.after(x - r.x) }
     x = c.fitted(place, s.library.title, if c.over == .Some(.Title) { under_pointer(base.strong) } else { base.strong })
-    c.hit(Rect { w: x - r.x, ..r.row(0) }, .Title)
+    // It leads back to the bookcase, so there it is no link.
+    if s.mode != .Home { c.hit(Rect { w: x - r.x, ..r.row(0) }, .Title) }
 }
 
 /// The title in large letters, when it has only letters that there are and the window has room for them.
@@ -48,7 +49,6 @@ pub fn Canvas.large_header(mut c: Canvas, r: Rect, s: State, title: (str, str)) 
     let base = c.theme.base.clone()
     let _ = c.text(r.row(0), title.0, base.strong)
     let _ = c.text(r.row(1), title.1, base.strong)
-    c.hit(Rect { w: wide(title.0), ..r }, .Title)
     let count = s.shown_count(base.text)
     let _ = c.pieces(r.row(0).after(r.w - wide(count.text)), [count])
     if s.installed_count(base.ok) is .Some(installed) { let _ = c.pieces(r.row(1).after(r.w - wide(installed.text)), [installed]) }

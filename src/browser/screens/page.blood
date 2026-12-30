@@ -61,8 +61,8 @@ pub fn Canvas.page(mut c: Canvas, r: Rect, mut s: State) {
     c.bar(Rect { x: bar, w: 1, ..text }, s.page.scroll, .Page, c.theme.raised.muted, .Some(c.theme.raised.line))
 }
 
-/// What Tab goes to: links to skills, sets and files, and the one that folds the page. A link that goes on in the next
-/// row is one.
+/// What Tab goes to: links to skills and sets, and the one that folds the page. The links in the text of a skill are for
+/// the pointer: they can be many, and the files come after them. A link that goes on in the next row is one.
 priv fn links_in(lines: Vec<Vec<Piece>>) -> Vec<PageLink> {
     let out: Vec<PageLink> = []
     let before: Option<Target> = .None
@@ -76,7 +76,7 @@ priv fn links_in(lines: Vec<Vec<Piece>>) -> Vec<PageLink> {
 }
 
 priv fn Piece.is_link(p: Piece) -> bool {
-    p.target is .Some(target) && (target is .SkillLink { .. } || target is .SetLink { .. } || target is .File { .. } || target == (.Button { action: .ToggleAbout }))
+    p.target is .Some(target) && (target is .SkillLink { .. } || target is .SetLink { .. } || target == (.Button { action: .ToggleAbout }))
 }
 
 priv fn PageLink.is_at(l: PageLink, row: i64, p: Piece) -> bool { p.target == .Some(l.target.clone()) && (row == l.row || row == l.row + 1) }

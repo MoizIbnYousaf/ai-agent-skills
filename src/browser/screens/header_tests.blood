@@ -34,9 +34,9 @@ test "a title in large letters has the counts under each other" {
     assert s.frame()[1].ends_with("10 skills") && s.frame()[2].ends_with(" 1 installed")
 }
 
-test "the counts and the title are links on both screens" {
+test "the counts are links on both screens, and the title only in the list" {
     for s in [browser([copy_of("pdf", EVERYWHERE)])?, list_of([copy_of("pdf", EVERYWHERE)])?] {
         let targets = [hit.target.clone() for hit in s.window.hits]
-        assert targets.contains(.Title) && targets.contains(.Button { action: .Numbers }) && targets.contains(.Button { action: .ShowInstalled })
+        assert targets.contains(.Title) == (s.mode == .List) && targets.contains(.Button { action: .Numbers }) && targets.contains(.Button { action: .ShowInstalled })
     }
 }

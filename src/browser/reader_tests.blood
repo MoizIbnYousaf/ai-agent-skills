@@ -67,6 +67,15 @@ test "tab goes over the links and the files, and back to the text" {
     assert s.page.reader.focus == .Text && s.mode == .Skill
 }
 
+test "tab does not stop at the links in the text" {
+    let s = reading(few())?
+    let before = s.window.links.len()
+    s.loaded("SKILL.md", "See [one](docs/one.md) and [two](docs/two.md).")
+    s.keys("end")
+    assert s.window.hits.any({ hit => hit.target == .File { path: "docs/one.md" } })
+    assert s.window.links.len() == before
+}
+
 test "where the files take the place of the text, tab leads out of them both ways" {
     let s = reading(few())?
     s.keys("f tab")
