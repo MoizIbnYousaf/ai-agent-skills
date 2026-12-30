@@ -1,0 +1,14 @@
+#!/bin/sh
+# Stands in for git: writes down how it was called, says no when a test wants that (always with the
+# file `git-says`, to `clone --sparse` with `git-is-old`), and otherwise lets the real git
+# clone from folders instead of GitHub. No other address is reached.
+echo "$*" >>"$SANDBOX/git.log"
+if [ -f "$SANDBOX/git-says" ]; then
+    cat "$SANDBOX/git-says" >&2
+    exit 128
+fi
+if [ -f "$SANDBOX/git-is-old" ]; then
+    case " $* " in *" --sparse "*) cat "$SANDBOX/git-is-old" >&2 && exit 129 ;; esac
+fi
+# GitHub takes a name in any case, and the folders on Linux do not.
+exec "$REAL_GIT" -c "url.$SANDBOX/upstream/.insteadOf=https://github.com/" -c "url.$SANDBOX/upstream/acme/.insteadOf=https://github.com/Acme/" -c protocol.allow=never -c protocol.file.allow=always "$@"

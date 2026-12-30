@@ -1,0 +1,75 @@
+/// How each book stands in this frame, and the signs on it.
+namespace skills.browser
+
+pub struct Pose {
+    pub is_lit: bool
+    pub is_on: bool
+    pub is_over: bool
+    /// How far it is pulled up, from 0 to 1.
+    pub rise: f64
+    /// How much of it stands, from 0 to 1. A search makes the others sink.
+    pub stand: f64
+    /// The most important first.
+    pub signs: Vec<Sign>
+}
+
+/// What is to know about a skill besides how far it was checked.
+@derive(Copy, Eq, Show)
+pub enum Sign { Busy, Is { mark: Mark } }
+
+pub fn State.signs(s: State, skill: Skill) -> Vec<Sign> {
+    let out: Vec<Sign> = []
+    if s.is_busy(skill.name) { out.push(.Busy) }
+    if s.picks.skills.contains(skill.name) { out.push(.Is { mark: .Picked }) }
+    if skill.is_installed() { out.push(.Is { mark: if s.comparison.differs(skill.name) { .Changed } else { .Installed } }) }
+    out
+}
+
+/// Whether the job that runs is at this skill now.
+priv fn State.is_busy(s: State, skill: str) -> bool {
+    let .Some(job) = s.jobs.running() else { return false }
+    for step in job.steps { if step.outcome == .Waiting { return step.skill == skill } }
+    false
+}
+
+pub fn Comparison.differs(c: Comparison, skill: str) -> bool {
+    let .Some(copies) = c.copies else { return false }
+    copies.any({ copy => copy.skill == skill && copy.status == .Differs })
+}
+
+pub fn State.sign_glyph(s: State, sign: Sign) -> str {
+    match sign {
+        .Busy => if s.start.may_move { spinner(s.now) } else { "…" }
+        .Is { mark } => match mark { .Picked => "●", .Changed => "↑", .Installed => "✓" }
+    }
+}
+
+pub fn Theme.sign(t: Theme, sign: Sign) -> terminal.Style { match sign { .Busy => t.base.accent, .Is { mark } => t.mark(mark) } }
+
+/// One for each skill of the library, in its order.
+pub fn State.poses(s: State) -> Vec<Pose> {
+    let chosen = s.place_on()
+    let over: Option<u64> = match s.pointer.over { .Some(target) => s.place_of(target), .None => .None }
+    [s.pose(i, chosen == .Some(i), over == .Some(i)) for i in 0..s.library.skills.len()]
+}
+
+priv fn State.place_of(s: State, target: Target) -> Option<u64> { if target.skill() is .Some(name) { s.library.at(name) } else { .None } }
+
+priv fn State.pose(s: State, at: u64, is_on: bool, is_over: bool) -> Pose {
+    let skill = s.library.skills[at]
+    let is_lit = s.is_lit(at)
+    let signs = s.signs(skill)
+    let is_up = is_over || (is_on && s.home.stop == .Books)
+    let rise = if signs.contains(.Busy) { pulse(s.now, s.start.may_move) } else { s.at_rest_or_moving(s.moves.raised, skill.name, is_up) }
+    Pose { is_lit, is_on, is_over, rise, stand: s.at_rest_or_moving(s.moves.standing, skill.name, is_lit), signs }
+}
+
+priv fn State.at_rest_or_moving(s: State, moves: Map<str, Move>, name: str, is_there: bool) -> f64 {
+    if moves.lookup(name) is .Some(move_now) { move_now.at(s.now) } else if is_there { 1.0 } else { 0.0 }
+}
+
+/// What the board under a book shows. Being picked shows on the book itself.
+pub fn Pose.sign_below(p: Pose) -> Option<Sign> {
+    for sign in p.signs { if sign != (.Is { mark: .Picked }) { return .Some(sign) } }
+    .None
+}

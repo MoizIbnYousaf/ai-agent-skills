@@ -1,0 +1,91 @@
+/// Presses every key in every part of the browser that has it.
+namespace skills.browser
+
+/// On a skill in the middle of the list, installed twice and changed. Its update failed, another skill is being
+/// installed, and a third one was removed.
+priv fn busy(mode: Mode) -> State fails { skills.core.Problem } {
+    let s = list_of([copy_of("pdf", EVERYWHERE), copy_of("pdf", HERE)])?
+    s.hear(.Compared { copies: [Compared { skill: "pdf", place: EVERYWHERE, status: .Differs }] })
+    s.act(.UpdateAll)
+    s.answer_job(.Failed { reason: "no" })
+    s.keys("escape i 1")
+    s.jobs.undo = .Some(copy_of("colors", EVERYWHERE))
+    let _ = s.choose_skill("pdf")
+    let folder = copy_of("pdf", EVERYWHERE).folder
+    s.hear(.FilesListed { skill: "pdf", folder: folder.clone(), listing: Listing { names: ["SKILL.md", "forms.md"], status: .Complete } })
+    s.hear(.FileLoaded { key: FileKey { skill: "pdf", folder }, file: .Ready { file: skills.source.FileText { text: "A line.\n\n".repeat(80), is_markdown: true, is_cut: false, is_suspicious: false }, is_installed: true } })
+    s.enter(mode)
+    s
+}
+
+/// In the middle of everything, so that every way leads somewhere.
+priv fn State.enter(mut s: State, mode: Mode) {
+    s.mode = mode
+    if mode == .Home { s.home.book = .Some("slides") }
+    if mode == .Skill {
+        let _ = s.frame()
+        s.page.scroll.go(20)
+    }
+    let _ = s.frame()
+}
+
+/// What is not there in a busy browser.
+priv fn others(mode: Mode) -> Vec<State> fails { skills.core.Problem } {
+    let narrowed = list_of([])?
+    narrowed.set_filter(Filter { query: "slides", set: .Some("starter"), shelf: narrowed.filter().shelf })
+    narrowed.enter(mode)
+    let with_set = list_of([])?
+    with_set.set_filter(Filter { set: .Some("starter"), ..with_set.filter() })
+    with_set.enter(mode)
+    let failed = list_of([])?
+    failed.keys("enter")
+    failed.hear(.FileLoaded { key: FileKey { skill: failed.on() }, file: .Failed { reason: "no" } })
+    failed.jobs.retry = busy(mode)?.jobs.retry
+    failed.enter(mode)
+    let out: Vec<State> = [narrowed, with_set, failed]
+    if mode == .Home {
+        let pulled_out = browser([])?
+        pulled_out.keys("tab enter")
+        let searching = browser([])?
+        searching.type("acme")
+        searching.keys("down")
+        let chosen = browser([])?
+        chosen.keys("space")
+        out.append_move([pulled_out, searching, chosen])
+    }
+    if mode == .Skill {
+        let on_link = list_of([])?
+        on_link.keys("enter tab")
+        out.push(on_link)
+    }
+    out
+}
+
+/// Whether the browser is another one after the key than after the same time without it.
+priv fn State.answers(s: State, key: str) -> bool {
+    let (pressed, idle) = (s.clone(), s.clone())
+    pressed.keys(key)
+    idle.pass(idle.now + 1000)
+    pressed.frame() != idle.frame() || pressed.effects != idle.effects
+}
+
+test "every key does something in every part of the browser that has it" {
+    let rows: Set<str> = Set.new()
+    for mode in Mode.values() {
+        let idle: Set<str> = Set.new()
+        let used: Set<str> = Set.new()
+        let states: Vec<State> = [busy(mode)?]
+        states.append_move(others(mode)?)
+        for s in states {
+            for row in s.shortcuts() {
+                let _ = rows.insert("${row.keys}: ${row.help}")
+                for key in row.keys.split(" ") {
+                    let name = "$mode $key: ${row.help}"
+                    if s.answers(key) { let _ = used.insert(name) } else { let _ = idle.insert(name) }
+                }
+            }
+        }
+        assert [name.clone() for name in idle.items_view() if !used.contains(name)] == []
+    }
+    assert [row.help.clone() for row in SHORTCUTS if !rows.contains("${row.keys}: ${row.help}")] == []
+}

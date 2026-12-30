@@ -1,0 +1,55 @@
+/// `browse`, from the first look at the library to what stays in the terminal afterwards.
+namespace skills.browser.outside
+
+/// Opens the browser as somebody asked for it, and comes back with the exit code when it is closed.
+pub fn browse(call: skills.cli.Call) -> u8
+    needs {
+        std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio, std.sys.Clock, std.sys.Signals, std.sys.Unix, std.sys.Net, std.sys.Poll, skills.core.Here
+        terminal.HostSys, terminal.TermWakeCtlSys, std.os.Libc, std.os.ExitCleanup
+    }
+{
+    let answer = skills.core.Answer.new()
+    let code: u8 = 0
+    try { code = visit(call, mut answer)? } catch { p => answer.failed(p) }
+    answer.print("browse", .Text)
+    if code == 0 { answer.exit_code() } else { code }
+}
+
+/// What belongs into the terminal after the visit goes into `answer`.
+priv fn visit(call: skills.cli.Call, mut answer: skills.core.Answer) -> u8
+    needs {
+        std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio, std.sys.Clock, std.sys.Signals, std.sys.Unix, std.sys.Net, std.sys.Poll, skills.core.Here
+        terminal.HostSys, terminal.TermWakeCtlSys, std.os.Libc, std.os.ExitCleanup
+    }
+    fails { skills.core.Problem }
+{
+    let library = read_library(call.library)?
+    let program = std.sys.Process.self_path() catch { std.sys.IoError { kind, .. } => fail skills.core.problem("This program does not know where it is: ${kind.message()}") }
+    let s = skills.browser.opened(library, skills.browser.Start {
+        agent: if call.agents is .Some(agents) && !agents.is_empty() { .Some(agents[0]) } else { .None }
+        scope: call.args.scope() ?? .Global
+        may_move: may_move()
+        folders: folders_of_places()?
+    })
+    let door = if call.args.has(.AgentAccess) { skills.browser.agent.Door.open()? } else { skills.browser.agent.Door.shut() }
+    let o = Outside.new(program, call.library)
+    let closed = show(mut s, mut o, mut door)
+    skills.browser.agent.Door.close(move door)
+    let code = match closed {
+        .Left { finish } => {
+            // What failed until now was on the screen.
+            s.jobs.finished = s.jobs.finished.filter({ notice => notice.tone == .Good })
+            let ended = if finish { finish_jobs(mut s, mut o) } else { 0 }
+            tell(s, mut answer)
+            ended
+        }
+        .Ended { code } => code
+    }
+    Outside.close(move o)
+    code
+}
+
+/// Not where every picture has to travel, and not for somebody who does not want it.
+priv fn may_move() -> bool needs { std.sys.Env } {
+    !is_remote() && skills.core.allows_colours() && std.sys.Env.var_non_empty("AI_AGENT_SKILLS_NO_MOTION").is_none()
+}

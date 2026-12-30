@@ -1,0 +1,74 @@
+/// The steps of an agent, done in the browser one after the other.
+namespace skills.browser.agent
+
+/// What `act` takes. The schema of the tool says the same, but not every client keeps to it.
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+priv struct Act { steps: Vec<Step> }
+
+@derive(std.Json)
+@std.Json(deny_unknown_fields)
+priv struct Step { action: PressOrType, value: str }
+
+@derive(Copy, Eq, std.Json)
+@std.Json(rename_all: "snake_case")
+priv enum PressOrType { Press, Type }
+
+@derive(Copy, std.Json)
+@std.Json(deny_unknown_fields)
+priv struct Look {}
+
+const MOST_STEPS: u64 = 50
+
+/// Does what `question` asks, in order, and stops at the first step that is refused. The ones before it stay done. Then
+/// it says why, for the line above the screen. An agent presses keys as a person does, and has no other way in.
+pub fn follow(mut s: skills.browser.State, question: str) -> Option<str> {
+    let steps = try { steps_of(question)? } catch { p => return .Some(p.message) }
+    for i in 0..steps.len() {
+        let why = match steps[i].action {
+            .Press => press_named(mut s, steps[i].value)
+            .Type => type_text(mut s, steps[i].value)
+        }
+        if why is .Some(refusal) { return .Some(line_about(refusal, i + 1, steps[i])) }
+    }
+    .None
+}
+
+priv fn steps_of(question: str) -> Vec<Step> fails { skills.core.Problem } {
+    let steps = try {
+        let asked = std.json.decode<Question>(question)?
+        if asked.tool == SNAPSHOT { let _ = std.json.decode<Look>(asked.input)?; return [] }
+        std.json.decode<Act>(asked.input)?.steps
+    } catch { bad => fail skills.core.problem("Not understood: ${bad.format()}") }
+    if steps.is_empty() || steps.len() > MOST_STEPS { fail skills.core.problem("Not understood: field `steps`: expected 1 to $MOST_STEPS steps, found ${steps.len()}") }
+    steps
+}
+
+priv fn press_named(mut s: skills.browser.State, name: str) -> Option<Refusal> {
+    let .Some(key) = skills.browser.key_named(name) else { return .Some(.NotLooking) }
+    let why = refusal_of_key(s, key, s.action_for(key))
+    if why.is_none() { s.take(.Key(key)) }
+    why
+}
+
+priv fn type_text(mut s: skills.browser.State, text: str) -> Option<Refusal> {
+    if refusal_of_text(s, text) is .Some(why) { return .Some(why) }
+    for code in text.chars() {
+        let key = skills.browser.Key { code }
+        // The first letter can be a shortcut while the search box is empty: `i` installs what is chosen.
+        if s.action_for(key).is_some() { return .Some(.NotLooking) }
+        s.take(.Key(key))
+    }
+    .None
+}
+
+priv fn line_about(r: Refusal, n: u64, step: Step) -> str {
+    let what = "${match step.action { .Press => "press", .Type => "type" }} ${skills.core.cut(skills.core.clean_line(step.value), 60)}"
+    match r {
+        .TooSmall => "Step $n: the window is smaller than ${skills.browser.LEAST_COLUMNS} by ${skills.browser.LEAST_ROWS}, so nothing can be done in it."
+        .Asking => "Step $n: a question is open on the screen, and only the person can answer it."
+        .NotLooking => "Step $n, $what: refused. An agent can only look around."
+        .NoSearchBox => "Step $n, $what: refused. The search box takes words on the bookcase, or after /."
+        .NotWords => "Step $n, $what: refused. The search box takes up to $LONGEST_VALUE letters, digits, spaces and . _ / @ -."
+    }
+}

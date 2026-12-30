@@ -7,17 +7,46 @@ on:
 
 permissions:
   contents: read
+  issues: write
+
+concurrency: upstreams
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      TITLE: Upstream skills moved or are gone
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run check:upstreams
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/blood
+      - run: scripts/build.sh
+
+      # One issue holds the latest list of skills that are gone, and is closed when every one was found. A repository that
+      # gave no answer changes nothing: it can be there next week. Without an answer in JSON, jq ends the job.
+      - run: |
+          bin/linux-x64/ai-agent-skills validate --sources --format json >found.json || true
+          jq -r '.data.errors[] | gsub("[[:cntrl:]]"; " ")' found.json >gone.txt
+          jq -r '.data.sources.unanswered[] | gsub("[[:cntrl:]]"; " ")' found.json >unanswered.txt
+          cat gone.txt
+          sed 's/^/::warning::/' unanswered.txt
+          issue=$(gh issue list --state open --limit 1000 --json number,title --jq 'map(select(.title == env.TITLE))[0].number // empty')
+          run=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          if [ ! -s gone.txt ]; then
+            [ -s unanswered.txt ] || [ -z "$issue" ] || gh issue close "$issue" --comment "Every source was found again: $run"
+            exit
+          fi
+          {
+            echo "\`ai-agent-skills validate --sources\` on $(date -u +%F) ([run]($run)):"
+            echo
+            echo '~~~~text'
+            head -c 60000 gone.txt
+            echo
+            echo '~~~~'
+          } >issue.md
+          if [ "$issue" ]; then
+            gh issue edit "$issue" --body-file issue.md
+          else
+            gh issue create --title "$TITLE" --body-file issue.md
+          fi

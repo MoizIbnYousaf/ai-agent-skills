@@ -1,0 +1,135 @@
+/// What the words after `install` ask for.
+namespace skills.cli
+
+/// Skills that belong together: those of the library, or those of one source.
+pub struct Order {
+    pub title: str
+    pub kind: Order.Kind
+    pub items: Vec<skills.install.Item>
+    /// How many were asked for. The others are there because these need them.
+    pub requested: u64
+}
+
+pub enum Order.Kind {
+    Skills
+    Collection
+    /// A source that is a library.
+    Shared
+    /// A source with skills. `address` is where it is.
+    Source { address: str }
+}
+
+/// Reads every word, or shows what there is for `--list`.
+pub fn Call.orders(call: Call, mut answer: skills.core.Answer) -> Vec<Order>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, skills.core.Here, skills.core.Interrupt, skills.source.Downloads, Person } fails { skills.core.Problem }
+{
+    let (names, sources) = call.names_and_sources()?
+    let bundled = skills.catalog.Catalog.load(skills.catalog.Library.ours()?)?
+    let out: Vec<Order> = []
+    if !names.is_empty() { call.order_skills(names, bundled, mut out, mut answer)? }
+    if names.is_empty() && sources.is_empty() { call.order_collection(bundled, mut out, mut answer)? }
+    for typed in sources { call.order_source(typed, bundled, mut out, mut answer)? }
+    out
+}
+
+/// The words, each one once. Refuses options that say nothing about them.
+priv fn Call.names_and_sources(call: Call) -> (Vec<str>, Vec<str>) fails { skills.core.Problem } {
+    let names: Vec<str> = []
+    let sources: Vec<str> = []
+    for word in skills.core.tidy(call.args.words) {
+        if skills.source.Source.parse(word).is_some() {
+            sources.push(word.clone())
+        } else if word.contains("github.com/") {
+            fail skills.core.Problem { code: .Source, message: "\"$word\" names no repository.", hint: .Some("Write owner/repo, or the whole address of a repository.") }
+        } else { names.push(word.clone()) }
+    }
+    let has_collection = call.args.has(.Collection)
+    if names.is_empty() && sources.is_empty() && !has_collection {
+        fail call.command.usage("Please specify a skill name, collection, GitHub repo, or local path.")
+    }
+    if has_collection && !names.is_empty() {
+        fail skills.core.Problem {
+            code: .InvalidFlags, message: "Cannot combine --collection with a local catalog skill name."
+            hint: .Some("Use either `install --collection <id>` for the active library, or `install <source> --collection <id>` for a shared library source.")
+        }
+    }
+    if has_collection && call.args.has(.Skill) {
+        fail skills.core.Problem { code: .InvalidFlags, message: "Cannot combine --collection and --skill", hint: .Some("Choose one selection mode and retry.") }
+    }
+    if sources.is_empty() {
+        for (flag, does) in [(Flag.Skill, "chooses skills from a source"), (Flag.Ref, "chooses a branch or a tag of a source")] {
+            if call.args.has(flag) {
+                fail skills.core.Problem { code: .InvalidFlags, message: "${flag.info().name} $does, and none was given.", hint: .Some("Name a source, such as owner/repo, or leave it out.") }
+            }
+        }
+    }
+    (names, sources)
+}
+
+priv fn Call.order_skills(call: Call, names: Vec<str>, bundled: skills.catalog.Catalog, mut out: Vec<Order>, mut answer: skills.core.Answer)
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem }
+{
+    let from = skills.install.Supplier { catalog: skills.catalog.Catalog.load(call.library)? }
+    if call.args.has(.List) { return call.list_named([from.skill(name)? for name in names], mut answer)? }
+    out.push(Order { title: std.text.join(names, ", "), kind: .Skills, items: from.items(names, !call.args.has(.NoDeps), bundled)?, requested: names.len() })
+}
+
+priv fn Call.order_collection(call: Call, bundled: skills.catalog.Catalog, mut out: Vec<Order>, mut answer: skills.core.Answer)
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem }
+{
+    if call.args.has(.List) { return call.list(mut answer)? }
+    let catalog = skills.catalog.Catalog.load(call.library)?
+    let id = call.args.text(.Collection) ?? ""
+    let found = try { catalog.collection(id)? } catch { p => {
+        tell_collections(catalog, p, mut answer)
+        fail p
+    } }
+    if found.note is .Some(note) { answer.info(note) }
+    let names = [s.name.clone() for s in catalog.skills_in(found.collection)]
+    if names.is_empty() { return answer.warn("Collection \"${found.collection.id}\" has no installable skills.") }
+    let items = skills.install.Supplier { catalog }.items(names, !call.args.has(.NoDeps), bundled)?
+    out.push(Order { title: "${skills.core.clean_line(found.collection.title)} [${found.collection.id}]", kind: .Collection, items, requested: names.len() })
+}
+
+priv fn Call.order_source(call: Call, typed: str, bundled: skills.catalog.Catalog, mut out: Vec<Order>, mut answer: skills.core.Answer)
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here, skills.core.Interrupt, skills.source.Downloads, Person } fails { skills.core.Problem }
+{
+    let opened = call.open(typed, bundled)?
+    let wanted = call.args.names(.Skill)
+    if skills.install.SharedLibrary.of(opened, typed)? is .Some(library) {
+        let chosen = library.choose(call.args.text(.Collection), wanted)?
+        if call.args.has(.List) { return call.list_library(library, chosen, mut answer)? }
+        let items = library.items(chosen, !call.args.has(.NoDeps), bundled)?
+        let is_all = !call.args.has(.Collection) && wanted.is_empty() && opened.source.skill.is_none() && chosen.len() > 1
+        let is_asked = is_all && !call.args.has(.Yes) && !call.args.has(.DryRun)
+        if is_asked && !confirm("Install all ${chosen.len()} skills from ${library.label}", true) { return answer.warn("Install cancelled.") }
+        return out.push(Order { title: library.label.clone(), kind: .Shared, items, requested: chosen.len() })
+    }
+    if call.args.has(.Collection) {
+        fail skills.core.Problem { code: .InvalidFlags, message: "${opened.source.label()?} is no library, so it has no collections.", hint: .Some("Choose from its skills with --skill <name>, and see them with --list.") }
+    }
+    if opened.skills.is_empty() { fail skills.core.problem("No skills found in source") }
+    let chosen = try { opened.choose(wanted)? } catch { p => {
+        if opened.source.skill is .Some(name) { wanted.push(name.clone()) }
+        for name in wanted { if bundled.moved_in(opened.source.on_github() ?? "", name) is .Some(to) { fail skills.catalog.moved_problem(name, to) } }
+        fail p
+    } }
+    if call.args.has(.List) { return call.list_source(typed, opened, chosen, mut answer)? }
+    let kind: Order.Kind = .Source { address: opened.source.address() ?? opened.source.label()? }
+    out.push(Order { title: opened.source.label()?, kind, items: skills.install.items_of_source(opened, chosen)?, requested: chosen.len() })
+}
+
+/// Opens a source as it was typed, with `--ref`. Its skill can be a part of another one now.
+pub fn Call.open(call: Call, typed: str, bundled: skills.catalog.Catalog) -> skills.source.Opened
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
+{
+    let .Some(source) = skills.source.Source.parse(typed) else { fail skills.core.problem("\"$typed\" is no source.") }
+    if call.args.text(.Ref) is .Some(ref) { source = source.at(.Some(ref), source.folder)? }
+    try { skills.source.open(source, [])? } catch { p => {
+        if bundled.moved_from(typed) is .Some(to) && p.code == .Source {
+            fail skills.catalog.moved_problem(std.path.file_name(source.folder) ?? typed, to)
+        }
+        let can_look = p.code == .Source && p.hint.is_none() && !(source.place is .Folder { .. }) && !call.args.has(.List) && !call.args.has(.DryRun)
+        fail if can_look { skills.core.Problem { hint: .Some("Retry with --dry-run or --list to inspect the source first."), ..p } } else { p }
+    } }
+}

@@ -1,15 +1,13 @@
 ---
 name: build-workspace-docs
 description: Use when regenerating README.md and WORK_AREAS.md in a managed library workspace. Always dry-run first to preview changes.
-category: workflow
-version: 4.1.0
 ---
 
 # Build Workspace Docs
 
 ## Goal
 
-Keep workspace documentation in sync with the skills catalog after adding, removing, or curating skills.
+Keep `README.md` and `WORK_AREAS.md` in line with `skills.json`.
 
 ## Guardrails
 
@@ -42,9 +40,10 @@ The JSON output includes `currentlyInSync` to tell you whether docs were already
 
 ## When to Run
 
-- After `add`, `catalog`, `vendor`, or `curate` commands that change the skills catalog.
-- After bulk imports from a remote library.
-- Before committing workspace changes to git.
+- After somebody edited `skills.json` by hand, or merged it in Git.
+- When `validate` says that `README.md` or `WORK_AREAS.md` is out of date.
+
+`add`, `curate` and `import` already rebuild both files, so there is no need to run it after them.
 
 ## Gotchas
 

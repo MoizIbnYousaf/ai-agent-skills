@@ -1,0 +1,178 @@
+namespace skills.browser
+
+const LOW: Rect = Rect { w: 20, h: 1 }
+const TALL: Rect = Rect { w: 10, h: 3 }
+
+priv fn key(code: u32) -> Key { Key { code } }
+priv fn ctrl(code: u32) -> Key { Key { code, mods: terminal.MOD_CTRL } }
+priv fn alt(code: u32) -> Key { Key { code, mods: terminal.MOD_ALT } }
+
+priv fn typed_into(text: str, keys: Vec<Key>) -> Field {
+    let f = field(text)
+    for k in keys { let _ = f.press(k, LOW) }
+    f
+}
+
+/// The text with `|` where the cursor is.
+priv fn seen(f: Field) -> str { "${f.text[..f.caret]}|${f.text[f.caret..]}" }
+
+test "letters go in where the cursor is" {
+    assert seen(typed_into("", [key('p'), key('d'), key('f')])) == "pdf|"
+    assert seen(typed_into("pf", [key(terminal.KEY_LEFT), key('d')])) == "pd|f"
+    assert seen(typed_into("", [key('ä'), key(0x1f469)])) == "ä👩|"
+}
+
+test "the cursor goes by characters, by words and to the ends" {
+    let text = "one two-three 👩‍💻 é"
+    let left = key(terminal.KEY_LEFT)
+    assert seen(typed_into(text, [left, left])) == "one two-three 👩‍💻| é"
+    assert seen(typed_into(text, [left, left, left])) == "one two-three |👩‍💻 é"
+    assert seen(typed_into("one two-three", [alt(terminal.KEY_LEFT)])) == "one two-|three"
+    assert seen(typed_into("one two-three", [ctrl(terminal.KEY_LEFT), alt('b')])) == "one |two-three"
+    assert seen(typed_into("one two-three", [ctrl('a'), alt('f')])) == "one| two-three"
+    assert seen(typed_into("one two-three", [key(terminal.KEY_HOME), alt('f'), ctrl(terminal.KEY_RIGHT)])) == "one two|-three"
+    assert seen(typed_into("one", [key(terminal.KEY_HOME), key(terminal.KEY_RIGHT), key(terminal.KEY_END)])) == "one|"
+    assert seen(typed_into("one", [ctrl('a'), ctrl('e')])) == "one|"
+}
+
+test "keys take away a character, a word or the rest" {
+    let back = key(terminal.KEY_BACKSPACE)
+    assert seen(typed_into("ab👩‍💻", [back])) == "ab|"
+    assert seen(typed_into("one two  ", [alt(terminal.KEY_BACKSPACE)])) == "one |"
+    assert seen(typed_into("one two", [ctrl(terminal.KEY_BACKSPACE)])) == "one |"
+    assert seen(typed_into("one two", [ctrl('w')])) == "one |"
+    assert seen(typed_into("one two", [ctrl('a'), key(terminal.KEY_DELETE)])) == "|ne two"
+    assert seen(typed_into("one two", [ctrl('a'), ctrl('d')])) == "|ne two"
+    assert seen(typed_into("one two", [ctrl('a'), alt('d')])) == "| two"
+    assert seen(typed_into("one two", [alt('b'), ctrl('u')])) == "|two"
+    assert seen(typed_into("one two", [alt('b'), ctrl('k')])) == "one |"
+}
+
+test "a key that does nothing here is left for others" {
+    let f = field("")
+    assert !f.press(key(terminal.KEY_BACKSPACE), LOW)
+    assert !f.press(key(terminal.KEY_DELETE), LOW)
+    assert !f.press(ctrl('u'), LOW) && !f.press(ctrl('k'), LOW) && !f.press(ctrl('w'), LOW)
+    assert !f.press(key(terminal.KEY_ENTER), LOW)
+    assert !f.press(key(terminal.KEY_UP), LOW)
+    assert !f.press(key(terminal.KEY_ESCAPE), LOW)
+    assert !f.press(key(terminal.KEY_TAB), LOW)
+    assert !f.press(ctrl('p'), LOW)
+    assert !f.press(key(terminal.KEY_F1), LOW)
+    assert f.press(key(terminal.KEY_LEFT), LOW)
+}
+
+test "what is pasted into one row stays on it, and cannot steer the terminal" {
+    let f = field("ab")
+    f.caret = 1
+    f.paste("one\r\ntwo\tthree\n\u{1b}[31mred", LOW)
+    assert seen(f) == "aone two three red|b"
+}
+
+test "a tall field keeps the lines of what is pasted" {
+    let f = Field { is_tall: true }
+    f.paste("one\r\n\ttwo\rthree", TALL)
+    assert f.text == "one\n  two\nthree"
+}
+
+priv fn tall(text: str, caret: u64, keys: Vec<Key>) -> Field {
+    let f = Field { text: text.clone(), caret, is_tall: true }
+    for k in keys { let _ = f.press(k, TALL) }
+    f
+}
+
+test "a tall field starts a new line, and Enter alone is left for the form" {
+    let shift_enter = Key { code: terminal.KEY_ENTER, mods: terminal.MOD_SHIFT }
+    assert seen(tall("ab", 1, [ctrl('j')])) == "a\n|b"
+    assert seen(tall("ab", 1, [shift_enter])) == "a\n|b"
+    assert seen(tall("ab", 1, [alt(terminal.KEY_ENTER)])) == "a\n|b"
+    assert seen(tall("ab", 1, [Key { code: terminal.KEY_ENTER, is_alone: false }])) == "a\n|b"
+    let f = tall("ab", 1, [])
+    assert !f.press(key(terminal.KEY_ENTER), TALL)
+}
+
+test "in a tall field the ends are those of the line, and lines can be joined" {
+    assert seen(tall("one\ntwo\nsix", 5, [ctrl('a')])) == "one\n|two\nsix"
+    assert seen(tall("one\ntwo\nsix", 5, [ctrl('e')])) == "one\ntwo|\nsix"
+    assert seen(tall("one\ntwo\nsix", 5, [ctrl('k')])) == "one\nt|\nsix"
+    assert seen(tall("one\ntwo", 4, [key(terminal.KEY_BACKSPACE)])) == "one|two"
+    assert seen(tall("one\ntwo", 4, [ctrl('w')])) == "one|two"
+    assert seen(tall("one\ntwo", 3, [ctrl('d')])) == "one|two"
+    assert seen(tall("one\ntwo", 4, [key(terminal.KEY_LEFT), key(terminal.KEY_RIGHT)])) == "one\n|two"
+}
+
+test "up and down keep their column, and leave a tall field at its ends" {
+    let up = key(terminal.KEY_UP)
+    let down = key(terminal.KEY_DOWN)
+    assert seen(tall("one two\na\nthree four", 6, [down])) == "one two\na|\nthree four"
+    assert seen(tall("one two\na\nthree fo", 6, [down, down])) == "one two\na\nthree |fo"
+    assert seen(tall("one two\na\nthree fo", 6, [down, down, up, up])) == "one tw|o\na\nthree fo"
+    let f = tall("one\ntwo", 0, [])
+    assert !f.press(up, TALL)
+    assert f.press(down, TALL) && !f.press(down, TALL)
+}
+
+test "rows break after a space, lose no character, and cut what is too long" {
+    let f = field("one two three\nabcdefghijklm")
+    assert [f.text[row.start..row.end].clone() for row in f.rows(8)] == ["one two ", "three", "abcdefgh", "ijklm"]
+    assert [f.text[row.start..row.end].clone() for row in field("one two ").rows(7)] == ["one two "]
+    assert field("").rows(8).len() == 1
+    assert field("a\n").rows(8).len() == 2
+}
+
+test "a long text slides so that the cursor stays in view, with one free cell after the end" {
+    let size = Rect { w: 5, h: 1 }
+    let c = canvas(8, 1)
+    let base = c.theme.base
+    let look = FieldLook { text: base.text, hint_style: base.muted, has_keys: true }
+    let f = field("abcdefgh")
+    let _ = f.press(key(terminal.KEY_END), size)
+    c.field(Rect { x: 1, w: 5, h: 1 }, f, look)
+    assert row_of(c.grid, 0) == " efgh"
+    assert c.grid.cursor_col == 5
+    for _ in 0..3 { let _ = f.press(key(terminal.KEY_LEFT), size) }
+    assert f.from == 4
+    let _ = f.press(ctrl('a'), size)
+    assert f.from == 0
+}
+
+test "a field without the keys shows its start, and that there is more" {
+    let c = canvas(8, 1)
+    let base = c.theme.base
+    let look = FieldLook { text: base.text, hint: "Search by name", hint_style: base.muted, has_keys: false }
+    c.field(Rect { w: 6, h: 1 }, field("abcdefgh"), look)
+    assert row_of(c.grid, 0) == "abcde…"
+    let empty = canvas(8, 1)
+    empty.field(Rect { w: 8, h: 1 }, field(""), look)
+    assert row_of(empty.grid, 0) == "Search…"
+    assert terminal.cell_style(empty.grid, 0, 0) == base.muted
+}
+
+test "a tall field shows the rows around the cursor" {
+    let c = canvas(6, 2)
+    let base = c.theme.base
+    let look = FieldLook { text: base.text, hint_style: base.muted, has_keys: true }
+    let f = Field { text: "a\nb\nc", is_tall: true }
+    let size = Rect { w: 6, h: 2 }
+    for _ in 0..2 { let _ = f.press(key(terminal.KEY_DOWN), size) }
+    c.field(size, f, look)
+    assert [row_of(c.grid, y) for y in 0u64..2] == ["b", "c"]
+    assert c.grid.cursor_row == 1
+}
+
+test "a click puts the cursor before the character there" {
+    let f = field("a日本b")
+    f.click(2, 0, LOW)
+    assert seen(f) == "a|日本b"
+    f.click(3, 0, LOW)
+    assert seen(f) == "a日|本b"
+    f.click(19, 0, LOW)
+    assert seen(f) == "a日本b|"
+    let g = Field { text: "one two three", is_tall: true }
+    g.click(1, 1, Rect { w: 8, h: 3 })
+    assert seen(g) == "one two t|hree"
+    g.click(9, 0, Rect { w: 8, h: 3 })
+    assert seen(g) == "one two| three"
+    g.click(0, 9, Rect { w: 8, h: 3 })
+    assert seen(g) == "one two |three"
+}

@@ -1,8 +1,5 @@
-blank_issues_enabled: false
+blank_issues_enabled: true
 contact_links:
-  - name: Browse Collections
-    url: https://github.com/MoizIbnYousaf/Ai-Agent-Skills#collections
-    about: Start with the main shelves I use to organize the repo
-  - name: Read the Curation Guide
+  - name: How skills are chosen
     url: https://github.com/MoizIbnYousaf/Ai-Agent-Skills/blob/main/CURATION.md
-    about: Read this before opening an issue or PR
+    about: Read this before you suggest a skill

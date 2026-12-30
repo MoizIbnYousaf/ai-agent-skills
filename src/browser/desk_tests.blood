@@ -1,0 +1,170 @@
+/// What the tests of the browser share: a small library, and somebody who presses keys and clicks. What the browser
+/// asks for stays in `effects`.
+namespace skills.browser
+
+/// Name, shelf, branch, trust, source, tag, and what it does.
+const TEN: [(str, str, str, str, str, str, str); 10] = [
+    ("frontend-design", "web", "design", "verified", "acme/skills", "react", "Pages with a face of their own."),
+    ("colors", "web", "design", "reviewed", "acme/skills", "paint", "Colors that go together."),
+    ("motion", "web", "design", "listed", "ada/motion", "animation", "Movement for pages."),
+    ("web-testing", "web", "testing", "reviewed", "acme/skills", "react", "Look at a page as a person does."),
+    ("web-vitals", "web", "testing", "listed", "acme/skills", "speed", "How fast a page is."),
+    ("pdf", "docs", "files", "reviewed", "acme/skills", "forms", "Fill and split PDF files."),
+    ("slides", "docs", "files", "reviewed", "acme/skills", "talk", "Make slides from an outline."),
+    ("sheets", "docs", "files", "listed", "acme/skills", "numbers", "Tables that add up."),
+    ("plain-words", "docs", "writing", "listed", "acme/skills", "prose", "Say it so that people get it."),
+    ("swift-tests", "phone", "swift", "listed", "ada/swift", "testing", "Tests for apps in Swift."),
+]
+
+/// Three shelves with books and one without, and two sets with skills and one without.
+const SHELVES: str = """
+    "workAreas": [
+        {"id": "web", "title": "Web", "description": "Pages and what is on them."},
+        {"id": "docs", "title": "Documents", "description": "Files and texts."},
+        {"id": "phone", "title": "Phones", "description": "Apps to carry."},
+        {"id": "empty", "title": "Nothing yet", "description": "A shelf without books."}
+    ],
+    "collections": [
+        {"id": "starter", "title": "Starter", "description": "Where to begin.", "skills": ["pdf", "frontend-design"]},
+        {"id": "talks", "title": "Talks", "description": "For the stage.", "skills": ["slides", "motion"]},
+        {"id": "none", "title": "None", "description": "", "skills": []}
+    ]
+    """
+
+pub const EVERYWHERE: Place = .In { scope: .Global }
+pub const HERE: Place = .In { scope: .Project }
+
+pub fn copy_of(skill: str, place: Place) -> InstalledCopy {
+    let folder = match place { .In { scope: .Global } => "~/.claude/skills", .In { scope: .Project } => ".agents/skills", .For { agent } => "~/.${agent.name()}/skills" }
+    InstalledCopy { skill: skill.clone(), place, folder: "/home/ada/$folder/$skill", short_folder: "$folder/$skill", is_ours: true, source: [skill.clone()] }
+}
+
+/// The ten skills, or those of them with these names.
+pub fn library_with(names: Vec<str>, copies: Vec<InstalledCopy>) -> Library fails { skills.core.Problem } {
+    let entries: Vec<str> = []
+    for (name, shelf, branch, trust, source, tag, does) in TEN {
+        if !names.contains(name) { continue }
+        let origin = "\"source\": \"$source\", \"installSource\": \"$source/skills/$name\", \"sourceUrl\": \"https://github.com/$source/tree/main/skills/$name\""
+        let look = "\"tags\": [\"$tag\"], \"trust\": \"$trust\", \"featured\": ${trust == "verified"}, \"whyHere\": \"It does one thing, and does that well enough to keep.\""
+        entries.push("{\"name\": \"$name\", \"workArea\": \"$shelf\", \"branch\": \"$branch\", \"description\": \"$does\", $origin, $look, \"addedDate\": \"2026-03-13\"}")
+    }
+    let text = "{\"version\": \"6.0.0\", \"updated\": \"2026-12-01T00:00:00Z\", $SHELVES, \"skills\": [${std.text.join(entries, ", ")}]}"
+    let kept = skills.catalog.Library { root: "/library/ours", kind: .Own { name: "Ours", slug: "ours" } }
+    provide { std.sys.MemFs } { library_of(skills.catalog.Catalog.read(kept, text)?, copies, true, "2026-12-29") }
+}
+
+pub fn ten_names() -> Vec<str> { [name.clone() for (name, _, _, _, _, _, _) in TEN] }
+
+/// A browser on the ten skills, in a window of 100 by 30.
+pub fn browser(copies: Vec<InstalledCopy>) -> State fails { skills.core.Problem } {
+    let folders: Vec<PlaceFolder> = [PlaceFolder { place: EVERYWHERE, folder: "~/.claude/skills" }, PlaceFolder { place: HERE, folder: ".agents/skills" }]
+    let s = opened(library_with(ten_names(), copies)?, Start { folders })
+    s.pass(10_000)
+    s.resize(100, 30)
+    s
+}
+
+/// The same with the list on the screen, on every shelf.
+pub fn list_of(copies: Vec<InstalledCopy>) -> State fails { skills.core.Problem } {
+    let s = browser(copies)?
+    s.keys("enter escape")
+    s.set_filter(Filter {})
+    let _ = s.frame()
+    s
+}
+
+/// Draws it, as the keys and the mouse need to know what is where. This is what the screen shows.
+pub fn State.frame(mut s: State) -> Vec<str> {
+    let grid = s.draw(theme(.None, true), terminal.new_grid(s.window.columns.to_u64(), s.window.rows.to_u64()))
+    [row_of(grid, y) for y in 0..grid.rows]
+}
+
+/// Presses keys by their names, one second apart.
+pub fn State.keys(mut s: State, names: str) {
+    for name in names.split(" ") {
+        s.pass(s.now + 1000)
+        if key_named(name) is .Some(key) { s.take(.Key(key)) }
+        let _ = s.frame()
+    }
+}
+
+/// Types a text, a letter at a time.
+pub fn State.type(mut s: State, text: str) {
+    for code in text.chars() {
+        s.pass(s.now + 100)
+        s.take(.Key(Key { code }))
+    }
+    let _ = s.frame()
+}
+
+/// Uses the mouse where nothing covers a target. False when it is not on the screen.
+pub fn State.mouse(mut s: State, on: Target, does: MouseDoes) -> bool {
+    s.pass(s.now + 1000)
+    let .Some((x, y)) = s.cell_of(on) else { return false }
+    s.take(.Mouse { x, y, does })
+    let _ = s.frame()
+    true
+}
+
+priv fn State.cell_of(s: State, on: Target) -> Option<(i64, i64)> {
+    for hit in s.window.hits {
+        if hit.target != on { continue }
+        for y in hit.area.y..hit.area.bottom() { for x in hit.area.x..hit.area.right() { if hit_at(s.window.hits, x, y) is .Some(top) && top.target == on { return .Some((x, y)) } } }
+    }
+    .None
+}
+
+pub fn State.click(mut s: State, on: Target) -> bool { s.mouse(on, .Press) }
+
+/// The name of the skill that is on.
+pub fn State.on(s: State) -> str { s.name_on() ?? "" }
+
+/// The words of the dialog on the screen: its title and the labels of its rows.
+pub fn State.asked(s: State) -> Vec<str> {
+    let .Some(dialog) = s.dialog() else { return [] }
+    let out: Vec<str> = [dialog.title.clone()]
+    match dialog.body {
+        .Menu(m) => for row in m.rows() { out.push(row.label.clone()) }
+        .Boxes(b) => for row in b.rows { out.push(row.label.clone()) }
+        .Form(f) => for field in f.fields { out.push(field.answer.text()) }
+        .Line(line) => out.push(line.field.text.clone())
+    }
+    out
+}
+
+/// The commands that were asked for since the last look, each as one line.
+pub fn State.commands(mut s: State) -> Vec<str> {
+    [std.text.join(command, " ") for wish in std.mem.take(mut s.effects) if wish is .RunStep { command, .. }]
+}
+
+/// Ends the step that runs.
+pub fn State.answer_job(mut s: State, move how: StepEnd) {
+    let id: u64 = if s.jobs.running() is .Some(job) { job.id } else { 0 }
+    s.hear(.StepEnded { job: id, how })
+    let _ = s.frame()
+}
+
+/// The line in the footer about what happened.
+pub fn State.said(s: State) -> str { if s.jobs.notice is .Some(notice) { notice.text.clone() } else { "" } }
+
+/// The first row of the screen with these words in it.
+pub fn State.row_with(mut s: State, words: str) -> str {
+    for row in s.frame() { if row.contains(words) { return row.clone() } }
+    ""
+}
+
+/// How these words are drawn, the first time they are on the screen.
+pub fn State.look_of(mut s: State, words: str) -> terminal.Style {
+    let grid = s.draw(theme(.None, true), terminal.new_grid(s.window.columns.to_u64(), s.window.rows.to_u64()))
+    for y in 0..grid.rows {
+        let row = row_of(grid, y)
+        let .Ok(at) = try row.find(words) else { continue }
+        return terminal.cell_style(grid, wide(row[..at]).to_u64(), y)
+    }
+    terminal.default_style()
+}
+
+pub fn State.resize(mut s: State, columns: i64, rows: i64) {
+    s.take(.Resize { columns, rows })
+    let _ = s.frame()
+}

@@ -1,0 +1,37 @@
+namespace skills.browser
+
+test "a shelf that is out has the names on its books, with their marks at the foot" {
+    let s = browser([copy_of("pdf", EVERYWHERE)])?
+    s.keys("home left enter down space")
+    assert s.row_with("esc put back") == "   Documents 4                                                                      esc put back"
+    assert !s.row_with("   Files     Writing").is_empty()
+    let rows = s.frame()
+    let first = rows.find_index({ row => row.starts_with("    p ") }) ?? 0
+    assert [rows[first + i][4..5].clone() for i in 0u64..3] == ["p", "d", "f"]
+    let board = rows.find_index({ row => row.starts_with("  ▔▔▔") }) ?? 0
+    assert rows[board - 2].starts_with("    ✓ ") && rows[board - 1].starts_with("    ● ")
+}
+
+/// 60 books on one shelf, pulled out.
+priv fn long_shelf() -> State {
+    let s = opened(shelves_of([[60], [2]]), Start {})
+    s.pass(10_000)
+    s.resize(80, 30)
+    s.keys("home left enter")
+    s
+}
+
+test "a shelf with more books than fit has pages, and shows the one with the chosen book" {
+    let s = long_shelf()
+    assert s.row_with("esc put back") == "   Shelf 0 60                                     ‹ 1 of 3 ›    esc put back"
+    s.keys("end")
+    assert s.row_with("esc put back").contains(" ‹ 3 of 3 › ")
+    assert s.click(.TurnPage { step: -1 })
+    assert s.row_with("esc put back").contains(" ‹ 2 of 3 › ")
+}
+
+test "a word that all names of a branch begin with is on the board, and not on every book" {
+    let s = long_shelf()
+    assert !s.row_with("   Branch 0 book-…").is_empty()
+    assert !s.row_with("    -  0▌ 0▌ 0▌").is_empty()
+}

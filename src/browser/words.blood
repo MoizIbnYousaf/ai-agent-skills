@@ -1,0 +1,143 @@
+/// The marks inside a line of Markdown: what is bold, code or a link.
+namespace skills.browser
+
+/// Reads one paragraph, heading or cell.
+priv struct Words {
+    paper: Paper
+    /// All of it as it is written, to see whether a tag is closed.
+    source: str
+    /// Tags of a block of HTML are never shown.
+    is_html: bool
+    /// The last one is what comes next.
+    styles: Vec<terminal.Style>
+    link: Option<Link>
+    done: Passage
+}
+
+/// A link that is being read. `start` is where its words begin.
+priv struct Link { to: str, goes: Goes, start: u64 }
+
+priv enum Goes { Web { url: str }, File { path: str }, Nowhere }
+
+priv fn words(paper: Paper, text: [u8], style: terminal.Style, is_html: bool) -> Words {
+    Words { paper: paper.clone(), source: std.text.from_utf8_lossy(text), is_html, styles: [style], link: .None, done: Passage {} }
+}
+
+priv fn paragraph(paper: Paper, mut inlines: md.Inlines, text: [u8], style: terminal.Style) -> Passage {
+    let w = words(paper, text, style, false)
+    inlines.parse(text) { mark => w.take(mark) }
+    w.done
+}
+
+priv fn cell(paper: Paper, mut inlines: md.Inlines, text: [u8], style: terminal.Style) -> Passage {
+    let w = words(paper, text, style, false)
+    inlines.parse_cell(text) { mark => w.take(mark) }
+    w.done
+}
+
+/// The text of a block of HTML, without its tags. Scripts and styles have none.
+priv fn html(paper: Paper, mut inlines: md.Inlines, text: [u8], style: terminal.Style) -> Passage {
+    let w = words(paper, text, style, true)
+    if tag_of(w.source.trim_start()) is .Some(tag) && (tag.name == "script" || tag.name == "style") { return w.done }
+    inlines.parse(text) { mark => w.take(mark) }
+    w.done
+}
+
+pub fn Words.take(mut w: Words, mark: md.Inline) {
+    let now = w.styles[w.styles.len() - 1]
+    match mark {
+        .Text { text } => w.say(std.text.from_utf8_lossy(text), now)
+        .Code { text } => w.say(std.text.from_utf8_lossy(text), over(now, w.paper.colors.code))
+        .Html { text } => w.take_tag(std.text.from_utf8_lossy(text))
+        .Autolink { kind, text, .. } => {
+            let shown = std.text.from_utf8_lossy(text)
+            w.open_link(match kind { .Uri => shown.clone(), .Www => "https://$shown", .Email | .Address => if shown.starts_with("mailto:") { shown.clone() } else { "mailto:$shown" } })
+            w.say(shown, w.styles[w.styles.len() - 1])
+            w.end_link()
+        }
+        .Open { tag } => w.styles.push(with(now, match tag { .Strong => terminal.ATTR_BOLD, .Em => terminal.ATTR_ITALIC, .Del => terminal.ATTR_STRIKE }))
+        .Close { .. } => w.pop_style()
+        .Link { dest, .. } => w.open_link(std.text.from_utf8_lossy(dest))
+        .EndLink => w.close_link()
+        // Its text says what the picture shows.
+        .Image { .. } | .EndImage => ()
+        .Break { kind } => w.say(match kind { .Hard => "\n", .Soft => " " }, now)
+    }
+}
+
+priv fn Words.say(mut w: Words, text: str, style: terminal.Style) {
+    let said = piece(text, style)
+    if w.link is .Some(link) {
+        match link.goes {
+            .Web { url } => said.url = url.clone()
+            .File { path } => said.target = .Some(.File { path: path.clone() })
+            .Nowhere => ()
+        }
+    }
+    w.done.add(said)
+}
+
+priv fn Words.pop_style(mut w: Words) { if w.styles.len() > 1 { let _ = w.styles.try_pop() } }
+
+priv fn Words.open_link(mut w: Words, to: str) {
+    let now = w.styles[w.styles.len() - 1]
+    let goes = w.paper.goes(to)
+    w.styles.push(match goes { .Web { .. } | .File { .. } => over(now, w.paper.colors.link), .Nowhere => now })
+    w.link = .Some(Link { to: to.clone(), goes, start: w.done.text.len() })
+}
+
+priv fn Words.end_link(mut w: Words) {
+    w.pop_style()
+    w.link = .None
+}
+
+/// After the words of a link comes its address, for terminals that open none. A link without words is its address.
+priv fn Words.close_link(mut w: Words) {
+    let .Some(link) = w.link.clone() else { return }
+    let said = w.done.text[link.start..].trim()
+    if said.is_empty() { w.say(link.to, w.styles[w.styles.len() - 1]) }
+    w.end_link()
+    if said.is_empty() || said == link.to || link.to.is_empty() || link.to.starts_with("#") { return }
+    w.done.add(piece(" (${link.to})", over(w.styles[w.styles.len() - 1], w.paper.colors.muted)))
+}
+
+/// Only web and mail addresses are links of the terminal. The path of another file of the skill opens that file.
+priv fn Paper.goes(p: Paper, to: str) -> Goes {
+    let small = std.text.ascii_lower_str(to)
+    for start in ["https://", "http://", "mailto:"] { if small.starts_with(start) { return .Web { url: to.clone() } } }
+    let folder = std.path.parent(p.path) ?? ""
+    let path = std.path.normalize(std.path.join(folder, to.split("#")[0]))
+    if p.files.contains(path) { .File { path } } else { .Nowhere }
+}
+
+/// `top`, still as bold or slanted as what is around it.
+priv fn over(around: terminal.Style, top: terminal.Style) -> terminal.Style { with(top, around.attr) }
+
+/// A tag of HTML, or a comment, whose name is "".
+priv struct Tag { name: str, is_end: bool }
+
+priv fn tag_of(text: str) -> Option<Tag> {
+    if text.starts_with("<!") || text.starts_with("<?") { return .Some(Tag { name: "", is_end: false }) }
+    if !text.starts_with("<") { return .None }
+    let is_end = text.starts_with("</")
+    let from: u64 = if is_end { 2 } else { 1 }
+    let at = from
+    while at < text.len() && (std.text.is_ascii_alnum(text.byte(at)) || text.byte(at) == '-') { at += 1 }
+    .Some(Tag { name: std.text.ascii_lower_str(text[from..at].clone()), is_end })
+}
+
+/// The tags that are never closed.
+const SINGLE_TAGS: [str; 14] = ["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]
+
+/// A tag is left out. Something like `<name>` that nobody closes is no tag but a word.
+priv fn Words.take_tag(mut w: Words, text: str) {
+    let now = w.styles[w.styles.len() - 1]
+    let .Some(tag) = tag_of(text) else { return }
+    if tag.name == "br" {
+        w.say("\n", now)
+        return
+    }
+    let other = if tag.is_end { "<${tag.name}" } else { "</${tag.name}" }
+    let is_tag = w.is_html || tag.name.is_empty() || skills.core.is_one_of(tag.name, SINGLE_TAGS) || std.text.ascii_lower_str(w.source).contains(other)
+    if !is_tag { w.say(text, now) }
+}

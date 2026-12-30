@@ -1,0 +1,183 @@
+/// `.skill-meta.json`: where an installed skill came from, as this version and all versions since 1.7 wrote it.
+namespace skills.install
+
+/// The record beside a skill that this program installed.
+pub struct Record { priv value: std.json.Value }
+
+/// What keeps a skill, `sourceType` in the file.
+@derive(Copy, Eq, Show)
+pub enum Record.Kind { Library, Folder, GitHub, Git }
+
+/// `registry` is what 1.7 to 3.3 called their library.
+const KINDS: [(str, Record.Kind); 5] = [("catalog", .Library), ("registry", .Library), ("local", .Folder), ("github", .GitHub), ("git", .Git)]
+
+/// The record in the folder of a skill. `.None` when this program did not install it: other tools leave files with the
+/// same name, and theirs do not count.
+pub fn Record.read(skill: str) -> Option<Record> needs { std.sys.Fs } {
+    let value = try { skills.core.parse_json(skills.core.read_text("$skill/${skills.core.RECORD}")?)? } catch { skills.core.Problem { .. } => return .None }
+    if kind_in(value).is_some() { .Some(Record { value }) } else { .None }
+}
+
+priv fn kind_in(value: std.json.Value) -> Option<Record.Kind> {
+    for key in ["sourceType", "source"] {
+        let said = skills.core.text_at(value, key) ?? ""
+        for (word, kind) in KINDS { if said == word { return .Some(kind) } }
+    }
+    .None
+}
+
+pub fn Record.kind(r: Record) -> Record.Kind { kind_in(r.value) ?? .Library }
+
+/// The word for it in the answers of commands.
+pub fn Record.Kind.name(k: Record.Kind) -> str {
+    match k {
+        .Library => "catalog"
+        .Folder => "local"
+        .GitHub => "github"
+        .Git => "git"
+    }
+}
+
+/// Where the skill can be had again.
+@derive(Eq, Show)
+pub enum Origin {
+    /// The library that comes with this program.
+    Bundled
+    /// A library of somebody's own, at `root` when the skill was installed. `slug` is its short name, or "".
+    Own { root: str, slug: str }
+    /// A repository, or a folder on this computer.
+    Author { source: skills.source.Source }
+}
+
+/// Anybody can edit the file, so what it names is checked again before it is used.
+pub fn Record.origin(r: Record) -> Origin fails { skills.core.Problem } {
+    match r.kind() {
+        .Library => {
+            if r.text("libraryMode") != "workspace" { return .Bundled }
+            .Own { root: r.text("libraryRoot"), slug: r.text("librarySlug") }
+        }
+        .Folder => {
+            // 3.0 and 3.1 forgot the path.
+            let path = r.text("path")
+            if path.is_empty() { fail skills.core.problem("Invalid path in metadata. Install the skill from its folder again.") }
+            .Author(skills.source.Source { place: .Folder { path } })
+        }
+        .GitHub => {
+            let named = r.repository()
+            let .Some(source) = skills.source.Source.parse(named) else { fail bad_repository(named) }
+            if source.repository() != .Some(named.clone()) { fail bad_repository(named) }
+            .Author(source.at(r.ref(), r.folder())?)
+        }
+        .Git => {
+            let address = r.text("url")
+            let .Some(source) = skills.source.Source.parse(address) else { fail bad_address() }
+            if source.place is .Folder { .. } || !skills.source.is_git_address(address) { fail bad_address() }
+            .Author(source.at(r.ref(), r.folder())?)
+        }
+    }
+}
+
+priv fn bad_repository(found: str) -> skills.core.Problem {
+    skills.core.problem("Invalid repository in metadata${if found.is_empty() { "" } else { ": $found" }}. Install the skill from GitHub again.")
+}
+priv fn bad_address() -> skills.core.Problem { skills.core.problem("Invalid git URL in metadata. Install the skill again.") }
+
+priv fn Record.text(r: Record, key: str) -> str { skills.core.text_at(r.value, key) ?? "" }
+
+/// `owner/repo`. 3.1 wrote only the address.
+priv fn Record.repository(r: Record) -> str {
+    let said = r.text("repo")
+    if !said.is_empty() { return said }
+    match skills.source.Source.parse(r.text("url")) { .Some(source) => source.repository() ?? "", .None => "" }
+}
+
+priv fn Record.ref(r: Record) -> Option<str> { if r.text("ref").is_empty() { .None } else { .Some(r.text("ref")) } }
+
+/// The folder in the repository, `skillPath` until 2.0.
+pub fn Record.folder(r: Record) -> str { if r.text("subpath").is_empty() { r.text("skillPath") } else { r.text("subpath") } }
+
+/// Whether the skill came from this repository, or from the folder of it that `source` names.
+pub fn Record.is_from(r: Record, source: skills.source.Source) -> bool {
+    let origin: Option<Origin> = (try r.origin()).ok()
+    let .Some(.Author { source: own }) = origin else { return false }
+    let is_inside = source.folder.is_empty() || own.folder == source.folder || own.folder.starts_with("${source.folder}/")
+    is_inside && std.text.eq_ignore_ascii_case(own.on_github() ?? own.address() ?? "", source.on_github() ?? source.address() ?? "-")
+}
+
+// Writing
+
+/// The record of a skill that `library` keeps.
+pub fn Record.of_library(library: skills.catalog.Library, name: str) -> Record {
+    let slug = slug_of(library)
+    let (mode, title) = match library.kind {
+        .Bundled => ("bundled", "AI Agent Skills")
+        .Own { name: said, .. } => ("workspace", if said.is_empty() { std.path.file_name(library.root) ?? "" } else { said.clone() })
+    }
+    written(.Library, name, [
+        ("libraryMode", skills.core.text(mode)), ("libraryRoot", skills.core.text(library.root))
+        ("librarySlug", if slug.is_empty() { .Null } else { skills.core.text(slug) }), ("libraryName", skills.core.text(title))
+    ])
+}
+
+/// The short name of a library of somebody's own: its folder's when it has none. "" for the one of this program.
+priv fn slug_of(library: skills.catalog.Library) -> str {
+    match library.kind {
+        .Bundled => ""
+        .Own { slug, .. } => if slug.is_empty() { std.path.file_name(library.root) ?? "" } else { slug.clone() }
+    }
+}
+
+/// The record of a skill from `folder` of `source`, a repository or a folder on this computer. `path` is where its files
+/// are now.
+pub fn Record.of_source(source: skills.source.Source, folder: str, path: str, name: str) -> Record
+    needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem }
+{
+    let fields: Vec<(str, std.json.Value)> = [
+        ("url", skills.core.text_or_null(source.address())), ("repo", skills.core.text_or_null(source.on_github()))
+        ("ref", skills.core.text_or_null(source.ref)), ("subpath", if folder.is_empty() { .Null } else { skills.core.text(folder) })
+        ("installSource", skills.core.text(source.written(folder)?))
+    ]
+    let kind: Record.Kind = match source.place {
+        .Folder { .. } => {
+            fields.push(("path", skills.core.text(path)))
+            .Folder
+        }
+        .GitHub { .. } => .GitHub
+        .Git { .. } => .Git
+    }
+    written(kind, name, fields)
+}
+
+priv fn written(kind: Record.Kind, name: str, more: Vec<(str, std.json.Value)>) -> Record {
+    let fields: Vec<(str, std.json.Value)> = [("sourceType", skills.core.text(kind.name())), ("source", skills.core.text(kind.name())), ("skillName", skills.core.text(name))]
+    for f in more { fields.push(f.clone()) }
+    Record { value: skills.core.object(fields) }
+}
+
+/// The same with the repository of the shared library that recommended the skill.
+pub fn Record.through(r: Record, repository: str) -> Record { Record { value: skills.core.with(r.value.clone(), "libraryRepo", skills.core.text(repository)) } }
+
+/// What some version wrote about the source. Anything else in a record stays when the skill is brought up to date.
+const ABOUT_SOURCE: [str; 16] = [
+    "sourceType", "source", "skillName", "skill", "name", "url", "repo", "ref", "subpath", "skillPath", "isRootSkill", "installSource"
+    "libraryMode", "libraryRoot", "librarySlug", "libraryName"
+]
+
+/// This record for a copy that has `old` now: when it was installed stays, and so does what this version does not know.
+pub fn Record.after(r: Record, old: Record) -> Record {
+    let value = r.value.clone()
+    for key in skills.core.keys_of(old.value) {
+        if skills.core.is_one_of(key, ABOUT_SOURCE[..]) || value.get_view(key).is_some() { continue }
+        let kept: Option<std.json.Value> = try old.value.get(key)
+        if kept is .Some(v) { value = skills.core.with(move value, key, v.clone()) }
+    }
+    Record { value }
+}
+
+/// Writes the record into the folder `skill`, a copy in a folder of `scope`.
+pub fn Record.write(r: Record, skill: str, scope: str) needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Problem } {
+    let now = skills.core.text(skills.core.iso(std.sys.Clock.wall()))
+    let value = skills.core.with(r.value.clone(), "scope", skills.core.text(scope))
+    if r.text("installedAt").is_empty() { value = skills.core.with(move value, "installedAt", now.clone()) }
+    skills.core.save("$skill/${skills.core.RECORD}", skills.core.pretty(skills.core.with(move value, "updatedAt", now)))?
+}

@@ -1,0 +1,37 @@
+namespace skills.cli
+
+priv fn piped(line: str, json: str) -> Arguments fails { skills.core.Problem } {
+    let a = Arguments.read(line.split(" "))
+    a.add_payload(skills.core.Payload.parse(json, (a.command ?? .Install).keys())?)?
+    a
+}
+
+test "JSON on standard input says what options say, and the command line wins" {
+    let a = piped("curate --json --why typed", r#"{"name":"pdf","area":"mobile","why":"piped","tags":["a","b"],"featured":false,"dryRun":true,"yes":false}"#)?
+    assert a.words == ["pdf"] && a.text(.Area) == .Some("mobile") && a.text(.Why) == .Some("typed")
+    assert a.text(.Tags) == .Some("a,b") && a.featured() == .Some(false) && a.has(.DryRun) && !a.has(.Yes)
+    assert piped("curate x --json --feature", r#"{"feature":false}"#)?.featured() == .Some(true)
+    assert piped("curate x --json", r#"{"tags":[]}"#)?.text(.Tags) == .Some("")
+}
+
+test "a name is the source when nothing else is" {
+    let picked = piped("add --json", r#"{"name":"pdf"}"#)?
+    assert picked.words == ["pdf"] && picked.names(.Skill).is_empty()
+    let one = piped("add --json", r#"{"source":"openai/skills","name":"linear"}"#)?
+    assert one.words == ["openai/skills"] && one.names(.Skill) == ["linear"]
+    assert piped("vendor ./lib --json", r#"{"name":"linear"}"#)?.names(.Skill) == ["linear"]
+}
+
+test "every name in the description for programs is a key" {
+    let keys = Command.Curate.keys()
+    for key in ["name", "workArea", "area", "whyHere", "why", "collections", "collection", "featured", "feature", "clearVerified", "removeFromCollection", "collectionRemove", "yes", "dryRun"] {
+        assert keys.contains(key)
+    }
+    assert Command.Uninstall.keys() == ["name", "yes", "dryRun"]
+    assert Command.InitLibrary.keys() == ["name", "import", "autoClassify", "dryRun", "workAreas", "areas", "collections", "importPath"]
+}
+
+test "a wrong type is refused" {
+    assert (try piped("uninstall --json", r#"{"name":5}"#)) is .Err(p) && p.code == .InvalidJsonInput
+    assert (try piped("curate x --json", r#"{"remove":"false"}"#)) is .Err(p) && p.code == .InvalidJsonInput
+}

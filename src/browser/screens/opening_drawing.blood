@@ -1,0 +1,24 @@
+/// A skill that opens out of its row or its book, or goes back into it.
+namespace skills.browser
+
+/// The narrowest cover with a name on it.
+const LEAST_COVER: i64 = 8
+
+/// Its way that is not over yet.
+priv fn State.page_on_its_way(s: State) -> Option<PageMove> {
+    let .Some(way) = s.moves.page else { return .None }
+    if way.open.is_over(s.now) { .None } else { .Some(way.clone()) }
+}
+
+/// Whether it comes from the bookcase, which then stays behind it.
+pub fn State.is_over_home(s: State) -> bool { s.mode == .Skill && s.page_on_its_way() is .Some(way) && way.from == .Home }
+
+pub fn Canvas.opening(mut c: Canvas, s: State) {
+    let .Some(way) = s.page_on_its_way() else { return }
+    let .Some(skill) = s.skill_on() else { return }
+    let page = s.panes().page
+    let r = between(way.place, page, way.open.at(s.now))
+    let cover = Rect { h: std.num.min(r.h, cover_rows(page)), ..r }
+    c.fill(r, c.theme.raised.surface)
+    if r.w < LEAST_COVER { c.fill(cover, c.theme.cover(s.library.hue(skill.area), true).title) } else { c.cover(cover, s, skill, CoverLook { is_open: true }) }
+}

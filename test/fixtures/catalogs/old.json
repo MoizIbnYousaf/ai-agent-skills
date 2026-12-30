@@ -1,0 +1,30 @@
+{
+  "version": "4.2.0",
+  "total": 9,
+  "workAreas": [
+    { "id": "frontend", "title": "Front of House", "description": "What people see." },
+    { "id": "docs", "title": "Documents", "description": "Files | and texts." }
+  ],
+  "collections": [
+    { "id": "build-apps", "title": "Build Apps", "description": "Screens that work.", "skills": ["code-review", "animate", "gone"] },
+    { "id": "docs-and-research", "title": "Docs and Research", "description": "Read and write.", "skills": ["pdf", "code-review"] },
+    { "id": "empty", "title": "Empty", "description": "" }
+  ],
+  "skills": [
+    { "name": "pdf", "description": "Fill and split PDF files. Use when a form arrives.", "category": "document", "workArea": "docs", "branch": "files", "author": "Moiz", "source": "MoizIbnYousaf/Ai-Agent-Skills", "license": "MIT", "tags": ["forms"], "featured": true, "verified": true, "sourceUrl": "https://github.com/MoizIbnYousaf/Ai-Agent-Skills/tree/main/skills/pdf", "whyHere": "The first thing that everybody installs." },
+    { "name": "pdf-forms", "description": "Only the forms.", "category": "document", "workArea": "docs", "branch": "files", "author": "acme", "source": "acme/skills", "license": "MIT", "tags": [], "vendored": false, "requires": [" pdf ", "", "pdf"], "sourceUrl": "https://github.com/acme/skills/tree/main/pdf-forms" },
+    { "name": "animate", "description": "Movement that feels right, for a button or a whole page.", "category": "creative", "workArea": "frontend", "branch": "motion", "author": "Emil", "source": "emilkowalski/skills", "license": "MIT", "tags": ["css", "Springs"], "featured": true, "tier": "upstream", "installSource": "emilkowalski/skills/skills/animate", "sourceUrl": "https://github.com/emilkowalski/skills/tree/main/skills/animate", "origin": "adapted" },
+    { "name": "code-review", "description": "Read a change as a colleague would.", "category": "development", "workArea": "frontend", "branch": "quality", "author": "Matt", "source": "mattpocock/skills", "license": "MIT", "tags": ["review"], "tier": "upstream", "installSource": "mattpocock/skills/code-review", "trust": "verified" },
+    { "name": "security-code-review", "description": "Look for holes.", "category": "development", "workArea": "frontend", "branch": "quality", "author": "acme", "source": "acme/skills", "license": "MIT", "tags": ["audit"], "tier": "upstream", "whyHere": "It explains the holes that it finds, with an example for each." },
+    { "name": "ui-research", "description": "Compare screens before one is drawn.", "category": "business", "workArea": "frontend", "branch": "quality", "author": "acme", "source": "acme/skills", "license": "MIT", "tags": [], "tier": "upstream", "syncMode": "mirror" },
+    { "name": "page-builder", "description": "Build a page from its parts.", "category": "development", "workArea": "frontend", "branch": "", "author": "acme", "source": "acme/skills", "license": "MIT", "tags": ["springboard"], "tier": "upstream", "requires": ["ui-research"] },
+    { "name": "remotion-video", "description": "Film a page.", "category": "creative", "workArea": "attic-rooms", "branch": "video", "author": "acme", "source": "acme/skills", "license": "MIT", "tags": [], "tier": "upstream", "requires": ["loop"] },
+    { "name": "loop", "description": "Needs what needs it.", "category": "toys", "workArea": "", "branch": "video", "author": "acme", "source": "acme/skills", "license": "MIT", "tags": [], "tier": "upstream", "requires": ["remotion-video", "nowhere"] }
+  ],
+  "moved": [
+    { "from": "emilkowalski/skills/skills/fade", "to": "ease" },
+    { "from": "https://github.com/emilkowalski/skills/tree/main/skills/ease", "to": "animate" },
+    { "from": "acme/skills/lost", "to": "nowhere" },
+    { "from": "acme/skills/pdf", "to": "pdf-forms" }
+  ]
+}

@@ -1,0 +1,26 @@
+namespace skills.browser
+
+priv fn plain_text(lines: Vec<Vec<Piece>>) -> Vec<str> { [std.text.join([p.text.clone() for p in line], "") for line in lines] }
+
+test "days are written for people, and what is no day stays as it is" {
+    assert day_words("2026-03-13") == "13 Mar 2026"
+    assert day_words("2026-12-01T10:00:00Z") == "1 Dec 2026"
+    assert day_words("") == ""
+    assert day_words("spring 2026") == "spring 2026"
+    assert day_words("2026-13-01") == "2026-13-01"
+    assert day_words("2026-1-1") == "2026-1-1"
+    assert day_words("2026-02-ü") == "2026-02-ü"
+}
+
+test "the evidence says who looked, where it comes from, and its license" {
+    let colors = theme(.None, false).base
+    let skill = Skill { name: "pdf", trust: .Verified, verified_on: "2026-03-13", source: "ada/skills", sync: .Live, license: "MIT" }
+    assert plain_text(skill.evidence(80, colors)) == ["✓ Verified 13 Mar 2026 · live from ada/skills · MIT"]
+    assert plain_text(skill.evidence(30, colors)) == ["✓ Verified 13 Mar 2026 · live", "  from ada/skills · MIT"]
+    let reviewed = Skill { trust: .Reviewed, sync: .Authored, source: "ada/skills", license: "Not stated", ..skill.clone() }
+    assert plain_text(reviewed.evidence(100, colors)) == ["◦ Reviewed, last checked 13 Mar 2026 · written for this library · license not stated"]
+    let fresh = Skill { trust: .Reviewed, verified_on: "", source: "", license: "", ..skill.clone() }
+    assert plain_text(fresh.evidence(80, colors)) == ["◦ Reviewed, not verified yet"]
+    let listed = Skill { trust: .Listed, sync: .Snapshot, license: "", ..skill.clone() }
+    assert plain_text(listed.evidence(80, colors)) == ["· Listed, not checked yet · a snapshot of ada/skills"]
+}

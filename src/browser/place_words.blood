@@ -1,0 +1,67 @@
+/// The places that a skill can go to: what people call them, and how a command is told.
+namespace skills.browser
+
+/// The agents in the order that they are offered.
+const AGENTS: [(skills.install.Agent, str); 15] = [
+    (.Claude, "Claude Code"), (.Cursor, "Cursor"), (.Codex, "Codex"), (.Amp, "Amp"), (.Vscode, "VS Code"), (.Copilot, "GitHub Copilot"),
+    (.Gemini, "Gemini CLI"), (.Goose, "Goose"), (.Opencode, "OpenCode"), (.Letta, "Letta"), (.Kilocode, "Kilo Code"), (.Rovo, "Rovo CLI"),
+    (.Windsurf, "Windsurf"), (.Qwen, "Qwen Code"), (.Project, "Any agent, in this project"),
+]
+
+pub fn agent_title(agent: skills.install.Agent) -> str {
+    for (known, title) in AGENTS { if known == agent { return title.clone() } }
+    agent.name()
+}
+
+/// A row in the question where to install.
+pub fn Place.label(p: Place) -> str {
+    match p { .In { scope: .Global } => "Every project", .In { scope: .Project } => "This project only", .For { agent } => agent_title(agent) }
+}
+
+/// After "Installed pdf".
+pub fn Place.words(p: Place) -> str {
+    match p { .In { scope: .Global } => "for every project", .In { scope: .Project } => "for this project", .For { agent } => "for ${agent_title(agent)}" }
+}
+
+/// After "Removed pdf".
+pub fn Place.from_words(p: Place) -> str {
+    match p { .In { scope: .Global } => "from every project", .In { scope: .Project } => "from this project", .For { agent } => "from ${agent_title(agent)}" }
+}
+
+/// `for every project`, or `for Codex and Cursor`.
+pub fn words_of(places: Vec<Place>) -> str {
+    let agents: Vec<str> = []
+    let all: Vec<str> = []
+    for place in places {
+        if place is .For { agent } { agents.push(agent_title(agent)) } else { all.push(place.words()) }
+    }
+    if !agents.is_empty() { all.push("for ${skills.core.listed(agents)}") }
+    std.text.join(all, " and ")
+}
+
+/// The options of a command that say where.
+pub fn Place.options(p: Place) -> Vec<str> { match p { .In { scope } => ["--${scope.name()}"], .For { agent } => ["--agent", agent.name()] } }
+
+pub fn options_of(places: Vec<Place>) -> Vec<str> {
+    if places.len() == 1 { return places[0].options() }
+    ["--agents", std.text.join([agent.name() for place in places if place is .For { agent }], ",")]
+}
+
+pub fn Start.folder(s: Start, place: Place) -> str {
+    match s.folders.find_index({ f => f.place == place }) { .Some(at) => s.folders[at].folder.clone(), .None => "" }
+}
+
+/// The places that are offered first: the agent that the browser was opened for, or both scopes.
+pub fn Start.main_places(s: Start) -> Vec<Place> {
+    if s.agent is .Some(agent) { return [.For { agent }] }
+    match s.scope {
+        .Global => [.In { scope: .Global }, .In { scope: .Project }]
+        .Project => [.In { scope: .Project }, .In { scope: .Global }]
+    }
+}
+
+/// Without the agent that is offered already. Claude Code has the folder for every project.
+pub fn Start.other_agents(s: Start) -> Vec<AgentRow> {
+    let known = s.agent ?? .Claude
+    [AgentRow { agent, label: title.clone(), folder: s.folder(.For { agent }) } for (agent, title) in AGENTS if agent != known]
+}

@@ -1,0 +1,124 @@
+namespace skills.install
+
+priv const GLOBAL: Target = .Scope(.Global)
+
+/// Installs from the library of the sandbox, which is the one of this program.
+priv fn installed(names: Vec<str>) -> Vec<Outcome>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
+{
+    let l = Libraries.load(skills.library.active()?)?
+    let items = Supplier { catalog: l.bundled.clone() }.items(names, false, l.bundled)?
+    let out: Vec<Outcome> = []
+    for i in items { out.push(i.supply(items)?.place(GLOBAL, false)?) }
+    out
+}
+
+priv fn copy_of(name: str) -> InstalledCopy needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem, NotFound } {
+    let .Some(copy) = GLOBAL.find(name)? else { fail NotFound {} }
+    copy
+}
+
+test "a copy is compared with its source and brought up to date" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let upstream = s.publish("acme/skills")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never, skills.core.Progress.Silent } {
+            provide { skills.source.Downloads.Git } {
+                for o in installed(["release-notes", "plain-words", "api-review"])? { assert o.status is .Installed }
+                assert s.git_calls().filter({ c => c.contains("clone ") }).len() == 1
+                let l = Libraries.load(skills.library.active()?)?
+                for name in ["release-notes", "plain-words"] { assert copy_of(name)?.compare(l)? == .Same }
+                assert copy_of("release-notes")?.record is .Some(r) && r.origin()?.label()? == "catalog"
+                assert copy_of("plain-words")?.record is .Some(w) && w.origin()?.label()? == "github:acme/skills"
+            }
+            s.write("home/.claude/skills/release-notes/SKILL.md", "changed")?
+            s.write("home/.claude/skills/plain-words/__pycache__/x.pyc", "left by a script")?
+            // The author moves one skill to another folder and changes it.
+            std.sys.Fs.rename("$upstream/skills/api-review", "$upstream/skills/reviews")?
+            s.write("upstream/acme/skills/skills/reviews/SKILL.md", "---\nname: api-review\n---\nNew.")?
+            s.commit(upstream)?
+            provide { skills.source.Downloads.Git } {
+                let l = Libraries.load(skills.library.active()?)?
+                assert copy_of("release-notes")?.compare(l)? == .Different && copy_of("plain-words")?.compare(l)? == .Same
+                assert copy_of("api-review")?.compare(l)? == .Different
+                for name in ["release-notes", "api-review"] { assert copy_of(name)?.sync(l)?.status is .Updated }
+                for name in ["release-notes", "api-review"] { assert copy_of(name)?.compare(l)? == .Same }
+                assert copy_of("api-review")?.record is .Some(r) && r.folder() == "skills/reviews"
+            }
+        }
+        assert s.names("tmp")? == ""
+    }
+}
+
+test "a skill of the library that its author keeps now follows him, and one that is gone says so" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let _ = s.publish("acme/skills")?
+        for name in ["plain-words", "lost"] {
+            s.write("home/.claude/skills/$name/SKILL.md", "old")?
+            s.write("home/.claude/skills/$name/.skill-meta.json", r#"{"source":"registry","installedAt":"2026-01-27T18:07:15.552Z"}"#)?
+        }
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never, skills.core.Progress.Silent, skills.source.Downloads.Git } {
+            let l = Libraries.load(skills.library.active()?)?
+            assert copy_of("plain-words")?.sync(l)?.status is .Updated
+            assert s.read("home/.claude/skills/plain-words/.skill-meta.json")?.contains("\"repo\": \"acme/skills\"")
+            assert copy_of("lost")?.sync(l)?.problem() is .Some(p) && p.message == "Skill \"lost\" not found in bundled library."
+            assert copy_of("lost")?.compare(l)? == .Unknown("could not compare: Skill \"lost\" not found in bundled library.")
+        }
+    }
+}
+
+test "what became part of another skill, or was never ours, is kept" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let catalog = s.read("library/skills.json")?
+        s.write("library/skills.json", catalog.replace("\"workAreas\":", "\"moved\": [{\"from\": \"acme/skills/skills/old-words\", \"to\": \"plain-words\"}],\n  \"workAreas\":"))?
+        s.write("home/.claude/skills/old-words/SKILL.md", "old")?
+        s.write("home/.claude/skills/old-words/.skill-meta.json", r#"{"source":"github","repo":"acme/skills","subpath":"skills/old-words"}"#)?
+        s.write("home/.claude/skills/mine/SKILL.md", "mine")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never, skills.core.Progress.Silent, skills.source.Downloads.Git } {
+            let l = Libraries.load(skills.library.active()?)?
+            let words = "old-words is now part of plain-words. Get it with `npx ai-agent-skills install plain-words`."
+            assert copy_of("old-words")?.sync(l)?.status is .LeftAlone { why } && why == words
+            assert copy_of("old-words")?.compare(l)? == .Unknown(words) && s.read("home/.claude/skills/old-words/SKILL.md")? == "old"
+            assert copy_of("mine")?.compare(l)? == .Unknown("not installed by ai-agent-skills")
+            assert s.git_calls().is_empty()
+        }
+    }
+}
+
+test "only what is ours is deleted, and of a link only the link" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("home/.claude/skills/mine/SKILL.md", "mine")?
+        s.write("home/.claude/skills/ours/SKILL.md", "")?
+        s.write("home/.claude/skills/ours/.skill-meta.json", r#"{"source":"registry"}"#)?
+        s.write("elsewhere/SKILL.md", "")?
+        skills.testing.link("${s.root}/elsewhere", "${s.home}/.claude/skills/linked")?
+        skills.testing.link("${s.root}/nowhere", "${s.home}/.claude/skills/broken")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            assert copy_of("mine")?.remove(false)?.problem() is .Some(p) && p.message.contains("Uninstall with --force to delete it.")
+            for name in ["ours", "linked", "broken"] { assert copy_of(name)?.remove(false)?.status is .Removed }
+            assert s.names("home/.claude/skills")? == "mine mine/SKILL.md" && s.names("elsewhere")? == "SKILL.md"
+            assert copy_of("mine")?.remove(true)?.status is .Removed && s.names("home/.claude/skills")? == ""
+        }
+    }
+}
+
+test "a record tells whether a skill is from a repository" {
+    for (text, source, expected) in [
+        (r#"{"source":"github","repo":"acme/skills","subpath":"skills/a"}"#, "acme/skills", true), (r#"{"source":"github","repo":"Acme/Skills"}"#, "https://github.com/acme/skills", true)
+        (r#"{"source":"github","repo":"acme/skills","subpath":"skills/a"}"#, "acme/skills/skills/a", true), (r#"{"source":"github","repo":"acme/skills","subpath":"skills/ab"}"#, "acme/skills/skills/a", false)
+        (r#"{"source":"github","repo":"acme/skills2"}"#, "acme/skills", false), (r#"{"source":"registry","repo":"acme/skills"}"#, "acme/skills", false)
+        (r#"{"source":"git","url":"git@github.com:acme/skills.git"}"#, "acme/skills", true), (r#"{"source":"github","repo":"acme/skills"}"#, "ssh://git@github.com/acme/skills", true)
+        (r#"{"source":"git","url":"https://example.com/x.git"}"#, "https://example.com/x.git", true), (r#"{"source":"local","path":"/work/a"}"#, "acme/skills", false)
+    ] {
+        let record = recorded(text)
+        let from = skills.source.Source.parse(source)
+        assert record is .Some(r) && from is .Some(f) && r.is_from(f) == expected
+    }
+}

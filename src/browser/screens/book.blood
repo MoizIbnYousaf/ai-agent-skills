@@ -1,0 +1,101 @@
+/// One book of the bookcase, in half rows and eighths of a row.
+namespace skills.browser
+
+/// The line that a book stands in: its rows, and what is around them.
+pub struct Standing {
+    pub r: Rect
+    pub look: CaseLook
+    pub has_board: bool
+    /// There is a row above that a raised book can use, and it lies above the case.
+    pub has_room: bool
+    pub is_top: bool
+}
+
+/// A block that fills a cell from below, by eighths.
+const RISING: [str; 9] = [" ", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"]
+
+pub fn rising(eighths: i64) -> str { RISING[within(eighths, 0, 8).to_u64()].clone() }
+
+/// The parts of a spine. Its last cell is half free, which is the gap to the next book.
+@derive(Copy, Eq, Show)
+priv enum Spine { Full, Low, High }
+
+priv fn Spine.text(s: Spine, columns: i64) -> str {
+    let (solid, edge) = match s { .Full => ("█", "▌"), .Low => ("▄", "▖"), .High => ("▀", "▘") }
+    "${solid.repeat(std.num.max(0, columns - 1).to_u64())}$edge"
+}
+
+/// The bar on the board under an installed book.
+pub fn board_mark(columns: i64) -> str { Spine.High.text(columns) }
+
+/// A book that is wider than the others when it is chosen, under the pointer or still coming down.
+const STILL_UP: f64 = 0.05
+
+/// The least of a book that a search leaves out, in half rows.
+priv fn CaseLook.sunk(l: CaseLook) -> f64 { if l.rows == 1 { 0.25 } else { 1.0 } }
+
+/// Draws `book` in `at`, as far as it has `arrived`, from 0 to 1. Returns the row of its top.
+pub fn Canvas.book(mut c: Canvas, at: Standing, place: StandingBook, skill: Skill, hue: u64, pose: Pose, arrived: f64) -> i64 {
+    let r = Rect { x: at.r.x + place.x, w: place.w, ..at.r }
+    let inside = c.theme.inside.surface
+    let full = at.look.height(skill.trust).to_f64()
+    let half_rows = (at.look.sunk() + (full - at.look.sunk()) * pose.stand) * arrived
+    let lift = if at.has_room { at.look.lift } else { 0 }
+    let eighths = std.num.max(0, whole(half_rows * 4.0 + pose.rise * lift.to_f64()))
+    let style = on(c.spine_style(place, hue, pose), inside)
+    let is_flat = at.look.rows == 1
+    if pose.is_on || pose.is_over || pose.rise > STILL_UP {
+        c.raised(at, r, if is_flat && pose.is_on && lift == 0 { 8 } else { eighths }, style)
+    } else if is_flat && !pose.is_lit && half_rows <= 0.5 {
+        let _ = c.text(r, rising(1).repeat(r.w.to_u64()), style)
+    } else {
+        let top: Option<terminal.Style> = if pose.is_lit && skill.is_featured { .Some(on(c.theme.paper(), inside)) } else { .None }
+        c.standing(r, whole(half_rows), style, top)
+    }
+    r.bottom() - (eighths + 7) / 8
+}
+
+pub fn whole(n: f64) -> i64 { std.f64.floor(n + 0.5).to_i64() }
+
+priv fn Canvas.spine_style(c: Canvas, place: StandingBook, hue: u64, pose: Pose) -> terminal.Style {
+    if pose.is_on { c.theme.paper() } else if pose.is_over { c.theme.spine_over(hue) } else if pose.is_lit { terminal.style_fg(c.theme.spine(hue, place.branch)) } else { c.theme.spine_unlit(hue) }
+}
+
+/// Moves by an eighth of a row, over its whole width.
+priv fn Canvas.raised(mut c: Canvas, at: Standing, r: Rect, eighths: i64, style: terminal.Style) {
+    let y = r.bottom() - 1
+    let left = eighths
+    while left > 0 {
+        let is_above_case = y < r.y && at.is_top
+        let _ = c.text(Rect { y, h: 1, ..r }, rising(left).repeat(r.w.to_u64()), if is_above_case { on(style, c.theme.base.surface) } else { style })
+        y -= 1
+        left -= 8
+    }
+}
+
+/// Stands still. The top half row of a featured book has a color of its own, with a free half row under it.
+priv fn Canvas.standing(mut c: Canvas, r: Rect, half_rows: i64, style: terminal.Style, top: Option<terminal.Style>) {
+    let has_gap = top.is_some() && half_rows > 2
+    let y = r.bottom() - 1
+    let left = half_rows
+    while left > 0 {
+        let row = Rect { y, h: 1, ..r }
+        if top is .Some(paper) && left <= 2 {
+            let part: Spine = if left == 1 { .Low } else if has_gap { .High } else { .Full }
+            let _ = c.text(row, part.text(r.w), paper)
+        } else {
+            let part: Spine = if left == 1 || (has_gap && left == 3) { .Low } else { .Full }
+            let _ = c.text(row, part.text(r.w), style)
+        }
+        y -= 1
+        left -= 2
+    }
+}
+
+/// The sign on the lowest row of a book. Being picked always shows there, and the others only without a board.
+pub fn Canvas.sign_on_book(mut c: Canvas, at: Standing, r: Rect, s: State, skill: Skill, pose: Pose) {
+    let picked: Sign = .Is { mark: .Picked }
+    let sign: Sign = if pose.signs.contains(picked) { picked } else if !at.has_board && !pose.signs.is_empty() { pose.signs[0] } else { return }
+    let glyph = if sign != (.Is { mark: .Installed }) { s.sign_glyph(sign) } else if at.look.height(skill.trust) <= 1 { "▄" } else { "▙" }
+    let _ = c.text(r.row(r.h - 1), glyph, on(c.theme.sign(sign), c.theme.inside.surface))
+}

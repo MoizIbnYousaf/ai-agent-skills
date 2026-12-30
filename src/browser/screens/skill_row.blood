@@ -1,0 +1,30 @@
+/// One skill in a list: the edge in the color of its shelf, its name with the letters that a search found, and a note.
+namespace skills.browser
+
+/// How much of a row is on.
+@derive(Copy, Eq, Show)
+pub enum RowState {
+    Plain
+    /// Under the pointer, or chosen while the keys are elsewhere.
+    Pale
+    /// It has the keys.
+    On
+}
+
+/// The styles of a row on the surface of `colors`.
+pub fn Theme.row_styles(t: Theme, colors: Roles, hue: u64, state: RowState) -> RowStyles {
+    match state {
+        .Plain => RowStyles { surface: colors.surface, text: colors.text, note: colors.muted, mark: colors.hue(hue), ok: colors.ok, found: colors.found }
+        .Pale => t.row(hue, false)
+        .On => t.row(hue, true)
+    }
+}
+
+/// Writes `name` with the letters that the search found, cut where it does not fit. Returns the column after it.
+pub fn Canvas.found_name(mut c: Canvas, r: Rect, name: str, letters: Vec<skills.catalog.Span>, styles: RowStyles) -> i64 {
+    let shown = fit(name, r.w)
+    // What is after the cut cannot be marked, and the sign for the cut is no letter.
+    let end = if shown == name { name.len() } else { shown.len() - "…".len() }
+    let seen = [skills.catalog.Span { start: l.start, end: std.num.min(l.end, end) } for l in letters if l.start < end]
+    c.lit(r, shown, seen, styles.text, styles.found)
+}

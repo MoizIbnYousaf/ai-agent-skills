@@ -1,0 +1,107 @@
+/// The words that a catalog may use for some of its fields. Each one is written in `skills.json` as its `name`.
+namespace skills.catalog
+
+@derive(Copy, Eq, Show)
+pub enum Category { Development, Document, Creative, Business, Productivity }
+
+pub fn Category.all() -> Vec<Category> { [.Development, .Document, .Creative, .Business, .Productivity] }
+
+pub fn Category.name(c: Category) -> str {
+    match c {
+        .Development => "development"
+        .Document => "document"
+        .Creative => "creative"
+        .Business => "business"
+        .Productivity => "productivity"
+    }
+}
+
+pub fn Category.named(name: str) -> Option<Category> {
+    for c in Category.all() { if c.name() == name { return .Some(c) } }
+    .None
+}
+
+/// Whose work a skill is: written for this library, taken over as it is, or changed on the way.
+@derive(Copy, Eq, Show)
+pub enum Origin { Authored, Curated, Adapted }
+
+pub fn Origin.all() -> Vec<Origin> { [.Authored, .Curated, .Adapted] }
+
+pub fn Origin.name(o: Origin) -> str {
+    match o {
+        .Authored => "authored"
+        .Curated => "curated"
+        .Adapted => "adapted"
+    }
+}
+
+pub fn Origin.named(name: str) -> Option<Origin> {
+    for o in Origin.all() { if o.name() == name { return .Some(o) } }
+    .None
+}
+
+/// How closely a curator has looked at a skill.
+@derive(Copy, Eq, Show)
+pub enum Trust { Listed, Reviewed, Verified }
+
+pub fn Trust.all() -> Vec<Trust> { [.Listed, .Reviewed, .Verified] }
+
+pub fn Trust.name(t: Trust) -> str {
+    match t {
+        .Listed => "listed"
+        .Reviewed => "reviewed"
+        .Verified => "verified"
+    }
+}
+
+pub fn Trust.named(name: str) -> Option<Trust> {
+    for t in Trust.all() { if t.name() == name { return .Some(t) } }
+    .None
+}
+
+/// How a skill keeps up with the place that it came from.
+@derive(Copy, Eq, Show)
+pub enum SyncMode { Authored, Mirror, Snapshot, Adapted, Live }
+
+pub fn SyncMode.all() -> Vec<SyncMode> { [.Authored, .Mirror, .Snapshot, .Adapted, .Live] }
+
+pub fn SyncMode.name(s: SyncMode) -> str {
+    match s {
+        .Authored => "authored"
+        .Mirror => "mirror"
+        .Snapshot => "snapshot"
+        .Adapted => "adapted"
+        .Live => "live"
+    }
+}
+
+pub fn SyncMode.named(name: str) -> Option<SyncMode> {
+    for s in SyncMode.all() { if s.name() == name { return .Some(s) } }
+    .None
+}
+
+/// Where the files of a skill are kept: in the library, or only in the repository of their author.
+@derive(Copy, Eq, Show)
+pub enum Tier { House, Upstream }
+
+pub fn Tier.all() -> Vec<Tier> { [.House, .Upstream] }
+
+pub fn Tier.name(t: Tier) -> str {
+    match t {
+        .House => "house"
+        .Upstream => "upstream"
+    }
+}
+
+pub fn Tier.named(name: str) -> Option<Tier> {
+    for t in Tier.all() { if t.name() == name { return .Some(t) } }
+    .None
+}
+
+/// The older word for the same thing. Entries still have both.
+pub fn Tier.distribution(t: Tier) -> str {
+    match t {
+        .House => "bundled"
+        .Upstream => "live"
+    }
+}

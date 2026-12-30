@@ -1,0 +1,42 @@
+namespace skills.cli
+
+/// The settings after `text` was in their file, and what the file says once they are saved again.
+priv fn reread(text: str) -> (Settings, str) needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { skills.core.Problem, std.sys.IoError, std.Malformed } {
+    let s = skills.testing.Sandbox.make()?
+    defer s.remove()
+    s.write("home/.agent-skills.json", text)?
+    provide { std.sys.Env.Fixed(s.env.clone()) } {
+        let settings = Settings.read()
+        settings.save()?
+        (settings, s.read("home/.agent-skills.json")?)
+    }
+}
+
+test "settings are read, checked and saved with everything that this version does not know" {
+    provide { std.sys.Host } {
+        let (s, saved) = reread(r#"{"agents":["codex","emacs","codex"],"theme":{"dark":true},"defaultAgent":"cursor"}"#)?
+        assert s.chosen() == [.Codex] && s.default_agent == .Some(.Cursor) && s.trouble.is_none()
+        assert saved == "{\n  \"defaultAgent\": \"cursor\",\n  \"autoUpdate\": false,\n  \"agents\": [\n    \"codex\"\n  ],\n  \"theme\": {\n    \"dark\": true\n  }\n}"
+        assert reread("{}")?.1 == "{\n  \"defaultAgent\": null,\n  \"autoUpdate\": false\n}"
+        assert reread(r#"{"defaultAgent":"cursor"}"#)?.0.chosen() == [.Cursor]
+        assert reread(r#"{"agents":"cursor"}"#)?.0.chosen() == [.Cursor]
+        assert reread(r#"{"defaultAgent":"constructor","agents":5}"#)?.0.chosen().is_empty()
+    }
+}
+
+test "a file that holds no settings is ignored, and the reason is known" {
+    provide { std.sys.Host } {
+        for text in ["null", "[]", "5"] { assert reread(text)?.0.trouble == .Some("it does not hold settings") }
+        assert reread("{ not json")?.0.trouble == .Some("it is not JSON (line 1, column 3)")
+    }
+}
+
+test "without a file nothing is chosen" {
+    provide { std.sys.Host } {
+        provide { std.sys.Env.Fixed(std.sys.EnvMap.from([("HOME", "/nowhere")])?) } {
+            let s = Settings.read()
+            assert s.path == "/nowhere/.agent-skills.json" && s.chosen().is_empty() && s.trouble.is_none()
+            assert s.json().encode() == r#"{"defaultAgent":"claude","agents":null,"autoUpdate":false}"#
+        }
+    }
+}

@@ -1,0 +1,78 @@
+/// The skills on this computer, as the browser shows them.
+namespace skills.browser.outside
+
+/// Every copy in every place. `open` is the library on the screen.
+pub fn copies_here(open: skills.catalog.Catalog) -> Vec<skills.browser.InstalledCopy>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, skills.core.Here } fails { skills.core.Problem }
+{
+    [skills.browser.InstalledCopy {
+        skill: c.name.clone()
+        place: place_of(c.target)
+        folder: c.path.clone()
+        short_folder: short(c.path)?
+        is_ours: c.is_ours()
+        is_link: c.is_link
+        source: words_for(open, c)
+    } for c in skills.install.copies(skills.install.every_target())?]
+}
+
+/// Claude Code reads the folder for every project, so that is what its folder is called.
+priv fn place_of(target: skills.install.Target) -> skills.browser.Place {
+    match target.scoped() {
+        .Scope { scope } => .In { scope }
+        .Agent { agent } => .For { agent }
+    }
+}
+
+/// The folder of each place that a skill can go to.
+pub fn folders_of_places() -> Vec<skills.browser.PlaceFolder> needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem } {
+    let out: Vec<skills.browser.PlaceFolder> = []
+    for scope in [skills.install.Scope.Global, .Project] { out.push(skills.browser.PlaceFolder { place: .In { scope }, folder: short(scope.folder()?)? }) }
+    for agent in skills.install.Agent.values() { out.push(skills.browser.PlaceFolder { place: .For { agent }, folder: short(agent.folder()?)? }) }
+    out
+}
+
+/// A path the way people write it: below the current folder without it, and below the home folder with `~`.
+priv fn short(path: str) -> str needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem } {
+    if below(path, skills.core.Here.folder()?) is .Some(rest) { return rest }
+    if below(path, skills.core.home()?) is .Some(rest) { "~/$rest" } else { path.clone() }
+}
+
+priv fn below(path: str, folder: str) -> Option<str> { if path.starts_with("$folder/") { .Some(path[(folder.len() + 1)..].clone()) } else { .None } }
+
+/// The words after `install` that bring the same skill back. The open library knows its own skills by name. The skill of
+/// another one can have the same name and be something else, so that one says where it is.
+priv fn words_for(open: skills.catalog.Catalog, c: skills.install.InstalledCopy) -> Vec<str> needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    let origin: Option<skills.install.Origin> = if c.record is .Some(record) { (try record.origin()).ok() } else { .None }
+    let other: Option<skills.catalog.Library> = match origin {
+        .Some(.Author { source }) => return words_of(source, c.name)
+        .Some(.Own { root, .. }) => if skills.core.is_same_place(root, open.library.root) { .None } else { skills.catalog.Library.own(root) }
+        .Some(.Bundled) => if open.library.is_own() { bundled() } else { .None }
+        .None => .None
+    }
+    if other is .Some(library) { words_in(library, c.name) ?? [c.name.clone()] } else { [c.name.clone()] }
+}
+
+priv fn bundled() -> Option<skills.catalog.Library> needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    if (try skills.core.package_root()) is .Ok(root) { .Some(skills.catalog.Library.bundled(root)) } else { .None }
+}
+
+/// Where the skill `name` of a library is.
+priv fn words_in(library: skills.catalog.Library, name: str) -> Vec<str> needs { std.sys.Fs } fails { skills.core.Problem } {
+    let catalog = skills.catalog.Catalog.load(library)?
+    let skill = catalog.wanted(name)?
+    match catalog.files(skill)? {
+        .Kept { folder } | .Missing { folder } => [folder]
+        .Elsewhere => if skills.source.Source.parse(skill.install_source) is .Some(source) { words_of(source, name) } else { [name.clone()] }
+    }
+}
+
+priv fn words_of(source: skills.source.Source, name: str) -> Vec<str> {
+    if source.place is .Folder { path } { return [path.clone()] }
+    let words: Vec<str> = [source.repository() ?? source.address() ?? "", "--skill", name.clone()]
+    if source.ref is .Some(ref) {
+        words.push("--ref")
+        words.push(ref.clone())
+    }
+    words
+}

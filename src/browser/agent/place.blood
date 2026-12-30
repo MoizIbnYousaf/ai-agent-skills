@@ -1,0 +1,32 @@
+/// Where `mcp` finds the browsers that let an agent in: `~/.agent-skills/PID.sock`.
+namespace skills.browser.agent
+
+/// What `listen_with_mode` adds to the folder while it makes a socket.
+const LONGEST_NAME: u64 = 14
+
+/// It follows from the home folder alone. The programs that start `mcp` pass on few variables, and `TMPDIR` is often not
+/// one of them. No system takes a long path for a socket, so for such a home folder it is a short one.
+priv fn folder() -> str needs { std.sys.Env } fails { skills.core.Problem } {
+    let at_home = std.path.join(skills.core.home()?, ".agent-skills")
+    if at_home.len() + LONGEST_NAME <= std.os.UNIX_PATH_MAX { at_home } else { "/tmp/agent-skills-${std.os.current_euid() ?? 0}" }
+}
+
+const ENDING: str = ".sock"
+
+priv fn socket_of(pid: u32) -> str { "$pid$ENDING" }
+
+/// The socket of a browser that is open, or was when it was killed.
+priv struct Socket { path: str, pid: u64 }
+
+/// The one that was opened last comes first.
+priv fn sockets_in(folder: str) -> Vec<Socket> needs { std.sys.Fs } {
+    let found: Vec<(i64, Socket)> = []
+    for entry in skills.core.entries_in(folder) {
+        if !entry.name.ends_with(ENDING) { continue }
+        let pid: Option<u64> = try std.num.parse_u64(entry.name[..(entry.name.len() - ENDING.len())])
+        let path = std.path.join(folder, entry.name)
+        if pid is .Some(pid) && (try std.sys.Fs.lstat(path)) is .Ok(stat) { found.push((stat.modified.ns, Socket { path, pid })) }
+    }
+    found.sort_by({ a, b => b.0.cmp(a.0) })
+    [Socket { path: s.path.clone(), pid: s.pid } for (_, s) in found]
+}

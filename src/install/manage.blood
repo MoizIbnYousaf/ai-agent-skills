@@ -1,0 +1,59 @@
+/// What `sync`, `check` and `uninstall` do with one installed copy.
+namespace skills.install
+
+/// What became of the source of a copy.
+@derive(Eq, Show)
+pub enum Comparison { Same, Different, Unknown { why: str } }
+
+/// Compares the copy with its source. Fails only when somebody stopped the program.
+pub fn InstalledCopy.compare(c: InstalledCopy, l: Libraries) -> Comparison
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
+{
+    if !c.is_ours() { return .Unknown("not installed by ai-agent-skills") }
+    try {
+        if c.moved_to(l)? is .Some(to) { return .Unknown(moved_note(c.name, to)) }
+        if skills.core.is_same_skill(c.supply(l)?.path, c.path)? { .Same } else { .Different }
+    } catch { p => {
+        if p.code == .Interrupted { fail p }
+        .Unknown("could not compare: ${p.message.lines()[0]}")
+    } }
+}
+
+/// What `sync` would do, without a download: whether the source has something new is not known then.
+pub fn InstalledCopy.planned_sync(c: InstalledCopy, l: Libraries) -> Outcome {
+    try { if c.moved_to(l)? is .Some(to) { c.outcome(.LeftAlone(moved_note(c.name, to))) } else { c.outcome(.Planned) } } catch { p => c.outcome(.Failed(p)) }
+}
+
+/// Replaces the copy with what its source has now. What is not ours stays, and so does a skill that is part of another one.
+pub fn InstalledCopy.sync(c: InstalledCopy, l: Libraries) -> Outcome
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
+{
+    try {
+        if c.moved_to(l)? is .Some(to) { return c.outcome(.LeftAlone(moved_note(c.name, to))) }
+        c.supply(l)?.place_at(c.path, c.target, false)?
+    } catch { p => failed(c.name, c.target, c.path, p)? }
+}
+
+/// Deletes the copy. A link goes and what it leads to stays. Other tools' skills are only deleted with `force`.
+pub fn InstalledCopy.remove(c: InstalledCopy, force: bool) -> Outcome needs { std.sys.Fs } fails { skills.core.Problem } {
+    let done = c.outcome(.Removed)
+    if c.is_link {
+        skills.core.remove_file(c.path)
+        if skills.core.entry_at(c.path).is_none() { return done }
+        return failed(c.name, c.target, c.path, skills.core.problem("Could not delete the link ${c.path}."))?
+    }
+    if reason_to_keep(c, force) is .Some(p) { return failed(c.name, c.target, c.path, p)? }
+    try { skills.core.remove_skill(c.path, std.path.parent(c.path) ?? "/")? } catch { p => return failed(c.name, c.target, c.path, p)? }
+    done
+}
+
+/// Why the copy must not be deleted, for a dry run too.
+pub fn reason_to_keep(c: InstalledCopy, force: bool) -> Option<skills.core.Problem> {
+    if c.is_ours() || c.is_link || force { return .None }
+    .Some(skills.core.problem("${c.path} was not installed by ai-agent-skills, so it was left alone. Uninstall with --force to delete it."))
+}
+
+pub fn InstalledCopy.outcome(c: InstalledCopy, status: Status) -> Outcome { Outcome { name: c.name.clone(), target: c.target, path: c.path.clone(), status: status.clone() } }
+
+/// `animate is now part of emil-design-eng. Get it with ...`
+priv fn moved_note(name: str, to: str) -> str { "${skills.catalog.moved_text(name, to)} Get it with `${skills.catalog.install_command(to)}`." }

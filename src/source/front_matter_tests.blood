@@ -1,0 +1,58 @@
+namespace skills.source
+
+test "front matter gives fields, and the text after it" {
+    let file = "---\r\nname: pdf\r\ndescription: >\r\n  Two\r\n  lines\r\nversion: 1.0\r\nauthor: &a Ada\r\nby: *a\r\ntags: [one, 2, [x]]\r\nlabels: a, b,,a\r\nnote:\r\nmore: {a: b}\r\n---\r\n\r\n# Hi\r\n"
+    let .Some(f) = FrontMatter.parse(file) else { assert false }
+    assert f.text("name") == .Some("pdf") && f.text("description") == .Some("Two lines") && f.text("version") == .Some("1.0")
+    assert f.text("by") == .Some("Ada")
+    assert f.texts("tags") == ["one", "2"] && f.texts("labels") == ["a", "b"]
+    for key in ["tags", "note", "more", "nothing"] { assert f.text(key) is .None }
+    assert f.texts("more").is_empty() && f.texts("nothing").is_empty()
+    assert f.body == "# Hi" && f.trouble is .None
+}
+
+test "a mark before it, an empty block, spaces after the dashes and an early end are fine" {
+    for (file, name, body) in [
+        ("\u{feff}---\nname: x\n---\nHi", "x", "Hi"),
+        ("---\n---\nHi", "", "Hi"),
+        ("---\n\n# nothing\n---\nHi", "", "Hi"),
+        ("--- \nname: x\n---\t\nHi", "x", "Hi"),
+        ("---\nname: x\n---", "x", ""),
+        ("---\nname: x\n---foo\n---\nHi", "x", "Hi"),
+    ] {
+        let .Some(f) = FrontMatter.parse(file) else { assert false }
+        assert (f.text("name") ?? "") == name && f.body == body
+    }
+}
+
+test "a number is no title, but it can be read" {
+    for (written, title) in [("2024", ""), ("true", ""), ("&a 1.0", ""), ("null", ""), ("\"77\"", "77"), ("no", "no"), ("2026-12-01", "2026-12-01")] {
+        let .Some(f) = FrontMatter.parse("---\nname: $written\nversion: 2\n---\n") else { assert false }
+        assert f.title() == title && f.text("version") == .Some("2") && f.texts("version") == ["2"]
+    }
+}
+
+test "what only looks like front matter is text" {
+    for file in ["", "# Hi", "---", "---\nname: x\n", "\n---\nname: x\n---\n", "---\n- a\n---\n", "---\nJust a line between two rules.\n---\n", "----\nname: x\n----\n"] {
+        assert FrontMatter.parse(file) is .None
+    }
+}
+
+test "broken YAML does not take a skill's name away, and is told" {
+    for (file, description) in [
+        ("---\nname: x\ndescription: Use when: a page is slow\n---\n", "Use when: a page is slow"),
+        ("---\nname: 'x'\ndescription: \"Say it: now\"\ntags: [a\n---\n", "Say it: now"),
+        ("---\nname: x\ndescription: >-\n  Two\n  lines\ntags: [a\n---\n", "Two lines"),
+        ("---\nname: x\nname: x\ndescription: twice\n---\n", "twice"),
+    ] {
+        let .Some(f) = FrontMatter.parse(file) else { assert false }
+        assert f.text("name") == .Some("x") && (f.text("description") ?? "") == description
+        assert f.trouble is .Some(said) && said.starts_with("line ")
+    }
+}
+
+test "the catalog gets one line of text for each field" {
+    let front = front_of("---\nname: x\nauthor:\n  - Ada\n  - Grace\nlicense: {name: MIT}\nversion: 2\n---\n# Text\n")
+    assert front is .Some(f) && f.name == "x" && f.author == "Ada, Grace" && f.license == "" && f.body == "# Text" && f.trouble == ""
+    assert front_of("# Text").is_none()
+}

@@ -1,0 +1,61 @@
+/// The file `~/.agent-skills.json`: which agents to install for when none is named.
+namespace skills.cli
+
+pub struct Settings {
+    pub path: str
+    pub default_agent: Option<skills.install.Agent> = .None
+    /// These count before `default_agent`.
+    pub agents: Vec<skills.install.Agent> = []
+    /// Kept for older versions. Nothing reads it.
+    pub auto_update: bool = false
+    /// Why the file was ignored.
+    pub trouble: Option<str> = .None
+    priv saved: std.json.Value
+}
+
+/// The settings, or none at all with the reason when the file cannot be used.
+pub fn Settings.read() -> Settings needs { std.sys.Env, std.sys.Fs } {
+    let path = std.path.join(skills.core.home() ?? "~", ".agent-skills.json")
+    let nothing = Settings { path: path.clone(), saved: skills.core.object([]) }
+    let saved = try {
+        let _ = skills.core.home()?
+        let .Some(text) = skills.core.read_text_if_there(path)? else { return nothing }
+        skills.core.parse_json(text)?
+    } catch { p => return Settings { trouble: .Some(p.message), ..nothing } }
+    if !saved.is_object() { return Settings { trouble: .Some("it does not hold settings"), ..nothing } }
+    let default_agent = skills.install.Agent.named(skills.core.text_at(saved, "defaultAgent") ?? "")
+    // Some files name one agent where a list belongs.
+    let names = if skills.core.text_at(saved, "agents") is .Some(one) { skills.core.comma_list(one) } else { skills.core.texts_at(saved, "agents") }
+    let agents: Vec<skills.install.Agent> = []
+    for name in names { if skills.install.Agent.named(name) is .Some(agent) && !agents.contains(agent) { agents.push(agent) } }
+    Settings { path, default_agent, agents, auto_update: skills.core.flag_at(saved, "autoUpdate") ?? false, saved }
+}
+
+/// The agents to work for when the command line names none. Empty when nobody chose any.
+pub fn Settings.chosen(s: Settings) -> Vec<skills.install.Agent> {
+    if !s.agents.is_empty() { return s.agents.clone() }
+    match s.default_agent { .Some(agent) => [agent], .None => [] }
+}
+
+/// What the file is to say: the usual settings, what it said before with the keys that this version does not know, and
+/// what was chosen since.
+pub fn Settings.to_keep(s: Settings) -> std.json.Value {
+    let next = skills.core.object([("defaultAgent", .Null), ("autoUpdate", skills.core.flag(false))])
+    for key in skills.core.keys_of(s.saved) { if s.saved.get_view(key) is .Some(value) { next = skills.core.with(move next, key, value.to_owned()) } }
+    if s.default_agent is .Some(agent) { next = skills.core.with(move next, "defaultAgent", skills.core.text(agent.name())) }
+    if !s.agents.is_empty() { next = skills.core.with(move next, "agents", skills.core.texts([a.name() for a in s.agents])) }
+    skills.core.with(move next, "autoUpdate", skills.core.flag(s.auto_update))
+}
+
+pub fn Settings.save(s: Settings) needs { std.sys.Fs, std.sys.Process } fails { skills.core.Problem } {
+    try { skills.core.save(s.path, skills.core.pretty(s.to_keep()))? } catch { p => fail skills.core.problem("Failed to save config: ${p.message}") }
+}
+
+/// The settings as programs see them.
+pub fn Settings.json(s: Settings) -> std.json.Value {
+    let agents: std.json.Value = if s.agents.is_empty() { .Null } else { skills.core.texts([a.name() for a in s.agents]) }
+    skills.core.object([("defaultAgent", skills.core.text(s.default_name())), ("agents", agents), ("autoUpdate", skills.core.flag(s.auto_update))])
+}
+
+/// The agent that `defaultAgent` stands for, also when nobody chose one.
+pub fn Settings.default_name(s: Settings) -> str { if s.default_agent is .Some(agent) { agent.name() } else { "claude" } }

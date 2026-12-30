@@ -1,0 +1,47 @@
+/// Colors that can be mixed, and made readable on each other.
+namespace skills.browser
+
+@derive(Copy, Eq, Show)
+pub struct Rgb { pub r: u8, pub g: u8, pub b: u8 }
+
+/// The contrast that text needs to be read, from the web's accessibility guidelines.
+pub const READABLE: f64 = 4.5
+
+pub fn hex(n: u32) -> Rgb { Rgb { r: ((n >> 16) & 255).to_u8(), g: ((n >> 8) & 255).to_u8(), b: (n & 255).to_u8() } }
+
+/// `under` with `amount`, from 0 to 1, of `over` on it.
+pub fn mix(under: Rgb, over: Rgb, amount: f64) -> Rgb {
+    Rgb { r: blend(under.r, over.r, amount), g: blend(under.g, over.g, amount), b: blend(under.b, over.b, amount) }
+}
+
+/// Halves go up, so that a color does not depend on which of the two is brighter.
+priv fn blend(a: u8, b: u8, amount: f64) -> u8 { std.f64.floor(a.to_f64() + (b.to_f64() - a.to_f64()) * amount + 0.5).to_u8() }
+
+/// How bright it is to the eye, from 0 to 1.
+priv fn luminance(c: Rgb) -> f64 { 0.2126 * light_of(c.r) + 0.7152 * light_of(c.g) + 0.0722 * light_of(c.b) }
+
+priv fn light_of(channel: u8) -> f64 {
+    let part = channel.to_f64() / 255.0
+    if part <= 0.04045 { part / 12.92 } else { std.f64.pow((part + 0.055) / 1.055, 2.4) }
+}
+
+/// How well one color can be read on another, from 1 to 21.
+pub fn contrast(a: Rgb, b: Rgb) -> f64 {
+    let (x, y) = (luminance(a) + 0.05, luminance(b) + 0.05)
+    if x > y { x / y } else { y / x }
+}
+
+/// Black or white, whichever can be read better on it.
+pub fn ink_on(surface: Rgb) -> Rgb {
+    let (black, white) = (hex(0x000000), hex(0xffffff))
+    if contrast(black, surface) > contrast(white, surface) { black } else { white }
+}
+
+/// `color`, moved toward `ink` only as far as it takes to read it on `surface`.
+pub fn legible(color: Rgb, surface: Rgb, ink: Rgb) -> Rgb {
+    for step in 0..25 {
+        let found = mix(color, ink, step.to_f64() * 0.04)
+        if contrast(found, surface) >= READABLE { return found }
+    }
+    ink
+}

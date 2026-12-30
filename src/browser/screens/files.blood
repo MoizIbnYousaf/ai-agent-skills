@@ -1,0 +1,41 @@
+/// The files of the open skill, as a tree of folders.
+namespace skills.browser
+
+pub fn Canvas.files(mut c: Canvas, r: Rect, mut s: State) {
+    let raised = c.theme.raised.clone()
+    let listing = s.listing()
+    let x = c.text(r.row(0), "Files ", raised.accent)
+    let _ = c.text(r.row(0).after(x - r.x), "${listing.names.len()}", raised.faint)
+    let is_here = s.skill_on() is .Some(skill) && skill.folder.is_some()
+    let note = match listing.status {
+        .Loading => "Looking for more files…"
+        .Failed => if is_here { "The folder cannot be read." } else { "GitHub did not list the rest." }
+        .Partial => "There are more than these."
+        .Complete => ""
+    }
+    let tree = r.below(2).above(if note.is_empty() { 0 } else { 2 })
+    let _ = c.fitted(r.row(r.h - 1), note, raised.muted)
+    let rows = file_rows(listing.names, s.page.reader.closed)
+    let at = s.page.reader.file_row
+    s.page.reader.tree.settle(tree.h, rows.len().to_i64(), at.to_i64())
+    c.wheel(tree, .Files)
+    let has_keys = s.page.reader.focus == .Files && s.dialogs.open.is_empty() && s.help.is_none()
+    for y in 0..s.page.reader.tree.in_view() {
+        let row = (s.page.reader.tree.at + y).to_u64()
+        c.file_row(tree.row(y), rows[row], has_keys && row == at, rows[row].path == s.page.reader.path)
+    }
+    c.bar(Rect { x: r.right(), w: 1, ..tree }, s.page.reader.tree, .Files, raised.muted, .None)
+}
+
+/// The file that is shown has a dot before its name.
+priv fn Canvas.file_row(mut c: Canvas, r: Rect, row: FileRow, is_on: bool, is_shown: bool) {
+    let raised = c.theme.raised.clone()
+    let style = if is_on { raised.pill_on } else if is_shown { raised.accent } else { raised.text }
+    if is_on { c.fill(r, style) }
+    let mark = if row.is_folder { if row.is_open { "▾ " } else { "▸ " } } else if is_shown { "● " } else { "  " }
+    let place = r.after(row.depth * 2)
+    let _ = c.text(place, mark, style)
+    let target: Target = if row.is_folder { .Folder { path: row.path.clone() } } else { .File { path: row.path.clone() } }
+    let _ = c.button(place.after(2), fit(row.label, place.w - 2), style, target)
+    c.hit(r, target)
+}

@@ -1,0 +1,79 @@
+/// Whether the skills of a catalog are still where it says. Somebody else asks git and gives the answers here.
+namespace skills.catalog
+
+/// A repository that skills of the catalog came from, at one branch.
+pub struct SkillRepository {
+    /// Without a folder.
+    pub address: Address
+    pub skills: Vec<SourcedSkill>
+}
+
+/// `folder` is where the skill is in the repository. A copy that the library keeps still works when its source is gone.
+pub struct SourcedSkill { pub name: str, pub folder: str, pub description: str, pub is_kept: bool }
+
+/// The repositories to ask, each one once.
+pub fn Catalog.repositories(c: Catalog) -> Vec<SkillRepository> {
+    let out: Vec<SkillRepository> = []
+    for s in c.skills {
+        let is_kept = s.tier == .House
+        if is_kept && s.source == OWN_REPOSITORY && !c.library.is_own() { continue }
+        let .Some(found) = Address.read(if is_kept { s.source_url } else { s.install_source }) else { continue }
+        let address = Address { folder: "", ..found.clone() }
+        let skill = SourcedSkill { name: s.name.clone(), folder: found.folder, description: s.description.clone(), is_kept }
+        if out.find_index({ r => r.address == address }) is .Some(at) { out[at].skills.push(skill) } else { out.push(SkillRepository { address, skills: [skill] }) }
+    }
+    out
+}
+
+/// `acme/skills@HEAD`
+pub fn SkillRepository.label(r: SkillRepository) -> str { "${r.address.repository}@${if r.address.ref.is_empty() { "HEAD" } else { r.address.ref }}" }
+
+/// Compares the catalog with what git says: `files` are the paths of all files in the repository, and `description_of`
+/// gives what the skill in a folder says about itself now, where that is known.
+pub fn SkillRepository.check(r: SkillRepository, files: Vec<str>, description_of: str -> Option<str>) -> Findings {
+    let f = Findings {}
+    let offered = [std.path.parent(path) ?? "" for path in files if (std.path.file_name(path) ?? "") == "SKILL.md"]
+    let differing: Vec<str> = []
+    for s in r.skills {
+        if offered.contains(s.folder) {
+            if description_of(s.folder) is .Some(now) && in_one_line(now) != in_one_line(s.description) { differing.push(s.name.clone()) }
+            continue
+        }
+        let file = if s.folder.is_empty() { "SKILL.md" } else { "${s.folder}/SKILL.md" }
+        let message = "${s.name}: ${r.label()} has no $file. ${where_it_went(s.name, offered)}"
+        if s.is_kept { f.warnings.push(message) } else { f.errors.push(message) }
+    }
+    // Many descriptions are shortened for the catalog, so this is nothing to repair.
+    if !differing.is_empty() { f.notes.push("${r.label()} describes ${skills.core.listed(differing)} in other words than the catalog.") }
+    f
+}
+
+/// The finding for a repository that is not there, or not at this branch.
+pub fn SkillRepository.gone(r: SkillRepository, why: str) -> Findings {
+    let message = "${r.label()}: $why"
+    if r.skills.all({ s => s.is_kept }) { Findings { warnings: [message] } } else { Findings { errors: [message] } }
+}
+
+priv fn in_one_line(text: str) -> str { std.text.join(std.text.split_whitespace(text), " ") }
+
+const MOST_NAMES: u64 = 6
+
+/// The same skill in another folder, or what the repository has instead.
+priv fn where_it_went(name: str, offered: Vec<str>) -> str {
+    for folder in offered { if (std.path.file_name(folder) ?? "") == name { return "It is in $folder now." } }
+    let names = [std.path.file_name(folder) ?? folder.clone() for folder in offered if !folder.is_empty()]
+    if names.is_empty() { return "The repository has no skills any more." }
+    // Those with a name like it come first.
+    let all = skills.core.did_you_mean(name, names)
+    for n in names { if !all.contains(n) { all.push(n.clone()) } }
+    let shown = std.text.join(skills.core.first(all, MOST_NAMES), ", ")
+    "The repository now has: $shown${if all.len() > MOST_NAMES { ", and ${all.len() - MOST_NAMES} more" } else { "" }}."
+}
+
+/// `Checked 193 skills in 27 repositories. 1 problem. 2 repositories gave no answer.`
+pub fn sources_checked(repositories: Vec<SkillRepository>, findings: Findings) -> str {
+    let total: u64 = 0
+    for r in repositories { total += r.skills.len() }
+    let silent = if findings.unanswered.is_empty() { "" } else { " ${skills.core.count_of(findings.unanswered.len(), "repository", "repositories")} gave no answer." }
+    "Checked ${skills.core.count(total, "skill")} in ${skills.core.count_of(repositories.len(), "repository", "repositories")}. ${skills.core.count(findings.errors.len(), "problem")}.${silent}"
+}

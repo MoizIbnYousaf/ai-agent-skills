@@ -1,0 +1,23 @@
+namespace skills.browser
+
+test "a window that is too small says how large it must be" {
+    let s = browser([])?
+    s.resize(39, 11)
+    assert s.frame()[..2].to_vec() == ["Make this window a little bigger.", "It needs 40 by 12."]
+    assert s.window.hits.is_empty()
+}
+
+test "a skill opens out of its row, over the list, and has its keys at once" {
+    let s = moving()?
+    s.keys("enter escape")
+    s.pass(s.now + 1000)
+    let row = s.row_with("█ frontend-design")
+    s.take(.Key(Key { code: terminal.KEY_ENTER }))
+    s.pass(s.now + 60)
+    let between = s.row_with("█ frontend-design")
+    // Its cover is already past the edge of the page, on its way from the row.
+    assert between.ends_with("‹ Back") && (between.find(" frontend-design  ") ?? 0) < (row.find("      frontend-design") ?? 0)
+    assert !s.row_with("⏎ install").is_empty()
+    s.pass(s.now + 1000)
+    assert s.row_with("█ frontend-design").starts_with(row[..row.find("      frontend-design") ?? 0])
+}

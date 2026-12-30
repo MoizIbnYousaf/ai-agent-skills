@@ -1,0 +1,204 @@
+/// The one search, for the command line and the browser. Every word has to be found, and each match says where.
+namespace skills.catalog
+
+/// Where a word of a search is found, the best place first. A better place always wins over a skill that we like more.
+@derive(Copy, Eq, Show)
+priv enum Place {
+    NameWord, NameStart, Tag, Author, ShelfWord, TagStart
+    /// `motion` in `remotion` is often an accident.
+    NameInside
+    Shelf, TextWord, Text, Why, TextInside, Category
+}
+
+priv fn Place.worth(p: Place) -> u64 {
+    match p {
+        .NameWord => 100
+        .NameStart => 80
+        .Tag => 40
+        .Author => 36
+        .ShelfWord => 34
+        .TagStart => 32
+        .NameInside => 30
+        .Shelf => 14
+        .TextWord => 12
+        .Text => 10
+        .Why => 8
+        .TextInside => 4
+        .Category => 2
+    }
+}
+
+/// Up to this many letters, a word counts only where a word starts: `ui` is not in `build`.
+const SHORT_WORD: u64 = 3
+
+/// Skills that are ready to be searched on every key.
+pub struct Index { priv entries: Vec<Searched> }
+
+/// What a search looks at in one skill.
+priv struct Searched {
+    name: Phrase
+    tags: Vec<Phrase>
+    authors: Vec<Phrase>
+    /// Its shelf with its branch, then its collections.
+    shelves: Vec<Phrase>
+    description: Phrase
+    why: Phrase
+    category: str
+    /// All of it in small letters.
+    all: str
+    rank: u64
+}
+
+pub struct Found {
+    /// The best first.
+    pub hits: Vec<Hit>
+    /// No skill has the words themselves. These are names with letters like them.
+    pub is_loose: bool
+}
+
+pub struct Hit {
+    /// Which one it is of the skills that the index was made of.
+    pub at: u64
+    /// What to mark in its name.
+    pub letters: Vec<Span>
+    /// Why it is here, when the name does not show it.
+    pub reason: Option<Reason>
+}
+
+/// A short text such as `tag expo`, `by Vercel`, `in Frontend / Motion` or a few words of the description, and the word in it.
+@derive(Eq, Show)
+pub struct Reason { pub text: str, pub word: Option<Span> }
+
+pub fn Catalog.index(c: Catalog, skills: Vec<Skill>) -> Index {
+    let places = places_in(c)
+    Index { entries: [c.searched(s, rank_of(s, places).score) for s in skills] }
+}
+
+priv fn Catalog.searched(c: Catalog, s: Skill, rank: u64) -> Searched {
+    let author = author_of(s.source)
+    let shelf = "${c.shelf_title(s.shelf)} / ${branch_title(s.branch)}"
+    let shelves: Vec<Phrase> = [Phrase.of(shelf)]
+    for k in c.collections_with(s.name) { shelves.push(Phrase.of(k.title)) }
+    let all: Vec<str> = [s.name.clone(), title_of(s.name), s.description.clone(), s.shelf.clone(), s.branch.clone(), s.source.clone(), author.clone(), s.why_here.clone()]
+    for t in s.tags { all.push(t.clone()) }
+    for p in shelves { all.push(p.text.clone()) }
+    Searched {
+        name: Phrase.of(s.name)
+        tags: [Phrase.of(t) for t in s.tags]
+        authors: [Phrase.of(author), Phrase.of(s.source)]
+        description: Phrase.of(s.description)
+        why: Phrase.of(s.why_here)
+        category: if s.category is .Some(k) { k.name() } else { "" }
+        all: std.text.lower(std.text.join(all, " "))
+        shelves, rank
+    }
+}
+
+/// The skills that have every word of `query`. Without words, all of them as they are.
+pub fn Index.find(index: Index, query: str) -> Found {
+    let words = std.text.split_whitespace(std.text.lower(query))
+    if words.is_empty() { return Found { hits: [Hit { at: i, letters: [], reason: .None } for i in 0..index.entries.len()], is_loose: false } }
+    let matches: Vec<Match> = []
+    for i in 0..index.entries.len() { if match_of(index.entries[i], words) is .Some((score, reason)) {
+        matches.push(Match { at: i, score, letters: name_letters(index.entries[i].name, words), reason })
+    } }
+    let is_loose = matches.is_empty()
+    if is_loose {
+        let word = std.text.join(words, "")
+        for i in 0..index.entries.len() { if loose_letters(index.entries[i].name, word) is .Some(letters) { matches.push(Match { at: i, score: 0, letters, reason: .None }) } }
+    }
+    matches.sort_by { a, b => index.in_order(a, b) }
+    Found { hits: [Hit { at: m.at, letters: m.letters.clone(), reason: m.reason.clone() } for m in matches], is_loose: is_loose && !matches.is_empty() }
+}
+
+priv struct Match { at: u64, score: u64, letters: Vec<Span>, reason: Option<Reason> }
+
+priv fn Index.in_order(index: Index, a: Match, b: Match) -> Ordering {
+    if a.score != b.score { return b.score.cmp(a.score) }
+    let (x, y) = (index.entries.get_view(a.at), index.entries.get_view(b.at))
+    let (.Some(one), .Some(other)) = (x, y) else { return .Equal }
+    if one.rank != other.rank { return other.rank.cmp(one.rank) }
+    skills.core.collate(one.name.text, other.name.text)
+}
+
+/// How well a skill matches, and the first reason that its name does not show. `.None` when a word is missing.
+priv fn match_of(s: Searched, words: Vec<str>) -> Option<(u64, Option<Reason>)> {
+    let whole = std.text.join(words, "-")
+    let score: u64 = if s.name.small == whole { 1000 } else if s.name.small.starts_with(whole) { 20 } else { 0 }
+    let reason: Option<Reason> = .None
+    for word in words {
+        let (place, why) = s.place_of(word)?
+        score += place.worth()
+        if reason.is_none() { reason = why }
+    }
+    .Some((score, reason))
+}
+
+/// The best place that a word has in a skill, and what to say about it.
+priv fn Searched.place_of(s: Searched, word: str) -> Option<(Place, Option<Reason>)> {
+    if s.name.has(word) { return .Some((.NameWord, .None)) }
+    if s.name.starting(word).is_some() { return .Some((.NameStart, .None)) }
+    for tag in s.tags { if tag.small == word { return .Some((.Tag, tag.reason("tag", word))) } }
+    for author in s.authors { if author.starting(word).is_some() { return .Some((.Author, author.reason("by", word))) } }
+    let is_in_name = word.len() > 1 && s.name.inside(word).is_some()
+    let shelf = first_starting(s.shelves, word)
+    if shelf is .Some(found) && !is_in_name && found.has(word) { return .Some((.ShelfWord, found.reason("in", word))) }
+    if !is_in_name && first_starting(s.tags, word) is .Some(tag) { return .Some((.TagStart, tag.reason("tag", word))) }
+    if is_in_name { return .Some((.NameInside, .None)) }
+    if shelf is .Some(found) { return .Some((.Shelf, found.reason("in", word))) }
+    if s.description.has(word) { return .Some((.TextWord, .Some(s.description.excerpt(word)))) }
+    if s.description.starting(word).is_some() { return .Some((.Text, .Some(s.description.excerpt(word)))) }
+    if s.why.starting(word).is_some() { return .Some((.Why, .Some(s.why.excerpt(word)))) }
+    if word.len() > SHORT_WORD && s.all.contains(word) { return .Some((.TextInside, s.reason_inside(word))) }
+    if s.category == word { .Some((.Category, Phrase.of(s.category).reason("category", word))) } else { .None }
+}
+
+/// What to say about a word that is only found in the middle of others. Nothing when just the name, written as a title, has it.
+priv fn Searched.reason_inside(s: Searched, word: str) -> Option<Reason> {
+    for text in [s.description.clone(), s.why.clone()] { if text.inside(word).is_some() { return .Some(text.excerpt(word)) } }
+    for (kind, phrases) in [("tag", s.tags.clone()), ("in", s.shelves.clone()), ("by", s.authors.clone())] {
+        for p in phrases { if p.inside(word).is_some() { return p.reason(kind, word) } }
+    }
+    .None
+}
+
+priv fn first_starting(phrases: Vec<Phrase>, word: str) -> Option<Phrase> {
+    for p in phrases { if p.starting(word).is_some() { return .Some(p.clone()) } }
+    .None
+}
+
+/// Where the words of a search are in a name.
+priv fn name_letters(name: Phrase, words: Vec<str>) -> Vec<Span> {
+    let out: Vec<Span> = []
+    for word in words {
+        let at: Option<u64> = if name.starting(word) is .Some(start) { .Some(start) } else if word.len() > 1 { name.inside(word) } else { .None }
+        if at is .Some(start) { out.push(Span { start, end: start + word.len() }) }
+    }
+    out
+}
+
+/// The letters of `word` in a name, in order, for a name that is typed with letters left out. They have to start where a
+/// word does and stay close together, or almost every name would have them somewhere.
+priv fn loose_letters(name: Phrase, word: str) -> Option<Vec<Span>> {
+    let first = word[..std.text.next_grapheme(word, 0)]
+    let from: u64 = 0
+    while (try name.small.find_from(first, from)) is .Ok(start) {
+        from = start + first.len()
+        if !name.starts_word(start) { continue }
+        let found = letters_from(name.small, word, start)
+        if found is .Some(spans) && spans[spans.len() - 1].end - start <= word.len() * 2 { return found }
+    }
+    .None
+}
+
+priv fn letters_from(name: str, word: str, start: u64) -> Option<Vec<Span>> {
+    let out: Vec<Span> = []
+    let from = start
+    for c in word.chars() {
+        let letter = std.text.from_scalar(c)
+        let at = name.find_from(letter, from) catch { NotFound { .. } => return .None }
+        from = at + letter.len()
+        if !out.is_empty() && out[out.len() - 1].end == at { out[out.len() - 1].end = from } else { out.push(Span { start: at, end: from }) }
+    }
+    .Some(out)
+}

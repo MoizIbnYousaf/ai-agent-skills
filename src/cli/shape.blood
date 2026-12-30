@@ -1,0 +1,61 @@
+/// A short way to write down the shape of JSON, and the JSON schema that says the same.
+namespace skills.cli
+
+/// The schema of an object with `fields`, such as `name, limit: integer?, tags: [string], trust: listed|verified`.
+/// A field without a type is a text, and `?` stands after what can be null. `any` can be everything, and `{…}` is an object inside.
+priv fn schema_of(fields: str) -> std.json.Value {
+    let r = Reader { text: "$fields}" }
+    r.object()
+}
+
+priv struct Reader { text: str, at: u64 = 0 }
+
+/// The fields up to the closing brace.
+priv fn Reader.object(mut r: Reader) -> std.json.Value {
+    let fields: Vec<(str, std.json.Value)> = []
+    while !r.takes("}") {
+        let name = r.word()
+        let is_nullable = r.takes("?")
+        let value = if r.takes(":") { r.value() } else { one_type("string") }
+        fields.push((name, if is_nullable { or_null(value) } else { value }))
+        let _ = r.takes(",")
+    }
+    skills.core.object([("type", skills.core.text("object")), ("properties", skills.core.object(fields))])
+}
+
+priv fn Reader.value(mut r: Reader) -> std.json.Value {
+    let out = if r.takes("{") { r.object() } else if r.takes("[") {
+        let item = r.value()
+        let _ = r.takes("]")
+        skills.core.object([("type", skills.core.text("array")), ("items", item)])
+    } else { one_type(r.word()) }
+    if r.takes("?") { or_null(out) } else { out }
+}
+
+/// Everything up to the next mark.
+priv fn Reader.word(mut r: Reader) -> str {
+    let start = r.at
+    while r.at < r.text.len() && !",:?[]{}".contains(r.text[r.at..(r.at + 1)]) { r.at += 1 }
+    r.text[start..r.at].trim()
+}
+
+/// Steps over `mark` when it comes next.
+priv fn Reader.takes(mut r: Reader, mark: str) -> bool {
+    while r.at < r.text.len() && (r.text.byte(r.at) == ' ' || r.text.byte(r.at) == '\n') { r.at += 1 }
+    // The end of the text closes what is still open.
+    if r.at == r.text.len() { return mark == "}" }
+    let is_next = r.text[r.at..].starts_with(mark)
+    if is_next { r.at += mark.len() }
+    is_next
+}
+
+/// A type by its name, or the words that a text can be.
+priv fn one_type(name: str) -> std.json.Value {
+    if name == "any" { return skills.core.object([]) }
+    if skills.core.is_one_of(name, ["string", "integer", "boolean", "object"]) { return skills.core.object([("type", skills.core.text(name))]) }
+    skills.core.object([("type", skills.core.text("string")), ("enum", skills.core.texts(name.split("|")))])
+}
+
+priv fn or_null(value: std.json.Value) -> std.json.Value {
+    skills.core.with(value.clone(), "type", skills.core.texts([skills.core.text_at(value, "type") ?? "", "null"]))
+}

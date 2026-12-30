@@ -1,0 +1,117 @@
+/// What can be wrong with a catalog, without a look at any other file.
+namespace skills.catalog
+
+/// Errors keep a library from working or from being saved. Warnings are for its curator, and notes only tell.
+@derive(Eq, Show)
+pub struct Findings {
+    pub errors: Vec<str> = []
+    pub warnings: Vec<str> = []
+    pub notes: Vec<str> = []
+    /// Repositories that gave no answer, so that nobody knows whether something is wrong with their skills.
+    pub unanswered: Vec<str> = []
+}
+
+pub fn Findings.add(mut f: Findings, more: Findings) {
+    for e in more.errors { f.errors.push(e.clone()) }
+    for w in more.warnings { f.warnings.push(w.clone()) }
+    for n in more.notes { f.notes.push(n.clone()) }
+    for u in more.unanswered { f.unanswered.push(u.clone()) }
+}
+
+pub fn Catalog.mistakes(c: Catalog) -> Findings {
+    let f = Findings {}
+    if !(c.value.get_view("skills") is .Some(.List { .. })) { f.errors.push("skills.json has no list of skills") }
+    let entries = skills.core.items_at(c.value, "skills")
+    let seen: Vec<str> = []
+    for i in 0..entries.len() {
+        let s = c.skills[i].clone()
+        f.add(entry_mistakes(c, entries[i], s))
+        if !s.name.is_empty() && seen.contains(s.name) { f.errors.push("Duplicate skill name: ${s.name}") }
+        seen.push(s.name)
+    }
+    for e in dependency_mistakes(c) { f.errors.push(e.clone()) }
+    group_mistakes("workAreas", "shelf", skills.core.items_at(c.value, "workAreas"), mut f)
+    group_mistakes("collections", "collection", skills.core.items_at(c.value, "collections"), mut f)
+    for k in c.collections { for name in k.skills { if !c.has(name) { f.errors.push("Collection \"${k.id}\" references unknown skill \"$name\"") } } }
+    for m in c.moved { if end_of(c, m).is_none() || Address.read(m.from).is_none() { f.errors.push("\"moved\" leads from \"${m.from}\" to \"${m.to}\", which is not in the catalog") } }
+    let count = skills.core.number(c.skills.len())
+    match c.value.get_view("total") {
+        .Some(total) => if total.clone() != count { f.errors.push("skills.json \"total\" is ${std.json.encode(total)} but actual count is ${c.skills.len()}") }
+        .None => f.errors.push("skills.json \"total\" is missing; the actual count is ${c.skills.len()}")
+    }
+    f
+}
+
+/// Shelves and collections: each one needs an id of its own and a title.
+priv fn group_mistakes(key: str, kind: str, groups: Vec<std.json.Value>, mut f: Findings) {
+    let seen: Vec<str> = []
+    for g in groups {
+        let id = word(g, "id")
+        if id.is_empty() || word(g, "title").is_empty() { f.errors.push("${title_of(kind)} missing id or title") }
+        if !id.is_empty() && !is_slug(id) { f.errors.push("Invalid id \"$id\" in $key. Use lowercase words with hyphens.") }
+        if !id.is_empty() && seen.contains(id) { f.errors.push("Duplicate $kind: $id") }
+        seen.push(id)
+    }
+}
+
+const REQUIRED: [str; 11] = ["name", "description", "category", "workArea", "branch", "author", "license", "source", "origin", "trust", "syncMode"]
+const TEXTS: [str; 6] = ["installSource", "sourceUrl", "whyHere", "lastVerified", "notes", "path"]
+const LISTS: [str; 3] = ["requires", "tags", "labels"]
+const FLAGS: [str; 3] = ["featured", "verified", "vendored"]
+
+priv fn entry_mistakes(c: Catalog, entry: std.json.Value, s: Skill) -> Findings {
+    let f = Findings {}
+    let name = if s.name.is_empty() { "(unnamed)" } else { s.name.clone() }
+    for key in REQUIRED {
+        if is_wrong(entry, key, { v => v.as_str().is_some() }) { f.errors.push("Invalid $key for $name: it is not text") } else if word(entry, key).is_empty() { f.errors.push("$name missing $key") }
+    }
+    for key in TEXTS { if is_wrong(entry, key, { v => v.as_str().is_some() }) { f.errors.push("Invalid $key for $name: it is not text") } }
+    for key in LISTS { if is_wrong(entry, key, { v => v is .List { .. } }) { f.errors.push("Invalid $key for $name: it is not a list") } }
+    for key in FLAGS { if is_wrong(entry, key, { v => v.as_bool().is_some() }) { f.errors.push("Invalid $key for $name: it is not true or false") } }
+    let words: Vec<(str, bool)> = [("category", s.category.is_some()), ("origin", Origin.named(word(entry, "origin")).is_some()), ("trust", Trust.named(word(entry, "trust")).is_some()), ("syncMode", SyncMode.named(word(entry, "syncMode")).is_some())]
+    for (key, is_known) in words { if !is_known && !word(entry, key).is_empty() { f.errors.push("Invalid $key \"${word(entry, key)}\" for $name") } }
+    if !s.shelf.is_empty() && !c.has_shelf(s.shelf) { f.errors.push("Invalid workArea \"${s.shelf}\" for $name") }
+    if !s.name.is_empty() && !skills.core.has_plain_letters(s.name) { f.errors.push("Invalid name format: ${s.name}") }
+    if !s.source_url.is_empty() && !s.source_url.starts_with(GITHUB) { f.errors.push("Invalid sourceUrl for $name") }
+    if s.tier == .Upstream && s.source_url.is_empty() { f.errors.push("Upstream skill \"$name\" missing sourceUrl") }
+    if s.tier == .Upstream && s.install_source.is_empty() { f.errors.push("Upstream skill \"$name\" missing installSource") }
+    let needs_why = s.tier == .House || s.featured
+    if is_thin(s.why_here) {
+        if needs_why { f.errors.push("whyHere is required and too thin for $name") } else if !s.why_here.is_empty() { f.warnings.push("whyHere is thin for $name") }
+    }
+    if repeated(skills.core.texts_at(entry, "requires")) is .Some(twice) { f.errors.push("Skill \"$name\" has duplicate dependency \"$twice\"") }
+    if s.is_verified() && s.last_verified.is_empty() { f.warnings.push("Verified skill $name has no lastVerified date") }
+    // Authors write their own descriptions, so only the copies that are kept here are held to this.
+    if s.tier == .House && !s.description.is_empty() && !says_when(s.description) {
+        f.warnings.push("$name: description reads like a summary, not a trigger condition. Consider starting with \"Use when...\" or similar action-oriented language.")
+    }
+    f
+}
+
+/// Whether there is something at `key` that is not what it should be.
+priv fn is_wrong(entry: std.json.Value, key: str, is_right: std.json.Value -> bool) -> bool {
+    match entry.get_view(key) {
+        .Some(v) => !(v is .Null) && !is_right(v)
+        .None => false
+    }
+}
+
+/// The first name that is there twice.
+priv fn repeated(names: Vec<str>) -> Option<str> {
+    let seen: Vec<str> = []
+    for n in names {
+        let name = n.trim()
+        if !name.is_empty() && seen.contains(name) { return .Some(name) }
+        seen.push(name)
+    }
+    .None
+}
+
+const TRIGGERS: [str; 10] = ["when", "use", "trigger", "if", "before", "after", "during", "whenever", "upon", "while"]
+
+/// Whether a description says when to use the skill, and not only what it is.
+priv fn says_when(description: str) -> bool {
+    let text = Phrase.of(description)
+    for t in TRIGGERS { if text.has(t) { return true } }
+    false
+}

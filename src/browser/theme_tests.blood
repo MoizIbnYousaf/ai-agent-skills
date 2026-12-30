@@ -1,0 +1,92 @@
+namespace skills.browser
+
+/// Dracula, Nord, Solarized light, white, Latte, grey, black, Solarized dark, Mocha and One Light.
+const BACKGROUNDS: [u32; 10] = [0x282a36, 0x2e3440, 0xfdf6e3, 0xffffff, 0xeff1f5, 0x808080, 0x000000, 0x002b36, 0x1e1e2e, 0xfafafa]
+
+priv fn texts_of(roles: Roles, on: str) -> Vec<(str, terminal.Style)> {
+    let out: Vec<(str, terminal.Style)> = [
+        ("$on text", roles.text), ("$on strong", roles.strong), ("$on muted", roles.muted), ("$on faint", roles.faint), ("$on accent", roles.accent),
+        ("$on found", roles.found), ("$on ok", roles.ok), ("$on warn", roles.warn), ("$on bad", roles.bad), ("$on pill", roles.pill_on),
+        ("$on button", roles.button), ("$on button on", roles.button_on), ("$on code", roles.code), ("$on link", roles.link),
+    ]
+    for hue in 0u64..9 { out.push(("$on hue $hue", roles.hue(hue))) }
+    out
+}
+
+/// Every style that is read, with its name.
+priv fn all_texts(t: Theme) -> Vec<(str, terminal.Style)> {
+    let out = texts_of(t.base, "base")
+    out.append_move(texts_of(t.raised, "raised"))
+    out.append_move(texts_of(t.overlay, "overlay"))
+    out.append_move(texts_of(t.inside, "inside"))
+    for hue in 0u64..9 {
+        for is_on in [true, false] {
+            let row = t.row(hue, is_on)
+            let cover = t.cover(hue, is_on)
+            out.append_move([
+                ("row $hue $is_on text", row.text), ("row $hue $is_on note", row.note), ("row $hue $is_on ok", row.ok), ("row $hue $is_on found", row.found),
+                ("cover $hue $is_on title", cover.title), ("cover $hue $is_on note", cover.note),
+            ])
+        }
+        for look in [BookLook.Chosen, .UnderPointer, .Lit, .Unlit] {
+            for branch in 0u64..2 { out.push(("title $hue $branch $look", t.title(hue, branch, look))) }
+        }
+    }
+    for mark in [Mark.Installed, .Changed, .Picked] { out.push(("seal $mark", t.seal(t.mark(mark)))) }
+    out
+}
+
+priv fn rgb_of(c: terminal.Color, otherwise: Rgb) -> Rgb {
+    match c { .Rgb { r, g, b } => Rgb { r, g, b }, .Default | .Ansi { .. } | .Palette { .. } => otherwise }
+}
+
+test "every text can be read on its surface, whatever the background is" {
+    let hard: Vec<str> = []
+    for n in BACKGROUNDS {
+        for (name, style) in all_texts(theme(.Some(hex(n)), true)) {
+            let ratio = contrast(rgb_of(style.fg, hex(n)), rgb_of(style.bg, hex(n)))
+            if ratio < READABLE { hard.push("$name on ${hex(n)}: $ratio") }
+        }
+    }
+    assert hard.is_empty()
+}
+
+test "the colors of 5.2.0 stay where they were readable" {
+    let t = theme(.Some(hex(0x1e1e2e)), true)
+    assert t.base.muted.fg == shown(hex(0xa1a4b2))
+    assert t.raised.muted == terminal.style_fg_bg(shown(hex(0xa5a8b6)), shown(hex(0x2a2a3a)))
+    assert t.raised.faint.fg == shown(hex(0x9092a0))
+    assert t.raised.button.bg == shown(hex(0x434453))
+    assert t.base.line.fg == shown(hex(0x414151))
+    let row = t.row(0, true)
+    assert row.surface.bg == shown(hex(0x364064))
+    assert row.note.fg == shown(hex(0xacb2c6))
+    assert t.cover(0, false).title.bg == shown(hex(0x424e75))
+}
+
+test "a light background gives dark text, and a grey one too" {
+    for n in [0xffffffu32, 0xfdf6e3, 0x808080] {
+        assert theme(.Some(hex(n)), true).ground is .Mixed(p) && p.is_light
+    }
+    assert theme(.Some(hex(0x282a36)), true).ground is .Mixed(p) && !p.is_light
+}
+
+test "without a known background the terminal's own colors are used, and lines are quieter than notes" {
+    let t = theme(.None, true)
+    assert t.base.ok.fg == terminal.ansi(2)
+    assert t.base.line != t.base.muted
+    assert t.base.hue(9) == t.base.hue(0)
+    assert t.edge.is_none()
+    // The edge of the chosen row has its color, and what the glyph leaves free is as light as the rest of the row.
+    let mark = t.row(2, true).mark
+    assert mark.bg == t.base.hue(2).fg && mark.fg == .Default && terminal.attr_has(mark.attr, terminal.ATTR_REVERSE)
+    for (_, style) in all_texts(t) { assert style.bg == .Default }
+}
+
+test "NO_COLOR leaves no color, also where the background is known" {
+    let t = theme(.Some(hex(0x1e1e2e)), false)
+    for (_, style) in all_texts(t) { assert style.fg == .Default && style.bg == .Default }
+    assert t.board.fg == .Default
+    assert t.spine(3, 1) == .Default
+    assert terminal.attr_has(t.row(0, true).text.attr, terminal.ATTR_REVERSE)
+}

@@ -1,0 +1,88 @@
+namespace skills.browser
+
+/// The title of the library that comes with this program.
+const OWN_TITLE: str = "AI Agent Skills"
+
+/// The library as the browser shows it, without its stamp. `today` is a day such as `2026-12-29`.
+///
+/// Nobody can open or install an entry without a name, so it is left out. `validate` tells of it.
+pub fn library_of(whole: skills.catalog.Catalog, copies: Vec<InstalledCopy>, can_edit: bool, today: str) -> Library needs { std.sys.Fs } {
+    let catalog = skills.catalog.Catalog { skills: [s.clone() for s in whole.skills if !s.name.is_empty()], ..whole.clone() }
+    let ranked = catalog.by_curation(catalog.skills)
+    Library {
+        title: title_of(catalog.library)
+        is_workspace: catalog.library.is_own()
+        can_edit
+        skills: [skill_of(catalog, s, copies.filter({ c => c.skill == s.name })) for s in ranked]
+        areas: [area_of(catalog, shelf) for shelf in catalog.on_shelves(ranked)]
+        sets: [set_of(catalog, k) for k in catalog.collections if !catalog.skills_in(k).is_empty()]
+        sources: sources_of(catalog)
+        index: .Some(catalog.index(ranked))
+        catalog: .Some(catalog.clone())
+        reviews: [Review { skill: r.skill.name.clone(), reasons: std.text.join([reason.text() for reason in r.reasons], ", ") } for r in catalog.review_queue(today)]
+    }
+}
+
+priv fn title_of(library: skills.catalog.Library) -> str {
+    match library.kind {
+        .Bundled => OWN_TITLE.clone()
+        .Own { name, .. } => if name.is_empty() { std.path.file_name(library.root) ?? "" } else { skills.core.clean_line(name) }
+    }
+}
+
+priv fn skill_of(catalog: skills.catalog.Catalog, s: skills.catalog.Skill, copies: Vec<InstalledCopy>) -> Skill needs { std.sys.Fs } {
+    let folder: Option<str> = match try catalog.files(s) { .Ok(.Kept { folder }) => .Some(folder.clone()), .Ok(_) | .Err(_) => .None }
+    let is_folder_installed = folder.is_none() && !copies.is_empty()
+    if is_folder_installed { folder = .Some(copies[0].folder.clone()) }
+    Skill {
+        name: s.name.clone()
+        description: skills.core.clean_line(s.description)
+        why: skills.core.clean_line(s.why_here)
+        notes: skills.core.clean_line(s.notes)
+        area: s.shelf.clone()
+        area_title: catalog.shelf_title(s.shelf)
+        branch: s.branch.clone()
+        branch_title: skills.catalog.branch_title(s.branch)
+        source: s.source.clone()
+        source_title: skills.catalog.author_of(s.source)
+        source_url: s.source_url.clone()
+        sync: s.sync
+        license: skills.core.clean_line(s.license)
+        trust: s.trust
+        verified_on: s.last_verified.clone()
+        added_on: s.added.clone()
+        is_featured: s.featured
+        tags: [skills.core.clean_line(t) for t in s.tags]
+        labels: [skills.core.clean_line(t) for t in s.labels]
+        needs_titles: [skills.catalog.title_of(name) for name in s.depends_on]
+        set_titles: [skills.core.clean_line(k.title) for k in catalog.collections_with(s.name)]
+        copies: copies.clone()
+        folder, is_folder_installed
+    }
+}
+
+priv fn area_of(catalog: skills.catalog.Catalog, full: skills.catalog.FullShelf) -> Area {
+    let branches = [Branch { id: b.id.clone(), title: skills.core.clean_line(b.title), skills: names_of(b.skills) } for b in catalog.branches(full.shelf.id)]
+    let title = skills.core.clean_line(full.shelf.title)
+    Area { id: full.shelf.id.clone(), title, description: skills.core.clean_line(full.shelf.description), is_unlisted: !full.is_listed, branches }
+}
+
+priv fn set_of(catalog: skills.catalog.Catalog, k: skills.catalog.Collection) -> SkillSet {
+    SkillSet { id: k.id.clone(), title: skills.core.clean_line(k.title), description: skills.core.clean_line(k.description), skills: names_of(catalog.skills_in(k)) }
+}
+
+/// The one with the most skills first, and then by name.
+priv fn sources_of(catalog: skills.catalog.Catalog) -> Vec<Source> {
+    let out = [Source { slug: s.repository.clone(), title: skills.catalog.author_of(s.repository), skills: s.skills } for s in catalog.sources()]
+    out.sort_by { a, b => if a.skills != b.skills { b.skills.cmp(a.skills) } else { skills.core.collate(a.title, b.title) } }
+    out
+}
+
+priv fn names_of(all: Vec<skills.catalog.Skill>) -> Vec<str> { [s.name.clone() for s in all] }
+
+/// The skills that stand nearest to this one.
+pub fn Library.similar(l: Library, name: str, most: u64) -> Vec<str> {
+    let .Some(catalog) = l.catalog else { return [] }
+    let .Some(skill) = catalog.find(name) else { return [] }
+    names_of(catalog.similar(skill, most))
+}

@@ -1,0 +1,57 @@
+/// Looking at single files and reading them.
+namespace skills.core
+
+/// What is at `path`, following links. `.None` when there is nothing, or a link to nothing.
+pub fn kind_at(path: str) -> Option<std.sys.FileKind> needs { std.sys.Fs } {
+    try { .Some(std.sys.Fs.stat_follow_os(std.path.OsPath.from_str(path))?.kind) } catch { std.sys.IoError { .. } => .None }
+}
+
+pub fn is_folder(path: str) -> bool needs { std.sys.Fs } { kind_at(path) == .Some(.Dir) }
+pub fn is_file(path: str) -> bool needs { std.sys.Fs } { kind_at(path) == .Some(.File) }
+
+/// What stands at `path` itself, a link included, wherever it leads.
+pub fn entry_at(path: str) -> Option<std.sys.FileKind> needs { std.sys.Fs } {
+    try { .Some(std.sys.Fs.lstat(path)?.kind) } catch { std.sys.IoError { .. } => .None }
+}
+
+/// What is in `folder`, by name. One that is missing or cannot be read has nothing.
+pub fn entries_in(folder: str) -> Vec<std.sys.DirEntry> needs { std.sys.Fs } { std.sys.Fs.list(folder) ?? [] }
+
+/// More than a skill may have, so that a check can read a SKILL.md that is too large, and say so.
+const TEXT_LIMIT: u64 = 512 * 1024 * 1024
+
+/// A pipe or a device would never end, so only an ordinary file is read.
+pub fn read_text(path: str) -> str needs { std.sys.Fs } fails { Problem } {
+    try { std.sys.Fs.read_regular_bounded(path, TEXT_LIMIT)?.to_str()? } catch {
+        std.Malformed { .. } => fail problem("Could not read $path: it is not text")
+        std.sys.IoError { kind: .Invalid, .. } => fail problem("Could not read $path: it is not an ordinary file, or too large")
+        std.sys.IoError { kind, .. } => fail file_problem("read", path, kind)
+    }
+}
+
+/// The text of a file, or `.None` when there is none. One that cannot be looked at is a problem, and not a missing file.
+pub fn read_text_if_there(path: str) -> Option<str> needs { std.sys.Fs } fails { Problem } {
+    let seen = try std.sys.Fs.stat_follow_os(std.path.OsPath.from_str(path))
+    if seen is .Err(e) && (e.kind == .NotFound || e.kind == .NotDir) { return .None }
+    .Some(read_text(path)?)
+}
+
+/// Removes a file or a link, if there is one.
+pub fn remove_file(path: str) needs { std.sys.Fs } { std.sys.Fs.remove(path) ?? () }
+
+/// Makes a file that is not there yet, and nothing when it cannot be written whole. Without a `mode` it is an ordinary one.
+/// With `is_lasting` the disk writes it before anything that follows, so that a power cut leaves no empty file. That takes time.
+priv fn write_new(path: str, bytes: [u8], mode: Option<u32>, is_lasting: bool) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open_mode_os(std.path.OsPath.from_str(path), .CreateNew, 0o644)?
+    errdefer remove_file(path)
+    let written = try {
+        if mode is .Some(bits) { std.sys.set_file_mode(fd, bits)? }
+        std.sys.Fs.write_all(fd, bytes)?
+        if is_lasting { std.sys.Fs.sync(fd, .Ordered)? }
+    }
+    std.sys.Fs.close(move fd)?
+    written?
+}
+
+/// Who may do what with a file, as `write_new` takes it.
+priv fn mode_of(path: str) -> u32 needs { std.sys.Fs } fails { std.sys.IoError } { std.sys.Fs.stat(path)?.mode.to_u32() & 0o777 }

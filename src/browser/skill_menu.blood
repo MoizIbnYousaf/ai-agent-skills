@@ -1,0 +1,32 @@
+/// The menus with everything that can be done: with one skill, and on this screen.
+namespace skills.browser
+
+pub fn State.show_skill_menu(mut s: State, name: str) {
+    let .Some(skill) = s.library.skill(name) else {
+        s.show_more()
+        return
+    }
+    let count = s.picks.skills.len()
+    let is_picked = s.picks.skills.contains(name)
+    let rows: Vec<MenuRow> = []
+    if count > 0 { rows.push(MenuRow { label: "Install the $count chosen", note: std.text.join(s.picks.skills, ", "), choice: .InstallPicked }) }
+    if s.mode != .Skill { rows.push(row_for("Read it", "", .Open, name)) }
+    if skill.is_ours() { rows.push(row_for("Update it", "Take it from its source", .Update, name)) }
+    rows.push(row_for(if skill.is_installed() { "Install elsewhere" } else { "Install it" }, "", .InstallOne, name))
+    if skill.is_ours() { rows.push(row_for("Remove the installed copy", "", .Uninstall, name)) }
+    rows.push(if is_picked { row_for("Take it out of the chosen ones", "", .Pick, name) } else { row_for("Choose it", "To install several", .Pick, name) })
+    if !skill.source_url.is_empty() { rows.push(row_for("Open the source", "In your web browser", .OpenSource, name)) }
+    rows.push(row_for("Copy the install command", "", .CopyCommand, name))
+    if s.library.can_edit { rows.push(row_for("Edit the entry", "Shelf, why, trust", .Edit, name)) }
+    rows.push(MenuRow { label: "Everything else", note: "Sets, numbers, help", choice: .Do { action: .More } })
+    s.show(Dialog { title: name.clone(), body: .Menu(menu(rows)) })
+}
+
+priv fn row_for(label: str, note: str, action: Action, skill: str) -> MenuRow { MenuRow { label: label.clone(), note: note.clone(), choice: .DoTo { action, skill: skill.clone() } } }
+
+/// Every action of this screen with its keys. What only moves has its place on the screen itself.
+pub fn State.show_more(mut s: State) {
+    let rows: Vec<MenuRow> = []
+    for row in s.actions() { if row.action is .Some(action) && !action.moves() { rows.push(MenuRow { label: row.does.clone(), note: row.keys.clone(), choice: .Do { action } }) } }
+    s.show(Dialog { title: "Everything you can do here", body: .Menu(menu(rows)) })
+}

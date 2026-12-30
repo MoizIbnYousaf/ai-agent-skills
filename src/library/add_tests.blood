@@ -1,0 +1,31 @@
+namespace skills.library
+
+priv fn addition(s: skills.testing.Sandbox, l: skills.catalog.Library, name: str) -> Addition
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem, std.sys.IoError }
+{
+    s.write("from/$name/SKILL.md", "---\nname: $name\ndescription: Use when $name is needed.\n---\n")?
+    let opened = skills.source.open(skills.source.Source { place: .Folder("${s.root}/from/$name") }, [])?
+    Addition.from(opened, opened.skills[0], l, false)?
+}
+
+priv fn on_a_shelf() -> skills.catalog.Said { skills.catalog.Said { shelf: .Some("workflow"), branch: .Some("Docs"), why_here: .Some("It says how we write things.") } }
+
+test "a copy goes again when the catalog cannot be saved" {
+    provide { std.sys.Host, skills.core.Interrupt.Never, skills.core.Progress.Silent } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let l = new_library(s)?
+        provide { skills.source.Downloads.Git, skills.core.Here.At(s.project.clone()) } {
+            let one = addition(s, l, "one")?
+            let before = s.read("project/skills.json")?
+            skills.core.remove_file(l.work_areas())
+            std.sys.Fs.create_dir(l.work_areas())?
+            assert (try one.add_to(l, on_a_shelf(), [])) is .Err(_)
+            assert s.names("project/skills")? == "" && s.read("project/skills.json")? == before
+            skills.core.remove_tree(l.work_areas())
+            let added = one.add_to(l, on_a_shelf(), [])?
+            assert added.count == 1 && s.names("project/skills")? == "one one/SKILL.md"
+            assert (try one.add_to(l, on_a_shelf(), [])) is .Err(p) && p.message.ends_with("already exists in this workspace.")
+        }
+    }
+}

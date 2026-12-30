@@ -1,0 +1,147 @@
+namespace skills.browser
+
+priv fn paper(columns: i64) -> Paper {
+    Paper { columns, colors: theme(.None, true).raised, files: ["SKILL.md", "docs/guide.md", "docs/more/deep.md"] }
+}
+
+/// The lines as plain text, without the spaces at their ends.
+priv fn shown_as(lines: Vec<Vec<Piece>>) -> Vec<str> { [std.text.join([p.text.clone() for p in line], "").trim_end() for line in lines] }
+priv fn read_as(text: str, columns: i64) -> Vec<str> { shown_as(paper(columns).markdown(text)) }
+
+/// The first piece with exactly these words.
+priv fn piece_of(text: str, words: str) -> Option<Piece> {
+    for line in paper(80).markdown(text) { for p in line { if p.text == words { return .Some(p.clone()) } } }
+    .None
+}
+
+test "blocks stand a line apart" {
+    assert read_as("# One\ntext\nmore\n\n\n---\nlast", 40) == ["One", "", "text more", "", "─".repeat(40), "", "last"]
+}
+
+test "a comma stays with the bold word before it" {
+    let lines = read_as("All of the people **remember**, with care", 28)
+    assert lines == ["All of the people remember,", "with care"]
+    assert read_as("abcdefgh **remember**, x", 17) == ["abcdefgh", "remember, x"]
+}
+
+test "marks inside a line" {
+    let colors = paper(80).colors
+    assert piece_of("a **bold** word", "bold") is .Some(p) && p.style == with(colors.text, terminal.ATTR_BOLD)
+    assert piece_of("an *odd* word", "odd") is .Some(p) && p.style == with(colors.text, terminal.ATTR_ITALIC)
+    assert piece_of("a ~~late~~ word", "late") is .Some(p) && p.style == with(colors.text, terminal.ATTR_STRIKE)
+    assert piece_of("run `git log` now", "git log") is .Some(p) && p.style == colors.code
+    assert piece_of("## Title", "Title") is .Some(p) && p.style == with(colors.accent, terminal.ATTR_BOLD)
+    assert read_as("snake_case_name \\*not\\* 2 &amp; 3 &lt;x&gt;", 60) == ["snake_case_name *not* 2 & 3 <x>"]
+    assert read_as("one  \ntwo\\\nthree", 60) == ["one", "two", "three"]
+}
+
+test "a web address is a link, with its address after it" {
+    let colors = paper(80).colors
+    assert piece_of("see [the guide](https://example.com/a) now", "the guide") is .Some(p) && p.url == "https://example.com/a" && p.style == colors.link
+    assert read_as("see [the guide](https://example.com/a) now", 80) == ["see the guide (https://example.com/a) now"]
+    assert read_as("see https://example.com and <https://example.org>", 80) == ["see https://example.com and https://example.org"]
+    assert piece_of("see https://example.com now", "https://example.com") is .Some(p) && p.url == "https://example.com"
+    assert piece_of("mail [me](mailto:me@example.com)", "me") is .Some(p) && p.url == "mailto:me@example.com"
+    assert read_as("[](https://example.com)", 80) == ["https://example.com"]
+}
+
+test "a link in the way of footnotes finds its address below" {
+    assert read_as("see [the guide][1]\n\n[1]: https://example.com", 80) == ["see the guide (https://example.com)"]
+}
+
+test "an address that is not of the web is only text" {
+    for to in ["javascript:alert(1)", "file:///etc/passwd", "data:text/html,x", "#part", "missing.md"] {
+        assert piece_of("open [this]($to)", "this") is .Some(p) && p.url.is_empty() && p.target.is_none()
+    }
+    assert read_as("open [this](#part)", 80) == ["open this"]
+}
+
+test "a link to a file of the skill opens that file" {
+    assert piece_of("[guide](docs/guide.md#start)", "guide") is .Some(p) && p.target == .Some(.File { path: "docs/guide.md" }) && p.url.is_empty()
+    let inner = Paper { path: "docs/more/deep.md", ..paper(80) }
+    let lines = inner.markdown("[up](../guide.md) [out](../../../secret.md)")
+    assert lines[0][0].target == .Some(.File { path: "docs/guide.md" })
+    assert lines[0].all({ p => p.text != "out" || p.target.is_none() })
+}
+
+test "lists hang under their marks, and look different inside each other" {
+    assert read_as("- one two three four\n- b\n  - c\n    - d\n      - e\n- f", 16) == [
+        "• one two three", "  four", "• b", "  ◦ c", "    ▪ d", "      • e", "• f",
+    ]
+    assert read_as("9. nine\n10. ten\n", 40) == ["9. nine", "10. ten"]
+    assert read_as("- [ ] open\n- [x] done\n- ", 40) == ["☐ open", "☑ done", "•"]
+}
+
+test "items never stand apart, and their parts only where the file has a free line" {
+    assert read_as("- one\n\n- two\n\n  more\n  - three\n", 40) == ["• one", "• two", "", "  more", "  ◦ three"]
+}
+
+test "a quote is quieter and has a bar" {
+    let lines = paper(20).markdown("> one two three four five\n>\n> - six")
+    assert shown_as(lines) == ["│ one two three four", "│ five", "│", "│ • six"]
+    assert lines[0][1].style == paper(20).colors.muted
+}
+
+test "code keeps its indent and breaks between words" {
+    assert read_as("```js\nfoo\n\n    let a = one + two + three\n```", 24) == ["  foo", "", "      let a = one + two", "      + three"]
+    assert read_as("text\n\n    code by indent\n", 40) == ["text", "", "  code by indent"]
+}
+
+test "a heading by the line under it" {
+    assert read_as("Term\n===\ntext\n\nOther\n---\n", 40) == ["Term", "", "text", "", "Other"]
+}
+
+test "a table under a line of text, and in an item" {
+    let table = "| a | b |\n|---|---|\n| 1 | 2 |"
+    assert read_as("one\n$table", 40) == ["one", "", "┌───┬───┐", "│ a │ b │", "├───┼───┤", "│ 1 │ 2 │", "└───┴───┘"]
+    assert read_as("- one\n\n  | a |\n  |---|\n  | 1 |", 40) == ["• one", "", "  ┌───┐", "  │ a │", "  ├───┤", "  │ 1 │", "  └───┘"]
+}
+
+test "a table that is too wide breaks its longest cells" {
+    let text = "| Name | What it does |\n|---|---|\n| one | ${"word ".repeat(20).trim()} |"
+    let lines = read_as(text, 72)
+    assert lines.all({ line => wide(line) == 72 })
+    assert lines[3].starts_with("│ one  │ word")
+    assert lines.len() == 6
+}
+
+test "in a narrow place a table that is too wide is a list" {
+    let text = "| Name | What it does |\n|---|---|\n| `one` | reads a file and prints it |\n| two | |\n| | |"
+    assert read_as(text, 30) == ["• Name: one", "  What it does: reads a file", "  and prints it", "• Name: two"]
+}
+
+test "a pipe in a cell, and rows with other numbers of cells" {
+    assert read_as("| a | b |\n|---|---|\n| x \\| y |\n", 40) == ["┌───────┬───┐", "│ a     │ b │", "├───────┼───┤", "│ x | y │   │", "└───────┴───┘"]
+}
+
+test "tags of HTML are left out, and words that only look like tags are not" {
+    assert read_as("<div align=\"center\">\n<b>Bold</b> text<br>next\n</div>\n\nafter", 40) == ["Bold text", "next", "", "after"]
+    assert read_as("<!-- note -->\n\ntext <kbd>x</kbd> <br> y", 40) == ["text x", "y"]
+    assert read_as("run it with <name> and <other-name>", 40) == ["run it with <name> and <other-name>"]
+    assert read_as("<script>\nalert(1)\n</script>\n\ntext", 40) == ["text"]
+    assert read_as("![a picture](x.png)", 40) == ["a picture"]
+}
+
+test "what a file says cannot steer the terminal" {
+    assert read_as("a &#27;[31m b\u{202e}c", 40) == ["a bc"]
+}
+
+test "deep nesting still leaves room for the text" {
+    let text = "${">".repeat(60)} deep"
+    let lines = read_as(text, 40)
+    assert lines.any({ line => line.contains("deep") })
+}
+
+test "a file of code goes on under its own indent" {
+    let code = Paper { path: "scripts/run.js", ..paper(20) }
+    let lines = code.code("if (a) {\n        return one + two + three\n}\n")
+    assert shown_as(lines) == ["if (a) {", "     return one +", "     two + three", "}", ""]
+    assert lines[0][0].style == code.colors.code
+    let prose = Paper { path: "docs/LICENSE", ..paper(20) }
+    assert prose.code("word")[0][0].style == prose.colors.text
+}
+
+test "a file on Windows has the same lines" {
+    assert read_as("# One\r\n\r\ntext\r\n", 40) == ["One", "", "text"]
+    assert shown_as(paper(20).code("a\r\nb")) == ["a", "b"]
+}

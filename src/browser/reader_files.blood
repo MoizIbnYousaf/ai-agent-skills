@@ -1,0 +1,88 @@
+/// The tree of files beside the text of the open skill, and the file that is shown.
+namespace skills.browser
+
+pub fn State.files_in_tree(s: State) -> Vec<FileRow> { file_rows(s.file_names(), s.page.reader.closed) }
+
+pub fn State.toggle_files(mut s: State) {
+    if s.file_names().len() > 1 { s.focus(if s.page.reader.focus == .Files { .Text } else { .Files }) }
+}
+
+/// The keys of the tree. False for the others, which stay shortcuts.
+pub fn State.press_in_files(mut s: State, key: Key) -> bool {
+    let rows = s.files_in_tree()
+    let at = s.page.reader.file_row
+    let .Some(row) = rows.get_view(at) else { return false }
+    if key.is("enter") || key.is("space") {
+        if key.is_alone { s.open_file_row() }
+        return true
+    }
+    if key.goes("right") && row.is_folder && !row.is_open {
+        s.fold(row, true)
+        return true
+    }
+    if key.goes("left") && row.is_open {
+        s.fold(row, false)
+        return true
+    }
+    let to: Option<u64> = .None
+    if key.goes("right") && row.is_open {
+        to = .Some(at + 1)
+    } else if key.goes("left") {
+        to = parent_row(rows, at)
+    } else if list_step(key, rows.len()) is .Some(step) {
+        to = .Some(stepped(at, step, rows.len()))
+    }
+    if to is .Some(next) { s.go_to_file_row(next) }
+    to.is_some()
+}
+
+/// The row of the folder that this row is in.
+priv fn parent_row(rows: Vec<FileRow>, at: u64) -> Option<u64> {
+    for i in 1..=at { if rows[at - i].depth < rows[at].depth { return .Some(at - i) } }
+    .None
+}
+
+priv fn State.go_to_file_row(mut s: State, at: u64) {
+    s.page.reader.file_row = at
+    s.show_file_row()
+}
+
+/// Has the row that is on in view.
+pub fn State.show_file_row(mut s: State) {
+    let count = s.files_in_tree().len()
+    s.page.reader.file_row = std.num.min(s.page.reader.file_row, std.num.max(1, count) - 1)
+    s.page.reader.tree.choose(s.page.reader.file_row, count)
+}
+
+pub fn State.open_file_row(mut s: State) {
+    let .Some(row) = s.files_in_tree().get_cloned(s.page.reader.file_row) else { return }
+    if row.is_folder { s.fold(row, !row.is_open) } else { s.open_file(row.path) }
+}
+
+/// The folder is the one that is on from now on, whoever has the keys.
+pub fn State.click_folder(mut s: State, path: str) {
+    let .Some(at) = s.files_in_tree().find_index({ row => row.path == path }) else { return }
+    s.page.reader.file_row = at
+    s.open_file_row()
+}
+
+/// Opens or closes a folder.
+priv fn State.fold(mut s: State, row: FileRow, is_open: bool) {
+    s.page.reader.closed = s.page.reader.closed.filter({ path => path != row.path })
+    if !is_open { s.page.reader.closed.push(row.path.clone()) }
+    s.show_file_row()
+}
+
+/// Shows a file of the open skill. The main one is shown where it was left.
+pub fn State.open_file(mut s: State, path: str) {
+    if s.page.reader.path == MAIN_FILE { s.page.reader.main_at = s.page.scroll.at }
+    if path != s.page.reader.path { s.page.scroll.at = if path == MAIN_FILE { s.page.reader.main_at } else { 0 } }
+    s.page.reader.path = path.clone()
+    s.page.reader.focus = .Text
+}
+
+/// Forgets the file on the page, so that it is loaded again.
+pub fn State.reload_file(mut s: State) {
+    let .Some(skill) = s.skill_on() else { return }
+    let _ = s.page.files.remove(skill.file_key(s.shown_path()))
+}

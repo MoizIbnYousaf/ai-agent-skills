@@ -1,0 +1,105 @@
+/// `info`: everything that the library knows about one skill.
+namespace skills.cli
+
+/// What `--fields` can name besides the fields of `list`: parts of the answer, and more of the skill itself.
+const INFO_PARTS: [str; 7] = ["name", "description", "skill", "collections", "dependencies", "neighboringShelfPicks", "installCommands"]
+const MORE_SKILL_FIELDS: [str; 8] = ["sourceUrl", "syncMode", "author", "license", "labels", "notes", "lastVerified", "lastUpdated"]
+
+const MOST_NEIGHBOURS: u64 = 3
+
+pub fn Call.info(call: Call, mut answer: skills.core.Answer) needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    let known = INFO_PARTS.to_vec()
+    for f in SKILL_FIELDS { if !known.contains(f) { known.push(f.clone()) } }
+    for f in MORE_SKILL_FIELDS { known.push(f.clone()) }
+    let page = call.page(known, [])?
+    let stock = call.stock()?
+    let name = call.args.operand()
+    let skill = stock.catalog.wanted(name) catch { p => {
+        let near: Vec<str> = if stock.catalog.moved_to(name) is .Some(to) { [to] } else { skills.core.did_you_mean(name, [s.name.clone() for s in stock.catalog.skills]) }
+        answer.set_data(skills.core.object([("name", skills.core.text(name)), ("suggestions", skills.core.texts(near))]))
+        fail p
+    } }
+    let all = stock.details(skill)
+    if page.fields.is_empty() {
+        answer.set_data(all)
+        return stock.tell_details(skill, mut answer)
+    }
+    let data = only(all, page.fields)
+    answer.set_data(skills.core.with(data.clone(), "fields", skills.core.texts(page.fields)))
+    let about = data.get_view("skill")
+    for f in page.fields {
+        let value = data.get_view(f)
+        if value.is_none() && about is .Some(own) { value = own.get_view(f) }
+        answer.say("${skills.core.bold("$f:")} ${in_line(value)}")
+    }
+}
+
+/// The parts of `all` that were asked for. What is no part is a field of the skill, and stands in it.
+priv fn only(all: std.json.Value, fields: Vec<str>) -> std.json.Value {
+    let own = [f.clone() for f in fields if !skills.core.is_one_of(f, INFO_PARTS)]
+    let out = skills.core.picked(all, fields)
+    if own.is_empty() || fields.contains("skill") { return out }
+    let skill = all.get_view("skill") ?? return out
+    skills.core.with(move out, "skill", skills.core.picked(skill.clone(), own))
+}
+
+priv fn Stock.details(s: Stock, skill: skills.catalog.Skill) -> std.json.Value {
+    let about = s.record(skill)
+    let values: Vec<std.json.Value> = [
+        text_if_any(skill.source_url), skills.core.text(skill.sync.name()), text_if_any(skill.author), text_if_any(skill.license)
+        skills.core.texts(skill.labels), safe_text(skill.notes), text_if_any(skill.last_verified), text_if_any(skill.last_updated)
+    ]
+    for i in 0..MORE_SKILL_FIELDS.len() { about = skills.core.with(move about, MORE_SKILL_FIELDS[i], values[i].clone()) }
+    let sets = [skills.core.object([("id", skills.core.text(k.id)), ("title", skills.core.text(k.title))]) for k in s.catalog.collections_with(skill.name)]
+    skills.core.object([
+        ("name", skills.core.text(skill.name)), ("description", safe_text(skill.description)), ("skill", about), ("collections", skills.core.list(sets))
+        ("dependencies", skills.core.object([("dependsOn", skills.core.texts(skill.depends_on)), ("usedBy", skills.core.texts(s.catalog.needed_by(skill.name)))]))
+        ("neighboringShelfPicks", skills.core.texts(s.neighbours(skill))), ("installCommands", skills.core.texts(install_commands(skill)))
+    ])
+}
+
+priv fn Stock.neighbours(s: Stock, skill: skills.catalog.Skill) -> Vec<str> { [n.name.clone() for n in s.catalog.similar(skill, MOST_NEIGHBOURS)] }
+
+priv fn install_commands(skill: skills.catalog.Skill) -> Vec<str> {
+    let install = skills.catalog.install_command(skill.name)
+    let out: Vec<str> = [install.clone(), "$install --agent cursor", "$install --dry-run"]
+    if skills.catalog.author_command(skill) is .Some(command) { out.push("$command --agent cursor") }
+    out
+}
+
+priv fn Stock.tell_details(s: Stock, skill: skills.catalog.Skill, mut answer: skills.core.Answer) {
+    let marks = spaced([
+        skills.core.bold(skill.name), if skill.featured { skills.core.yellow("(featured)") } else { "" }
+        if skill.is_verified() { skills.core.green("(verified)") } else { "" }
+    ])
+    answer.say("\n$marks\n\n${skills.core.dim(safe_line(skill.description))}\n")
+    let why = if skill.why_here.is_empty() { "This skill still earns a place in the library." } else { safe_line(skill.why_here) }
+    answer.say("${skills.core.bold("Why Here:")}\n  $why\n")
+    let (tier, comes) = match skill.tier {
+        .House => ("House copy", "Bundled with this library")
+        .Upstream => ("Cataloged upstream", "Live install from ${if skill.install_source.is_empty() { skill.source } else { skill.install_source }}")
+    }
+    let category = if skill.category is .Some(found) { found.name() } else { "" }
+    let sets = ["${k.title} [${k.id}]" for k in s.catalog.collections_with(skill.name)]
+    tell_part_of("Provenance:", [
+        ("Shelf", s.place(skill)), ("Tier", tier), ("Distribution", comes), ("Trust", "${skill.trust.name()} · Origin: ${skill.origin.name()}")
+        ("Sync Mode", skill.sync.name()), ("Install Status", s.installed.text(skill.name) ?? "not installed in the standard scopes")
+        ("Collections", names_or_none(sets)), ("Depends On", names_or_none(skill.depends_on)), ("Used By", names_or_none(s.catalog.needed_by(skill.name)))
+        ("Source", if skill.source.is_empty() { "local library" } else { skill.source.clone() }), ("Source URL", skill.source_url.clone())
+    ], mut answer)
+    tell_part_of("Catalog Notes:", [
+        ("Category", category), ("Tags", names_or_none(skill.tags)), ("Author", skill.author.clone()), ("License", skill.license.clone())
+        ("Last Verified", skill.last_verified.clone()), ("Updated", skill.last_updated.clone()), ("Labels", std.text.join(skill.labels, ", ")), ("Notes", skill.notes.clone())
+    ], mut answer)
+    answer.say("${skills.core.bold("Neighboring Shelf Picks:")}\n  ${names_or_none(s.neighbours(skill))}\n")
+    answer.say("${skills.core.bold("Install:")}\n  ${std.text.join(install_commands(skill), "\n  ")}\n")
+}
+
+/// A heading with what is known under it. What is empty is left out.
+priv fn tell_part_of(heading: str, lines: Vec<(str, str)>, mut answer: skills.core.Answer) {
+    answer.say(skills.core.bold(heading))
+    for (name, value) in lines { if !value.is_empty() { answer.say("  $name: ${safe_line(value)}") } }
+    answer.say("")
+}
+
+priv fn names_or_none(names: Vec<str>) -> str { if names.is_empty() { "none" } else { std.text.join(names, ", ") } }

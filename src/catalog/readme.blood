@@ -1,0 +1,91 @@
+/// The parts of a README that are written from the catalog. Each one stands between two marks; the rest belongs to people.
+namespace skills.catalog
+
+@derive(Copy, Eq, Show)
+pub enum Section { Stats, Shelves, Collections, Sources }
+
+pub fn Section.all() -> Vec<Section> { [.Stats, .Shelves, .Collections, .Sources] }
+
+priv fn Section.mark(s: Section) -> str {
+    match s {
+        .Stats => "library-stats"
+        .Shelves => "shelf-table"
+        .Collections => "collection-table"
+        .Sources => "source-table"
+    }
+}
+
+/// What the section shows.
+pub fn Section.heading(s: Section) -> str {
+    match s {
+        .Stats => "Numbers"
+        .Shelves => "Shelves"
+        .Collections => "Collections"
+        .Sources => "Sources"
+    }
+}
+
+/// The section with nothing in it yet, to put into a README.
+pub fn Section.empty(s: Section) -> str { s.around("") }
+
+priv fn Section.around(s: Section, content: str) -> str { "<!-- GENERATED:${s.mark()}:start -->\n$content\n<!-- GENERATED:${s.mark()}:end -->" }
+
+/// Where the section starts and ends in a README, with its marks.
+priv fn Section.place(s: Section, readme: str) -> Option<Span> {
+    let end_mark = "<!-- GENERATED:${s.mark()}:end -->"
+    let found: Option<u64> = (try readme.find("<!-- GENERATED:${s.mark()}:start -->")).ok()
+    let start = found?
+    let end: Option<u64> = (try readme.find_from(end_mark, start)).ok()
+    .Some(Span { start, end: end? + end_mark.len() })
+}
+
+/// The sections that a README has no place for.
+priv fn missing_sections(readme: str) -> Vec<Section> { Section.all().filter { s => s.place(readme).is_none() } }
+
+/// `readme` with a place at its end for every section that it has none for.
+pub fn with_all_sections(readme: str) -> str {
+    let missing = missing_sections(readme)
+    if missing.is_empty() { return readme.clone() }
+    let parts: Vec<str> = ["## Managed Library\n\nThis repo is initialized as an `ai-agent-skills` workspace.\n\nUse `ai-agent-skills` to keep the catalog, shelf docs, and house copies in sync."]
+    for s in missing { parts.push(if s == .Stats { s.empty() } else { "### ${s.heading()}\n\n${s.empty()}" }) }
+    let new = whole_lines(std.text.join(parts, "\n\n"))
+    if readme.is_empty() { new } else { "${readme.trim_end()}${with_line_ends_of(readme, "\n\n$new")}" }
+}
+
+/// `readme` with its sections as the catalog has them now. Sections that it has no place for are left out.
+pub fn Catalog.readme(c: Catalog, readme: str) -> str {
+    let out = readme.clone()
+    for s in Section.all() {
+        let .Some(old) = s.place(out) else { continue }
+        out = "${out[..old.start]}${with_line_ends_of(readme, s.around(c.section(s)))}${out[old.end..]}"
+    }
+    whole_lines(out)
+}
+
+/// `text` for the file that says `old`. Git can check files out with CR LF, and what is written then has to be the same.
+priv fn with_line_ends_of(old: str, text: str) -> str { if old.contains("\r\n") { text.replace("\n", "\r\n") } else { text.clone() } }
+
+/// `text` with a line break at its end.
+priv fn whole_lines(text: str) -> str { if text.ends_with("\n") { text.clone() } else { "$text\n" } }
+
+priv fn Catalog.section(c: Catalog, s: Section) -> str {
+    match s {
+        .Stats => {
+            let kept = c.kept()
+            "${headline(c)}\n\n${centred("${skills.core.count_of(kept, "copy", "copies")} kept here · ${c.skills.len() - kept} installed from their authors")}"
+        }
+        .Shelves => table(["Shelf", "Skills", "What it covers"], [[cell(shelf.title), "${c.skills.filter({ k => k.shelf == shelf.id }).len()}", cell(shelf.description)] for shelf in c.shelves])
+        .Collections => table(["Collection", "Why it exists", "Start here"], [["`${cell(k.id)}`", cell(k.description), if k.skills.is_empty() { "n/a" } else { code_list(k.first()) }] for k in c.collections])
+        .Sources => table(["Source repo", "Skills"], [["`${cell(source.repository)}`", "${source.skills}"] for source in c.sources()])
+    }
+}
+
+priv fn table(head: Vec<str>, rows: Vec<Vec<str>>) -> str {
+    let lines: Vec<str> = [row(head), row(["---" for _ in head])]
+    for cells in rows { lines.push(row(cells)) }
+    std.text.join(lines, "\n")
+}
+
+priv fn row(cells: Vec<str>) -> str { "| ${std.text.join(cells, " | ")} |" }
+priv fn cell(text: str) -> str { text.replace("|", "\\|").replace("\n", " ") }
+priv fn code_list(names: Vec<str>) -> str { std.text.join(["`$name`" for name in names], ", ") }

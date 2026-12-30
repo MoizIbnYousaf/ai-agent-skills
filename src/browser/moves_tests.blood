@@ -1,0 +1,102 @@
+namespace skills.browser
+
+/// A bookcase where things may move, after the books have come in.
+priv fn moving() -> State fails { skills.core.Problem } {
+    let s = opened(library_with(ten_names(), [])?, Start { may_move: true })
+    s.window = Window { columns: 100, rows: 30 }
+    s.pass(10_000)
+    let _ = s.frame()
+    s
+}
+
+/// Lets the time go by until nothing asks for another frame within a moment.
+priv fn State.rest(mut s: State) {
+    for _ in 0..1000 {
+        let .Some(at) = s.wakes_at() else { return }
+        if at > s.now + 100 { return }
+        s.pass(at)
+    }
+}
+
+test "the books come in when the browser opens, and a key ends that" {
+    let s = moving()?
+    assert s.moves.arrival.is_some() && s.wakes_at() is .Some(at) && at <= s.now + 20
+    s.pass(s.now + 100)
+    assert s.is_stale && s.moves.arrival.is_some()
+    s.take(.Mouse { x: 0, y: 0, does: .Move })
+    assert s.moves.arrival.is_some()
+    s.keys("right")
+    assert s.moves.arrival.is_none()
+}
+
+test "after everything has moved nothing is drawn any more" {
+    let s = moving()?
+    s.rest()
+    s.is_stale = false
+    assert s.wakes_at().is_none() && !s.moves.is_moving()
+    s.pass(s.now + 60_000)
+    assert !s.is_stale
+}
+
+test "the chosen book comes up while the one before goes down" {
+    let s = moving()?
+    s.rest()
+    let before = s.on()
+    s.keys("right")
+    assert s.moves.raised.lookup(before) is .Some(down) && down.to == 0.0
+    assert s.moves.raised.lookup(s.on()) is .Some(up) && up.to == 1.0
+    s.rest()
+    assert s.moves.raised.len() == 0
+}
+
+test "in a search the other books sink, and stand up again after it" {
+    let s = moving()?
+    s.rest()
+    s.type("pdf")
+    assert s.moves.standing.lookup("colors") is .Some(down) && down.to == 0.0
+    assert s.moves.standing.lookup("pdf").is_none()
+    s.rest()
+    s.keys("escape")
+    assert s.moves.standing.lookup("colors") is .Some(up) && up.to == 1.0
+}
+
+test "a shelf comes out and goes back, and turns around halfway" {
+    let s = moving()?
+    s.rest()
+    s.keys("tab enter")
+    assert s.moves.shelf is .Some(way) && way.to == 1.0
+    s.pass(s.now + 100)
+    s.take(.Key(key_named("escape") ?? Key { code: 0 }))
+    assert s.moves.shelf is .Some(way) && way.to == 0.0 && way.from > 0.0 && way.from < 1.0
+}
+
+test "a skill opens out of its row, and goes back into it" {
+    let s = moving()?
+    s.rest()
+    s.keys("enter escape")
+    s.rest()
+    let _ = s.frame()
+    s.keys("enter")
+    assert s.moves.page is .Some(way) && way.open.to == 1.0 && way.from == .List && way.place.h > 0
+    s.rest()
+    assert s.moves.page.is_none()
+    s.keys("escape")
+    assert s.moves.page is .Some(way) && way.open.to == 0.0
+}
+
+test "without movement everything is at its end at once" {
+    let s = browser([])?
+    s.keys("right tab enter escape enter")
+    s.type("pdf")
+    assert !s.moves.is_moving()
+}
+
+test "a job draws its sign until it ends" {
+    let s = list_of([])?
+    s.keys("i 1")
+    s.is_stale = false
+    let .Some(at) = s.wakes_at() else { return }
+    assert at <= s.now + 90
+    s.pass(at)
+    assert s.is_stale
+}

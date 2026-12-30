@@ -1,0 +1,32 @@
+namespace skills.catalog
+
+test "every shelf, also those that only skills name" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert c.shelf_ids() == ["frontend", "docs", "attic-rooms", ""]
+        assert c.has_shelf("docs") && !c.has_shelf("attic-rooms") && Catalog.read(Library.bundled("/library"), "{}")?.has_shelf("any")
+    }
+}
+
+test "the headings on a shelf go by their size, and the skills by what the curators say" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert [b.title.clone() for b in c.branches("frontend")] == ["Quality", "Misc", "Motion"]
+        assert names_of(c.branches("frontend")[0].skills) == "code-review security-code-review ui-research"
+    }
+}
+
+test "the sources go by their size, then by name" {
+    provide { std.sys.Host } {
+        assert [s.repository.clone() for s in old_catalog()?.sources()] == ["acme/skills", "emilkowalski/skills", "mattpocock/skills", "MoizIbnYousaf/Ai-Agent-Skills"]
+    }
+}
+
+test "skills on their shelves" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        let shelves = c.on_shelves(c.select(Filter { category: .Some("creative") })?.skills)
+        assert [s.shelf.title.clone() for s in shelves] == ["Front of House", "Documents", "Attic Rooms", "Other"]
+        assert [names_of(s.skills) for s in shelves] == ["animate", "", "remotion-video", ""] && !shelves[2].is_listed && shelves[1].is_listed
+    }
+}

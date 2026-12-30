@@ -1,0 +1,58 @@
+namespace skills.browser
+
+test "a row says who made the skill, but not when all of them are by the same" {
+    let s = list_of([copy_of("pdf", EVERYWHERE)])?
+    assert s.row_with("▌ motion").starts_with("  ▌ motion                         ada   ")
+    assert s.row_with("▌ pdf").starts_with("  ▌ pdf ✓                         acme   ")
+    s.keys("] ]")
+    assert s.row_with("▌ slides").starts_with("  ▌ slides                                  acme · Documents / Files")
+}
+
+test "in a search a row says what matched, unless its name does" {
+    let s = list_of([])?
+    s.keys("/")
+    s.type("paint")
+    assert s.row_with("█ colors").starts_with("  █ colors                   tag paint")
+    s.keys("escape")
+    s.type("test")
+    assert s.row_with("▌ web-testing").starts_with("  ▌ web-testing                   acme   ")
+    assert s.row_with("▌ web-vitals").starts_with("  ▌ web-vitals        in Web / Testing   ")
+}
+
+test "with something chosen every row has a box, and so has the one under the pointer" {
+    let s = list_of([])?
+    assert s.mouse(.Row { skill: "pdf" }, .Move)
+    assert !s.row_with("◻ pdf").is_empty() && !s.row_with("▌ slides").is_empty()
+    s.keys("space")
+    assert !s.row_with("◼ frontend-design").is_empty() && !s.row_with("◻ slides").is_empty()
+}
+
+test "a list without skills says why, and what helps" {
+    let s = list_of([])?
+    s.keys("] ] /")
+    s.type("react")
+    assert !s.row_with("Nothing in Documents matches.").is_empty() && !s.row_with("Search all: 2 found  ^l").is_empty()
+    s.type("zzz")
+    assert !s.row_with("Nothing matches.").is_empty() && !s.row_with("Press esc to go back.").is_empty()
+}
+
+test "an empty library has the whole width for what helps" {
+    let s = opened(library_with([], [])?, Start {})
+    s.pass(10_000)
+    s.resize(80, 24)
+    assert s.row_with("This library is empty.") == "   This library is empty."
+    assert s.row_with("Press :") == "   Press : to add your first skill."
+    assert s.row_with("╎").is_empty() && s.row_with("│").is_empty()
+    assert s.click(.Button { action: .LibraryMenu }) && s.asked()[0] == "Library"
+}
+
+test "the row of the open skill keeps the color of the chosen one" {
+    let s = list_of([])?
+    let look = theme(.Some(hex(0x1e1e2e)), true)
+    let area = s.library.hue("web")
+    s.keys("enter")
+    let grid = s.draw(look, terminal.new_grid(100, 30))
+    let y = [row_of(grid, y) for y in 0..grid.rows].find_index({ row => row.starts_with("  █ frontend-design") }) ?? 0
+    assert terminal.cell_style(grid, 10, y).bg == look.row(area, true).surface.bg
+    assert terminal.cell_style(grid, 10, y).bg != look.row(area, false).surface.bg
+}

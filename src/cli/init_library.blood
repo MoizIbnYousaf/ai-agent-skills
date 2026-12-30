@@ -1,0 +1,97 @@
+/// `init-library`: starts a library of somebody's own.
+namespace skills.cli
+
+pub fn Call.init_library(call: Call, mut answer: skills.core.Answer)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt } fails { skills.core.Problem }
+{
+    let new = skills.library.NewLibrary.at(call.args.operand())?
+    let starter = call.starter()?
+    let contents: Option<skills.library.Contents> = if call.args.has(.Import) { .Some(skills.library.Contents.of(call.folder_to_import(new)?)?) } else { .None }
+    for note in starter.keep_only(if contents is .Some(found) { [s.name.clone() for s in found.skills] } else { [] }) { answer.warn(note) }
+    if call.args.has(.DryRun) { return call.would_init(new, starter, contents, mut answer) }
+
+    let notes = new.write(starter)?
+    answer.success("Created library workspace: ${new.name}")
+    answer.info("Path: ${new.root}")
+    for note in notes { answer.info(note) }
+    let library = new.library()
+    let data = library_json(new, starter)
+    match contents {
+        .None => data.push(("import", .Null))
+        .Some(found) => {
+            answer.say("")
+            let done = skills.library.import(library, found, call.args.has(.AutoClassify))?
+            tell_import(done, mut answer)
+            for field in import_json(done) { data.push(field.clone()) }
+        }
+    }
+    answer.say(first_steps(new, starter))
+    answer.set_data(skills.core.object(data))
+}
+
+/// The shelves and collections that were asked for. The JSON can say more about a shelf than `--areas`, so it counts first.
+priv fn Call.starter(call: Call) -> skills.library.Starter fails { skills.core.Problem } {
+    let areas: Option<std.json.Value> = if call.args.payload is .Some(p) { p.value(["workAreas", "areas"]) } else { .None }
+    let collections: Option<std.json.Value> = if call.args.payload is .Some(p) { p.value(["collections"]) } else { .None }
+    if areas.is_none() && call.args.text(.Areas) is .Some(typed) {
+        let ids = skills.core.comma_list(typed)
+        if ids.is_empty() { fail skills.core.problem("--areas requires at least one non-empty work area id.") }
+        areas = .Some(skills.core.texts(ids))
+    }
+    skills.library.Starter.read(areas, collections)?
+}
+
+/// A new folder holds nothing to import, so the skills come from the current one.
+priv fn Call.folder_to_import(call: Call, new: skills.library.NewLibrary) -> str needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem } {
+    let said: Option<str> = if call.args.payload is .Some(p) { p.text(["importPath"])? } else { .None }
+    if said is .Some(path) { skills.core.absolute(path)? } else if new.is_here { new.root.clone() } else { skills.core.Here.folder()? }
+}
+
+priv fn library_json(new: skills.library.NewLibrary, starter: skills.library.Starter) -> Vec<(str, std.json.Value)> {
+    let l = new.library()
+    [
+        ("libraryName", skills.core.text(new.name)), ("librarySlug", skills.core.text(new.slug)), ("targetDir", skills.core.text(new.root))
+        ("files", skills.core.object([
+            ("config", skills.core.text(l.settings())), ("readme", skills.core.text(l.readme()))
+            ("skillsJson", skills.core.text(l.skills_json())), ("workAreas", skills.core.text(l.work_areas()))
+        ]))
+        ("workAreas", skills.core.texts([s.id.clone() for s in starter.shelves]))
+    ]
+}
+
+priv fn Call.would_init(call: Call, new: skills.library.NewLibrary, starter: skills.library.Starter, contents: Option<skills.library.Contents>, mut answer: skills.core.Answer) {
+    let shelves = [s.id.clone() for s in starter.shelves]
+    let collections = [c.id.clone() for c in starter.collections]
+    let actions: Vec<skills.core.Action> = [
+        action("create-workspace", if new.is_here { "Initialize workspace in ${new.root}" } else { "Create workspace ${new.slug}" }, new.root)
+        action("seed-work-areas", "Seed work areas", std.text.join(shelves, ", "))
+        action("seed-collections", "Seed collections", if collections.is_empty() { "none" } else { std.text.join(collections, ", ") })
+    ]
+    let import: std.json.Value = .Null
+    if contents is .Some(found) {
+        let (importable, skipped, failed) = (found.skills.len(), found.bad_names.len() + found.repeated.len(), found.unreadable.len())
+        actions.push(action("import-skills", "Import discovered skills from ${found.root}", "$importable importable, $skipped skipped, $failed failed"))
+        import = skills.core.object([
+            ("rootDir", skills.core.text(found.root)), ("discovered", skills.core.number(importable)), ("skipped", skills.core.number(skipped)), ("failed", skills.core.number(failed))
+        ])
+    }
+    call.would(actions, [
+        ("libraryName", skills.core.text(new.name)), ("librarySlug", skills.core.text(new.slug)), ("targetDir", skills.core.text(new.root))
+        ("workAreas", skills.core.texts(shelves)), ("collections", skills.core.texts(collections)), ("import", import)
+    ], mut answer)
+}
+
+/// What to do with a library that has just been made.
+priv fn first_steps(new: skills.library.NewLibrary, starter: skills.library.Starter) -> str {
+    let lines: Vec<str> = ["\n${skills.core.dim("Next steps:")}"]
+    // Inside the new folder these two would look at the new library, which is still empty.
+    if !new.is_here { for line in ["npx ai-agent-skills list --area frontend", "npx ai-agent-skills search react-native", "cd ${new.slug}"] { lines.push("  $line") } }
+    let shelf = if starter.shelves.any({ s => s.id == "frontend" }) { "frontend" } else { starter.shelves[0].id.clone() }
+    lines.push("  npx ai-agent-skills add frontend-design --area $shelf --branch Implementation --why \"Anchors the $shelf shelf with stronger UI craft and production-ready interface direction.\" --collection starter-pack")
+    lines.push("  git init")
+    lines.push("  git add .")
+    lines.push("  git commit -m \"Initialize skills library\"")
+    lines.push("  gh repo create <owner>/${new.slug} --private --source=. --remote=origin --push")
+    lines.push("  npx ai-agent-skills install <owner>/${new.slug} --collection starter-pack -p")
+    std.text.join(lines, "\n")
+}

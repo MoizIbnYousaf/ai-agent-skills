@@ -1,0 +1,77 @@
+/// Random documents, written as untidily as JSON allows, and random changes to them.
+namespace skills.core
+
+priv fn random_value(mut t: std.Tape, depth: u64) -> std.json.Value {
+    match t.pick(if depth > 2 { 4 } else { 7 }) {
+        0 => .Null
+        1 => flag(t.bool())
+        2 => number(t.pick(20))
+        3 => text(random_text(mut t))
+        4 | 5 => object([(random_text(mut t), random_value(mut t, depth + 1)) for _ in 0..t.pick(4)])
+        _ => list([random_value(mut t, depth + 1) for _ in 0..t.pick(4)])
+    }
+}
+
+priv fn random_text(mut t: std.Tape) -> str { ["name", "id", "a", "b", "", "é\"\\", "x\u{2028}\n", "]}, {["][t.pick(8)].clone() }
+
+priv fn gap(mut t: std.Tape) -> str { ["", "", " ", "\n  ", "\r\n\t", "  "][t.pick(6)].clone() }
+
+/// `value` as text, with random spaces, and some texts escaped more than they must be.
+priv fn untidy(mut t: std.Tape, value: std.json.Value) -> str {
+    match value {
+        .List { items } => {
+            let parts: Vec<str> = []
+            for item in items.view_of() { parts.push("${gap(mut t)}${untidy(mut t, item)}${gap(mut t)}") }
+            "[${if parts.is_empty() { gap(mut t) } else { std.text.join(parts, ",") }}]"
+        }
+        .Object { keys, values } => {
+            let parts: Vec<str> = []
+            for i in 0..keys.len() {
+                parts.push("${gap(mut t)}${untidy(mut t, text(keys[i]))}${gap(mut t)}:${gap(mut t)}${untidy(mut t, values[i])}${gap(mut t)}")
+            }
+            "{${if parts.is_empty() { gap(mut t) } else { std.text.join(parts, ",") }}}"
+        }
+        .Str { .. } => value.encode().replace("a", if t.bool() { "\\u0061" } else { "a" })
+        .Null | .Bool { .. } | .Number { .. } => value.encode()
+    }
+}
+
+/// `value` with something changed, added, removed or moved somewhere in it.
+priv fn changed(mut t: std.Tape, value: std.json.Value) -> std.json.Value {
+    match value {
+        .List { items } => {
+            let all = items.view_of().to_vec()
+            match t.pick(5) {
+                0 => all.push(random_value(mut t, 2))
+                1 => if !all.is_empty() { let _ = try all.remove(t.pick(all.len())) }
+                2 => all.reverse()
+                3 => { all.reverse(); all.push(random_value(mut t, 2)); all.reverse() }
+                _ => if !all.is_empty() { let i = t.pick(all.len()); all[i] = changed(mut t, all[i]) }
+            }
+            list(all)
+        }
+        .Object { keys, values } => {
+            let all: Vec<(str, std.json.Value)> = [(keys[i].clone(), values[i].clone()) for i in 0..keys.len()]
+            match t.pick(5) {
+                0 => all.push((random_text(mut t), random_value(mut t, 2)))
+                1 => if !all.is_empty() { let _ = try all.remove(t.pick(all.len())) }
+                2 => all.reverse()
+                3 => { all.reverse(); all.push((random_text(mut t), random_value(mut t, 2))); all.reverse() }
+                _ => if !all.is_empty() { let i = t.pick(all.len()); all[i] = (all[i].0.clone(), changed(mut t, all[i].1)) }
+            }
+            object(all)
+        }
+        .Null | .Bool { .. } | .Number { .. } | .Str { .. } => random_value(mut t, 1)
+    }
+}
+
+test "a rewritten document says what it should, and one that is not changed stays as it is" (seed: u64, mut t: std.Tape) {
+    for _ in 0..40 {
+        let value = random_value(mut t, 0)
+        let old = "${gap(mut t)}${untidy(mut t, value)}${gap(mut t)}"
+        assert rewritten(old, value)? == old
+        let next = changed(mut t, value)
+        for _ in 0..t.pick(3) { next = changed(mut t, next) }
+        assert parse_json(rewritten(old, next)?)?.encode() == next.encode()
+    }
+}

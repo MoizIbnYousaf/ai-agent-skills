@@ -1,0 +1,29 @@
+namespace skills.catalog
+
+test "a skill that moved, also twice, leads to the one that the catalog has" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert c.moved_to("fade") == .Some("animate") && c.moved_to("ease") == .Some("animate")
+        // Moved to a skill that is gone too, never moved, and moved away while another one has the name.
+        assert c.moved_to("lost").is_none() && c.moved_to("code-review").is_none() && c.moved_to("pdf").is_none()
+    }
+}
+
+test "a source that moved is known however it is written" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        for source in ["emilkowalski/skills/skills/fade", "https://github.com/EmilKowalski/skills/tree/HEAD/skills/fade", "https://github.com/emilkowalski/skills/tree/v2/skills/fade/"] { assert c.moved_from(source) == .Some("animate") }
+        assert c.moved_from("acme/skills/pdf") == .Some("pdf-forms")
+        assert c.moved_in("EmilKowalski/skills", "fade") == .Some("animate") && c.moved_in("acme/skills", "fade").is_none()
+        assert c.moved_from("acme/skills").is_none() && c.moved_from("./skills/fade").is_none() && c.moved_from("other/skills/skills/fade").is_none()
+    }
+}
+
+test "addresses on GitHub" {
+    assert Address.read("a/b") == .Some(Address { repository: "a/b" })
+    assert Address.read("https://github.com/a/b.git") == .Some(Address { repository: "a/b" })
+    assert Address.read("a/b/c/d") is .Some(a) && a.folder == "c/d" && a.name() == "d"
+    assert Address.read("https://github.com/a/b/tree/dev/c") == .Some(Address { repository: "a/b", ref: "dev", folder: "c" })
+    assert Address.read("https://github.com/a/b/tree/HEAD") is .Some(a) && a.ref == "" && a.name() == "b"
+    for no in ["pdf", "", "git@github.com:a/b", "https://gitlab.com/a/b", "/a/b", "a/b/../c"] { assert Address.read(no).is_none() }
+}

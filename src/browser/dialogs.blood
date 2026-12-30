@@ -1,0 +1,81 @@
+/// Opening questions, and going back from one to the one before.
+namespace skills.browser
+
+/// The same key or click counts as the one that opened a dialog until it has paused for this long.
+pub const ECHO: u64 = 350
+
+/// Shows a dialog on top of the one that led to it.
+pub fn State.show(mut s: State, dialog: Dialog) {
+    if s.dialogs.open.is_empty() { s.dialogs.open = std.mem.take(mut s.dialogs.chosen_in) }
+    s.dialogs.open.push(dialog.clone())
+    s.guard_dialog()
+}
+
+/// Shows what a job came back with, as soon as nothing else has the keys. The dialogs before the last one are there to
+/// go back to.
+pub fn State.show_later(mut s: State, dialogs: Vec<Dialog>) { s.dialogs.waiting.push(dialogs.clone()) }
+
+/// Whether somebody types a search. A question that came now would take the next letters for answers.
+pub fn State.is_typing(s: State) -> bool { s.mode == .Search || (s.mode == .Home && s.is_searching()) }
+
+pub fn State.show_waiting(mut s: State) {
+    if !s.dialogs.open.is_empty() || s.dialogs.waiting.is_empty() || s.help.is_some() || s.is_typing() { return }
+    let next: Vec<Dialog> = s.dialogs.waiting.remove(0) ?? []
+    s.dialogs.open = next
+    s.guard_dialog()
+}
+
+/// Whatever was pressed last does not count in the dialog that is on the screen from now on.
+pub fn State.guard_dialog(mut s: State) {
+    let count = s.dialogs.open.len()
+    if count == 0 { return }
+    s.dialogs.open[count - 1].opened_by = s.dialogs.last_press
+    s.dialogs.open[count - 1].pressed_at = s.now
+}
+
+/// Whether this press is only the end of the one that opened the dialog. In a text only Enter and clicks count.
+pub fn State.is_echo(mut s: State, press: Press) -> bool {
+    let count = s.dialogs.open.len()
+    if count == 0 { return false }
+    if press is .Letter { .. } && s.dialogs.open[count - 1].body.takes_text() { return false }
+    let is_echo = s.dialogs.open[count - 1].opened_by == .Some(press) && s.now < s.dialogs.open[count - 1].pressed_at + ECHO
+    // A key that is held down goes on, so each repeat begins the pause again. Fast clicks and ctrl+c mean what they say.
+    if is_echo && (press == .Enter || press is .Letter { .. }) { s.dialogs.open[count - 1].pressed_at = s.now }
+    is_echo
+}
+
+/// One step back. What was typed is not lost without a question.
+pub fn State.go_back_in_dialogs(mut s: State) {
+    if s.dialog() is .Some(dialog) && dialog.body.holds_words() {
+        let rows: Vec<MenuRow> = [MenuRow { label: "Keep editing", choice: .GoBack }, MenuRow { label: "Leave, and lose the changes", choice: .LoseChanges }]
+        s.show(Dialog { title: "Leave without saving?", body: .Menu(menu(rows)) })
+        return
+    }
+    let _ = s.dialogs.open.try_pop()
+    s.guard_dialog()
+}
+
+/// Closes the dialogs down to one that has something typed in it, which the person has to leave by its own way.
+pub fn State.leave_dialogs(mut s: State) {
+    let _ = s.dialogs.open.try_pop()
+    while s.dialog() is .Some(dialog) && !dialog.body.holds_words() { let _ = s.dialogs.open.try_pop() }
+    s.guard_dialog()
+}
+
+/// A click beside the dialog closes it, unless that would lose what it holds.
+pub fn State.click_outside(mut s: State) { if s.dialog() is .Some(dialog) && !dialog.body.is_changed() { s.leave_dialogs() } }
+
+/// The menu on the screen, or an empty one when another kind of dialog is.
+pub fn State.menu_on(s: State) -> Menu { if s.dialog() is .Some(dialog) && dialog.body is .Menu(m) { m.clone() } else { menu([]) } }
+
+pub fn State.boxes_on(s: State) -> Option<Boxes> { if s.dialog() is .Some(dialog) && dialog.body is .Boxes(boxes) { .Some(boxes.clone()) } else { .None } }
+
+pub fn State.form_on(s: State) -> Option<Form> { if s.dialog() is .Some(dialog) && dialog.body is .Form(form) { .Some(form.clone()) } else { .None } }
+
+pub fn State.line_on(s: State) -> Option<Line> { if s.dialog() is .Some(dialog) && dialog.body is .Line(line) { .Some(line.clone()) } else { .None } }
+
+/// The same dialog with something else in it.
+pub fn State.put_body(mut s: State, body: Body) {
+    let count = s.dialogs.open.len()
+    if count > 0 { s.dialogs.open[count - 1].body = body.clone() }
+}

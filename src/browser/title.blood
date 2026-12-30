@@ -1,0 +1,43 @@
+/// The title in letters of two rows, and the logo.
+namespace skills.browser
+
+pub const LARGE_ROWS: i64 = 2
+
+/// The letters from A to Z, each with its upper and its lower row.
+const LETTERS: [(str, str); 26] = [
+    ("▄▀█", "█▀█"), ("█▄▄", "█▄█"), ("█▀▀", "█▄▄"), ("█▀▄", "█▄▀"), ("█▀▀", "██▄"), ("█▀▀", "█▀ "), ("█▀▀", "█▄█"),
+    ("█ █", "█▀█"), ("█", "█"), ("  █", "█▄█"), ("█▄▀", "█ █"), ("█  ", "█▄▄"), ("█▀▄▀█", "█ ▀ █"), ("█▄ █", "█ ▀█"),
+    ("█▀█", "█▄█"), ("█▀█", "█▀▀"), ("█▀█", "▀▀█"), ("█▀█", "█▀▄"), ("█▀", "▄█"), ("▀█▀", " █ "), ("█ █", "█▄█"),
+    ("█ █", "▀▄▀"), ("█ █ █", "▀▄▀▄▀"), ("▀▄▀", "█ █"), ("█▄█", " █ "), ("▀█", "█▄"),
+]
+
+/// The two rows of a title in large letters. Nothing when it has a character that is not one of them.
+pub fn large(title: str) -> Option<(str, str)> {
+    if title.is_empty() { return .None }
+    let upper: Vec<str> = []
+    let lower: Vec<str> = []
+    for c in title.chars() {
+        let small = c | 0x20
+        if c == ' ' {
+            upper.push(" ")
+            lower.push(" ")
+        } else if small >= 'a' && small <= 'z' {
+            let (top, bottom) = LETTERS[(small - 'a').to_u64()]
+            upper.push(top.clone())
+            lower.push(bottom.clone())
+        } else {
+            return .None
+        }
+    }
+    .Some((std.text.join(upper, " "), std.text.join(lower, " ")))
+}
+
+/// The logo is one book of each shelf, up to this many.
+const LOGO_BOOKS: u64 = 6
+
+/// Draws the logo for a library with `shelves`. Returns the column after it.
+pub fn Canvas.logo(mut c: Canvas, r: Rect, shelves: u64, colors: Roles) -> i64 {
+    let x = r.x
+    for at in 0..std.num.clamp(shelves, 1, LOGO_BOOKS) { x = c.text(r.after(x - r.x), "▌", colors.hue(at)) }
+    x
+}

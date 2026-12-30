@@ -1,0 +1,146 @@
+/// The questions on top of the screen, as data: what each one says, and what each answer does.
+namespace skills.browser
+
+pub struct Dialog {
+    pub title: str
+    pub note: str = ""
+    pub body: Body
+    /// A second `ctrl+c` here leaves at once.
+    pub asks_to_leave: bool = false
+    /// The key or click that opened it, and when it was last seen. The same one chooses nothing until it has paused, so
+    /// that a key that is held down, or the second click of two, does not answer the question.
+    pub opened_by: Option<Press> = .None
+    pub pressed_at: u64 = 0
+}
+
+/// The kinds of keys that open a dialog, and that could answer it by accident.
+@derive(Copy, Eq, Show)
+pub enum Press { Enter, Click, Letter { code: u32 }, Interrupt }
+
+pub enum Body { Menu(Menu), Boxes(Boxes), Form(Form), Line(Line) }
+
+/// Rows to choose one from.
+pub struct Menu {
+    /// Most menus have one page, without a title. More of them stand beside each other as tabs.
+    pub pages: Vec<MenuPage>
+    pub page: u64 = 0
+    /// The row that is on.
+    pub at: u64 = 0
+    pub scroll: Scroll = Scroll {}
+    pub typed: Typed = Typed {}
+}
+
+pub struct MenuPage { pub title: str = "", pub rows: Vec<MenuRow> }
+
+pub struct MenuRow {
+    pub label: str
+    pub note: str = ""
+    /// From 0 to 1, for a bar.
+    pub meter: Option<f64> = .None
+    pub choice: Choice = .Close
+}
+
+/// The letters typed just now, which go to the row that starts with them.
+pub struct Typed { pub letters: str = "", pub at: u64 = 0 }
+
+/// The agents that a skill can go to, one or several.
+pub struct Boxes {
+    pub wanted: Wanted
+    pub rows: Vec<AgentRow>
+    pub at: u64 = 0
+    pub scroll: Scroll = Scroll {}
+    pub typed: Typed = Typed {}
+}
+
+pub struct AgentRow { pub agent: skills.install.Agent, pub label: str, pub folder: str, pub is_checked: bool = false }
+
+/// One line of text: the repository to read.
+pub struct Line { pub field: Field = Field {} }
+
+/// What to install.
+@derive(Eq, Show)
+pub enum Wanted { One { skill: str }, Set { id: str }, Picked { skills: Vec<str> } }
+
+/// What a row of a menu does.
+@derive(Eq, Show)
+pub enum Choice {
+    /// Nothing: `Cancel`, `Close`, `Keep it`, `Stay here`.
+    Close
+    /// Back to the dialog under this one, as it was left: `Keep editing`, `Back to the form`.
+    GoBack
+    /// `Leave, and lose the changes`: also closes the form under it.
+    LoseChanges
+
+    /// A row of "Everything you can do here".
+    Do { action: Action }
+    /// A row of the menu of one skill, which does not have to be the one that is on.
+    DoTo { action: Action, skill: str }
+    InstallPicked
+
+    InstallAt { wanted: Wanted, place: Place }
+    /// Ask for one or several other agents.
+    AskAgents { wanted: Wanted }
+    RemoveCopy { copy: InstalledCopy }
+
+    /// Show one set in the list, or every skill.
+    ShowSet { id: Option<str> }
+    /// A line of the numbers: the skills it counts.
+    ShowList { filter: Filter }
+
+    AskRepository
+    AddFromCollection
+    /// Fill in the form for a skill that was found in a repository.
+    AddFound { repository: str, skill: str }
+    BuildDocs
+    /// The skills that need a look, and one of them.
+    ShowReviews
+    ReadSkill { skill: str }
+    RemoveEntry { skill: str }
+
+    TryAgain
+    LeaveWhenDone
+    CancelAndLeave
+}
+
+/// A menu with one page.
+pub fn menu(rows: Vec<MenuRow>) -> Menu { Menu { pages: [MenuPage { rows: rows.clone() }] } }
+
+/// The rows of the page that is on.
+pub fn Menu.rows(m: Menu) -> Vec<MenuRow> { if m.pages.is_empty() { [] } else { m.pages[m.page].rows.clone() } }
+
+/// Goes to a row, and has it in view.
+pub fn Menu.go(mut m: Menu, at: u64) {
+    m.at = at
+    m.scroll.choose(at, m.rows().len())
+}
+
+pub fn Boxes.go(mut b: Boxes, at: u64) {
+    b.at = at
+    b.scroll.choose(at, b.rows.len())
+}
+
+pub fn Body.takes_text(b: Body) -> bool { b is .Form(_) || b is .Line(_) }
+
+/// Whether closing it would lose something that was typed or ticked.
+pub fn Body.is_changed(b: Body) -> bool {
+    match b {
+        .Menu(_) => false
+        .Boxes(boxes) => boxes.rows.any({ row => row.is_checked })
+        .Form(form) => form.is_changed()
+        .Line(line) => !line.field.text.trim().is_empty()
+    }
+}
+
+/// Whether closing it would lose what was typed.
+pub fn Body.holds_words(b: Body) -> bool { b.takes_text() && b.is_changed() }
+
+/// The keys, what they do, and what the mouse does.
+pub struct Help {
+    pub rows: Vec<HelpRow>
+    /// The row that Enter does.
+    pub at: Option<u64> = .None
+    pub scroll: Scroll = Scroll {}
+}
+
+/// `action` is empty for what only the mouse does.
+pub struct HelpRow { pub keys: str, pub does: str, pub action: Option<Action> = .None }

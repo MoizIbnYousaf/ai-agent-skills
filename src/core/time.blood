@@ -1,0 +1,8 @@
+namespace skills.core
+
+/// A moment as records and catalogs write it, `2026-12-29T09:30:00.000Z`: always with three digits of a second.
+pub fn iso(t: std.time.Timestamp) -> str {
+    let ms = t.ns % 1_000_000_000 / 1_000_000
+    let whole = std.time.format_rfc3339(t)
+    "${whole[..19]}.${if ms < 10 { "00" } else if ms < 100 { "0" } else { "" }}${ms}Z"
+}

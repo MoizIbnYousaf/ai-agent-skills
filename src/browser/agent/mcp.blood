@@ -1,0 +1,22 @@
+/// `mcp`: an MCP server on standard input and output, which passes each call on to an open browser.
+namespace skills.browser.agent
+
+/// Runs until its client closes standard input, and returns the exit code. Nothing but the protocol goes to standard output.
+pub fn serve_mcp() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Unix, std.sys.Net, std.sys.Poll, std.sys.Process, std.os.Libc } {
+    try {
+        let config = mcp.Session.Config { instructions: .Some(INSTRUCTIONS.clone()), ..mcp.Session.Config.new("ai-agent-skills", skills.core.VERSION.clone()) }
+        let session = mcp.Session.new(move config, catalog()?)?
+        let runner = mcp.stdio.Runner.new()
+        while runner.next(mut session)? is .Some(event) {
+            // The session answers everything else by itself.
+            if move event is .CallTool(call) {
+                let answer = ask(Question { tool: call.name.clone(), input: call.arguments_raw.clone() }, TIME_TO_ANSWER)
+                let _ = session.reply_tool(call.id, if answer.ok { mcp.Tool.Result.text(answer.text.clone()) } else { mcp.Tool.Result.error(answer.text.clone()) })
+            }
+        }
+        0
+    } catch {
+        mcp.Error { message, .. } => { std.sys.Stdio.eprintln(message); 1 }
+        mcp.stdio.Error { message, .. } => { std.sys.Stdio.eprintln(message); 1 }
+    }
+}

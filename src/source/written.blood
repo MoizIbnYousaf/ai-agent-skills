@@ -1,0 +1,44 @@
+/// A source in words: for people, for records and for catalogs.
+namespace skills.source
+
+/// The word for this kind of place in a record: `sourceType`.
+pub fn Place.name(p: Place) -> str { match p { .Folder { .. } => "local", .GitHub { .. } => "github", .Git { .. } => "git" } }
+
+/// `owner/repo`, when it is on GitHub.
+pub fn Source.repository(s: Source) -> Option<str> { if s.place is .GitHub { owner, repo } { .Some("$owner/$repo") } else { .None } }
+
+/// The address of the repository, without a password. `.None` for a folder on this computer.
+pub fn Source.address(s: Source) -> Option<str> {
+    match s.place {
+        .Folder { .. } => .None
+        .GitHub { owner, repo } => .Some("https://github.com/$owner/$repo")
+        .Git { address } => .Some(without_password(address))
+    }
+}
+
+/// What to call the source in a message: `owner/repo`, an address, or a whole path.
+pub fn Source.label(s: Source) -> str needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem } {
+    if s.place is .Folder { path } { skills.core.absolute(path)? } else { name_of(s) }
+}
+
+priv fn name_of(s: Source) -> str {
+    match s.place {
+        .Folder { path } => path.clone()
+        .GitHub { owner, repo } => "$owner/$repo"
+        .Git { address } => without_password(address)
+    }
+}
+
+/// The shortest text that leads to `folder` of this source when it is typed again.
+pub fn Source.written(s: Source, folder: str) -> str needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem } {
+    match s.place {
+        .Folder { path } => std.path.join(skills.core.absolute(path)?, folder)
+        .GitHub { owner, repo } => match s.ref {
+            .Some(ref) => below("https://github.com/$owner/$repo/tree/$ref", folder)
+            .None => below("$owner/$repo", folder)
+        }
+        .Git { address } => "${below(without_password(address), folder)}${if s.ref is .Some(ref) { "#$ref" } else { "" }}"
+    }
+}
+
+priv fn below(address: str, folder: str) -> str { if folder.is_empty() { address.clone() } else { "$address/$folder" } }

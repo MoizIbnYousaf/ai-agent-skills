@@ -1,0 +1,57 @@
+/// The one place that says what an agent may do: look around in the browser of a person, and change nothing.
+namespace skills.browser.agent
+
+@derive(Copy, Eq, Show)
+priv enum Refusal {
+    /// Of anything, as the browser is now.
+    TooSmall, Asking
+    /// Of this key or text.
+    NotLooking, NoSearchBox, NotWords
+}
+
+/// Why an agent may not press `key`, which does `action` now.
+priv fn refusal_of_key(s: skills.browser.State, key: skills.browser.Key, action: Option<skills.browser.Action>) -> Option<Refusal> {
+    if refusal_now(s) is .Some(why) { return .Some(why) }
+    // Enter in the list of keys does what its row says.
+    if s.help.is_some() { return if key.code == terminal.KEY_ESCAPE && key.mods == 0 { .None } else { .Some(.NotLooking) } }
+    let .Some(does) = action else { return .Some(.NotLooking) }
+    if does.looks() && !asks_for_set(s, does) && !gives_up(s, does) { .None } else { .Some(.NotLooking) }
+}
+
+/// Why an agent may not type `text`. Whether a character of it is a shortcut is asked when it is typed.
+priv fn refusal_of_text(s: skills.browser.State, text: str) -> Option<Refusal> {
+    if refusal_now(s) is .Some(why) { return .Some(why) }
+    if s.help.is_some() || (s.mode != .Home && s.mode != .Search) { return .Some(.NoSearchBox) }
+    if is_words(text) { .None } else { .Some(.NotWords) }
+}
+
+/// A question can install and delete, and it is for the person.
+priv fn refusal_now(s: skills.browser.State) -> Option<Refusal> {
+    if s.window.is_too_small() { .Some(.TooSmall) } else if s.dialog().is_some() { .Some(.Asking) } else { .None }
+}
+
+/// At "Every skill" in the row of sets, Enter opens a menu.
+priv fn asks_for_set(s: skills.browser.State, does: skills.browser.Action) -> bool {
+    does == .Open && s.mode == .Home && s.home.stop == .Sets && s.set.is_none()
+}
+
+/// The way back can close the browser, or forget what the person chose. An empty library has no bookcase to go to.
+priv fn gives_up(s: skills.browser.State, does: skills.browser.Action) -> bool {
+    if does != .Back { return false }
+    let leaves = s.mode == .Home && s.shelf_out().is_none() && s.home.stop == .Books && s.search.text.is_empty() && s.set.is_none()
+    leaves || !s.picks.skills.is_empty() || s.library.skills.is_empty()
+}
+
+const LONGEST_VALUE: u64 = 200
+
+/// Letters and digits, not only of English, and ` ._/@-` after the first one.
+priv fn is_words(text: str) -> bool {
+    if text.is_empty() || std.text.char_count(text) > LONGEST_VALUE { return false }
+    let is_first = true
+    for c in text.chars() {
+        let is_mark = c == ' ' || c == '.' || c == '_' || c == '/' || c == '@' || c == '-'
+        if !std.text.is_alphanumeric(c) && (is_first || !is_mark) { return false }
+        is_first = false
+    }
+    true
+}

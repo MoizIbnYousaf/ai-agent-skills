@@ -1,0 +1,52 @@
+/// The list of skills with the page of the chosen one beside it.
+namespace skills.browser
+
+pub fn Canvas.library_screen(mut c: Canvas, mut s: State) {
+    // Nothing on this screen but the list and the page moves with the wheel.
+    c.hit(c.size(), .Nothing)
+    let panes = s.panes()
+    c.header(panes.header, s)
+    c.search_box(panes.search, mut s)
+    c.shelves(panes.shelves, s)
+    c.main(panes, mut s)
+    if s.pointer.selects_text { c.selecting(panes.footer) } else { c.footer(panes.footer, s) }
+}
+
+/// An empty library has nothing to read, so what helps has all the room.
+priv fn Canvas.main(mut c: Canvas, panes: Panes, mut s: State) {
+    if s.library.skills.is_empty() {
+        c.list(panes.main, mut s)
+    } else if panes.has_two {
+        c.page(panes.page, mut s)
+        c.list(panes.list, mut s)
+        c.divider(panes.list, s)
+    } else if s.mode == .Skill {
+        c.page(panes.page, mut s)
+    } else {
+        c.list(panes.list, mut s)
+    }
+}
+
+priv fn Canvas.shelves(mut c: Canvas, r: Rect, s: State) {
+    let choices = [Pill { title: f.title.clone(), count: .Some(f.count), target: .ShelfPill { shelf: f.shelf.clone() } } for f in s.found.shelves]
+    c.pills(r, Pills { choices, at: s.found.shelves.find_index({ f => f.shelf == s.shelf }) ?? 0 }, c.theme.base)
+}
+
+/// The space between the list and the page. It shows a line while the pointer is on it.
+priv fn Canvas.divider(mut c: Canvas, list: Rect, s: State) {
+    let r = Rect { x: list.right(), w: PANE_GAP, ..list }
+    let is_held = c.over == .Some(.Divider) || s.pointer.drag is .Some(.Divider { .. })
+    let middle = r.h / 2
+    for y in 0..r.h {
+        if is_held { let _ = c.text(r.row(y).after(1), "┃", c.theme.base.accent) }
+        else if y >= middle - 1 && y <= middle + 1 { let _ = c.text(r.row(y).after(1), "╎", c.theme.base.faint) }
+    }
+    c.hit(r, .Divider)
+}
+
+/// In place of the footer while the terminal has the mouse.
+priv fn Canvas.selecting(mut c: Canvas, r: Rect) {
+    let long = " The mouse now selects text. Copy it as you always do. Any key gives the mouse back. "
+    let short = " Select text with the mouse. Any key ends this. "
+    let _ = c.fitted(r, if wide(long) <= r.w { long } else { short }, c.theme.base.button_on)
+}

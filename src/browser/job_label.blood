@@ -1,0 +1,29 @@
+/// What a job is called while it runs.
+namespace skills.browser
+
+pub fn Job.label(j: Job, library: Library) -> str {
+    match j.task {
+        .Install { wanted, .. } => "Installing ${wanted.words(library)}"
+        .Update { skills: names } => "Updating ${name_or_count(names)}"
+        .Remove { copy } => "Removing ${copy.skill}"
+        .PutBack { copy } => "Putting ${copy.skill} back"
+        .ReadRepository { repository } => "Reading $repository"
+        .Save { .. } => "Saving"
+    }
+}
+
+/// `pdf`, `3 skills`, or `the 6 skills in My Picks`.
+pub fn Wanted.words(w: Wanted, library: Library) -> str {
+    match w {
+        .One { skill } => skill.clone()
+        .Picked { skills: names } => skills.core.count(names.len(), "skill")
+        .Set { id } => match library.set(id) {
+            .Some(set) => "the ${skills.core.count(set.skills.len(), "skill")} in ${set.title}"
+            .None => id.clone()
+        }
+    }
+}
+
+pub fn name_or_count(names: Vec<str>) -> str { if names.len() == 1 { names[0].clone() } else { skills.core.count(names.len(), "skill") } }
+
+pub fn Comparing.label(c: Comparing) -> str { "Comparing ${skills.core.count(c.skills, "skill")} with the source, one download for each repository" }

@@ -1,0 +1,42 @@
+/// The person at the terminal, who can be asked.
+namespace skills.cli
+
+pub enum Question {
+    /// `usual` is the answer of somebody who types nothing.
+    Text { title: str, usual: str }
+    /// `usual` is where the choice starts.
+    Pick { title: str, choices: Vec<Choice>, usual: str }
+    /// `usual` is the answer of somebody who only presses enter.
+    YesNo { title: str, usual: bool }
+}
+
+pub struct Choice { pub id: str, pub title: str }
+
+pub service Person default Person.Away {
+    fn is_there() -> bool;
+    /// The text, the id of the choice, or `y` or `n`. Nothing when the person canceled the question.
+    fn answer(question: Question) -> Option<str>;
+}
+
+/// A program runs this one, and nobody answers.
+pub layer Person.Away: Person {
+    fn is_there() -> bool { false }
+    fn answer(_question: Question) -> Option<str> { .None }
+}
+
+/// Asks for a line of text. Nothing typed stands for `usual`.
+priv fn ask(title: str, usual: str) -> str needs { Person } fails { skills.core.Problem } {
+    let .Some(text) = Person.answer(.Text { title: title.clone(), usual: usual.clone() }) else { fail canceled() }
+    text.trim()
+}
+
+/// Asks for the id of one of `choices`.
+priv fn pick(title: str, choices: Vec<Choice>, usual: str) -> str needs { Person } fails { skills.core.Problem } {
+    let .Some(id) = Person.answer(.Pick { title: title.clone(), choices: choices.clone(), usual: usual.clone() }) else { fail canceled() }
+    id
+}
+
+/// Asks for a yes. When nobody is there to ask, that is the answer. Canceled is a no.
+priv fn confirm(title: str, usual: bool) -> bool needs { Person } { !Person.is_there() || Person.answer(.YesNo { title: title.clone(), usual }) == .Some("y") }
+
+priv fn canceled() -> skills.core.Problem { skills.core.problem("Canceled. Nothing was changed.") }

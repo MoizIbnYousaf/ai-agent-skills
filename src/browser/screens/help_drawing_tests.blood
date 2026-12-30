@@ -1,0 +1,37 @@
+namespace skills.browser
+
+priv fn helped(count: u64, columns: u64, rows: u64, at: Option<u64>) -> (str, Canvas, State) {
+    let s = opened(Library {}, Start {})
+    s.help = .Some(Help { rows: [HelpRow { keys: "k$i", does: "Do number $i of all", action: if i < 10 { .Some(.Open) } else { .None } } for i in 0..count], at })
+    let c = canvas(columns, rows)
+    c.help(mut s)
+    (std.text.join(screen_of(c), "\n"), c, s)
+}
+
+test "the help stands in one column, and in two when that is too long" {
+    let (one, _, _) = helped(5, 80, 24, .None)
+    assert one.contains("Keys and mouse")
+    assert one.contains("k0  Do number 0") && one.contains("k4  Do number 4")
+    assert !one.contains("up")
+    let (two, _, _) = helped(30, 80, 24, .None)
+    assert two.contains("│  k0   Do number 0 of all     k15  Do number 15 of all  │")
+    let (narrow, _, s) = helped(30, 40, 16, .None)
+    assert narrow.contains("↓ down   esc close")
+    assert narrow.contains("┃")
+    assert s.help is .Some(help) && help.scroll.last() == 19
+}
+
+test "a row that does something can be chosen and clicked, and one about the mouse cannot" {
+    let (screen, c, _) = helped(12, 80, 24, .Some(2))
+    assert screen.contains("k2   Do number 2")
+    assert targets_of(c).contains(.HelpRow { at: 2 })
+    assert !targets_of(c).contains(.HelpRow { at: 11 })
+}
+
+test "a row that is wider than the window ends in a sign" {
+    let s = opened(Library {}, Start {})
+    s.help = .Some(Help { rows: [HelpRow { keys: "ctrl+shift+a", does: "Something that takes a lot of words to say" }] })
+    let c = canvas(40, 12)
+    c.help(mut s)
+    assert std.text.join(screen_of(c), "\n").contains("…")
+}

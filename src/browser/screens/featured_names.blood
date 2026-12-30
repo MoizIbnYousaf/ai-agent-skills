@@ -1,0 +1,53 @@
+/// Names of featured books, in the part of a shelf that has no books on it.
+namespace skills.browser
+
+/// Room for `+22 more`.
+const MORE_COLUMNS: i64 = 10
+/// The free columns before the names, and between two columns of them.
+const NAMES_GAP: i64 = 3
+
+@derive(Copy, Eq, Show)
+priv struct NameSpot { x: i64, row: i64 }
+
+/// Where names go in columns of `rows`, for as many as fit.
+priv fn name_spots(names: Vec<str>, rows: u64, columns: i64) -> Vec<NameSpot> {
+    let spots: Vec<NameSpot> = []
+    let x: i64 = 0
+    let first: u64 = 0
+    while first < names.len() {
+        let column = names[first..std.num.min(names.len(), first + rows)].to_vec()
+        let widest = MORE_COLUMNS
+        for name in column { widest = std.num.max(widest, wide(name) + 1) }
+        if x + widest > columns { break }
+        for row in 0..column.len() { spots.push(NameSpot { x, row: row.to_i64() }) }
+        x += widest + NAMES_GAP
+        first += rows
+    }
+    spots
+}
+
+pub fn Canvas.featured_names(mut c: Canvas, at: Standing, s: State, case: Case, line: BookLine) {
+    if line.books.is_empty() { return }
+    let featured: Set<str> = Set.new()
+    for i in 0..case.poses.len() { if case.poses[i].is_lit && s.library.skills[i].is_featured { featured.insert(s.library.skills[i].name.clone()) } }
+    let names: Vec<str> = []
+    for branch in s.library.areas[line.area].branches { for name in branch.skills { if featured.contains(name) { names.push(name.clone()) } } }
+    let last = line.books[line.books.len() - 1]
+    let rows = if at.look.rows > 2 { at.look.rows - 1 } else { at.look.rows }
+    let r = at.r.after(last.x + last.w + NAMES_GAP).below(at.look.rows - rows)
+    let spots = name_spots(names, rows.to_u64(), r.w)
+    if spots.is_empty() || (spots.len() == 1 && names.len() > 1) { return }
+    // The last place says how many there are besides.
+    let shown = if spots.len() < names.len() { spots.len() - 1 } else { names.len() }
+    let inside = c.theme.inside.clone()
+    for i in 0..shown {
+        let place = r.row(spots[i].row).after(spots[i].x)
+        let target: Target = .Book { skill: names[i].clone() }
+        c.hit(Rect { w: 1, ..place }, target)
+        let _ = c.text(place, "▘", on(c.theme.paper(), inside.surface))
+        let _ = c.button(place.after(1), names[i], if c.over == .Some(target.clone()) { inside.text } else { inside.muted }, target)
+    }
+    if shown == names.len() { return }
+    let place = r.row(spots[shown].row).after(spots[shown].x + 1)
+    let _ = c.button(place, "+${names.len() - shown} more", inside.faint, .ShelfName { area: s.library.areas[line.area].id.clone() })
+}

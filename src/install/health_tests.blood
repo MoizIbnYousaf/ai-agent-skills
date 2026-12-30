@@ -1,0 +1,25 @@
+namespace skills.install
+
+test "a folder is good when skills can go there and all in it are skills" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("home/.claude/skills/a/SKILL.md", "")?
+        s.write("home/.codex/skills/.system/notes.md", "")?
+        s.write("home/.codex/skills/half/notes.md", "")?
+        s.write("home/.amp", "a file")?
+        skills.testing.link("${s.root}/nowhere", "${s.home}/.codex/skills/gone")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            for (agent, is_good, text) in [
+                (Agent.Claude, true, "Writable at ${s.home}/.claude/skills · 1 installed")
+                (Agent.Cursor, true, "Missing but creatable under ${s.project} · 0 installed")
+                (Agent.Codex, false, "Writable at ${s.home}/.codex/skills · 0 installed · 2 broken entries: gone, half")
+                (Agent.Amp, false, "Parent is not writable: ${s.home}/.amp · 0 installed")
+            ] {
+                let health = Target.health(.Agent(agent))
+                assert health.is_good == is_good && health.text == text
+            }
+        }
+        assert s.names("project")? == ""
+    }
+}

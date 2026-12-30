@@ -1,0 +1,116 @@
+/// The description of the commands for programs: `help --json`.
+namespace skills.cli
+
+/// Describes `commands`, and what they share. `shelves` are those of the library that is open.
+priv fn description(commands: Vec<Command>, shelves: Vec<str>) -> std.json.Value {
+    skills.core.object([
+        ("binary", skills.core.text("ai-agent-skills")), ("version", skills.core.text(skills.core.VERSION))
+        ("defaults", skills.core.object([("interactiveOutput", skills.core.text("text")), ("nonTtyOutput", skills.core.text("json"))]))
+        ("sharedEnums", skills.core.object([
+            ("format", skills.core.texts(Flag.Format.choices())), ("workArea", skills.core.texts(shelves))
+            ("category", skills.core.texts(Flag.Category.choices())), ("trust", skills.core.texts(Flag.Trust.choices()))
+            ("tier", skills.core.texts([t.name() for t in skills.catalog.Tier.all()]))
+            ("distribution", skills.core.texts([t.distribution() for t in skills.catalog.Tier.all()]))
+            ("origin", skills.core.texts([o.name() for o in skills.catalog.Origin.all()]))
+            ("syncMode", skills.core.texts([m.name() for m in skills.catalog.SyncMode.all()]))
+        ]))
+        ("globalFlags", skills.core.list([f.json() for f in [Flag.Format, .Json, .Project, .Global, .Agent, .Agents, .DryRun]]))
+        ("envelope", schema_of(ENVELOPE)), ("commands", skills.core.list([c.json() for c in commands]))
+    ])
+}
+
+pub fn Command.json(c: Command) -> std.json.Value {
+    let info = c.info()
+    let arguments: Vec<std.json.Value> = []
+    if info.operand is .Some(operand) {
+        arguments.push(skills.core.object([
+            ("name", skills.core.text(operand.name)), ("required", skills.core.flag(operand.is_required)), ("type", skills.core.text("string"))
+        ]))
+    }
+    let stdin: std.json.Value = if c.reads_json() { c.stdin_schema() } else { .Null }
+    skills.core.object([
+        ("name", skills.core.text(info.name)), ("aliases", skills.core.texts(info.also)), ("summary", skills.core.text(info.about))
+        ("args", skills.core.list(arguments)), ("flags", skills.core.list([f.json() for f in c.options()]))
+        ("inputSchema", skills.core.object([("stdin", stdin)])), ("outputSchema", c.output_schema())
+    ])
+}
+
+pub fn Flag.json(f: Flag) -> std.json.Value {
+    let info = f.info()
+    let (kind, usual): (str, std.json.Value) = match info.takes {
+        .Nothing => ("boolean", skills.core.flag(false))
+        .Text { .. } => ("string", .Null)
+        .Commas { .. } => ("string", .Null)
+        .Names { .. } => ("string[]", skills.core.list([]))
+        .Number { .. } => ("integer", .Null)
+        .Choice { .. } => ("enum", .Null)
+    }
+    let out: Vec<(str, std.json.Value)> = [("option", skills.core.text(info.name)), ("name", skills.core.text(f.key())), ("type", skills.core.text(kind))]
+    if info.short is .Some(short) { out.push(("alias", skills.core.text(short))) }
+    if !f.choices().is_empty() { out.push(("enum", skills.core.texts(f.choices()))) }
+    out.push(("default", usual))
+    out.push(("description", skills.core.text(info.about)))
+    skills.core.object(out)
+}
+
+/// The object that the command reads with `--json`. Unknown keys and other types are refused.
+priv fn Command.stdin_schema(c: Command) -> std.json.Value {
+    let info = c.info()
+    let fields: Vec<(str, std.json.Value)> = []
+    let required: Vec<str> = []
+    if info.operand is .Some(operand) {
+        add_spellings(mut fields, operand.keys, typed("string", operand.asks))
+        // With two keys, either one will do.
+        if operand.keys.len() == 1 { required.push(operand.keys[0].clone()) }
+    }
+    for flag in info.flags { if !flag.keys().is_empty() { add_spellings(mut fields, flag.keys(), flag.stdin_schema()) } }
+    for key in info.keys { add_spellings(mut fields, [key.clone()], starter_schema(key)) }
+    skills.core.object([
+        ("type", skills.core.text("object")), ("properties", skills.core.object(fields))
+        ("required", skills.core.texts(required)), ("additionalProperties", skills.core.flag(false))
+    ])
+}
+
+/// Adds a field under its first name, and its other names as pointers to that one.
+priv fn add_spellings(mut fields: Vec<(str, std.json.Value)>, keys: Vec<str>, schema: std.json.Value) {
+    let known = [name.clone() for (name, _) in fields]
+    for i in 0..keys.len() {
+        if known.contains(keys[i]) { continue }
+        fields.push((keys[i].clone(), if i == 0 { schema.clone() } else { skills.core.with(schema.clone(), "description", skills.core.text("The same as ${keys[0]}.")) }))
+    }
+}
+
+priv fn typed(kind: str, about: str) -> std.json.Value {
+    skills.core.object([("type", skills.core.text(kind)), ("description", skills.core.text(about))])
+}
+
+priv fn Flag.stdin_schema(f: Flag) -> std.json.Value {
+    let info = f.info()
+    match info.takes {
+        .Nothing => typed("boolean", info.about)
+        .Text { .. } => typed("string", info.about)
+        .Commas { .. } => text_or_list(info.about)
+        .Names { .. } => text_or_list(info.about)
+        .Number { .. } => typed("integer", info.about)
+        .Choice { .. } => skills.core.with(typed("string", info.about), "enum", skills.core.texts(f.choices()))
+    }
+}
+
+/// A text with commas, or a list of texts.
+priv fn text_or_list(about: str) -> std.json.Value {
+    skills.core.object([
+        ("type", skills.core.texts(["string", "array"])), ("items", skills.core.object([("type", skills.core.text("string"))])), ("description", skills.core.text(about))
+    ])
+}
+
+/// The keys with which `init-library` takes whole shelves and collections.
+priv fn starter_schema(key: str) -> std.json.Value {
+    let entry = if key == "collections" { "id, title, description, skills: [string]" } else { "id, title, description" }
+    if key == "importPath" { return typed("string", "The folder to import from, when it is not the library's own.") }
+    let id = skills.core.object([("type", skills.core.text("string"))])
+    skills.core.object([
+        ("type", skills.core.text("array"))
+        ("items", skills.core.object([("oneOf", skills.core.list([id, skills.core.with(schema_of(entry), "required", skills.core.texts(["id"]))]))]))
+        ("description", skills.core.text("Ids, or objects with an id, to start with."))
+    ])
+}

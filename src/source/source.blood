@@ -1,0 +1,105 @@
+/// Where skills come from, and every way to write it.
+namespace skills.source
+
+/// A folder or a repository that holds skills.
+@derive(Eq, Show)
+pub struct Source {
+    pub place: Place
+    /// A branch or a tag. Without one, the repository decides.
+    pub ref: Option<str> = .None
+    /// The folder below the repository, with `/` on every system. Empty for all of it.
+    pub folder: str = ""
+    /// The one skill that `owner/repo@skill` asks for.
+    pub skill: Option<str> = .None
+}
+
+@derive(Eq, Show)
+pub enum Place {
+    /// On this computer, as it was typed.
+    Folder { path: str }
+    GitHub { owner: str, repo: str }
+    /// Any other address that git can clone from. It may hold a password: `Source.address` is the one to show.
+    Git { address: str }
+}
+
+/// Reads a source as people type and copy them. `.None` is the name of a skill, or nothing that can be read.
+pub fn Source.parse(text: str) -> Option<Source> {
+    let typed = text.trim()
+    if skills.core.is_path(typed) { return .Some(Source { place: .Folder { path: typed } }) }
+    let cut = typed.find("#") ?? typed.len()
+    let address = typed[..cut].clone()
+    let ref: Option<str> = if cut < typed.len() { .Some(typed[(cut + 1)..].clone()) } else { .None }
+    if ref is .Some(r) && !is_ref(r) { return .None }
+    if path_on_github(address) is .Some(path) { return read_github(path, ref) }
+    if is_git_address(address) { return .Some(read_git(address, ref)) }
+    read_github(address, ref)
+}
+
+/// What stands after `github.com/`.
+priv fn path_on_github(address: str) -> Option<str> {
+    let small = std.text.ascii_lower_str(address)
+    for host in ["https://github.com/", "https://www.github.com/", "http://github.com/", "http://www.github.com/", "github.com/", "www.github.com/"] {
+        if small.starts_with(host) { return .Some(address[host.len()..].clone()) }
+    }
+    .None
+}
+
+/// Reads `owner/repo` and what may follow: `@skill`, `/a/folder`, `/tree/main/a/folder` or `/blob/main/a/SKILL.md`.
+priv fn read_github(path: str, ref: Option<str>) -> Option<Source> {
+    let (repository, skill) = split_skill(path)
+    let parts = folder_parts(repository)?
+    if parts.len() < 2 { return .None }
+    let repo = parts[1].strip_suffix(".git") ?? parts[1].clone()
+    if !is_word(parts[0], "-_") || !is_word(repo, "-_.") { return .None }
+    let place: Place = .GitHub { owner: parts[0].clone(), repo }
+    let is_page = parts.len() > 3 && (parts[2] == "tree" || parts[2] == "blob")
+    if !is_page { return .Some(Source { place, ref: ref.clone(), folder: joined(parts[2..]), skill }) }
+    if !is_ref(parts[3]) { return .None }
+    // `HEAD` is how GitHub writes the main branch. A branch such as `feature/new` is cut here, and put together again
+    // when git does not know its first part.
+    let branch: Option<str> = if parts[3] == "HEAD" { .None } else { .Some(parts[3].clone()) }
+    let end = if parts[2] == "blob" { std.num.max(4, parts.len() - 1) } else { parts.len() }
+    .Some(Source { place, ref: branch, folder: joined(parts[4..end]) })
+}
+
+/// `owner/repo@skill` as its two halves.
+priv fn split_skill(path: str) -> (str, Option<str>) {
+    let at = path.find("@") ?? path.len()
+    let before = path[..at].clone()
+    let is_skill = at + 1 < path.len() && before.split("/").len() == 2 && !before.ends_with("/")
+    if is_skill { (before, .Some(path[(at + 1)..].clone())) } else { (path.clone(), .None) }
+}
+
+/// Reads an address for git. A folder can follow `.git`: `https://host/team/skills.git/a/folder`.
+priv fn read_git(address: str, ref: Option<str>) -> Source {
+    let end = try { address.find(".git/")? + 4 } catch { NotFound { .. } => address.len() }
+    let folder = folder_parts(address[end..].clone())
+    match folder {
+        .Some(parts) => Source { place: .Git { address: address[..end].clone() }, ref: ref.clone(), folder: joined(parts[..]) }
+        .None => Source { place: .Git { address: address.clone() }, ref: ref.clone() }
+    }
+}
+
+/// The same place at another branch and folder, for values from a record or an option.
+pub fn Source.at(s: Source, ref: Option<str>, folder: str) -> Source fails { skills.core.Problem } {
+    if ref is .Some(r) {
+        if s.place is .Folder { .. } { fail skills.core.problem("A folder on this computer has no branches, so \"$r\" cannot be taken from it.") }
+        if !is_ref(r) { fail skills.core.problem("\"$r\" cannot be the name of a branch or a tag.") }
+    }
+    let .Some(parts) = folder_parts(folder) else { fail skills.core.problem("The folder \"$folder\" leads out of its repository.") }
+    Source { place: s.place.clone(), ref: ref.clone(), folder: joined(parts[..]), skill: s.skill.clone() }
+}
+
+/// The folders of a path below a repository, or `.None` when it leads out of it. Copied addresses write a space as `%20`.
+priv fn folder_parts(path: str) -> Option<Vec<str>> {
+    let out: Vec<str> = []
+    for written in path.replace("\\", "/").split("/") {
+        let part = ""
+        try { std.url.decode_segment(written, mut part)? } catch { std.Malformed { .. } => part = written.clone() }
+        if part == ".." || part.contains("/") || skills.core.has_control(part) { return .None }
+        if !part.is_empty() && part != "." { out.push(part) }
+    }
+    .Some(out)
+}
+
+priv fn joined(parts: [str]) -> str { std.text.join(parts.to_vec(), "/") }

@@ -1,0 +1,73 @@
+/// What git says when it fails, in plain words.
+namespace skills.source
+
+/// What a failure of git says about the repository.
+@derive(Copy, Eq, Show)
+priv enum Verdict {
+    /// `Remote branch v2 not found in upstream origin`
+    NoBranch
+    Refused
+    Gone
+    Unreachable
+    /// Nothing: this git, this computer or the line is the reason.
+    Unclear
+}
+
+priv fn verdict_in(said: str) -> Verdict {
+    if said.contains("Remote branch") { return .NoBranch }
+    if says(said, ["Authentication failed", "Permission denied", "Host key verification failed", "returned error: 403"]) { return .Refused }
+    if says(said, ["Could not resolve", "Failed to connect", "Couldn't connect", "Connection refused", "timed out", "Network is unreachable", "No route to host"]) { return .Unreachable }
+    // GitHub does not tell that a repository is missing: it asks who wants to know.
+    if says(said, ["could not read Username", "could not read Password", "not found", "does not exist", "does not appear to be a git repository"]) { return .Gone }
+    .Unclear
+}
+
+priv fn is_missing_branch(trouble: skills.core.Trouble) -> bool { trouble is .Failed { said } && verdict_in(said) == .NoBranch }
+
+/// The problem behind `trouble` with the repository of `s`.
+priv fn explained(s: Source, trouble: skills.core.Trouble) -> skills.core.Problem {
+    match trouble {
+        .Missing => skills.core.Problem { code: .NoGit, message: "Git was not found. Install it from https://git-scm.com and try again." }
+        .TimedOut => refused("Clone timed out. If this is a private repo, check your credentials.")
+        .Interrupted => skills.core.stopped()
+        .Failed { said } => explain(s, said)
+    }
+}
+
+priv fn explain(s: Source, said: str) -> skills.core.Problem {
+    let name = name_of(s)
+    match verdict_in(said) {
+        .NoBranch => no_branch(s)
+        .Refused => refused("Authentication failed. Check your git credentials or SSH keys.")
+        .Gone => skills.core.Problem { code: .Source, message: "Repository not found: $name. It may be private or the URL may be wrong." }
+        .Unreachable => skills.core.Problem { code: .Unreachable, message: "Could not reach $name. Check the address and your internet connection." }
+        .Unclear => skills.core.Problem { code: .Unreachable, message: "Git could not copy $name: ${reason_in(said)}" }
+    }
+}
+
+priv fn no_branch(s: Source) -> skills.core.Problem {
+    let ref = s.ref ?? ""
+    let is_commit = ref.len() >= 7 && ref.len() <= 40
+    for b in std.bytes.of_str(ref) { if !std.text.is_ascii_hexdigit(b) { is_commit = false } }
+    let hint: Option<str> = if is_commit { .Some("It looks like a commit. Use a branch or a tag that has it.") } else { .None }
+    skills.core.Problem { code: .Source, message: "There is no branch or tag \"$ref\" in ${name_of(s)}.", hint }
+}
+
+priv fn says(said: str, words: Vec<str>) -> bool {
+    for w in words { if said.contains(w) { return true } }
+    false
+}
+
+/// The line that tells why, without `fatal:` and without a password.
+priv fn reason_in(said: str) -> str {
+    let last = ""
+    for line in without_passwords(said).lines() {
+        if line.starts_with("fatal: ") { return line[7..].clone() }
+        if !line.trim().is_empty() { last = line.trim() }
+    }
+    if last.is_empty() { "it gave no reason" } else { last }
+}
+
+priv fn refused(message: str) -> skills.core.Problem {
+    skills.core.Problem { code: .Auth, message: message.clone(), hint: .Some("Check your GitHub credentials or repo access.") }
+}

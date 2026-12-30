@@ -1,0 +1,102 @@
+namespace skills.browser
+
+/// frontend-design, open, with this text.
+priv fn page_with(move file: skills.source.FileText, is_installed: bool) -> State fails { skills.core.Problem } {
+    let s = list_of([])?
+    s.resize(120, 40)
+    s.keys("enter")
+    s.hear(.FileLoaded { key: FileKey { skill: s.on() }, file: .Ready { file, is_installed } })
+    let _ = s.frame()
+    s
+}
+
+priv fn hello() -> skills.source.FileText { skills.source.FileText { text: "Hello.", is_markdown: true, is_cut: false, is_suspicious: false } }
+
+test "the page says who made the skill, how far it was checked, and where it belongs" {
+    let s = page_with(hello(), false)?
+    for words in ["acme · Web / Design", "✓ Verified · a snapshot of acme/skills", " Install  i   Source  o   Copy command  y", "Similar   colors  web-testing  web-vitals", "In sets   Starter", "Added     13 Mar 2026", "SKILL.md ───", "    Hello."] {
+        assert !s.row_with(words).is_empty()
+    }
+}
+
+test "a file that is on its way, that failed, and that is there" {
+    let s = list_of([])?
+    s.resize(120, 40)
+    assert !s.row_with("Loading it from acme/skills…").is_empty()
+    s.hear(.FileLoaded { key: FileKey { skill: s.on() }, file: .Failed { reason: "There is no network." } })
+    assert !s.row_with("Could not load it. There is no network.").is_empty()
+    assert !s.row_with("Press o to read it on").is_empty()
+    s.effects = []
+    assert s.click(.Button { action: .Reload })
+    s.pass(s.now + 500)
+    assert s.effects == [.LoadFile { key: FileKey { skill: "frontend-design" } }]
+    let near = library_with(ten_names(), [])?
+    for skill in mut near.skills { skill.folder = .Some("/library/ours/skills/${skill.name}") }
+    s.hear(.LibraryRead(near))
+    s.pass(s.now + 500)
+    assert !s.row_with("Loading it from this computer…").is_empty()
+}
+
+test "a file that looks like an attack is announced, and one that is cut says so" {
+    let s = page_with(skills.source.FileText { is_cut: true, is_suspicious: true, ..hello() }, true)?
+    assert !s.row_with("SKILL.md your copy ───").is_empty()
+    assert !s.row_with("Some lines in this file look like prompt injection. Read them").is_empty()
+    assert !s.row_with("It goes on, but only its start is shown here.").is_empty()
+}
+
+test "a low page begins with less about the skill" {
+    let s = page_with(hello(), false)?
+    s.resize(40, 12)
+    assert !s.row_with("More about it  m").is_empty() && s.row_with("Why it is here").is_empty()
+    s.keys("m")
+    assert s.row_with("More about it  m").is_empty()
+    s.keys("end")
+    assert !s.row_with(" End").is_empty() && !s.row_with("  Hello.").is_empty()
+}
+
+test "the buttons go on in the next line, and only a copy of ours can be updated" {
+    let s = list_of([copy_of("frontend-design", EVERYWHERE)])?
+    s.resize(120, 40)
+    assert !s.row_with(" Update  u   Install elsewhere  i   Source  o   Copy command  y").is_empty()
+    s.resize(40, 14)
+    s.keys("enter")
+    assert !s.row_with(" Update  u   Install  i   Source  o").is_empty() && !s.row_with("  Copy  y").is_empty()
+    let theirs = list_of([InstalledCopy { is_ours: false, ..copy_of("frontend-design", EVERYWHERE) }])?
+    theirs.resize(120, 40)
+    assert theirs.row_with(" Update  u ").is_empty() && !theirs.row_with(" Install elsewhere  i ").is_empty()
+}
+
+test "a wide page has its files beside the text, and a narrow one has a button for them" {
+    let s = reading(few())?
+    assert !s.row_with(" 5 files  f ").is_empty()
+    s.resize(180, 30)
+    assert s.row_with(" 5 files  f ").is_empty() && !s.row_with("  Files 5").is_empty()
+    assert !s.row_with("  ● SKILL.md").is_empty() && !s.row_with("  ▾ docs/").is_empty() && !s.row_with("    ▾ deep/").is_empty()
+    s.resize(40, 14)
+    s.keys("f")
+    assert s.row_with("● SKILL.md").ends_with("┃")
+}
+
+test "the names of the files can still be on their way, or be only a part of them" {
+    let s = list_of([])?
+    s.resize(180, 30)
+    s.keys("enter")
+    assert !s.row_with("Looking for more files…").is_empty()
+    s.hear(.FilesListed { skill: "frontend-design", folder: "", listing: Listing { names: few(), status: .Partial } })
+    assert !s.row_with("There are more than these.").is_empty()
+    s.hear(.FilesListed { skill: "frontend-design", folder: "", listing: Listing { names: few(), status: .Failed } })
+    assert !s.row_with("GitHub did not list the rest.").is_empty()
+    for at in 0..s.library.skills.len() { s.library.skills[at].folder = .Some("/library/ours") }
+    s.hear(.FilesListed { skill: "frontend-design", folder: "/library/ours", listing: Listing { names: few(), status: .Failed } })
+    assert !s.row_with("The folder cannot be read.").is_empty()
+}
+
+test "the page of an installed skill says where it is, and whether it differs from its source" {
+    let s = list_of([copy_of("frontend-design", EVERYWHERE), copy_of("frontend-design", HERE)])?
+    s.resize(120, 40)
+    assert s.row_with("Status").ends_with("Status    ✓ installed globally + project")
+    s.hear(.Compared { copies: [compared("frontend-design", EVERYWHERE, .Same)] })
+    assert s.row_with("Status").ends_with("✓ installed globally + project, the same as its source")
+    s.hear(.Compared { copies: [compared("frontend-design", EVERYWHERE, .Differs)] })
+    assert s.row_with("Status").ends_with("! installed globally + project, differs from its")
+}

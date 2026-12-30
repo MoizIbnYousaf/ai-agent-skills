@@ -1,0 +1,35 @@
+/// The tools for somebody who looks after a library.
+namespace skills.browser
+
+pub fn State.show_library_menu(mut s: State) {
+    let rows: Vec<MenuRow> = []
+    if s.library.is_workspace {
+        rows.push(MenuRow { label: "Add a skill from GitHub", note: "Pick one from any repository", choice: .AskRepository })
+        rows.push(MenuRow { label: "Add a skill from AI Agent Skills", note: "Pick one from the collection this tool comes with", choice: .AddFromCollection })
+        rows.push(MenuRow { label: "Rebuild README.md and WORK_AREAS.md", choice: .BuildDocs })
+    }
+    let reviews = s.library.reviews.len()
+    rows.push(MenuRow { label: "Skills to review", note: if reviews == 0 { "Nothing to review" } else { "$reviews need a look" }, choice: if reviews == 0 { .Close } else { .ShowReviews } })
+    rows.push(MenuRow { label: "Cancel" })
+    s.show(Dialog { title: "Library", body: .Menu(menu(rows)) })
+}
+
+pub fn State.show_reviews(mut s: State) {
+    let rows = [MenuRow { label: r.skill.clone(), note: r.reasons.clone(), choice: .ReadSkill { skill: r.skill.clone() } } for r in s.library.reviews]
+    s.show(Dialog { title: "Skills to review", body: .Menu(menu(rows)) })
+}
+
+pub fn State.ask_repository(mut s: State) {
+    s.show(Dialog { title: "Add a skill from GitHub", note: "A repository, like openai/skills.", body: .Line(Line {}) })
+}
+
+/// The skills that were found in a repository.
+pub fn found_dialog(repository: str, all: Vec<FoundSkill>) -> Dialog {
+    let rows = [MenuRow { label: f.name.clone(), note: f.description.clone(), choice: .AddFound { repository: repository.clone(), skill: f.name.clone() } } for f in all]
+    Dialog { title: "Skills in $repository", body: .Menu(menu(rows)) }
+}
+
+pub fn remove_entry_dialog(name: str) -> Dialog {
+    let rows: Vec<MenuRow> = [MenuRow { label: "Keep it", choice: .GoBack }, MenuRow { label: "Remove it", choice: .RemoveEntry { skill: name.clone() } }]
+    Dialog { title: "Remove $name?", note: "This edits skills.json. Copies people installed stay where they are.", body: .Menu(menu(rows)) }
+}

@@ -1,0 +1,10 @@
+namespace skills.cli
+
+test "a shape is written short and read as a JSON schema" {
+    assert schema_of("name, limit: integer?, note?").encode()
+        == r#"{"type":"object","properties":{"name":{"type":"string"},"limit":{"type":["integer","null"]},"note":{"type":["string","null"]}}}"#
+    assert schema_of("skill: {tags: [string], tier: house|upstream}, rows: [{ok: boolean}]").encode()
+        == r#"{"type":"object","properties":{"skill":{"type":"object","properties":{"tags":{"type":"array","items":{"type":"string"}},"tier":{"type":"string","enum":["house","upstream"]}}},"rows":{"type":"array","items":{"type":"object","properties":{"ok":{"type":"boolean"}}}}}}"#
+    assert schema_of("usual: any").encode() == r#"{"type":"object","properties":{"usual":{}}}"#
+    assert schema_of("").encode() == r#"{"type":"object","properties":{}}"#
+}

@@ -1,0 +1,271 @@
+namespace skills.browser
+
+/// The field that has the keys, and what it says.
+priv fn State.field(s: State) -> (Fact, str) {
+    if s.form_on() is .Some(form) && form.field_on() is .Some(field) { (field.fact, field.answer.text()) } else { (.Name, "") }
+}
+
+/// The answer to one of the questions of the form.
+priv fn State.answer_to(s: State, fact: Fact) -> str {
+    let .Some(form) = s.form_on() else { return "" }
+    for field in form.fields { if field.fact == fact { return field.answer.text() } }
+    ""
+}
+
+/// Where the keys are, as the number of the part.
+priv fn State.part(s: State) -> u64 { if s.form_on() is .Some(form) { form.at } else { 99 } }
+
+test "an entry opens with what the library says, and saves only what differs" {
+    let s = list_of([])?
+    s.keys("c")
+    assert s.asked() == [
+        "Edit frontend-design", "web", "design", "It does one thing, and does that well enough to keep.", "Pages with a face of their own.",
+        "react", "", "verified", "yes", ""
+    ]
+    s.keys("tab end")
+    s.type("er")
+    s.effects = []
+    s.keys("ctrl+s")
+    assert s.commands() == ["curate frontend-design --branch designer"]
+    s.answer_job(.Worked)
+    assert s.said() == "Saved frontend-design"
+}
+
+test "without a change nothing is saved" {
+    let s = list_of([])?
+    s.keys("c")
+    s.effects = []
+    s.keys("ctrl+s")
+    assert s.commands().is_empty() && s.said() == "Nothing changed." && s.dialogs.open.is_empty()
+}
+
+test "tab goes around the fields and buttons, and the arrows leave a field at its edge" {
+    let s = list_of([])?
+    s.keys("c shift+tab")
+    assert s.part() == 10
+    s.keys("tab tab down")
+    assert s.field().0 == .Why
+    s.keys("up")
+    assert s.field().0 == .Group
+}
+
+test "the shelf is chosen from a list, and esc closes only that" {
+    let s = list_of([])?
+    s.keys("c down down")
+    s.keys("escape")
+    assert s.dialogs.open.len() == 1 && s.answer_to(.Shelf) == "web"
+    s.keys("enter p enter")
+    assert s.answer_to(.Shelf) == "phone"
+    s.keys("space home enter")
+    assert s.answer_to(.Shelf) == "web"
+}
+
+test "trust and featured are changed with the arrows and with space" {
+    let s = list_of([])?
+    s.keys("c shift+tab shift+tab shift+tab shift+tab")
+    assert s.field() == (.Featured, "yes")
+    s.keys("space")
+    assert s.field() == (.Featured, "no")
+    s.keys("shift+tab left left left right")
+    assert s.field() == (.Trust, "reviewed")
+    s.effects = []
+    s.keys("ctrl+s")
+    assert s.commands() == ["curate frontend-design --trust reviewed --unfeature"]
+}
+
+test "enter saves from a text, a new line needs shift or ctrl+j" {
+    let s = list_of([])?
+    s.keys("c tab tab ctrl+u")
+    s.type("One")
+    s.keys("ctrl+j")
+    s.type("two of twenty letters")
+    assert s.answer_to(.Why) == "One\ntwo of twenty letters"
+    s.effects = []
+    s.keys("enter")
+    assert s.commands().len() == 1 && s.dialogs.open.is_empty()
+}
+
+test "a field that is empty or too short is said, and gets the keys" {
+    let s = list_of([])?
+    s.keys("c tab ctrl+u")
+    s.effects = []
+    s.keys("ctrl+s")
+    assert s.commands().is_empty() && s.field().0 == .Group
+    assert s.form_on() is .Some(form) && form.fields[1].error == "Required"
+    s.type("news")
+    assert s.form_on() is .Some(form) && form.fields[1].error.is_empty()
+    s.keys("tab ctrl+u")
+    s.type("Good.")
+    s.keys("enter")
+    assert s.form_on() is .Some(form) && form.fields[2].error == "Write at least 20 characters."
+}
+
+test "leaving a form with changes is asked first, and q or a click beside it do not lose them" {
+    let s = list_of([])?
+    s.keys("c tab")
+    s.type("x")
+    s.take(.Mouse { x: 0, y: 0, does: .Press })
+    assert s.dialogs.open.len() == 1
+    s.keys("escape")
+    assert s.asked() == ["Leave without saving?", "Keep editing", "Leave, and lose the changes"]
+    s.keys("q")
+    assert s.answer_to(.Group).contains("x")
+    s.keys("escape")
+    s.take(.Mouse { x: 0, y: 0, does: .Press })
+    let _ = s.frame()
+    assert s.answer_to(.Group).contains("x")
+    s.keys("escape enter")
+    assert s.answer_to(.Group).contains("x")
+    s.keys("escape 2")
+    assert s.dialogs.open.is_empty()
+}
+
+test "a form without changes closes at once" {
+    let s = list_of([])?
+    s.keys("c escape")
+    assert s.dialogs.open.is_empty()
+    s.keys("c")
+    s.take(.Mouse { x: 0, y: 0, does: .Press })
+    assert s.dialogs.open.is_empty()
+}
+
+test "a form that could not be saved comes back with its answers, at the first one" {
+    let s = list_of([])?
+    s.keys("c tab")
+    s.type("new")
+    let typed = s.answer_to(.Group)
+    s.keys("ctrl+s")
+    s.answer_job(.Failed { reason: "ENOSPC: no space left on device" })
+    assert s.asked() == ["That did not work", "Back to the form", "Close"] && s.dialogs.open[1].note == "The disk is full."
+    s.keys("enter")
+    assert s.answer_to(.Group) == typed && s.field().0 == .Shelf
+}
+
+test "a form that could not be saved is saved with the same answers by trying again" {
+    let s = list_of([])?
+    s.keys("c tab")
+    s.type("new")
+    s.keys("ctrl+s")
+    let saved = s.commands()
+    s.answer_job(.Failed { reason: "ENOSPC: no space left on device" })
+    s.keys("2")
+    assert s.dialogs.open.is_empty() && s.key_for(.Retry) == "r"
+    s.effects = []
+    s.keys("r")
+    assert s.commands() == saved && !saved.is_empty()
+}
+
+test "an entry is taken out of the library only after a question" {
+    let s = list_of([])?
+    s.keys("c shift+tab enter")
+    assert s.asked() == ["Remove frontend-design?", "Keep it", "Remove it"]
+    s.keys("1")
+    assert s.asked()[0] == "Edit frontend-design"
+    s.keys("enter")
+    s.effects = []
+    s.keys("2")
+    assert s.commands() == ["curate frontend-design --remove --yes"] && s.dialogs.open.is_empty()
+    s.answer_job(.Worked)
+    assert s.said() == "Removed frontend-design"
+}
+
+test "a skill of the collection is added by its name, and is on afterwards" {
+    let s = list_of([])?
+    s.library = library_with(["pdf", "colors"], [])?
+    s.set_filter(Filter {})
+    s.keys(": 2")
+    assert s.asked() == ["Add a skill from AI Agent Skills", "", "web", "", "", "", "listed", ""]
+    s.type("slides")
+    s.keys("tab tab")
+    s.type("files")
+    s.keys("tab")
+    s.type("Because every talk needs some.")
+    s.effects = []
+    s.keys("ctrl+s")
+    assert s.commands() == ["add slides --area web --branch files --why Because every talk needs some."]
+    s.answer_job(.Worked)
+    s.hear(.LibraryRead(library_with(["pdf", "colors", "slides"], [])?))
+    assert s.on() == "slides" && s.said() == "Added slides"
+}
+
+test "a skill from a repository: the line, the list, and the form, with a way back to each" {
+    let s = list_of([])?
+    s.keys(": 1")
+    assert s.asked() == ["Add a skill from GitHub", ""]
+    s.keys("enter")
+    assert s.dialogs.open.len() == 2
+    s.type("ada/more")
+    s.effects = []
+    s.keys("enter")
+    assert s.commands() == ["install ada/more --list --limit 500"] && s.dialogs.open.is_empty()
+    s.answer_job(.Failed { reason: "fatal: could not read Username for 'https://github.com': terminal prompts disabled" })
+    assert s.asked()[0] == "That did not work" && s.dialogs.open[s.dialogs.open.len() - 1].note == "Its repository does not exist, or it is private."
+    s.keys("escape")
+    assert s.asked() == ["Add a skill from GitHub", "ada/more"]
+    s.keys("enter")
+    s.answer_job(.Found { skills: [FoundSkill { name: "ink", description: "Pens." }, FoundSkill { name: "wax", description: "Seals." }] })
+    assert s.asked() == ["Skills in ada/more", "ink", "wax"]
+    s.keys("2")
+    assert s.asked()[0] == "Add wax"
+    s.keys("escape")
+    assert s.asked()[0] == "Skills in ada/more" && s.menu_on().at == 1
+    s.keys("enter tab")
+    s.type("news")
+    s.keys("tab")
+    s.type("Letters should look like letters.")
+    s.effects = []
+    s.keys("ctrl+s")
+    assert s.commands() == ["catalog ada/more --skill wax --area web --branch news --why Letters should look like letters."]
+}
+
+test "a repository that was typed is not lost without a question" {
+    let s = list_of([])?
+    s.keys(": 1")
+    s.type("ada")
+    s.keys("escape")
+    assert s.asked()[0] == "Leave without saving?"
+    s.keys("enter")
+    assert s.asked() == ["Add a skill from GitHub", "ada"]
+    s.keys("ctrl+u escape")
+    assert s.asked()[0] == "Library"
+}
+
+test "a paste goes into the field with the keys" {
+    let s = list_of([])?
+    s.keys("c tab ctrl+u")
+    s.take(.Paste { text: "two\nlines" })
+    assert s.answer_to(.Group) == "two lines"
+    s.keys("tab tab tab tab tab tab")
+    s.take(.Paste { text: "ignored" })
+    assert s.answer_to(.Trust) == "verified"
+}
+
+test "a click in a text puts the cursor there, also when another part had the keys" {
+    let s = list_of([])?
+    s.keys("c")
+    assert s.click(.FormText { part: 1 })
+    assert s.field().0 == .Group
+    s.keys("x")
+    let at_first = s.answer_to(.Group)
+    assert at_first.starts_with("x") && at_first.len() > 1
+    s.keys("tab")
+    assert s.click(.FormText { part: 1 })
+    s.keys("y")
+    assert s.answer_to(.Group) == "y$at_first"
+}
+
+test "the parts of a form can be clicked" {
+    let s = list_of([])?
+    s.keys("c")
+    assert s.click(.FormPart { at: 0 })
+    assert s.click(.FormOption { part: 0, option: 1 })
+    assert s.answer_to(.Shelf) == "docs"
+    let _ = s.click(.FormPart { at: 0 })
+    let _ = s.click(.FormPart { at: 0 })
+    assert s.form_on() is .Some(form) && form.fields[0].answer is .Select { list: .None, .. }
+    assert s.click(.DialogHint { key: .Next })
+    assert s.field().0 == .Group
+    s.effects = []
+    assert s.click(.DialogHint { key: .Save })
+    assert s.commands() == ["curate frontend-design --area docs"]
+}

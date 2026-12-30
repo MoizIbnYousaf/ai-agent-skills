@@ -1,0 +1,52 @@
+/// Uses a program in a terminal that nobody sees, on every system. On Windows that is a console of its own.
+///
+///     typist STEP... -- PROGRAM ARGUMENT...
+///
+/// `see TEXT` waits until the screen shows TEXT, `type TEXT` types it. After the last step the program has to end by
+/// itself, and this one ends with the same exit code. When something does not happen it prints the screen and says 99.
+namespace typist
+
+const ROWS: u64 = 30
+const COLUMNS: u64 = 100
+const PATIENCE: std.time.Duration = std.time.seconds(20)
+
+pub fn main() -> u8 fails { std.sys.IoError } {
+    provide { std.sys.Host, std.os.Libc, pty.PtySys } {
+        let steps = std.os.args()
+        let i: u64 = 0
+        while i < steps.len() && steps[i] != "--" { i += 1 }
+        if i + 1 >= steps.len() { std.sys.Stdio.eprintln("typist STEP... -- PROGRAM ARGUMENT..."); return 99 }
+        let program = pty.Pty.spawn(steps[i + 1], steps[i + 2..], pty.SpawnOptions.new(pty.WinSize.new(ROWS.to_u16(), COLUMNS.to_u16())))?
+        let screen = vt.Terminal.new(ROWS, COLUMNS)
+        let failed: Option<str> = .None
+        for step in steps[..i] {
+            if step.starts_with("type ") {
+                program.write_all(std.bytes.of_str(step[5..])) ?? ()
+            } else if !watch(mut program, mut screen, .Some(step[4..].clone())) {
+                failed = .Some(step.clone())
+                break
+            }
+        }
+        if failed.is_none() && !watch(mut program, mut screen, .None) { failed = .Some("the end") }
+        let end = pty.Pty.close(move program)
+        if failed is .Some(step) { std.sys.Stdio.eprintln("Waited for: $step\n${shown(screen)}"); return 99 }
+        (end.code() ?? 99).to_u8()
+    }
+}
+
+/// What the screen shows.
+priv fn shown(screen: vt.Terminal) -> str { std.text.join([screen.row_text(row) for row in 0..ROWS], "\n") }
+
+/// Shows what `program` writes until the screen says `wanted`, or until it ends when nothing is. False when that does not
+/// come.
+priv fn watch(mut program: pty.Pty, mut screen: vt.Terminal, wanted: Option<str>) -> bool needs { pty.PtySys, std.os.Libc, std.sys.Clock } {
+    let end = std.sys.Clock.now() + PATIENCE.ns.to_u64()
+    while std.sys.Clock.now() < end {
+        let new = std.bytes.Bytes.new()
+        if (try program.read_within(mut new, std.time.millis(50))) is .Err(e) && e.kind != .TimedOut { return false }
+        screen.feed(new.view_of())
+        if wanted is .Some(text) && shown(screen).contains(text) { return true }
+        if program.is_eof() { return wanted.is_none() }
+    }
+    false
+}

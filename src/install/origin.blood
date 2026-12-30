@@ -1,0 +1,92 @@
+/// From an installed copy back to the files that it came from.
+namespace skills.install
+
+/// The libraries that installed skills can come from.
+pub struct Libraries {
+    /// The one that comes with this program.
+    pub bundled: skills.catalog.Catalog
+    /// The one around the current folder, which can be the same.
+    pub active: skills.catalog.Library
+}
+
+pub fn Libraries.load(active: skills.catalog.Library) -> Libraries needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { skills.core.Problem } {
+    Libraries { bundled: skills.catalog.Catalog.load(skills.catalog.Library.ours()?)?, active: active.clone() }
+}
+
+/// The library of somebody's own that a copy came from. It may have moved to another folder since.
+priv fn Libraries.own(l: Libraries, root: str, slug: str) -> skills.catalog.Library needs { std.sys.Fs } fails { skills.core.Problem } {
+    if skills.catalog.Library.own(root) is .Some(found) { return found }
+    if l.active.is_own() && (slug.is_empty() || slug_of(l.active) == slug) { return l.active.clone() }
+    fail skills.core.problem("The workspace library for this installed skill is unavailable. Run this from inside the workspace, or install the skill again.")
+}
+
+/// `catalog`, `github:acme/skills`, `git:URL#branch` or `local:/a/folder`.
+pub fn Origin.label(o: Origin) -> str needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem } {
+    match o {
+        .Bundled => "catalog"
+        .Own { .. } => "catalog"
+        .Author { source } => {
+            let branch = if source.place is .Git { .. } && source.ref is .Some(ref) { "#$ref" } else { "" }
+            "${source.place.name()}:${source.label()?}$branch"
+        }
+    }
+}
+
+/// Where the copy came from, for messages.
+pub fn InstalledCopy.origin_label(c: InstalledCopy) -> str needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem } {
+    match c.record { .Some(record) => record.origin()?.label()?, .None => "nowhere" }
+}
+
+/// The skill that this one is a part of now, when its author or the library moved it.
+pub fn InstalledCopy.moved_to(c: InstalledCopy, l: Libraries) -> Option<str> fails { skills.core.Problem } {
+    let .Some(record) = c.record else { return .None }
+    match record.origin()? {
+        .Bundled => l.bundled.moved_to(c.name)
+        .Own { .. } => .None
+        .Author { source } => if source.on_github() is .Some(repository) { l.bundled.moved_from(std.path.join(repository, source.folder)) } else { .None }
+    }
+}
+
+/// The files that the copy came from, as they are now, and the record that they get. Only for a copy that is ours.
+pub fn InstalledCopy.supply(c: InstalledCopy, l: Libraries) -> Supply
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
+{
+    let .Some(record) = c.record else { fail skills.core.problem("not installed by ai-agent-skills") }
+    match record.origin()? {
+        .Bundled => supply_of_library(l.bundled, c.name, "bundled")?
+        .Own { root, slug } => supply_of_library(skills.catalog.Catalog.load(l.own(root, slug)?)?, c.name, "workspace")?
+        .Author { source } => if source.place is .Folder { path } { supply_of_folder(c.name, path)? } else { supply_of_author(c.name, source)? }
+    }
+}
+
+/// A skill that the library kept once can be with its author now, so the entry decides.
+priv fn supply_of_library(catalog: skills.catalog.Catalog, name: str, kind: str) -> Supply
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
+{
+    let from = Supplier { catalog: catalog.clone() }
+    let .Ok(skill) = try from.skill(name) else { fail skills.core.problem("Skill \"$name\" not found in $kind library.") }
+    let item = from.item(skill)?
+    if item.files is .Nowhere { .. } { fail skills.core.problem("Skill \"$name\" not found in $kind library.") }
+    item.supply([])?
+}
+
+priv fn supply_of_folder(name: str, path: str) -> Supply needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    let whole = skills.core.absolute(path)?
+    if skills.core.kind_at(whole).is_none() { fail skills.core.problem("Source path no longer exists: $whole") }
+    if !skills.core.is_file("$whole/SKILL.md") { fail skills.core.problem("Source is no longer a valid skill (missing SKILL.md): $whole") }
+    Supply { name: name.clone(), path: whole.clone(), record: Record.of_source(skills.source.Source { place: .Folder { path: whole.clone() } }, "", whole, name)? }
+}
+
+/// Finds the skill by its name, then by the folder it was in, and else takes the only one there is.
+priv fn supply_of_author(name: str, source: skills.source.Source) -> Supply
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
+{
+    let opened = skills.source.open_again(source)?
+    for wanted in [name.clone(), source.folder.clone()] {
+        if wanted.is_empty() { continue }
+        let found: Vec<skills.source.FoundSkill> = opened.choose([wanted.clone()]) ?? []
+        if found.len() == 1 { return supply_from(opened, found[0], name, "")? }
+    }
+    if opened.skills.len() != 1 { fail skills.core.problem("Skill \"$name\" not found in source ${source.label()?}") }
+    supply_from(opened, opened.skills[0], name, "")?
+}

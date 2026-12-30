@@ -1,0 +1,55 @@
+/// A book of the shelf that is out, with its name written down its book.
+namespace skills.browser
+
+pub struct TitledBook {
+    pub skill: Skill
+    pub style: terminal.Style
+    /// The chosen one has no gap to the next.
+    pub is_wide: bool
+    /// The eighths of a row that it is higher than its full rows.
+    pub edge: i64 = 0
+    /// The start of the name that stands above already.
+    pub word: str = ""
+    pub signs: Vec<Sign> = []
+}
+
+const STAR: str = "★"
+/// Stands for the letters that have no room.
+const CUT: str = "⋮"
+
+pub fn Canvas.titled_book(mut c: Canvas, r: Rect, s: State, book: TitledBook) {
+    let cloth = c.theme.cloth_of(book.style)
+    c.fill(if book.is_wide { r } else { Rect { w: r.w - 1, ..r } }, book.style)
+    if !book.is_wide { for y in 0..r.h { let _ = c.text(r.row(y).after(r.w - 1), "▌", cloth) } }
+    if book.edge > 0 {
+        let above = Rect { y: r.y - 1, h: 1, ..r }
+        let _ = c.text(above, if book.is_wide { rising(book.edge).repeat(r.w.to_u64()) } else { half_high(r.w) }, cloth)
+    }
+    if r.w < TITLED { return }
+    let top: i64 = if book.skill.is_featured { 1 } else { 0 }
+    if top > 0 { c.seal(r.row(0), STAR, c.theme.seal(c.theme.paper()), book.is_wide) }
+    for i in 0..book.signs.len() {
+        c.seal(r.row(r.h - 1 - i.to_i64()), s.sign_glyph(book.signs[i]), c.theme.seal(c.theme.sign(book.signs[i])), book.is_wide)
+    }
+    c.name_down(Rect { h: r.h - top - book.signs.len().to_i64(), ..r.below(top) }.after(1), book.skill.name[book.word.len()..], book.style)
+}
+
+/// The top of a book that is half a row higher.
+priv fn half_high(columns: i64) -> str { "${"▄".repeat((columns - 1).to_u64())}▖" }
+
+priv fn Canvas.name_down(mut c: Canvas, r: Rect, name: str, style: terminal.Style) {
+    let at: u64 = 0
+    for y in 0..r.h {
+        if at >= name.len() { return }
+        let end = std.text.next_grapheme(name, at)
+        let is_cut = y == r.h - 1 && end < name.len()
+        let _ = c.text(r.row(y), if is_cut { CUT } else { name[at..end] }, style)
+        at = end
+    }
+}
+
+/// A sign on a piece of its own color.
+priv fn Canvas.seal(mut c: Canvas, r: Rect, glyph: str, style: terminal.Style, is_wide: bool) {
+    let _ = c.text(r, if is_wide { " $glyph " } else { " $glyph" }, style)
+    if !is_wide { let _ = c.text(r.after(2), "▌", c.theme.cloth_of(style)) }
+}

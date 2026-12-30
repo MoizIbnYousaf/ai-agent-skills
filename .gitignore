@@ -1,50 +1,34 @@
-# Dependencies
-node_modules/
-
 # Build outputs
-dist/
-build/
+/out
+/.blood/
+bin/*/
+/test/stand-in/bin/
+/test/fixtures/bin/*.exe
 
-# OS files
+# npm
+node_modules/
+ai-agent-skills-*.tgz
+
+# macOS, Windows, editors, logs
 .DS_Store
 Thumbs.db
-
-# IDE
 .vscode/
 .idea/
-.cursor/
 *.swp
-*.swo
-
-# Logs
 *.log
-npm-debug.log*
-
-# Test coverage
-coverage/
 
 # Temporary files
 tmp/
-temp/
 
-# Internal working papers
+# Working papers
 docs/*
 !docs/workflows/
 !docs/images/
 docs/workflows/*
 !docs/workflows/*.md
-!docs/releases/
-docs/releases/*
-!docs/releases/*.md
 
-# Local install artifacts
-.skills/
-
-# Local workspace and desktop state
+# Skills installed while working on this repository
 .agents/
 .codex/
-test-lib/
-ws-test/
-tmp-test-review-lib/
-ai-agent-skills-*.tgz
-ai-agent-skills-workflow.html
+.cursor/
+.skills/

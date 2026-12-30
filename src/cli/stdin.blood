@@ -1,0 +1,56 @@
+/// The JSON object that `--json` reads. Each key says what an option or the word after the command says.
+namespace skills.cli
+
+/// Every key that the command knows, all spellings of a thing side by side.
+pub fn Command.keys(c: Command) -> Vec<str> {
+    let info = c.info()
+    let out: Vec<str> = []
+    if info.operand is .Some(operand) { add_keys(mut out, operand.keys) }
+    for flag in info.flags { add_keys(mut out, flag.keys()) }
+    add_keys(mut out, info.keys)
+    out
+}
+
+priv fn add_keys(mut out: Vec<str>, more: Vec<str>) { for key in more { if !out.contains(key) { out.push(key.clone()) } } }
+
+/// The keys that stand for the option. The name that it has in the description for programs is always one of them.
+pub fn Flag.keys(f: Flag) -> Vec<str> {
+    let out = f.info().keys.clone()
+    if !out.is_empty() && !out.contains(f.key()) { out.push(f.key()) }
+    out
+}
+
+/// Takes over what the payload says and the command line does not.
+pub fn Arguments.add_payload(mut a: Arguments, move p: skills.core.Payload) fails { skills.core.Problem } {
+    let info = a.meant().info()
+    // `name` names a skill of the source, or the source itself when nothing else does.
+    let used: Vec<str> = []
+    if info.operand is .Some(operand) && a.words.is_empty() {
+        for key in operand.keys {
+            if a.words.is_empty() && p.text([key.clone()])? is .Some(word) { a.words.push(word); used.push(key.clone()) }
+        }
+    }
+    for flag in info.flags {
+        let keys = [k.clone() for k in flag.keys() if !used.contains(k)]
+        if keys.is_empty() || a.is_said(flag) { continue }
+        match flag.info().takes {
+            .Nothing => match p.flag(keys)? {
+                .Some(is_on) => if is_on { a.given.push(Given { flag, value: "" }) } else if flag == .Feature { a.given.push(Given { flag: .Unfeature, value: "" }) }
+                .None => ()
+            }
+            .Commas { .. } => if p.texts(keys)? is .Some(items) { a.given.push(Given { flag, value: std.text.join(items, ",") }) }
+            .Names { .. } => if p.texts(keys)? is .Some(items) { a.given.push(Given { flag, value: std.text.join(items, ",") }) }
+            .Text { .. } => if p.text(keys)? is .Some(value) { a.given.push(Given { flag, value }) }
+            .Number { .. } => if p.text(keys)? is .Some(value) { a.given.push(Given { flag, value }) }
+            .Choice { .. } => if p.text(keys)? is .Some(value) { a.given.push(Given { flag, value }) }
+        }
+    }
+    a.payload = .Some(p)
+}
+
+/// Whether the command line already decided what the option is about.
+priv fn Arguments.is_said(a: Arguments, flag: Flag) -> bool {
+    if flag == .Trust { return a.trust().is_some() }
+    if flag == .Feature { return a.featured().is_some() }
+    a.has(flag)
+}

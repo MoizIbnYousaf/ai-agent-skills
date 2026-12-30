@@ -1,0 +1,40 @@
+namespace skills.catalog
+
+test "a name in words" {
+    assert title_of("pdf-tools") == "PDF Tools" && title_of("openai-api") == "OpenAI Api" && title_of("a--b-") == "A B"
+    assert title_of("élan") == "Élan" && title_of("") == ""
+    assert branch_title("qa-and-ci") == "QA And CI" && branch_title(" ") == "Misc"
+    assert author_of("cursor/plugins") == "Lauren Tan" && author_of("acme/skills") == "acme" && author_of("") == ""
+}
+
+test "a shelf has the title that the catalog gives it" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert c.shelf_title("frontend") == "Front of House" && c.shelf_title("attic-rooms") == "Attic Rooms" && c.shelf_title("") == "Other"
+    }
+}
+
+test "the words of the types are the ones in the file" {
+    for c in Category.all() { assert Category.named(c.name()) == .Some(c) }
+    for o in Origin.all() { assert Origin.named(o.name()) == .Some(o) }
+    for t in Trust.all() { assert Trust.named(t.name()) == .Some(t) }
+    for s in SyncMode.all() { assert SyncMode.named(s.name()) == .Some(s) }
+    for t in Tier.all() { assert Tier.named(t.name()) == .Some(t) }
+    assert Category.named("Development").is_none() && Trust.named("").is_none()
+    assert Tier.House.distribution() == "bundled" && Tier.Upstream.distribution() == "live"
+}
+
+test "a command can be pasted into a shell" {
+    assert install_command("pdf") == "npx ai-agent-skills install pdf"
+    assert quoted("it's here") == "'it'\\''s here'" && quoted("a/b@c=1:2.3_4-") == "a/b@c=1:2.3_4-" && quoted("") == "''" && quoted("$$(rm)") == "'$$(rm)'"
+    assert quoted("x\x1b[201~\nls") == "'x\nls'" && quoted("\x1b[2J") == "''"
+    let s = Skill { name: "x", tier: .Upstream, source: "a/b", source_url: "https://github.com/a/b", install_source: "a/b/x" }
+    assert author_command(s) == .Some("npx ai-agent-skills install a/b/x")
+    assert author_command(Skill { source: OWN_REPOSITORY, ..s.clone() }).is_none() && author_command(Skill { source_url: "", ..s.clone() }).is_none()
+    assert author_command(Skill { tier: .House, ..s.clone() }).is_none() && author_command(Skill { source: "https://example.com/a", ..s.clone() }).is_none()
+}
+
+test "a shelf or a collection without a title is named after its id" {
+    let c = Catalog.read(Library.bundled("/library"), "{\"workAreas\":[{\"id\":\"web-ui\"}],\"collections\":[{\"id\":\"qa-pack\",\"title\":\" \"}]}")?
+    assert c.shelves[0].title == "Web UI" && c.shelf_title("web-ui") == "Web UI" && c.collections[0].title == "QA Pack"
+}

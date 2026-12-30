@@ -1,0 +1,89 @@
+/// Other programs that this one waits for, or leaves alone.
+namespace skills.core
+
+/// Inside a git hook these speak of the user's own repository: git would write there, or refuse to clone another one.
+const REPOSITORY_VARIABLES: [str; 12] = [
+    "GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_QUARANTINE_PATH", "GIT_PREFIX",
+    "GIT_SHALLOW_FILE", "GIT_NAMESPACE", "GIT_REPLACE_REF_BASE", "GIT_ATTR_SOURCE",
+]
+
+/// `env` without the user's own repository. Git never asks for a password in the middle of a command, and speaks English,
+/// as we read what it says.
+priv fn clean_env(env: Vec<(str, str)>) -> Vec<str> {
+    let out: Vec<str> = []
+    for (name, value) in env {
+        if !is_one_of(name, REPOSITORY_VARIABLES[..]) && !is_one_of(name, ["GIT_TERMINAL_PROMPT", "LC_ALL"]) { out.push("$name=$value") }
+    }
+    out.push("GIT_TERMINAL_PROMPT=0")
+    out.push("LC_ALL=C")
+    out
+}
+
+/// Why a program did not do its work.
+@derive(Eq, Show)
+pub enum Trouble { Missing, TimedOut, Interrupted, Failed { said: str } }
+
+const GRACE: std.time.Duration = std.time.seconds(1)
+
+/// Runs `program`, found in PATH, and returns what it wrote. After `limit`, and when somebody asks this program to end,
+/// it is asked to end, which lets git stop its own helpers, and killed when it does not listen.
+///
+/// It stays in this program's group, so that ssh can ask for a password on the terminal and Ctrl-C reaches both.
+pub fn run(program: str, args: Vec<str>, limit: std.time.Duration) -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, Interrupt } fails { Trouble }
+{
+    let .Some(path) = std.sys.which_for(std.path.host_flavor(), program, .BinaryOnly) else { fail .Missing }
+    let end = std.sys.Clock.now() + limit.ns.to_u64()
+    let job = try { Job.start(path, args, .Some(clean_env(std.sys.Env.vars())), false)? } catch {
+        std.sys.IoError { kind, .. } => fail .Failed { said: kind.message() }
+    }
+    while !job.wait(std.time.millis(50)) {
+        if Interrupt.signal().is_some() { Job.stop(move job, GRACE); fail .Interrupted }
+        if std.sys.Clock.now() > end { Job.stop(move job, GRACE); fail .TimedOut }
+    }
+    let ended = Job.finish(move job)
+    // Ctrl-C reaches both, and the other program may be the first to end.
+    if !ended.ok && Interrupt.signal().is_some() { fail .Interrupted }
+    if !ended.ok { fail .Failed { said: ended.said() } }
+    ended.out
+}
+
+/// Why a program failed, in its own words when it has any.
+priv fn Ended.said(e: Ended) -> str {
+    let words = e.err.trim()
+    if !words.is_empty() { return words }
+    if e.code is .Some(code) { "It ended with $code and gave no reason." } else { "It was killed." }
+}
+
+/// The command that opens `url` in the browser of this system, or `.None` when it is not a web address.
+priv fn opener(os: std.os.Os, url: str) -> Option<std.sys.Command> {
+    if !url.starts_with("https://") && !url.starts_with("http://") { return .None }
+    let program = if os == .MacOs { "open" } else if os == .Windows { "explorer" } else { "xdg-open" }
+    .Some(std.sys.Command { args: [url.clone()], ..std.sys.command(program) })
+}
+
+/// Opens `url` and does not wait for the browser. False when it is not a web address or nothing could be started.
+pub fn open_url(url: str) -> bool needs { std.sys.Process } {
+    match opener(std.os.target(), url) { .Some(command) => leave(command), .None => false }
+}
+
+/// Starts `command` on its own: it stays when this program ends, and shows nothing here.
+priv fn leave(command: std.sys.Command) -> bool needs { std.sys.Process } {
+    let alone = std.sys.SpawnOptions { stdin: .Null, stdout: .Null, stderr: .Null, own_group: true, reset_sigpipe: true, detached: true }
+    let child = try { std.sys.spawn_io(command, alone)? } catch { std.sys.IoError { .. } => return false }
+    match std.sys.IoChild.detach(move child) {
+        .Ok(_) => true
+        .Err(std.sys.IoDetachError { child: left, .. }) => { std.sys.IoChild.abort(move left); false }
+    }
+}
+
+/// Gives `text` to the standard input of `command` and waits for its end, as in `give(std.sys.command("pbcopy"), text)`.
+pub fn give(command: std.sys.Command, text: str) -> bool needs { std.sys.Process } {
+    try {
+        let child = std.sys.spawn_stdin(command)?
+        let is_sent = try { child.write_all(text)?; true } catch { std.sys.IoError { .. } => false }
+        let end = std.sys.PipeChild.close_exit(move child)?
+        is_sent && end == .Code { code: 0 }
+    } catch { std.sys.IoError { .. } => false }
+}

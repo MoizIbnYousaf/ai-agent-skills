@@ -1,0 +1,14 @@
+#!/bin/sh
+# Stands in for this program when the browser runs one of its commands: writes down how it was
+# called, answers with the file `says-COMMAND` of the sandbox, and fails when there is a file
+# `fails-COMMAND`, with its words on standard error. With the file `keep-back` it waits, and with
+# `interrupts` too it sends ctrl+c to the browser when it is told to stop.
+answer() { [ -f "$SANDBOX/says-$1" ] && cat "$SANDBOX/says-$1"; }
+echo "$*" >>"$SANDBOX/own.log"
+trap '[ -f "$SANDBOX/interrupts" ] && kill -INT $PPID; sleep 0.05; echo stopped >>"$SANDBOX/own.log"; answer "$1"; exit 143' TERM
+echo "$TMPDIR" >"$SANDBOX/own-downloads"
+echo half >"$TMPDIR/half-a-download"
+while [ -f "$SANDBOX/keep-back" ]; do sleep 0.01; done
+answer "$1"
+if [ -f "$SANDBOX/fails-$1" ]; then cat "$SANDBOX/fails-$1" >&2; exit 1; fi
+exit 0

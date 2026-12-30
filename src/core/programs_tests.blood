@@ -1,0 +1,105 @@
+namespace skills.core
+
+priv fn sh(script: str) -> Job needs { std.sys.Process } fails { std.sys.IoError } { Job.start("sh", ["-c", script.clone()], .None, true)? }
+
+priv fn wait_for(mut j: Job) needs { std.sys.Process } { while !j.wait(std.time.millis(20)) {} }
+
+/// Real programs need real time.
+priv fn wait_for_file(path: str) needs { std.sys.Fs, std.sys.Clock } { while !is_file(path) { pause(5) } }
+priv fn pause(ms: i64) needs { std.sys.Clock } { std.sys.Clock.sleep(std.time.millis(ms)) }
+
+test "git gets the environment without the user's repository" {
+    let env = clean_env([("PATH", "/bin"), ("GIT_DIR", "/mine"), ("GIT_INDEX_FILE", "x"), ("GIT_QUARANTINE_PATH", "/mine/objects"), ("GIT_SSH", "ssh"), ("GIT_TERMINAL_PROMPT", "1"), ("LC_ALL", "de_DE.UTF-8")])
+    assert std.text.join(env, " ") == "PATH=/bin GIT_SSH=ssh GIT_TERMINAL_PROMPT=0 LC_ALL=C"
+}
+
+test "a program runs, says why it failed, and is killed when it takes too long" {
+    provide { std.sys.Host, Interrupt.Never } {
+        let long = std.time.seconds(20)
+        assert run("sh", ["-c", "echo yes"], long)? == "yes\n"
+        assert (try run("sh", ["-c", "echo no >&2; exit 3"], long)) is .Err(.Failed { said }) && said == "no"
+        assert (try run("sh", ["-c", "exit 3"], long)) is .Err(.Failed { said }) && said == "It ended with 3 and gave no reason."
+        // There is no such end on Windows.
+        assert std.os.target() == .Windows || ((try run("sh", ["-c", "kill -9 $$$$"], long)) is .Err(.Failed { said }) && said == "It was killed.")
+        assert (try run("no-such-program", [], long)) is .Err(.Missing)
+        assert (try run("sh", ["-c", "exec sleep 9"], std.time.millis(100))) is .Err(.TimedOut)
+    }
+}
+
+test "a program that is waited for ends when somebody asks this one to" {
+    provide { std.sys.Host } {
+        provide { std.sys.Signals.Test, Interrupt.Watched } {
+            std.sys.Signals.Test.inject(.Term)
+            assert (try run("sh", ["-c", "exec sleep 9"], std.time.seconds(20))) is .Err(.Interrupted)
+            assert (try run("sh", ["-c", "exit 1"], std.time.seconds(20))) is .Err(.Interrupted)
+        }
+    }
+}
+
+test "only web addresses are opened, each system its own way" {
+    assert opener(.MacOs, "file:///etc/passwd").is_none() && opener(.MacOs, "javascript:alert(1)").is_none()
+    let .Some(mac) = opener(.MacOs, "https://a.b/?q=1&x=$$(id)") else { assert false }
+    assert mac.program == "open" && mac.args == ["https://a.b/?q=1&x=$$(id)"]
+    let .Some(linux) = opener(.Linux, "http://a.b") else { assert false }
+    assert linux.program == "xdg-open"
+}
+
+test "a job's output is all there, and it can be asked without waiting" {
+    provide { std.sys.Host } {
+        let j = sh("echo one; echo two >&2; sleep 0.05; head -c 300000 /dev/zero | tr '\\0' x; exit 3")?
+        assert !j.poll()
+        wait_for(mut j)
+        let e = Job.finish(move j)
+        assert !e.ok && e.code == .Some(3) && e.err == "two\n"
+        assert e.out.starts_with("one\nxxx") && e.out.len() == 300_004
+    }
+}
+
+test "a job that writes without end is stopped, and nothing of it is kept" {
+    provide { std.sys.Host } {
+        for script in ["exec yes", "exec yes >&2"] {
+            let j = sh(script)?
+            while !j.wait(std.time.millis(50)) {}
+            let e = Job.finish(move j)
+            assert !e.ok && e.code.is_none() && e.out.is_empty() && e.err == "It wrote more than 64 MB, so it was stopped."
+        }
+    }
+}
+
+test "a job is asked to end first, and killed with what it started when it does not listen" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("job-")?
+        defer remove_tree(t)
+        if std.os.target() != .Windows {
+            let polite = sh("trap 'touch $t/tidied; exit 0' TERM; touch $t/ready; while :; do sleep 0.01; done")?
+            wait_for_file("$t/ready")
+            Job.stop(move polite, std.time.seconds(5))
+            assert is_file("$t/tidied")
+        }
+        let deaf = sh("trap '' TERM; touch $t/deaf; (sleep 0.3; touch $t/late) & while :; do sleep 0.01; done")?
+        wait_for_file("$t/deaf")
+        Job.stop(move deaf, std.time.millis(50))
+        pause(400)
+        assert !is_file("$t/late")
+    }
+}
+
+test "a program that is left alone does its work without us, and one is given what it reads" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("leave-")?
+        defer remove_tree(t)
+        assert leave(std.sys.Command { args: ["-c", "sleep 0.05; touch '$t/left'"], ..std.sys.command("sh") })
+        assert !is_file("$t/left")
+        assert give(std.sys.Command { args: ["-c", "cat > '$t/given'"], ..std.sys.command("sh") }, "héllo\n")
+        assert read_text("$t/given")? == "héllo\n"
+        wait_for_file("$t/left")
+        assert !leave(std.sys.command("no-such-program")) && !give(std.sys.command("no-such-program"), "x")
+        // One that does not read to the end is no reason for this program to die.
+        assert !give(std.sys.Command { args: ["-c", "exit 0"], ..std.sys.command("sh") }, "x".repeat(1_000_000))
+    }
+}
+
+test "a moment has three digits of a second" {
+    assert iso(std.time.Timestamp { ns: 1_772_000_000_007_000_000 }) == "2026-02-25T06:13:20.007Z"
+    assert iso(std.time.Timestamp { ns: 1_772_000_000_000_000_000 }) == "2026-02-25T06:13:20.000Z"
+}

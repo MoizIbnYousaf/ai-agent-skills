@@ -1,0 +1,91 @@
+namespace skills.browser
+
+/// The rows of the list that are chosen.
+priv fn State.chosen_rows(s: State) -> Vec<u64> {
+    let names = s.picks.skills.clone()
+    [at for at in 0..s.found.hits.len() if names.contains(s.library.skills[s.found.hits[at].at].name)]
+}
+
+test "shift with the arrows chooses a range, and going back lets go of it again" {
+    let s = list_of([])?
+    s.keys("shift+down shift+down shift+down")
+    assert s.chosen_rows() == [0, 1, 2, 3] && s.list.at == 3
+    s.keys("shift+up")
+    assert s.chosen_rows() == [0, 1, 2]
+    s.keys("down down space")
+    assert s.chosen_rows() == [0, 1, 2, 4]
+    s.keys("shift+down")
+    assert s.chosen_rows() == [0, 1, 2, 4, 5]
+    s.keys("up shift+up")
+    assert s.chosen_rows() == [0, 1, 2, 3, 4]
+}
+
+test "at the ends of the list a range stays as it is" {
+    let s = list_of([])?
+    s.keys("shift+up")
+    assert s.picks.skills.is_empty()
+    s.keys("end shift+down")
+    assert s.picks.skills.is_empty()
+}
+
+test "a chooses everything in the list, or nothing of it" {
+    let s = list_of([])?
+    s.keys("space")
+    let first = s.on()
+    s.keys("tab tab a")
+    assert s.picks.skills.len() == 5 && s.picks.skills[0] == first
+    s.keys("ctrl+a")
+    assert s.picks.skills == [first]
+    s.keys("escape")
+    assert s.picks.skills.is_empty() && s.mode == .List
+}
+
+test "on the bookcase ctrl+a chooses the books that are lit" {
+    let s = browser([])?
+    s.keys("down down down right ctrl+a")
+    assert s.picks.skills.len() == 2 && s.picks.skills.contains("pdf")
+    s.keys("ctrl+a")
+    assert s.picks.skills.is_empty()
+}
+
+test "what was chosen is installed one by one, in the order in which it was chosen" {
+    let s = list_of([])?
+    s.keys("j space k space")
+    let (second, first) = (s.picks.skills[0].clone(), s.picks.skills[1].clone())
+    s.keys("i")
+    assert s.asked() == ["Install 2 skills", "Every project", "This project only", "Another agent", "Cancel"]
+    assert s.dialogs.open[0].note == "$second and $first. Where should they go?"
+    s.effects = []
+    s.keys("1")
+    assert s.commands() == ["install $second --global"]
+    s.answer_job(.Worked)
+    assert s.commands() == ["install $first --global"]
+    s.answer_job(.Worked)
+    assert s.said() == "Installed 2 skills for every project" && s.picks.skills.is_empty()
+}
+
+test "what could not be installed stays chosen, and only that is tried again" {
+    let s = list_of([])?
+    s.keys("space j space j space i 2")
+    let names = s.picks.skills.clone()
+    s.effects = []
+    s.answer_job(.Worked)
+    s.answer_job(.Failed { reason: "fatal: Could not resolve host: github.com" })
+    s.answer_job(.Worked)
+    assert s.picks.skills == [names[1].clone()]
+    assert s.asked() == ["That did not work", "Try again", "Close"]
+    assert s.dialogs.open[0].note == "2 installed, 1 failed: ${names[1]}. Its source could not be reached. Check your internet connection."
+    s.effects = []
+    s.keys("enter")
+    assert s.commands() == ["install ${names[1]} --project"]
+    s.answer_job(.Failed { reason: "No." })
+    assert s.dialogs.open[0].note == "0 installed, 1 failed: ${names[1]}. No."
+}
+
+test "a skill that left the library is not chosen any more" {
+    let s = list_of([])?
+    s.keys("a")
+    s.hear(.LibraryRead(library_with(["pdf", "slides"], [])?))
+    s.picks.skills.sort()
+    assert s.picks.skills == ["pdf", "slides"]
+}

@@ -1,0 +1,73 @@
+/// Stands in for the real program where only the way to it is tested: the launcher, the build and the package.
+/// It prints what it was given and ends as STAND_IN says: `exit=N`, or `listen` to print the signals that arrive until
+/// SIGTERM comes, or `sleep` to do nothing about them.
+///
+/// Windows starts no scripts. There, copies of it in test/fixtures/bin start the scripts of their names with sh.
+namespace standin
+
+@derive(std.Json)
+struct Report {
+    args: Vec<str>
+    /// The `skills.json` of the package this program came in, empty when there is none.
+    library: str
+}
+
+/// Two folders up from the program itself, once every link is followed.
+priv fn library() -> str needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    let system = std.path.host_flavor()
+    let at = std.sys.Fs.resolve(std.sys.Process.self_path()?)?
+    for _ in 0..3 { at = std.path.parent_in(system, at) ?? "" }
+    let file = std.path.join_in(system, at, "skills.json")
+    if std.sys.Fs.exists(file)? { file } else { "" }
+}
+
+/// The script beside this program that has its name without `.exe`.
+priv fn script() -> Option<str> needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    let me = std.sys.Process.self_path()?
+    let .Ok(name) = try me.strip_suffix(".exe") else { return .None }
+    if std.sys.Fs.exists(name)? { .Some(name) } else { .None }
+}
+
+priv fn start(script: str, args: Vec<str>) -> u8 needs { std.sys.Process } fails { std.sys.IoError } {
+    let words: Vec<str> = [script.replace("\\", "/")]
+    for a in args { words.push(a.clone()) }
+    let command = std.sys.Command { args: words, stdout: .Inherit, stderr: .Inherit, ..std.sys.command("sh") }
+    if std.sys.Process.run_status(command)?.status is .Code { code } { code } else { 1 }
+}
+
+/// The exit code that `exit=N` asks for.
+priv fn code(wish: str) -> u8 {
+    if !wish.starts_with("exit=") { return 0 }
+    let n = std.num.parse_u64(wish[5..wish.len()]) ?? 1
+    if n > 255 { 255 } else { n.to_u8() }
+}
+
+priv fn listen() needs { std.sys.Signals, std.sys.Stdio } fails { std.sys.IoError } {
+    let watcher = std.sys.Signals.open([.Int, .Hup, .Term])?
+    defer { let _ = try watcher.close() }
+    std.sys.Stdio.write_out("ready\n")?
+    loop {
+        let .Some(signal) = std.sys.Signals.wait(watcher, .None)? else { continue }
+        std.sys.Stdio.write_out("${signal.number()}\n")?
+        if signal is .Term { break }
+    }
+}
+
+pub fn main() -> u8 fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if script()? is .Some(file) { return start(file, args)? }
+        let wish = std.sys.Env.var("STAND_IN") ?? ""
+        if args.len() > 0 && args[0] == "--version" {
+            std.sys.Stdio.write_out("stand-in\n")?
+        } else if wish == "listen" {
+            listen()?
+        } else if wish == "sleep" {
+            std.sys.Stdio.write_out("ready\n")?
+            std.sys.Clock.sleep(std.time.seconds(30))
+        } else {
+            std.sys.Stdio.write_out("${std.json.encode(Report { args, library: library()? })}\n")?
+        }
+        code(wish)
+    }
+}

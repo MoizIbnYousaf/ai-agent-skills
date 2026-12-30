@@ -1,0 +1,61 @@
+/// The things that can be done with one key, one hint in the footer, or one row of a menu.
+namespace skills.browser
+
+@derive(Copy, Eq, Show, std.Hash, std.Variants)
+pub enum Action {
+    Left, Right, Up, Down, PageUp, PageDown, First, Last
+    /// From the search box to the list under it.
+    ToList
+    /// Read a skill, open a set, or pull out a shelf.
+    Open
+    /// One step back, and at the end out of the browser.
+    Back
+    Quit
+    Search
+    /// The same search, without the shelf and the set that are on.
+    SearchAll
+    NextShelf, PreviousShelf
+    ShowSets
+    /// The shelf with what is installed, compared with its source.
+    ShowInstalled
+    Numbers
+    Help
+    /// Everything that can be done with the skill, and everything that can be done here.
+    Menu, More
+    /// Of the open skill.
+    Files, NextLink, PreviousLink, OpenLink, Reload, ToggleAbout
+    Narrower, Wider
+    /// Give the mouse to the terminal, which selects text with it.
+    SelectText
+    Pick, PickUp, PickDown, PickAll
+    /// The chosen skills, or the one that is on; always the one that is on; the set that is on.
+    Install, InstallOne, InstallSet
+    Update, UpdateAll, Uninstall, Undo, Retry, CancelJob
+    OpenSource, CopyCommand
+    /// The entry in the library, and the tools for all of it.
+    Edit, LibraryMenu
+}
+
+/// Whether it only looks around: it changes nothing on the computer, opens nothing and asks nothing. These are the
+/// ones that a program may do for a person.
+pub fn Action.looks(a: Action) -> bool {
+    match a {
+        .Left | .Right | .Up | .Down | .PageUp | .PageDown | .First | .Last | .ToList | .Open | .Back | .Search | .NextShelf
+        | .PreviousShelf | .Help => true
+        .Quit | .SearchAll | .ShowSets | .ShowInstalled | .Numbers | .Menu | .More | .Files | .NextLink | .PreviousLink
+        | .OpenLink | .Reload | .ToggleAbout | .Narrower | .Wider | .SelectText | .Pick | .PickUp | .PickDown | .PickAll
+        | .Install | .InstallOne | .InstallSet | .Update | .UpdateAll | .Uninstall | .Undo | .Retry | .CancelJob | .OpenSource
+        | .CopyCommand | .Edit | .LibraryMenu => false
+    }
+}
+
+/// Whether it only moves to a place nearby, where the pointer and the wheel do the same.
+pub fn Action.moves(a: Action) -> bool {
+    match a {
+        .Left | .Right | .Up | .Down | .PageUp | .PageDown | .ToList | .PickUp | .PickDown => true
+        .First | .Last | .Open | .Back | .Quit | .Search | .SearchAll | .NextShelf | .PreviousShelf | .ShowSets | .ShowInstalled | .Numbers
+        | .Help | .Menu | .More | .Files | .NextLink | .PreviousLink | .OpenLink | .Reload | .ToggleAbout | .Narrower | .Wider
+        | .SelectText | .Pick | .PickAll | .Install | .InstallOne | .InstallSet | .Update | .UpdateAll | .Uninstall | .Undo
+        | .Retry | .CancelJob | .OpenSource | .CopyCommand | .Edit | .LibraryMenu => false
+    }
+}

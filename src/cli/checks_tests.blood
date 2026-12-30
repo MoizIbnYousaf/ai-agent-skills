@@ -1,0 +1,21 @@
+namespace skills.cli
+
+priv fn refusal(argv: Vec<str>) -> str { try { Arguments.read(argv).check()?; "" } catch { p => p.message.clone() } }
+
+test "names, sources and texts are held to their rules" {
+    assert refusal(["info", "a%2fb"]) == "Invalid name: percent-encoded path or query segments are not allowed."
+    assert refusal(["a/b?x=1"]) == "Invalid source: embedded query parameters or fragments are not allowed."
+    assert refusal(["catalog", "a/b/../c"]) == "Invalid source: path traversal is not allowed."
+    assert refusal(["search", "front\x07end"]) == "Invalid query: control characters are not allowed."
+    assert refusal(["install", "pdf", "--skill", "ok,../x"]) == "Invalid skill[1]: path traversal is not allowed."
+    assert refusal(["install", "pdf", "--skill", "ok", "--skill", "../x"]) == "Invalid skill[1]: path traversal is not allowed."
+    assert refusal(["pdf", "--skill", "../x"]) == "Invalid skill[0]: path traversal is not allowed."
+    assert refusal(["list", "--area", "../x"]) == "Invalid workArea: path traversal is not allowed."
+    assert refusal(["curate", "x", "--notes", "Why? 100%2f"]) == ""
+}
+
+test "a choice is one of its words" {
+    assert refusal(["list", "--category", "bogus"]) == "Invalid category \"bogus\". Expected one of: development, document, creative, business, productivity"
+    assert refusal(["curate", "x", "--trust", "high"]) == "Invalid trust \"high\". Expected one of: listed, reviewed, verified"
+    assert refusal(["list", "--category", ""]) == "" && refusal(["list", "--category", "document"]) == ""
+}

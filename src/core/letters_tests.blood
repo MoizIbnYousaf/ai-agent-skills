@@ -1,0 +1,16 @@
+namespace skills.core
+
+test "sorting follows localeCompare" {
+    let names = ["b", "B", "a-b", "a b", "ab", "Zed", "éclair", "eclair", "edge", "10", "2", "_x", "a/b", "AvdLee/x", "andrewgleave/y"]
+    names.sort_by { a, b => collate(a, b) }
+    assert names == ["_x", "10", "2", "a b", "a-b", "a/b", "ab", "andrewgleave/y", "AvdLee/x", "b", "B", "eclair", "éclair", "edge", "Zed"]
+    assert collate("same", "same") == .Equal
+    assert collate("ab", "abc") == .Less
+}
+
+test "a name for a folder is made of what is typed" {
+    assert slug("C# Skills") == "c-skills" && slug(" --My_Own  Library! ") == "my-own-library"
+    assert slug("Équipe Été") == "equipe-ete" && slug("E\u{301}quipe") == "equipe" && slug("日本") == "" && slug("") == ""
+    // A skill keeps the name that agents know it by, in which a letter with an accent is a mark.
+    assert folder_name("My Skill") == "my-skill" && folder_name(" -- C++ & Rust!! ") == "c-rust" && folder_name("Équipe") == "quipe" && folder_name("日本語") == ""
+}

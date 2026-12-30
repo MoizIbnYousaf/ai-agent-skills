@@ -1,0 +1,96 @@
+/// Opening a source: its files are on this computer, and its skills are found.
+namespace skills.source
+
+pub struct Opened {
+    /// What was asked for, with its branch as the repository calls it.
+    pub source: Source
+    /// The whole repository, or the folder that was named.
+    pub root: str
+    /// The part of it that the source names. A library has its `skills.json` here.
+    pub path: str
+    pub skills: Vec<FoundSkill>
+}
+
+/// Opens `source`. `also` names folders of the same repository that are wanted later, so that they come with the same
+/// download.
+pub fn open(source: Source, also: Vec<str>) -> Opened
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here, skills.core.Interrupt, Downloads } fails { skills.core.Problem }
+{
+    let place = bring_here(source, also)?
+    if !has_folder(place) { fail skills.core.Problem { code: .Source, message: "Subpath \"${place.source.folder}\" not found in repository" } }
+    look_into(place)?
+}
+
+/// Opens a source from a record. When its folder is gone the whole repository is searched, as a skill may have moved.
+pub fn open_again(source: Source) -> Opened
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here, skills.core.Interrupt, Downloads } fails { skills.core.Problem }
+{
+    let place = bring_here(source, [])?
+    if has_folder(place) { look_into(place)? } else { look_into(bring_here(Source { folder: "", ..source.clone() }, [])?)? }
+}
+
+priv fn bring_here(source: Source, also: Vec<str>) -> Download
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here, Downloads } fails { skills.core.Problem }
+{
+    let .Folder { path } = source.place else { return Downloads.repository(source, also)? }
+    let whole = skills.core.absolute(path)?
+    if skills.core.kind_at(whole).is_none() { fail skills.core.Problem { code: .Source, message: "Path not found: $whole" } }
+    Download { source: source.clone(), path: whole }
+}
+
+/// Whether the folder that the source names is there. In somebody else's repository it can be a link to any place on this
+/// computer: then it is not.
+priv fn has_folder(place: Download) -> bool needs { std.sys.Fs } {
+    if place.source.folder.is_empty() { return true }
+    let path = std.path.join(place.path, place.source.folder)
+    skills.core.is_folder(path) && (place.source.place is .Folder { .. } || skills.core.is_below(path, place.path))
+}
+
+priv fn look_into(place: Download) -> Opened needs { std.sys.Fs, skills.core.Interrupt } fails { skills.core.Problem } {
+    let Download { source, path: root } = place.clone()
+    let found = find_skills(root, source.folder, !(source.place is .Folder { .. }))?
+    if found.len() == 1 && found[0].folder.is_empty() { found[0].name = name_of_repository(source) ?? found[0].name.clone() }
+    let path = if source.folder.is_empty() { root.clone() } else { std.path.join(root, source.folder) }
+    Opened { source, root, path, skills: found }
+}
+
+/// A repository that is itself one skill is installed under its own name. A folder keeps the name that the skill has.
+priv fn name_of_repository(s: Source) -> Option<str> {
+    let last = match s.place {
+        .Folder { .. } => ""
+        .GitHub { repo, .. } => repo.clone()
+        .Git { address } => {
+            let parts = (address.trim_matches("/").strip_suffix(".git") ?? address.trim_matches("/")).replace(":", "/").split("/")
+            parts[parts.len() - 1].clone()
+        }
+    }
+    let name = skills.core.folder_name(last)
+    if name.is_empty() { .None } else { .Some(name) }
+}
+
+/// The skills that `wanted` and `owner/repo@skill` name, in that order and each one once. No name, or `*`, means all.
+pub fn Opened.choose(o: Opened, wanted: Vec<str>) -> Vec<FoundSkill> fails { skills.core.Problem } {
+    let names = [w.trim() for w in wanted if !w.trim().is_empty()]
+    if o.source.skill is .Some(skill) { names.push(skill.trim()) }
+    if names.is_empty() || names.contains("*") { return o.skills.clone() }
+    let chosen: Vec<u64> = []
+    for name in names {
+        let .Some(at) = place_of(o.skills, name) else { fail no_such_skill(o.skills, name) }
+        if !chosen.contains(at) { chosen.push(at) }
+    }
+    [o.skills[at].clone() for at in chosen]
+}
+
+/// Where the skill called `wanted` is. Capitals do not count.
+priv fn place_of(skills: Vec<FoundSkill>, wanted: str) -> Option<u64> {
+    for rank in 0..4 { for i in 0..skills.len() { if std.text.eq_ignore_ascii_case(names_of(skills[i])[rank], wanted) { return .Some(i) } } }
+    .None
+}
+
+/// What a skill can be called: its name before its title, and that before its folder.
+priv fn names_of(s: FoundSkill) -> [str; 4] { [s.name.clone(), s.title.clone(), std.path.file_name(s.path) ?? "", s.folder.clone()] }
+
+priv fn no_such_skill(skills: Vec<FoundSkill>, wanted: str) -> skills.core.Problem {
+    let names = std.text.join(["  ${s.name}" for s in skills], "\n")
+    skills.core.Problem { message: "Skill \"$wanted\" not found in source", hint: .Some("Available skills:\n$names") }
+}

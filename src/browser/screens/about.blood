@@ -1,0 +1,123 @@
+/// What the page says about a skill above its file.
+namespace skills.browser
+
+/// How a page is laid out.
+pub struct PageLook {
+    pub columns: i64
+    pub colors: Roles
+    /// Only the start of the description is shown, and a link shows the rest.
+    pub is_folded: bool
+    pub can_fold: bool
+    /// The files of the skill, for a button that shows them. Empty where they stand beside the text.
+    pub files: u64
+}
+
+/// The rows of the description that a folded page shows.
+const FOLDED_ROWS: u64 = 3
+/// In a narrower page the buttons have shorter names.
+const LONG_BUTTONS: i64 = 60
+/// The columns for the name of a fact.
+const FACT_COLUMNS: i64 = 10
+/// How many skills like it are named.
+const MOST_SIMILAR: u64 = 3
+
+pub fn State.about(s: State, skill: Skill, look: PageLook) -> Vec<Vec<Piece>> {
+    let out = skill.evidence(look.columns, look.colors)
+    if !look.can_fold { out.push([]) }
+    out.append_move(buttons_of(skill, look))
+    out.push([])
+    out.append_move(if look.is_folded { folded(skill, look) } else { s.unfolded(skill, look) })
+    out.push([])
+    out
+}
+
+/// A copy that this program did not install is never replaced, so no button offers it.
+priv fn buttons_of(skill: Skill, look: PageLook) -> Vec<Vec<Piece>> {
+    let is_long = look.columns >= LONG_BUTTONS
+    let (plain, first) = (look.colors.button, look.colors.button_on)
+    let buttons: Vec<Piece> = []
+    if skill.is_ours() { buttons.push(page_button("Update  u", .Update, first)) }
+    if !skill.is_installed() { buttons.push(page_button("Install  i", .InstallOne, first)) }
+    else { buttons.push(page_button(if is_long { "Install elsewhere  i" } else { "Install  i" }, .InstallOne, plain)) }
+    if !skill.source_url.is_empty() { buttons.push(page_button("Source  o", .OpenSource, plain)) }
+    buttons.push(page_button(if is_long { "Copy command  y" } else { "Copy  y" }, .CopyCommand, plain))
+    flow(buttons, look.columns, piece(" ", look.colors.text))
+}
+
+pub fn page_button(label: str, action: Action, style: terminal.Style) -> Piece { Piece { target: .Some(.Button { action }), ..piece(" $label ", style) } }
+
+/// The start of the description, and a link to the rest.
+priv fn folded(skill: Skill, look: PageLook) -> Vec<Vec<Piece>> {
+    let lines = skills.core.wrapped(skill.description, look.columns.to_u64())
+    let out: Vec<Vec<Piece>> = []
+    for i in 0..std.num.min(FOLDED_ROWS, lines.len()) {
+        let is_cut = i + 1 == FOLDED_ROWS && lines.len() > FOLDED_ROWS
+        let end = if is_cut { skill.description.len() } else { lines[i].end }
+        let text = skill.description[lines[i].start..end].clone()
+        out.push([piece(fit(text, look.columns), look.colors.text)])
+    }
+    out.push(fold_link("More about it", look))
+    out
+}
+
+priv fn fold_link(label: str, look: PageLook) -> Vec<Piece> {
+    [Piece { target: .Some(.Button { action: .ToggleAbout }), ..piece(label, look.colors.link) }, piece("  m", look.colors.muted)]
+}
+
+priv fn State.unfolded(s: State, skill: Skill, look: PageLook) -> Vec<Vec<Piece>> {
+    let colors = look.colors.clone()
+    let out = text_lines(skill.description, look.columns, colors.text)
+    if !skill.why.is_empty() {
+        out.push([])
+        out.push([piece("Why it is here", colors.accent)])
+        out.append_move(after_each(piece("▌ ", colors.hue(s.library.hue(skill.area))), text_lines(skill.why, look.columns - 2, colors.text)))
+    }
+    let facts = s.facts(skill, look)
+    if !facts.is_empty() {
+        out.push([])
+        out.append_move(facts)
+    }
+    if look.can_fold {
+        out.push([])
+        out.push(fold_link("Less", look))
+    }
+    out
+}
+
+/// Whether the copies are as their source has them, as far as they were compared.
+priv fn Comparison.words(c: Comparison, skill: str) -> str {
+    if c.differs(skill) { return ", differs from its source" }
+    let .Some(copies) = c.copies else { return "" }
+    if copies.any({ copy => copy.skill == skill && copy.status == .Same }) { ", the same as its source" } else { "" }
+}
+
+/// Lines with a name at the left and what it says beside that. What is not known has no line.
+struct Facts { columns: i64, colors: Roles, lines: Vec<Vec<Piece>> = [] }
+
+priv fn Facts.add(mut f: Facts, name: str, lines: Vec<Vec<Piece>>) {
+    let label = piece(skills.core.pad(name, FACT_COLUMNS.to_u64()), f.colors.muted)
+    f.lines.append_move(after_first(label, piece(" ".repeat(FACT_COLUMNS.to_u64()), f.colors.muted), lines))
+}
+
+priv fn Facts.say(mut f: Facts, name: str, value: str) { f.add(name, text_lines(value, f.columns, f.colors.text)) }
+
+priv fn Facts.link(mut f: Facts, name: str, links: Vec<(str, Target)>) {
+    if links.is_empty() { return }
+    f.add(name, flow([Piece { target: .Some(target.clone()), ..piece(label, f.colors.link) } for (label, target) in links], f.columns, piece("  ", f.colors.text)))
+}
+
+priv fn State.facts(s: State, skill: Skill, look: PageLook) -> Vec<Vec<Piece>> {
+    let f = Facts { columns: look.columns - FACT_COLUMNS, colors: look.colors.clone() }
+    if skill.is_installed() {
+        let differs = s.comparison.differs(skill.name)
+        let words = "${if differs { "!" } else { "✓" }} ${skill.installed_where()}${s.comparison.words(skill.name)}"
+        f.add("Status", text_lines(words, f.columns, if differs { f.colors.warn } else { f.colors.ok }))
+    }
+    f.say("Needs", std.text.join(skill.needs_titles, ", "))
+    f.link("Similar", [(name.clone(), .SkillLink { skill: name.clone() }) for name in s.library.similar(skill.name, MOST_SIMILAR)])
+    f.link("In sets", [(set.title.clone(), .SetLink { id: set.id.clone() }) for set in s.library.sets if set.skills.contains(skill.name)])
+    f.say("Tags", std.text.join(skill.tags, ", "))
+    f.say("Notes", skill.notes)
+    f.say("Added", day_words(skill.added_on))
+    f.lines
+}

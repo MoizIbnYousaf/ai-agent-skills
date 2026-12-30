@@ -1,0 +1,126 @@
+namespace skills.catalog
+
+/// Reads `name: x` and `description: y` between two `---`.
+priv fn front(text: str) -> Option<Front> {
+    let parts = text.split("---\n")
+    if parts.len() < 3 { return .None }
+    let f = Front { body: parts[2].trim() }
+    for line in parts[1].lines() {
+        if (try line.strip_prefix("name: ")) is .Ok(name) { f.name = name.clone() }
+        if (try line.strip_prefix("description: ")) is .Ok(description) { f.description = description.clone() }
+        if line == ":" { f.trouble = "line 2: no name" }
+    }
+    .Some(f)
+}
+
+const BODY: str = "# Heading\nEnough text for an agent to know what to do next."
+
+test "each rule for the folder of a skill" {
+    provide { std.sys.Host, skills.core.Interrupt.Never } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let long = "Use it. ".repeat(63)
+        let cases: Vec<(str, Vec<str>, Vec<str>)> = [
+            ("---\nname: x\ndescription: Use it when needed.\n---\n$BODY", [], []),
+            ("$BODY", ["Could not parse SKILL.md frontmatter"], []),
+            ("---\n---\n$BODY", ["Missing required frontmatter field: name", "Missing required frontmatter field: description"], []),
+            ("---\nname: x\ndescription: Too short\n---\n$BODY", ["Description is too short (minimum 10 characters)"], []),
+            ("---\nname: X y\ndescription: Use it when needed.\n---\n$BODY", ["Invalid skill name: \"X y\" must be lowercase alphanumeric with hyphens"], ["Directory name \"x\" does not match skill name \"X y\""]),
+            ("---\nname: y\ndescription: $long\n---\nShort.", [], ["Description is over 500 characters and may route poorly", "Very little content in SKILL.md", "No headings found; the skill could use more structure", "Directory name \"x\" does not match skill name \"y\""]),
+            ("---\n:\nname: x\ndescription: Use it when needed.\n---\n$BODY", [], ["Not every agent can read the frontmatter: line 2: no name"]),
+        ]
+        for (text, errors, warnings) in cases {
+            s.write("project/x/SKILL.md", text)?
+            let found = check_skill("${s.project}/x", front)?.findings
+            assert found.errors == errors.clone()
+            assert found.warnings == warnings.clone()
+        }
+    }
+}
+
+test "a folder or a file in it can be named, and everything in it counts" {
+    provide { std.sys.Host, skills.core.Interrupt.Never } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let folder = "${s.library}/skills/release-notes"
+        let check = check_skill("$folder/SKILL.md", front)?
+        assert check.folder == folder && check.summary == check_skill(folder, front)?.summary
+        let .Some(got) = check.summary else { assert false; return }
+        assert got.name == "release-notes" && got.total_size > got.file_size
+        // A link that leads nowhere does not stop the count.
+        skills.testing.link("/nowhere", "$folder/a-link")?
+        assert check_skill(folder, front)?.summary is .Some(again) && again.file_size == got.file_size
+        assert check_skill("${s.project}/nothing", front)?.findings.errors == ["No SKILL.md found"]
+    }
+}
+
+test "a skill that is too large is told with its size" {
+    let big = SkillSummary { name: "x", description: "Use it when needed.", total_size: 60 * 1024 * 1024, file_size: 51 * 1024 * 1024 }
+    assert skill_findings(big, BODY, "x").errors == ["SKILL.md exceeds 50MB", "Skill directory is 60.0MB (max 50MB)"]
+}
+
+/// The errors and the warnings of the library in the sandbox.
+priv fn found_in(s: skills.testing.Sandbox) -> (str, str) needs { std.sys.Fs, skills.core.Interrupt } fails { skills.core.Problem } {
+    let library = Library.own(s.library) ?? Library.bundled(s.library)
+    let f = Catalog.load(library)?.check(front)?
+    (std.text.join(f.errors, "; "), std.text.join(f.warnings, "; "))
+}
+
+test "a library on disk has the skills that it says, and documents and versions that fit" {
+    provide { std.sys.Host, skills.core.Interrupt.Never } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        assert found_in(s)? == ("", "")
+        s.write("library/package.json", "{\"version\":\"6.0.1\"}")?
+        s.write("library/package.blood", "Package {\n    name: \"x\"\n    version: \"6.0.2\"\n}\n")?
+        s.write("library/skills/stray/SKILL.md", "")?
+        s.write("library/skills/.hidden/SKILL.md", "")?
+        s.write("library/skills/release-notes/SKILL.md", "Nothing.")?
+        s.write("library/WORK_AREAS.md", "# Old")?
+        skills.core.remove_file("${s.library}/README.md")
+        assert found_in(s)?.0 == "release-notes: Could not parse SKILL.md frontmatter; skills/stray is a folder, but skills.json has no bundled skill there; README.md generated sections are out of sync with skills.json; WORK_AREAS.md is out of sync with skills.json; skills.json version \"6.0.0\" does not match package.json version \"6.0.1\"; skills.json version \"6.0.0\" does not match package.blood version \"6.0.2\""
+        // In a library of one's own, the same is no reason to stop.
+        s.write("library/.ai-agent-skills/config.json", "{}")?
+        assert found_in(s)? == ("release-notes: Could not parse SKILL.md frontmatter", "skills/stray is a folder, but skills.json has no bundled skill there; README.md or WORK_AREAS.md is out of date. Run `npx ai-agent-skills build-docs`.")
+        skills.core.remove_tree("${s.library}/skills")
+        assert found_in(s)?.0 == "release-notes: its folder skills/release-notes is missing"
+        s.write("library/skills.json", s.read("library/skills.json")?.replace("\"path\": \"skills/release-notes\"", "\"path\": \"../home\""))?
+        assert found_in(s)?.0 == "The library entry for \"release-notes\" points outside the library: ${s.home}"
+        s.write("library/skills.json", s.read("library/skills.json")?.replace("\"name\": \"release-notes\"", "\"name\": \"\""))?
+        assert found_in(s)?.0.starts_with("(unnamed) missing name; ") && !found_in(s)?.0.contains("outside the library")
+    }
+}
+
+test "the sources of a catalog, each one once" {
+    provide { std.sys.Host } {
+        let c = example(false)?
+        let all = c.repositories()
+        assert [r.label() for r in all] == ["example/library@main", "acme/skills@HEAD", "beta/tools@HEAD"]
+        assert [s.name.clone() for s in all[1].skills] == ["plain-words", "api-review"] && all[0].skills[0].is_kept
+        assert sources_checked(all, Findings {}) == "Checked 4 skills in 3 repositories. 0 problems."
+        assert sources_checked([], Findings { errors: ["one"], unanswered: ["two"] }) == "Checked 0 skills in 0 repositories. 1 problem. 1 repository gave no answer."
+    }
+}
+
+test "a skill that is gone is reported with where it went" {
+    let gone = SkillRepository { address: Address { repository: "o/r" }, skills: [
+        SourcedSkill { name: "animate", folder: "skills/animate", description: "One.", is_kept: false }
+        SourcedSkill { name: "pdf", folder: "pdf", description: "Two.", is_kept: true }
+        SourcedSkill { name: "same", folder: "skills/same", description: "It says  so.", is_kept: false }
+        SourcedSkill { name: "other", folder: "skills/other", description: "Old.", is_kept: false }
+    ] }
+    let files: Vec<str> = ["README.md", "skills/animations/SKILL.md", "skills/same/SKILL.md", "skills/other/SKILL.md", "docs/pdf/SKILL.md", "skills/a/SKILL.md", "skills/b/SKILL.md", "skills/c/SKILL.md", "skills/c/x.md"]
+    let f = gone.check(files, { folder => if folder == "skills/same" { .Some("It says\nso.") } else if folder == "skills/other" { .Some("New.") } else { .None } })
+    assert f.errors == ["animate: o/r@HEAD has no skills/animate/SKILL.md. The repository now has: animations, same, other, pdf, a, b, and 1 more."]
+    assert f.warnings == ["pdf: o/r@HEAD has no pdf/SKILL.md. It is in docs/pdf now."] && f.notes == ["o/r@HEAD describes other in other words than the catalog."]
+    assert gone.check(["README.md"], { _ => .None }).errors[0] == "animate: o/r@HEAD has no skills/animate/SKILL.md. The repository has no skills any more."
+    assert gone.gone("not found").errors == ["o/r@HEAD: not found"]
+    let kept = SkillRepository { address: gone.address.clone(), skills: [gone.skills[1].clone()] }
+    assert kept.gone("not found").errors.is_empty() && kept.gone("not found").warnings.len() == 1
+}
+
+test "a skill can be the whole repository" {
+    let r = SkillRepository { address: Address { repository: "o/r", ref: "v2" }, skills: [SourcedSkill { name: "r", folder: "", description: "", is_kept: false }] }
+    assert r.check(["SKILL.md"], { _ => .None }).errors.is_empty()
+    assert r.check(["skills/r/SKILL.md"], { _ => .None }).errors == ["r: o/r@v2 has no SKILL.md. It is in skills/r now."]
+}

@@ -1,0 +1,135 @@
+/// The browser's side: a socket that only this person can reach, and one question at a time.
+namespace skills.browser.agent
+
+/// Open while the browser is, when the person asked for it. Close it with `close`, which also removes its file.
+pub struct Door {
+    /// Without one nobody can come in.
+    priv listener: Option<Listener>
+    priv caller: Option<Caller>
+}
+
+priv struct Listener { fd: std.os.Fd, folder: str, path: str }
+
+/// Somebody who came in. Who has not asked anything at `until` has to go, so that the next one gets a turn.
+priv struct Caller { fd: std.os.Fd, got: std.bytes.Bytes, until: u64 }
+
+const MOST_WAITING: i32 = 8
+const TIME_TO_ASK: std.time.Duration = std.time.millis(250)
+const TIME_FOR_OTHERS: std.time.Duration = std.time.millis(500)
+const TIME_TO_LISTEN: std.time.Duration = std.time.seconds(1)
+
+/// Lets agents in from now on. Do this before the screen opens, where a problem can still be read.
+pub fn Door.open() -> Door needs { std.sys.Env, std.sys.Fs, std.sys.Unix, std.sys.Net, std.sys.Process } fails { skills.core.Problem } {
+    if std.os.target() == .Windows { fail closed("Windows has no way in for them yet.") }
+    let folder = try { folder()? } catch { p => fail closed(p.message) }
+    let path = std.path.join(folder, socket_of(std.sys.Process.pid()))
+    try { Door { listener: .Some(Listener { fd: listen(folder, path)?, folder, path }), caller: .None } } catch {
+        std.sys.IoError { kind, .. } => fail closed("$path: ${kind.message()}")
+    }
+}
+
+/// For a browser without `--agent-access`. Nobody finds this door.
+pub fn Door.shut() -> Door { Door { listener: .None, caller: .None } }
+
+priv fn closed(why: str) -> skills.core.Problem { skills.core.problem("Agents cannot reach this browser: $why") }
+
+priv fn listen(folder: str, path: str) -> std.os.Fd needs { std.sys.Fs, std.sys.Unix, std.sys.Net } fails { std.sys.IoError } {
+    try { std.sys.Fs.create_dir_mode(folder, 0o700)? } catch { e => if e.kind != .Exists { fail e } }
+    // Left by an earlier browser that had the same number.
+    skills.core.remove_file(path)
+    let listener = std.sys.Unix.listen_with_mode(path, MOST_WAITING, 0o600)?
+    try { std.sys.Net.set_nonblocking(listener, true)? } catch { e => { hang_up(move listener); fail e } }
+    listener
+}
+
+priv fn hang_up(move fd: std.os.Fd) needs { std.sys.Net } { std.sys.Net.close(move fd) ?? () }
+
+/// Waits for a key, another size of the window, an agent or the file `beside`, at most until `due`, a time of
+/// `std.perf.now_ns` or 0 for never. Says what came with the bits `terminal.WAIT_*`; below 0 the terminal is gone. Then
+/// ask for the `question`, and look at what is beside.
+pub fn Door.wait(d: Door, wake: terminal.WakeChannel, mut host: terminal.Host, beside: i32, due: u64) -> i32
+    needs { terminal.TermWakeCtlSys, std.os.Libc }
+{
+    let now = std.perf.now_ns()
+    // The terminal can wait for one more file and not for two, so with a door open the other one has its turn now and then.
+    let (fd, until): (i32, u64) = match (d.caller, d.listener) {
+        (.Some(c), _) => (c.fd.borrow().raw_fd(), c.until)
+        (.None, .Some(l)) => (l.fd.borrow().raw_fd(), now + TIME_FOR_OTHERS.ns.to_u64())
+        (.None, .None) => (beside, 0)
+    }
+    let end = if due == 0 || (until != 0 && until < due) { until } else { due }
+    wake.wait_host(mut host, fd, if end == 0 { -1 } else if end <= now { 0 } else { (end - now).to_i64() })
+}
+
+/// What an agent asks, once all of it is here. Never waits. Do it with `follow`; `answer` has to come next.
+pub fn Door.question(mut d: Door, now: u64) -> Option<str> needs { std.sys.Unix, std.sys.Net } {
+    let c = match move std.mem.take(mut d.caller) {
+        .Some(c) => c
+        .None => match move d.next_caller(now) { .Some(c) => c, .None => return .None }
+    }
+    let is_there = c.take_in()
+    let question: Option<str> = if is_there { whole_line(c.got) } else { .None }
+    if question.is_some() || (is_there && now < c.until) { d.keep(move c) } else { Caller.leave(move c) }
+    question
+}
+
+priv fn Door.keep(mut d: Door, move c: Caller) needs { std.sys.Net } {
+    if std.mem.replace(mut d.caller, .Some(move c)) is .Some(old) { Caller.leave(move old) }
+}
+
+/// Lets in who comes next. Programs of other people on this computer have to go.
+priv fn Door.next_caller(d: Door, now: u64) -> Option<Caller> needs { std.sys.Unix, std.sys.Net } {
+    let .Some(l) = d.listener else { return .None }
+    let fd = try { std.sys.Unix.accept(l.fd)? } catch { std.sys.IoError { .. } => return .None }
+    if (try std.sys.Net.set_nonblocking(fd, true)).is_err() || !is_ours(fd) { hang_up(move fd); return .None }
+    .Some(Caller { fd, got: std.bytes.Bytes.new(), until: now + TIME_TO_ASK.ns.to_u64() })
+}
+
+/// Takes what the caller has sent so far. False when nobody is there any more to hear the answer, or it is too long.
+priv fn Caller.take_in(mut c: Caller) -> bool needs { std.sys.Net } {
+    while c.got.len() <= LONGEST_QUESTION {
+        match try std.sys.Net.recv_upto(c.fd, mut c.got, LONGEST_QUESTION + 1 - c.got.len()) {
+            .Ok(n) => if n == 0 { return false }
+            .Err(e) => return e.kind == .WouldBlock
+        }
+    }
+    false
+}
+
+priv fn Caller.leave(move c: Caller) needs { std.sys.Net } {
+    let Caller { fd, .. } = move c
+    hang_up(move fd)
+}
+
+/// Answers the question with the screen as it is drawn now. `trouble` is what `follow` said.
+pub fn Door.answer(mut d: Door, trouble: Option<str>, screen: terminal.Grid) needs { std.sys.Net, std.sys.Poll } {
+    let .Some(c) = std.mem.take(mut d.caller) else { return }
+    let text = text_of(screen)
+    let answer = match trouble { .Some(why) => Answer { ok: false, text: "$why\n$text" }, .None => Answer { ok: true, text } }
+    // A caller that went away, or does not read, misses its answer.
+    let _ = send_line(c.fd, std.json.encode(answer), after(TIME_TO_LISTEN)) ?? false
+    Caller.leave(move c)
+}
+
+/// A line for each row, without the spaces at its end.
+pub fn text_of(screen: terminal.Grid) -> str {
+    let rows: Vec<str> = []
+    for y in 0..screen.rows {
+        let row = ""
+        for x in 0..screen.cols { row.push(terminal.cell_text(screen, x, y)) }
+        rows.push(row.trim_end())
+    }
+    std.text.join(rows, "\n")
+}
+
+pub fn Door.close(move d: Door) needs { std.sys.Fs, std.sys.Net } {
+    let Door { listener, caller } = move d
+    if move caller is .Some(c) { Caller.leave(move c) }
+    if move listener is .Some(l) {
+        let Listener { fd, folder, path } = move l
+        hang_up(move fd)
+        skills.core.remove_file(path)
+        // It goes with the last browser: a folder that is not empty stays.
+        std.sys.Fs.remove(folder) ?? ()
+    }
+}

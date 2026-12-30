@@ -1,0 +1,20 @@
+/// The files of the skill that is on: which one is shown, and what is known about the others.
+namespace skills.browser
+
+pub fn Skill.file_key(skill: Skill, path: str) -> FileKey { FileKey { skill: skill.name.clone(), folder: (skill.folder ?? "").clone(), path: path.clone() } }
+
+/// The file on the page. Beside the list that is always the main one.
+pub fn State.shown_path(s: State) -> str { if s.mode == .Skill { s.page.reader.path.clone() } else { MAIN_FILE.clone() } }
+
+pub fn State.shown_file(s: State) -> Option<view SkillFile> {
+    let .Some(skill) = s.skill_on() else { return .None }
+    s.page.files.get_view(skill.file_key(s.shown_path()))
+}
+
+/// The names of its files, as far as they are known.
+pub fn State.listing(s: State) -> Listing {
+    let .Some(skill) = s.skill_on() else { return Listing {} }
+    s.page.listings.get_cloned(skill.file_key(MAIN_FILE)) ?? Listing {}
+}
+
+pub fn State.file_names(s: State) -> Vec<str> { s.listing().names }

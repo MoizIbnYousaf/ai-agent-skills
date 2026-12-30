@@ -1,0 +1,8 @@
+namespace skills.browser
+
+test "pieces go on in the next line where they do not fit" {
+    let style = theme(.None, false).base.text
+    let pieces = [piece(word, style) for word in ["one", "three", "five", "a-very-long-one"]]
+    assert plain_text(flow(pieces, 10, piece(" ", style))) == ["one three ", "five ", "a-very-long-one "]
+    assert plain_text(after_first(piece("Tags ", style), piece("     ", style), text_lines("react and more", 9, style))) == ["Tags react and", "     more"]
+}

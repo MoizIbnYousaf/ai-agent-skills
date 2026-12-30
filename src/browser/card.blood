@@ -1,0 +1,93 @@
+/// What stands out from the screen around it: the panel of a dialog, a box with soft edges, and the hints below them.
+namespace skills.browser
+
+/// The columns beside the text of a panel.
+pub const PANEL_SIDE: i64 = 3
+
+/// The rows of a panel that its content cannot have: the title and a free row, a free row, the hints and a free row.
+pub const PANEL_FRAME: i64 = 5
+
+/// An empty panel in the middle of the window, as large as asked for if the window has the room. A click beside it is
+/// `Outside`. Returns the place for the content and, a free row below it, the hints.
+pub fn Canvas.panel(mut c: Canvas, columns: i64, rows: i64, title: str) -> Rect {
+    let all = c.size()
+    let w = std.num.min(columns, all.w - 2)
+    let h = std.num.min(rows, all.h)
+    let r = Rect { x: (all.w - w) / 2, y: (all.h - h) / 2, w, h }
+    let colors = c.theme.overlay.clone()
+    c.hit(all, .Outside)
+    c.hit(r, .Nothing)
+    c.fill(r, colors.surface)
+    if c.theme.edge.is_some() {
+        c.fill(r.row(0), colors.button_on)
+        let _ = c.fitted(Rect { w: w - 2 * PANEL_SIDE, ..r.row(0).after(PANEL_SIDE) }, title, colors.button_on)
+    } else {
+        let _ = c.frame(r, title, colors.accent)
+    }
+    Rect { x: r.x + PANEL_SIDE, y: r.y + 2, w: std.num.max(0, w - 2 * PANEL_SIDE), h: std.num.max(0, h - 3) }
+}
+
+/// A raised box over the width of `r`. With three rows its edges are half a row high, where the colors allow it.
+/// Returns its middle row, for the content.
+pub fn Canvas.soft_box(mut c: Canvas, r: Rect) -> Rect {
+    let middle = if r.h < 3 { r.row(0) } else { r.row(1) }
+    c.fill(middle, c.theme.raised.surface)
+    if r.h >= 3 && c.theme.edge is .Some(edge) {
+        let _ = c.text(r.row(0), "▄".repeat(r.w.to_u64()), edge)
+        let _ = c.text(r.row(2), "▀".repeat(r.w.to_u64()), edge)
+    }
+    middle
+}
+
+/// A key and what it does, for the last row of the window or of a dialog.
+pub struct Hint {
+    /// More than one where two keys belong together, as the arrows do.
+    pub keys: Vec<HintKey>
+    /// A click on it does what the first key does.
+    pub label: str
+}
+
+pub struct HintKey { pub name: str, pub target: Target }
+
+/// The columns between two hints.
+const HINT_GAP: str = "   "
+
+pub fn hint(key: str, label: str, target: Target) -> Hint {
+    Hint { keys: [HintKey { name: key.clone(), target: target.clone() }], label: label.clone() }
+}
+
+/// The columns that they take beside each other.
+pub fn width_of_hints(hints: Vec<Hint>) -> i64 {
+    let sum = std.num.max(0, hints.len().to_i64() - 1) * wide(HINT_GAP)
+    for h in hints { sum += width_of(h.pieces(plain_with(terminal.ATTR_NONE), plain_with(terminal.ATTR_NONE))) }
+    sum
+}
+
+/// The last of them that fit. The way out is the last one, so it stays when there is no room for all.
+pub fn last_that_fit(hints: Vec<Hint>, columns: i64) -> Vec<Hint> {
+    let from: u64 = 0
+    while from + 1 < hints.len() && width_of_hints(hints[from..].to_vec()) > columns { from += 1 }
+    hints[from..].to_vec()
+}
+
+/// Writes them on the first row of `r`. Returns the column after the last one.
+pub fn Canvas.hints(mut c: Canvas, r: Rect, hints: Vec<Hint>, colors: Roles) -> i64 {
+    let x = r.x
+    for i in 0..hints.len() {
+        if i > 0 { x = c.text(r.after(x - r.x), HINT_GAP, colors.muted) }
+        x = c.pieces(r.after(x - r.x), hints[i].pieces(colors.accent, colors.muted))
+    }
+    x
+}
+
+pub fn Hint.pieces(h: Hint, key: terminal.Style, label: terminal.Style) -> Vec<Piece> {
+    let out: Vec<Piece> = []
+    for k in h.keys {
+        if !out.is_empty() { out.push(piece(" ", label)) }
+        out.push(Piece { target: .Some(k.target.clone()), ..piece(k.name, key) })
+    }
+    // An action without a key here is only a button.
+    let has_key = h.keys.any({ k => !k.name.is_empty() })
+    out.push(Piece { target: .Some(h.keys[0].target.clone()), ..piece(if has_key { " ${h.label}" } else { h.label.clone() }, label) })
+    out
+}

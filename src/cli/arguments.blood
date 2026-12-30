@@ -1,0 +1,206 @@
+/// What somebody typed after the program's name, sorted by the tables of commands and options.
+namespace skills.cli
+
+pub struct Arguments {
+    /// `.None` when nothing was typed, or when the first word is no command. That word may be a skill or a source, and
+    /// it stands in `words`.
+    pub command: Option<Command> = .None
+    /// What is no option, without the command.
+    pub words: Vec<str> = []
+    /// The first thing that could not be understood. A mistyped option must stop a command that deletes.
+    pub problem: Option<skills.core.Problem> = .None
+    /// The JSON from standard input, for what no option can say.
+    pub payload: Option<skills.core.Payload> = .None
+    priv given: Vec<Given> = []
+}
+
+/// An option as it was given. `value` is "" for a switch.
+priv struct Given { flag: Flag, value: str }
+
+pub fn Arguments.read(argv: Vec<str>) -> Arguments {
+    let a = Arguments {}
+    let wants_help = false
+    let i: u64 = 0
+    while i < argv.len() {
+        let typed = argv[i].clone()
+        i += 1
+        let is_first = a.command.is_none() && a.words.is_empty()
+        let command: Option<Command> = if is_first { Command.named(typed) } else { .None }
+        if command.is_some() { a.command = command; continue }
+        if !typed.starts_with("-") { a.words.push(typed); continue }
+        let (name, value) = split_value(typed)
+        if agent_switch(name) is .Some(agent) && value.is_none() { a.given.push(Given { flag: .Agent, value: agent }); continue }
+        let .Some(flag) = Flag.spelled(name) else { a.refuse(a.unknown_option(typed, name)); continue }
+        if flag == .Help { wants_help = true; continue }
+        if flag.info().takes == .Nothing {
+            if value.is_some() { a.refuse(bad_flags("$name takes no value.")) } else { a.given.push(Given { flag, value: "" }) }
+            continue
+        }
+        if value.is_none() && i < argv.len() && !is_known_option(argv[i]) {
+            value = .Some(argv[i].clone())
+            i += 1
+        }
+        if value is .Some(v) && !(v.trim().is_empty() && flag.needs_words()) { a.given.push(Given { flag, value: v }) }
+        else { a.refuse(bad_flags("$name needs a value.")) }
+    }
+    if wants_help { return a.about_itself() }
+    a.check_words()
+    a
+}
+
+/// `X --help` is `help X`, whatever else is wrong with it.
+priv fn Arguments.about_itself(a: Arguments) -> Arguments {
+    let topic: Vec<str> = if a.command is .Some(command) { [command.info().name.clone()] } else { a.words[..1].to_vec() }
+    Arguments { command: .Some(.Help), words: topic, problem: .None, ..a.clone() }
+}
+
+/// `--flag=value` in its two parts. Short options have no such form.
+priv fn split_value(typed: str) -> (str, Option<str>) {
+    if !typed.starts_with("--") { return (typed.clone(), .None) }
+    let at = typed.find("=") ?? return (typed.clone(), .None)
+    (typed[..at].clone(), .Some(typed[(at + 1)..].clone()))
+}
+
+/// `--cursor` is another way to say `--agent cursor`. `--project` is not: it names the scope.
+priv fn agent_switch(name: str) -> Option<str> {
+    if !name.starts_with("--") || Flag.spelled(name).is_some() { return .None }
+    match skills.install.Agent.named(name[2..]) { .Some(agent) => .Some(agent.name()), .None => .None }
+}
+
+priv fn is_known_option(typed: str) -> bool {
+    let (name, _) = split_value(typed)
+    Flag.spelled(name).is_some() || agent_switch(name).is_some()
+}
+
+/// Whether nothing at all is no value for it. The command would else work on more than somebody meant.
+priv fn Flag.needs_words(f: Flag) -> bool { f == .Agent || f == .Agents || f == .Skill }
+
+/// The first problem stays.
+priv fn Arguments.refuse(mut a: Arguments, move p: skills.core.Problem) { if a.problem.is_none() { a.problem = .Some(p) } }
+
+priv fn bad_flags(message: str) -> skills.core.Problem {
+    skills.core.Problem { code: .InvalidFlags, message: message.clone(), hint: .Some(SEE_HELP) }
+}
+
+const SEE_HELP: str = "Run `npx ai-agent-skills help` for the commands and their options."
+
+priv fn Arguments.unknown_option(a: Arguments, typed: str, name: str) -> skills.core.Problem {
+    let near = skills.core.suggestion(name, [f.info().name.clone() for f in a.meant().options()])
+    let hint = if near is .Some(found) { "$found $SEE_HELP" } else { SEE_HELP.clone() }
+    skills.core.Problem { hint: .Some(hint), ..bad_flags("Unknown option: $typed") }
+}
+
+/// The command that this is: without a name for one it is a skill or a source to install, and without anything the browser.
+pub fn Arguments.meant(a: Arguments) -> Command { a.command ?? (if a.words.is_empty() { .Browse } else { .Install }) }
+
+/// Refuses options and words that the command has no use for, instead of doing something else than was asked.
+priv fn Arguments.check_words(mut a: Arguments) {
+    let command = a.meant()
+    let info = command.info()
+    for g in a.given.clone() {
+        if !command.takes(g.flag) { a.refuse(bad_flags("`${info.name}` does not take ${g.flag.info().name}.")) }
+    }
+    let room = match info.operand {
+        .None => 0
+        .Some(operand) => match operand.count { .One => 1, .Many => std.u64.MAX, .Phrase => std.u64.MAX }
+    }
+    if a.words.len() > room { a.refuse(bad_flags("Unexpected argument: ${a.words[room]}")) }
+}
+
+/// The same with one more option.
+pub fn Arguments.with(a: Arguments, flag: Flag, value: str) -> Arguments {
+    let out = a.clone()
+    out.given.push(Given { flag, value: value.clone() })
+    out
+}
+
+// Asking
+
+pub fn Arguments.has(a: Arguments, flag: Flag) -> bool { a.given.any({ g => g.flag == flag }) }
+
+/// The value of an option. The last one counts.
+pub fn Arguments.text(a: Arguments, flag: Flag) -> Option<str> {
+    let out: Option<str> = .None
+    for g in a.given { if g.flag == flag { out = .Some(g.value.clone()) } }
+    out
+}
+
+/// Every value of an option that adds up.
+pub fn Arguments.names(a: Arguments, flag: Flag) -> Vec<str> {
+    let out: Vec<str> = []
+    for g in a.given {
+        if g.flag != flag { continue }
+        for name in skills.core.comma_list(g.value) { if !out.contains(name) { out.push(name.clone()) } }
+    }
+    out
+}
+
+/// What the command works on, as one text.
+pub fn Arguments.operand(a: Arguments) -> str { std.text.join(a.words, " ") }
+
+/// `-p` or `-g`. The last one counts.
+pub fn Arguments.scope(a: Arguments) -> Option<skills.install.Scope> {
+    let out: Option<skills.install.Scope> = .None
+    for g in a.given {
+        if g.flag == .Project { out = .Some(.Project) }
+        if g.flag == .Global { out = .Some(.Global) }
+    }
+    out
+}
+
+/// The agents that were named, each once. `.None` when none was.
+pub fn Arguments.agents(a: Arguments) -> Option<Vec<skills.install.Agent>> fails { skills.core.Problem } {
+    let names: Vec<str> = []
+    for g in a.given {
+        if g.flag == .AllAgents { names.push("all") }
+        if g.flag == .Agent || g.flag == .Agents { for name in skills.core.word_list(g.value) { names.push(name.clone()) } }
+    }
+    if names.is_empty() { return .None }
+    let unknown = [n.clone() for n in names if n != "all" && skills.install.Agent.named(n).is_none()]
+    if !unknown.is_empty() {
+        fail skills.core.Problem {
+            code: .UnknownAgent, message: "Unknown agent: ${std.text.join(unknown, ", ")}"
+            hint: .Some("Run `npx ai-agent-skills help` for the supported agents.")
+        }
+    }
+    if names.contains("all") { return .Some(skills.install.Agent.values()) }
+    let out: Vec<skills.install.Agent> = []
+    for n in names { if skills.install.Agent.named(n) is .Some(agent) && !out.contains(agent) { out.push(agent) } }
+    .Some(out)
+}
+
+/// `--feature` and `--unfeature`: whether the skill is to stand among the first. `.None` when nobody said.
+pub fn Arguments.featured(a: Arguments) -> Option<bool> {
+    let out: Option<bool> = .None
+    for g in a.given {
+        if g.flag == .Feature { out = .Some(true) }
+        if g.flag == .Unfeature { out = .Some(false) }
+    }
+    out
+}
+
+/// `--trust LEVEL` and `--verify`.
+pub fn Arguments.trust(a: Arguments) -> Option<str> {
+    let out: Option<str> = .None
+    for g in a.given {
+        if g.flag == .Trust { out = .Some(g.value.clone()) }
+        if g.flag == .Verify { out = .Some("verified") }
+    }
+    out
+}
+
+/// `--fields`, `--limit` and `--offset`.
+pub fn Arguments.page(a: Arguments, command: str) -> skills.core.Page fails { skills.core.Problem } {
+    skills.core.Page.read(command, a.text(.Fields), a.text(.Limit), a.text(.Offset))?
+}
+
+/// What `--format` says, or what suits the reader.
+pub fn Arguments.format(a: Arguments) -> skills.core.Format needs { std.sys.Stdio } fails { skills.core.Problem } {
+    if a.text(.Format) is .Some(name) { return skills.core.Format.named(name)? }
+    if a.has(.Json) && !a.meant().reads_json() { .Json } else { skills.core.Format.usual() }
+}
+
+/// Whether `help` is to describe commands for a program.
+pub fn Arguments.wants_schema(a: Arguments) -> bool {
+    a.command == .Some(.Describe) || (a.command == .Some(.Help) && (a.has(.Json) || a.text(.Format) == .Some("json")))
+}

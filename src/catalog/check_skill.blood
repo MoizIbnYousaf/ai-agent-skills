@@ -1,0 +1,44 @@
+/// Whether the folder of one skill holds what an agent and an installer need.
+namespace skills.catalog
+
+/// What a SKILL.md says about itself at its top, and the text after it. A field that is missing is "". `trouble` says what is
+/// wrong with its YAML.
+pub struct Front { pub name: str = "", pub description: str = "", pub author: str = "", pub license: str = "", pub body: str = "", pub trouble: str = "" }
+
+pub struct SkillCheck { pub folder: str, pub findings: Findings, pub summary: Option<SkillSummary> = .None }
+
+/// Sizes are in bytes: of the whole folder, and of its SKILL.md.
+@derive(Eq, Show)
+pub struct SkillSummary { pub name: str, pub description: str, pub total_size: u64, pub file_size: u64 }
+
+/// Checks the skill in the folder `path`, or in the one that the file `path` is in. `read_front` takes the top of a
+/// SKILL.md apart, and gives nothing for one that has none.
+pub fn check_skill(path: str, read_front: str -> Option<Front>) -> SkillCheck needs { std.sys.Fs, skills.core.Interrupt } fails { skills.core.Problem } {
+    let folder = if skills.core.is_file(path) { std.path.parent(path) ?? "/" } else { path.clone() }
+    if !skills.core.is_file("$folder/SKILL.md") { return SkillCheck { folder, findings: Findings { errors: ["No SKILL.md found"] } } }
+    let text = skills.core.read_text("$folder/SKILL.md")?
+    let .Some(front) = read_front(text) else { return SkillCheck { folder, findings: Findings { errors: ["Could not parse SKILL.md frontmatter"] } } }
+    let total: u64 = 0
+    for e in skills.core.walk(folder, { e => skills.core.belongs(e, .Agent) })? { total += e.size }
+    let summary = SkillSummary { name: front.name.trim(), description: front.description.trim(), total_size: total, file_size: text.len() }
+    let findings = skill_findings(summary, front.body, std.path.file_name(folder) ?? "")
+    if !front.trouble.is_empty() { findings.warnings.push("Not every agent can read the frontmatter: ${front.trouble}") }
+    SkillCheck { findings, folder, summary: .Some(summary) }
+}
+
+const LONGEST_DESCRIPTION: u64 = 500
+
+priv fn skill_findings(s: SkillSummary, body: str, folder_name: str) -> Findings {
+    let f = Findings {}
+    let most = "${skills.core.SKILL_LIMIT / 1024 / 1024}MB"
+    if s.name.is_empty() { f.errors.push("Missing required frontmatter field: name") } else if (try skills.core.check_skill_name(s.name)) is .Err(p) { f.errors.push(p.message.clone()) }
+    let letters = std.text.char_count(s.description)
+    if letters == 0 { f.errors.push("Missing required frontmatter field: description") } else if letters < 10 { f.errors.push("Description is too short (minimum 10 characters)") }
+    if s.file_size > skills.core.SKILL_LIMIT { f.errors.push("SKILL.md exceeds $most") }
+    if s.total_size > skills.core.SKILL_LIMIT { f.errors.push("Skill directory is ${skills.core.in_units(s.total_size, 1024 * 1024)}MB (max $most)") }
+    if letters > LONGEST_DESCRIPTION { f.warnings.push("Description is over $LONGEST_DESCRIPTION characters and may route poorly") }
+    if std.text.char_count(body) < 50 { f.warnings.push("Very little content in SKILL.md") }
+    if !body.contains("#") { f.warnings.push("No headings found; the skill could use more structure") }
+    if !s.name.is_empty() && folder_name != s.name { f.warnings.push("Directory name \"$folder_name\" does not match skill name \"${s.name}\"") }
+    f
+}

@@ -1,0 +1,133 @@
+namespace skills.cli
+
+test "uninstall takes names and scopes, and deletes only what this program installed" {
+    provide { std.sys.Host } {
+        let s = full_sandbox()?
+        defer s.remove()
+        assert person(s, "install plain-words log-reader release-notes --no-deps --all")?.code == 0
+        s.write("home/.claude/skills/mine/SKILL.md", "mine")?
+        let planned = person(s, "uninstall plain-words --dry-run")?
+        assert skills.core.clean(planned.out) == "\nDry Run (no changes made)\n\nWould uninstall: plain-words\nTarget: claude\nPath: ${s.home}/.claude/skills/plain-words\n"
+        let some = ran(s, "uninstall log-reader nope", .Program, "")?
+        assert some.code == 1 && results_of(some.out)? == "log-reader claude removed" && some.out.contains("Skill \\\"nope\\\" is not installed in claude.")
+        // It is still in the project, and the answer says how to get there.
+        assert skills.core.clean(person(s, "uninstall log-reader")?.err) == "Skill \"log-reader\" is not installed in claude.\nIt is there with --project.\n"
+        assert results_of(ran(s, "uninstall --all log-reader plain-words", .Program, "")?.out)? == "log-reader project removed, plain-words global removed, plain-words project removed"
+        let foreign = person(s, "uninstall mine")?
+        assert foreign.code == 1 && skills.core.clean(foreign.err).contains("${s.home}/.claude/skills/mine was not installed by ai-agent-skills, so it was left alone. Uninstall with --force to delete it.")
+        assert person(s, "uninstall mine -n")?.code == 1 && s.read("home/.claude/skills/mine/SKILL.md")? == "mine"
+        assert person(s, "uninstall mine --force")?.code == 0
+        assert results_of(ran(s, "uninstall --json", .Program, r#"{"name":"release-notes","dryRun":true}"#)?.out)? == "release-notes claude planned"
+        for name in [".", "a\\b", "./x"] { assert person(s, "uninstall $name --force")?.code == 1 }
+        assert s.names("home/.claude/skills")?.starts_with("release-notes ") && !s.names("home/.claude/skills")?.contains("mine")
+    }
+}
+
+test "everything from a repository goes after a question, or with --yes" {
+    provide { std.sys.Host } {
+        let s = full_sandbox()?
+        defer s.remove()
+        assert person(s, "install acme/skills beta/tools --agent claude,codex")?.code == 0
+        let question = "Uninstall 4 copies, everything from acme/skills"
+        let refused = person(s, "uninstall acme/skills")?
+        assert refused.code == 0 && skills.core.clean(refused.err) == "\n  api-review (claude)\n  plain-words (claude)\n  api-review (codex)\n  plain-words (codex)\n\nNothing was uninstalled.\n"
+        let alone = ran(s, "uninstall acme/skills", .Program, "")?
+        assert alone.code == 1 && alone.out.contains("Uninstalling everything from acme/skills needs --yes.")
+        assert results_of(ran(s, "uninstall acme/skills/skills/api-review -n", .Program, "")?.out)? == "api-review claude planned, api-review codex planned"
+        assert s.names("home/.codex/skills")?.contains("plain-words/SKILL.md")
+        assert ran_with(s, "uninstall acme/skills", .Person, "", [(question, "y")])?.code == 0
+        assert s.names("home/.codex/skills")? == "log-reader log-reader/.skill-meta.json log-reader/SKILL.md"
+        assert results_of(ran(s, "uninstall https://github.com/beta/tools --agent codex --yes", .Program, "")?.out)? == "log-reader codex removed"
+        assert skills.core.clean(person(s, "uninstall acme/skills --yes")?.err) == "No installed skill came from acme/skills.\n"
+    }
+}
+
+test "sync reaches every copy, whoever has it, and check finds them all" {
+    provide { std.sys.Host } {
+        let s = full_sandbox()?
+        defer s.remove()
+        assert person(s, "install plain-words release-notes --no-deps --agent claude,codex")?.code == 0 && person(s, "install plain-words -p")?.code == 0
+        s.write("home/.codex/skills/mine/SKILL.md", "mine")?
+        assert skills.core.clean(person(s, "check")?.out).ends_with("\nChecked 6 skill(s).\n1 skill could not be compared.\n")
+        s.write("upstream/acme/skills/skills/plain-words/SKILL.md", "---\nname: plain-words\n---\nNew.")?
+        s.commit("${s.root}/upstream/acme/skills")?
+        let found = person(s, "check")?
+        assert skills.core.clean(found.out).contains("  ↑ plain-words (global)      differs from its source\n") && skills.core.clean(found.out).contains("  ? mine      not installed by ai-agent-skills\n")
+        assert found.code == 0 && skills.core.clean(found.out).contains("\n3 skill(s) differ from their source. To replace them with the current version:\n  npx ai-agent-skills sync --all --global\n  npx ai-agent-skills sync --all --project\n  npx ai-agent-skills sync --all --agent codex\n")
+        assert ran(s, "check --agent codex", .Program, "")?.out.contains("\"checked\": 3")
+        assert results_of(ran(s, "sync --all -p", .Program, "")?.out)? == "plain-words project updated"
+        assert results_of(ran(s, "sync plain-words --all", .Program, "")?.out)? == "plain-words claude updated, plain-words project updated, plain-words codex updated"
+        let all = person(s, "sync --all")?
+        assert all.code == 0 && skills.core.clean(all.out).starts_with("\nSyncing 5 skill(s)...\n") && skills.core.clean(all.out).ends_with("\nSummary: 5 refreshed, 0 failed\nLeft alone, not installed by ai-agent-skills: mine\n")
+        assert ran(s, "check -p", .Program, "")?.out.contains("\"updatesAvailable\": 0")
+        // Each place that somebody names should have it.
+        let some = ran(s, "sync release-notes --agent claude,cursor", .Program, "")?
+        assert some.code == 1 && results_of(some.out)? == "release-notes claude updated" && some.out.contains("Skill \\\"release-notes\\\" is not installed in cursor.")
+        assert s.read("home/.codex/skills/plain-words/SKILL.md")?.ends_with("New.")
+    }
+}
+
+test "sync says why it did not do what it was asked for" {
+    provide { std.sys.Host } {
+        let s = full_sandbox()?
+        defer s.remove()
+        s.write("home/.claude/skills/mine/SKILL.md", "mine")?
+        s.write("project/.agents/skills/lost/SKILL.md", "old")?
+        s.write("project/.agents/skills/lost/.skill-meta.json", r#"{"source":"local","path":"/nowhere/lost"}"#.replace("/nowhere", s.root))?
+        for (line, message) in [
+            ("sync", "Please specify a skill name or use --all.\nUsage:"), ("sync nope", "Skill \"nope\" is not installed.\nUse 'install' to add it first."), ("sync lost -g", "Skill \"lost\" is not installed in global.\nIt is there with --project.")
+            ("sync mine", "\"mine\" was not installed by ai-agent-skills, so it was left alone.\nTo replace it with the library's version, use 'install mine --force'.")
+            ("sync lost", "Failed to update lost: Source path no longer exists: ${s.root}/lost")
+            ("sync mine --agent claude", "\"mine\" was not installed by ai-agent-skills"), ("sync lost -p --agent codex", "Skill \"lost\" is not installed in codex.")
+        ] {
+            let refused = person(s, line)?
+            assert refused.code == 1 && skills.core.clean(refused.err).contains(message)
+        }
+        assert skills.core.clean(person(s, "sync lost -n")?.out) == "\nDry Run (no changes made)\n\nWould update: lost (from local:${s.root}/lost)\nTarget: project\nPath: ${s.project}/.agents/skills/lost\n"
+        assert skills.core.clean(person(s, "check")?.out).contains("  ? lost      could not compare: Source path no longer exists: ${s.root}/lost\n")
+        assert skills.core.clean(person(s, "sync --all --agent codex")?.err) == "No skills installed in codex\n"
+        assert s.read("project/.agents/skills/lost/SKILL.md")? == "old"
+    }
+}
+
+test "a copy from a library of somebody's own finds it again" {
+    provide { std.sys.Host } {
+        let s = full_sandbox()?
+        defer s.remove()
+        share(s)?
+        let inside = standing_in(s, "project/team")
+        assert person(inside, "install release-notes --no-deps")?.code == 0
+        assert s.read("home/.claude/skills/release-notes/.skill-meta.json")?.contains("\"librarySlug\": \"team\"")
+        s.write("project/team/skills/release-notes/SKILL.md", "---\nname: release-notes\n---\nNew.")?
+        assert person(s, "sync release-notes")?.code == 0 && s.read("home/.claude/skills/release-notes/SKILL.md")?.ends_with("New.")
+        std.sys.Fs.rename("${s.project}/team", "${s.root}/moved")?
+        assert skills.core.clean(person(s, "sync release-notes")?.err).contains("The workspace library for this installed skill is unavailable.")
+    }
+}
+
+test "doctor names what is wrong" {
+    provide { std.sys.Host } {
+        let s = full_sandbox()?
+        defer s.remove()
+        let good = person(s, "doctor")?
+        assert good.code == 0 && skills.core.clean(good.out).contains("  [PASS] Bundled library\n      1 vendored + 3 cataloged upstream across 2 collections\n") && skills.core.clean(good.out).ends_with("Summary: 17 passed, 0 failed\n\n")
+        s.write("home/.agent-skills.json", "{oops")?
+        s.write("home/.claude/skills/half/notes.md", "")?
+        skills.core.remove_file("${s.library}/skills/release-notes/SKILL.md")
+        let bad = ran(s, "doctor --agent claude", .Program, "")?
+        let errors = [skills.core.text_at(e, "message") ?? "" for e in skills.core.items_at(skills.core.parse_json(bad.out)?, "errors")]
+        assert bad.code == 1 && errors == [
+            "Bundled library: Missing SKILL.md for release-notes", "Config file: Invalid JSON at ${s.home}/.agent-skills.json: it is not JSON (line 1, column 2)"
+            "claude target: Writable at ${s.home}/.claude/skills · 0 installed · 1 broken entry: half"
+        ]
+    }
+}
+
+test "the next command repairs what a killed one left" {
+    provide { std.sys.Host } {
+        let s = full_sandbox()?
+        defer s.remove()
+        s.write("home/.claude/skills/.plain-words.old-999999/SKILL.md", "")?
+        assert person(s, "list --installed")?.out.contains("plain-words")
+    }
+}

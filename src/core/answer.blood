@@ -1,0 +1,159 @@
+/// What a command has to say, for a person and for a program. The command fills it; it is printed once, at the end.
+namespace skills.core
+
+/// Lines are for a person. A program gets the data or the records, and the lines only when there is neither: as
+/// `data.messages`. Problems and warnings reach both, always.
+pub struct Answer {
+    priv said: Vec<Said> = []
+    priv data: Option<std.json.Value> = .None
+    priv is_compact: bool = false
+    priv beside: Vec<(str, std.json.Value)> = []
+    priv records: Vec<std.json.Value> = []
+}
+
+@derive(Copy, Eq, Show)
+priv enum Level { Log, Success, Info, Warn }
+
+priv enum Said {
+    Line { level: Level, text: str }
+    Failed { problem: Problem }
+    /// What a check was asked to find. The command did its work, so a person reads it among the results.
+    Found { text: str, problem: Problem }
+}
+
+pub fn Answer.new() -> Answer { Answer {} }
+
+// Lines, which may hold styles
+
+pub fn Answer.say(mut a: Answer, text: str) { a.said.push(.Line { level: .Log, text: text.clone() }) }
+pub fn Answer.success(mut a: Answer, text: str) { a.said.push(.Line { level: .Success, text: text.clone() }) }
+pub fn Answer.info(mut a: Answer, text: str) { a.said.push(.Line { level: .Info, text: text.clone() }) }
+pub fn Answer.warn(mut a: Answer, text: str) { a.said.push(.Line { level: .Warn, text: text.clone() }) }
+
+/// Something went wrong. The command may go on with what is left; the program ends with 1.
+pub fn Answer.failed(mut a: Answer, move p: Problem) { a.said.push(.Failed { problem: p }) }
+
+/// Something is wrong with what was checked, and `line` says so to a person. The program ends with 1 here too.
+pub fn Answer.found(mut a: Answer, line: str, message: str) { a.said.push(.Found { text: line.clone(), problem: problem(message) }) }
+
+pub fn Answer.problems(a: Answer) -> Vec<Problem> {
+    let out: Vec<Problem> = []
+    for s in a.said {
+        match s {
+            .Line { .. } => ()
+            .Failed { problem: p } => out.push(p.clone())
+            .Found { problem: p, .. } => out.push(p.clone())
+        }
+    }
+    out
+}
+
+pub fn Answer.exit_code(a: Answer) -> u8 { if a.problems().is_empty() { 0 } else { 1 } }
+
+// Data
+
+/// Makes `value`, an object, the data. The lines are then for a person only.
+pub fn Answer.set_data(mut a: Answer, move value: std.json.Value) { a.data = .Some(value) }
+
+/// The same for data that is too long to be laid out in lines of its own.
+pub fn Answer.set_compact_data(mut a: Answer, move value: std.json.Value) {
+    a.set_data(value)
+    a.is_compact = true
+}
+
+/// Puts a key into the data, after the messages when nothing else is there.
+pub fn Answer.put(mut a: Answer, key: str, move value: std.json.Value) { a.beside.push((key.clone(), value)) }
+
+/// Adds a record. With one of them, a program gets one line of JSON for each instead of one document.
+pub fn Answer.record(mut a: Answer, kind: str, fields: Vec<(str, std.json.Value)>) {
+    let all: Vec<(str, std.json.Value)> = [("kind", text(kind))]
+    for f in fields { all.push(f.clone()) }
+    a.records.push(object(all))
+}
+
+/// What a command would do. `target` is a file, a folder or a name, and `kind` a word for programs.
+pub struct Action { pub kind: str, pub target: Option<str> = .None, pub detail: Option<str> = .None }
+
+/// The answer to `--dry-run`. `more` stands beside the actions in the data.
+pub fn Answer.dry_run(mut a: Answer, actions: Vec<Action>, more: Vec<(str, std.json.Value)>) {
+    a.say("\n${bold("Dry Run")} (no changes made)\n")
+    let listed: Vec<std.json.Value> = []
+    for action in actions {
+        a.say("  ${green(action.target ?? action.kind)}${if action.detail is .Some(d) { " ${dim(d)}" } else { "" }}")
+        let fields: Vec<(str, std.json.Value)> = [("type", text(action.kind))]
+        if action.target is .Some(t) { fields.push(("target", text(t))) }
+        if action.detail is .Some(d) { fields.push(("detail", text(d))) }
+        listed.push(object(fields))
+    }
+    let data: Vec<(str, std.json.Value)> = [("dryRun", flag(true)), ("actions", list(listed))]
+    for m in more { data.push(m.clone()) }
+    a.set_data(object(data))
+}
+
+// For a program
+
+/// All of it as JSON: one document, or a line for each record.
+pub fn Answer.json(a: Answer, command: str) -> str { harmless(a.lay_out(command)) }
+
+/// JSON lets DEL and the control characters after it stand as they are, but a terminal can take them for orders.
+priv fn harmless(json: str) -> str {
+    let out = std.text.with_capacity(json.len())
+    for c in json.chars() { out.push(if c >= 0x7F && c < 0xA0 { "\\u${std.text.fmt_hex_u64(c.to_u64(), 4)}" } else { std.text.from_scalar(c) }) }
+    out
+}
+
+priv fn Answer.lay_out(a: Answer, command: str) -> str {
+    let status = if a.exit_code() == 0 { "ok" } else { "error" }
+    let problems = list([p.json() for p in a.problems()])
+    if a.records.is_empty() {
+        let document = envelope(command, status, a.document(), problems)
+        return "${if a.is_compact { document.encode() } else { pretty(document) }}\n"
+    }
+    let out = ""
+    for i in 0..a.records.len() {
+        // What is wrong with all of it stands in the first record.
+        let line = if i == 0 { envelope(command, status, with_warnings(a.records[0].clone(), a), problems) }
+            else { envelope(command, "ok", a.records[i], list([])) }
+        out.push("${line.encode()}\n")
+    }
+    out
+}
+
+priv fn envelope(command: str, status: str, data: std.json.Value, errors: std.json.Value) -> std.json.Value {
+    object([("command", text(command)), ("status", text(status)), ("data", data.clone()), ("errors", errors.clone())])
+}
+
+priv fn Answer.document(a: Answer) -> std.json.Value {
+    let out = match a.data { .Some(value) => with_warnings(value.clone(), a), .None => object([("messages", list(a.messages()))]) }
+    for (key, value) in a.beside { out = with(move out, key, value.clone()) }
+    out
+}
+
+priv fn with_warnings(move data: std.json.Value, a: Answer) -> std.json.Value {
+    let warnings: Vec<std.json.Value> = []
+    for s in a.said { if s is .Line { level: .Warn, text: t } { warnings.push(message("warn", t)) } }
+    if warnings.is_empty() { data } else { with(move data, "messages", list(warnings)) }
+}
+
+priv fn Answer.messages(a: Answer) -> Vec<std.json.Value> {
+    let out: Vec<std.json.Value> = []
+    for s in a.said {
+        match s {
+            .Line { level, text: t } => out.push(message(match level { .Log => "log", .Success => "success", .Info => "info", .Warn => "warn" }, t))
+            .Found { text: t, .. } => out.push(message("log", t))
+            // A problem with a code of its own stands in `errors` only. The others are told here too, as 5.x did.
+            .Failed { problem: p } => if p.code == .Error {
+                out.push(message("error", p.message))
+                for line in (p.hint ?? "").lines() { out.push(message("log", line)) }
+            }
+        }
+    }
+    out
+}
+
+priv fn message(level: str, t: str) -> std.json.Value { object([("level", text(level)), ("message", text(unstyled(t)))]) }
+
+pub fn Problem.json(p: Problem) -> std.json.Value {
+    let hint: std.json.Value = if p.hint is .Some(h) { text(unstyled(h)) } else { .Null }
+    object([("code", text(p.code.name())), ("message", text(unstyled(p.message))), ("hint", hint)])
+}

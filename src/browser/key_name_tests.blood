@@ -1,0 +1,28 @@
+namespace skills.browser
+
+test "keys have names, and a character is a key as it is typed" {
+    assert key_named("down") == .Some(Key { code: terminal.KEY_DOWN })
+    assert key_named("shift+tab") == .Some(Key { code: terminal.KEY_TAB, mods: terminal.MOD_SHIFT })
+    assert key_named("ctrl+d") == .Some(Key { code: 'd', mods: terminal.MOD_CTRL })
+    assert key_named("ctrl+alt+x") == .Some(Key { code: 'x', mods: terminal.MOD_CTRL | terminal.MOD_ALT })
+    assert key_named("g") == .Some(Key { code: 'g' })
+    assert key_named("G") == .Some(Key { code: 'G' })
+    assert key_named("é") == .Some(Key { code: 0xE9 })
+    assert key_named("space") == .Some(Key { code: ' ' })
+}
+
+test "what is no key has no meaning" {
+    for name in ["", "+", "Down", "hyper+x", "pgdn", "down down", "ctrl+", "gg"] { assert key_named(name).is_none() }
+}
+
+test "a key is compared with a name as it was typed, and the locks do not count" {
+    assert Key { code: 'G', mods: terminal.MOD_SHIFT }.is("G") && !(Key { code: 'G' }.is("g"))
+    assert Key { code: 'g', mods: terminal.MOD_CAPS_LOCK }.is("g")
+    assert !(Key { code: 'g', mods: terminal.MOD_CTRL }.is("g")) && !(Key { code: 'g', mods: terminal.MOD_ALT }.is("g"))
+    assert Key { code: terminal.KEY_TAB, mods: terminal.MOD_NUM_LOCK }.is("tab") && !(Key { code: terminal.KEY_TAB, mods: terminal.MOD_SHIFT }.is("tab"))
+    assert Key { code: terminal.KEY_UP, mods: terminal.MOD_SHIFT }.is("shift+up")
+}
+
+test "the footer writes keys with signs" {
+    assert [key_label(name) for name in ["enter", "ctrl+l", "shift+tab", "shift+up", "pagedown", "?"]] == ["⏎", "^l", "⇧tab", "⇧↑", "pgdn", "?"]
+}

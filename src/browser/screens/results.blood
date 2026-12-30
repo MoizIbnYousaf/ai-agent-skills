@@ -1,0 +1,42 @@
+/// The skills that a search found, under the bookcase.
+namespace skills.browser
+
+/// The widest that the names can be.
+const MOST_NAME: i64 = 30
+/// The least room for a description.
+const LEAST_NOTE: i64 = 13
+
+pub fn Canvas.results(mut c: Canvas, r: Rect, mut s: State) {
+    let raised = c.theme.raised.clone()
+    if s.found.hits.is_empty() {
+        let _ = c.fitted(r.row(0), "Nothing matches.", raised.strong)
+        let _ = c.fitted(r.row(1), "Press esc to clear the search.", raised.muted)
+        return
+    }
+    s.home.results.settle(r.h, s.found.hits.len().to_i64(), s.list.at.to_i64())
+    c.wheel(r, .Results)
+    let names: i64 = 0
+    for hit in s.found.hits { names = std.num.max(names, std.num.min(MOST_NAME, wide(s.library.skills[hit.at].name))) }
+    let scroll = s.home.results
+    for y in 0..scroll.in_view() {
+        let at = (scroll.at + y).to_u64()
+        c.result(r.row(y), s, at, names)
+    }
+    // In the free column between the rows and the edge.
+    c.bar(Rect { x: r.right(), w: 1, ..r }, scroll, .Results, raised.muted, .None)
+}
+
+priv fn Canvas.result(mut c: Canvas, r: Rect, s: State, at: u64, names: i64) {
+    let hit = s.found.hits[at].clone()
+    let skill = s.library.skills[hit.at].clone()
+    let target: Target = .Row { skill: skill.name.clone() }
+    let is_on = at == s.list.at
+    let state: RowState = if is_on { .On } else if c.over == .Some(target.clone()) { .Pale } else { .Plain }
+    let styles = c.theme.row_styles(c.theme.raised, s.library.hue(skill.area), state)
+    c.fill(r, styles.surface)
+    let _ = c.text(r, if is_on { "█" } else { "▌" }, styles.mark)
+    let _ = c.found_name(Rect { w: names, ..r.after(2) }, skill.name, hit.letters, styles)
+    let note = r.after(names + 4)
+    if note.w > LEAST_NOTE { let _ = c.fitted(Rect { w: note.w - 1, ..note }, skill.description, styles.note) }
+    c.hit(r, target)
+}

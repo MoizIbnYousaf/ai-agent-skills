@@ -1,0 +1,59 @@
+/// Where the list and the page of a skill stand, and the rows around them.
+namespace skills.browser
+
+pub struct Panes {
+    pub header: Rect
+    pub search: Rect
+    pub shelves: Rect
+    /// Below the filters, the list and the page together.
+    pub main: Rect
+    pub footer: Rect
+    /// Beside each other in `main`, or each of them in all of it when only one is shown at a time.
+    pub list: Rect
+    pub page: Rect
+    pub has_two: bool
+}
+
+/// From this width on the page stands beside the list.
+const TWO_FROM: i64 = 76
+/// The columns between the two.
+pub const PANE_GAP: i64 = 2
+
+/// The list gets 2 of 5 columns, but not less or more than these.
+const LEAST_LIST: i64 = 34
+const MOST_LIST: i64 = 58
+
+/// How narrow each side can be made by hand.
+const LEAST_BY_HAND: i64 = 24
+const LEAST_PAGE: i64 = 38
+
+pub fn State.panes(s: State) -> Panes {
+    let r = s.window.inside()
+    let gap: i64 = if r.h >= 24 { 1 } else { 0 }
+    let header = r.row(if r.h >= 30 { 1 } else { 0 })
+    let search = r.row(header.bottom() + gap)
+    let shelves = r.row(search.bottom() + gap)
+    let above = shelves.bottom() + (if r.h >= 16 { 1 } else { 0 })
+    let main = Rect { y: above, h: std.num.max(0, r.h - above - (if r.h >= 28 { 2 } else { 1 })), ..r }
+    let has_two = r.w >= TWO_FROM
+    let columns = r.w
+    if has_two { columns = if s.list.columns is .Some(chosen) { within(chosen, LEAST_BY_HAND, widest_list(r.w)) } else { within(r.w * 2 / 5, LEAST_LIST, MOST_LIST) } }
+    Panes { header, search, shelves, main, footer: r.row(r.h - 1), list: Rect { w: columns, ..main }, page: if has_two { main.after(columns + PANE_GAP) } else { main }, has_two }
+}
+
+priv fn widest_list(columns: i64) -> i64 { columns - PANE_GAP - LEAST_PAGE }
+
+/// Gives the list this width, as far as both sides keep enough.
+pub fn State.resize_list(mut s: State, columns: i64) {
+    let panes = s.panes()
+    if panes.has_two { s.list.columns = .Some(within(columns, LEAST_BY_HAND, widest_list(panes.main.w))) }
+}
+
+/// The rows of the band above a page, with the name of the skill.
+pub fn cover_rows(page: Rect) -> i64 { if page.h >= 18 { 4 } else { 2 } }
+
+/// How far the page keys go in the list and on a page.
+pub fn State.page_step(s: State) -> i64 {
+    let main = s.panes().main
+    std.num.max(1, main.h - cover_rows(main) - 1)
+}

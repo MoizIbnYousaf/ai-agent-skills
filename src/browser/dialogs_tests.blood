@@ -1,0 +1,230 @@
+namespace skills.browser
+
+test "a question opens, is answered with a key, and its job runs" {
+    let s = list_of([])?
+    s.keys("i")
+    assert s.asked() == ["Install frontend-design", "Every project", "This project only", "Another agent", "Cancel"]
+    s.effects = []
+    s.keys("down enter")
+    assert s.dialogs.open.is_empty()
+    assert s.commands() == ["install frontend-design --project"]
+}
+
+test "the place that the browser was opened for comes first" {
+    let s = list_of([])?
+    s.start.scope = .Project
+    s.keys("i")
+    assert s.asked()[1] == "This project only"
+    s.keys("escape")
+    s.start.agent = .Some(.Codex)
+    s.keys("i")
+    assert s.asked() == ["Install frontend-design", "Codex", "Another agent", "Cancel"]
+    s.keys("down enter")
+    assert !s.asked().contains("Codex") && s.asked().contains("Claude Code")
+}
+
+test "Enter that is held down never answers the question that it opened" {
+    let s = list_of([])?
+    s.keys("enter")
+    s.effects = []
+    s.take(.Key(Key { code: terminal.KEY_ENTER }))
+    assert s.asked().len() == 5
+    s.pass(s.now + 500)
+    for _ in 0..60 {
+        s.take(.Key(Key { code: terminal.KEY_ENTER, is_held: true }))
+        s.pass(s.now + 33)
+    }
+    assert s.dialogs.open.len() == 1 && s.commands().is_empty()
+    s.pass(s.now + 1000)
+    s.keys("enter")
+    assert s.commands() == ["install frontend-design --global"]
+}
+
+test "a terminal that does not tell held keys apart is stopped by their pace" {
+    let s = list_of([])?
+    s.keys("enter")
+    s.effects = []
+    for _ in 0..60 {
+        s.take(.Key(Key { code: terminal.KEY_ENTER }))
+        s.pass(s.now + 33)
+    }
+    assert s.asked().len() == 5 && s.commands().is_empty()
+}
+
+test "the second click of two does not answer either" {
+    let s = list_of([])?
+    s.keys("enter")
+    assert s.click(.Button { action: .InstallOne })
+    s.effects = []
+    let at = s.window.hits.find_index({ hit => hit.target == .DialogRow { at: 0 } }) ?? 0
+    let place = s.window.hits[at].area
+    s.pass(s.now + 100)
+    s.take(.Mouse { x: place.x, y: place.y, does: .Press })
+    assert s.dialogs.open.len() == 1
+    s.pass(s.now + 400)
+    s.take(.Mouse { x: place.x, y: place.y, does: .Press })
+    assert s.dialogs.open.is_empty() && s.commands() == ["install frontend-design --global"]
+}
+
+test "keys that come together answer nothing" {
+    let s = list_of([])?
+    s.keys("i")
+    s.effects = []
+    s.pass(s.now + 1000)
+    for code in [terminal.KEY_ENTER, '1', ' '] { s.take(.Key(Key { code, is_alone: false })) }
+    s.take(.Paste { text: "1\n" })
+    assert s.dialogs.open.len() == 1 && s.commands().is_empty()
+}
+
+test "a menu is walked with the arrows, letters, j and k, and q closes it" {
+    let s = list_of([])?
+    s.keys("i down down down down")
+    assert s.menu_on().at == 3
+    s.keys("ctrl+p")
+    assert s.menu_on().at == 2
+    s.keys("home ctrl+n end pageup")
+    assert s.menu_on().at == 0
+    s.keys("shift+down ctrl+down shift+up")
+    assert s.menu_on().at == 1
+    s.keys("home")
+    s.keys("t")
+    assert s.menu_on().at == 1
+    s.keys("j")
+    assert s.menu_on().at == 2
+    s.keys("k")
+    assert s.menu_on().at == 1
+    s.keys("q")
+    assert s.dialogs.open.is_empty() && s.mode == .List && s.leaving.is_none()
+}
+
+test "letters typed fast are one word" {
+    let s = list_of([])?
+    s.keys("#")
+    s.keys("tab")
+    let names = [row.label.clone() for row in s.menu_on().rows()]
+    let wanted = names.find_index({ name => name == "ada/swift" }) ?? 99
+    s.type("ada/s")
+    assert s.menu_on().at == wanted
+}
+
+test "another agent is asked for in boxes, and esc goes back to the row that led there" {
+    let s = list_of([])?
+    s.keys("i 3")
+    assert s.asked()[0] == "Install frontend-design" && s.asked()[1] == "Cursor"
+    s.keys("escape")
+    assert s.asked()[1] == "Every project" && s.menu_on().at == 2
+    s.keys("enter space c space")
+    s.effects = []
+    s.keys("enter")
+    let commands = s.commands()
+    assert commands.len() == 1 && commands[0].starts_with("install frontend-design --agents cursor,")
+}
+
+test "without a tick the agent that is on gets the skill" {
+    let s = list_of([])?
+    s.keys("i 3 down")
+    s.effects = []
+    s.keys("enter")
+    assert s.commands() == ["install frontend-design --agent codex"]
+}
+
+test "a click beside a dialog closes all of them, also with a box ticked and unticked" {
+    let s = list_of([])?
+    s.keys("i 3 space")
+    s.take(.Mouse { x: 0, y: 0, does: .Press })
+    assert s.dialogs.open.len() == 2
+    s.keys("space")
+    s.take(.Mouse { x: 0, y: 0, does: .Press })
+    assert s.dialogs.open.is_empty()
+}
+
+test "the numbers have tabs, and every line leads to its skills" {
+    let s = list_of([])?
+    s.keys("#")
+    assert s.dialogs.open[0].note == "10 skills: 5 listed, 4 reviewed, and 1 verified."
+    assert s.asked() == ["The library in numbers", "Web", "Documents", "Phones"]
+    s.keys("tab")
+    assert s.asked()[1] == "acme"
+    s.keys("right")
+    assert s.asked() == ["The library in numbers", "Starter", "Talks"]
+    s.keys("tab shift+tab left")
+    assert s.menu_on().page == 1
+    s.keys("enter")
+    assert s.mode == .List && s.search.text == "acme/skills" && s.found.hits.len() == 8
+}
+
+test "the menu of a skill does what the keys do, for that skill" {
+    let s = list_of([copy_of("frontend-design", EVERYWHERE)])?
+    s.keys(".")
+    assert s.asked() == [
+        "frontend-design", "Read it", "Update it", "Install elsewhere", "Remove the installed copy", "Choose it", "Open the source",
+        "Copy the install command", "Edit the entry", "Everything else"
+    ]
+    s.keys("5")
+    assert s.picks.skills == ["frontend-design"]
+    s.keys("ctrl+o")
+    assert s.asked()[1] == "Install the 1 chosen" && s.asked().contains("Take it out of the chosen ones")
+    s.keys("2")
+    assert s.mode == .Skill
+    s.keys(".")
+    assert !s.asked().contains("Read it")
+    s.keys("end enter")
+    assert s.asked()[0] == "Everything you can do here"
+    s.keys("escape")
+    assert s.asked()[0] == "frontend-design"
+}
+
+test "everything that can be done here can be chosen from one list" {
+    let s = list_of([])?
+    s.act(.More)
+    let rows = s.menu_on().rows()
+    assert rows.any({ row => row.label == "Search" && row.note == "/" })
+    assert rows.any({ row => row.label == "Quit" && row.note == "q" })
+    assert !rows.any({ row => row.label == "Up" })
+    s.type("show")
+    assert rows[s.menu_on().at].label == "Show every key"
+    s.choose_row(rows.find_index({ row => row.label == "Show every key" }) ?? 0)
+    assert s.dialogs.open.is_empty() && s.help.is_some()
+}
+
+test "the library has its tools, and only a workspace can add skills" {
+    let s = list_of([])?
+    s.keys(":")
+    assert s.asked() == ["Library", "Add a skill from GitHub", "Add a skill from AI Agent Skills", "Rebuild README.md and WORK_AREAS.md", "Skills to review", "Cancel"]
+    s.effects = []
+    s.keys("3")
+    assert s.commands() == ["build-docs"]
+    s.answer_job(.Worked)
+    assert s.said() == "Rebuilt README.md and WORK_AREAS.md"
+    s.library.is_workspace = false
+    s.library.reviews = []
+    s.keys(":")
+    assert s.asked() == ["Library", "Skills to review", "Cancel"]
+    assert s.menu_on().rows()[0].note == "Nothing to review"
+    s.keys("enter")
+    assert s.dialogs.open.is_empty()
+}
+
+test "a skill to review opens with its file, also from the bookcase" {
+    let s = browser([])?
+    s.library.reviews = [Review { skill: "slides", reasons: "missing tags" }]
+    s.keys(": 4")
+    assert s.asked() == ["Skills to review", "slides"]
+    s.effects = []
+    s.keys("enter")
+    assert s.mode == .Skill && s.on() == "slides"
+    assert s.effects.contains(.LoadFile { key: FileKey { skill: "slides" } })
+}
+
+test "what a job brings waits until the dialog on the screen is closed" {
+    let s = list_of([])?
+    s.keys("i")
+    s.show_later([command_dialog("npx one")])
+    s.show_later([command_dialog("npx two")])
+    s.pass(s.now + 10)
+    assert s.asked()[0] == "Install frontend-design"
+    s.keys("escape")
+    assert s.dialogs.open[0].note.starts_with("npx one")
+    s.keys("enter")
+    assert s.dialogs.open[0].note.starts_with("npx two")
+}

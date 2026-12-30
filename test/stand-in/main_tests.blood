@@ -1,0 +1,8 @@
+namespace standin
+
+test "the exit code is the one asked for" {
+    assert code("") == 0
+    assert code("exit=7") == 7
+    assert code("exit=999") == 255
+    assert code("listen") == 0
+}

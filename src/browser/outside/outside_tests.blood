@@ -1,0 +1,162 @@
+namespace skills.browser.outside
+
+/// What the browser hears after `effect`, as a line.
+priv fn after(program: str, s: skills.testing.Sandbox, effect: skills.browser.Effect) -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Signals, skills.core.Here } fails { skills.core.Problem }
+{
+    let browser = skills.browser.opened(read_library(library_in(s))?, skills.browser.Start {})
+    let o = Outside.new(program, library_in(s))
+    let reply = o.wait_for(effect, browser)
+    Outside.close(move o)
+    match reply {
+        .Some(.StepEnded { job, how: .Worked }) => "$job worked"
+        .Some(.StepEnded { job, how: .Found { skills: found } }) => "$job found ${std.text.join(["${f.name}: ${f.description}" for f in found], ", ")}"
+        .Some(.StepEnded { job, how: .Failed { reason } }) => "$job failed: $reason"
+        .Some(.StepEnded { job, how: .Stopped }) => "$job stopped"
+        .Some(.Compared { copies }) => std.text.join(["${c.skill} ${c.place.words()} ${c.status}" for c in copies], "\n")
+        .Some(.CompareFailed { reason }) => "comparison failed: $reason"
+        .Some(.FileLoaded { file: .Ready { file, is_installed }, .. }) => "${if is_installed { "installed" } else { "file" }}: ${file.text}"
+        .Some(.FileLoaded { file: .Failed { reason }, .. }) => "no file: $reason"
+        .Some(.FilesListed { listing, .. }) => "${listing.status}: ${std.text.join(listing.names, " ")}"
+        .Some(_) => "something else"
+        .None => "nothing"
+    }
+}
+
+test "a step of a job is a command of this program" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("fails-sync", "It broke.")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            assert after(stand_in()?, s, .RunStep { job: 7, command: ["install", "pdf", "--global"] })? == "7 worked"
+            assert after(stand_in()?, s, .RunStep { job: 8, command: ["sync", "pdf"] })? == "8 failed: It broke."
+            assert after("/nothing/here", s, .RunStep { job: 9, command: ["sync", "pdf"] })?.starts_with("9 failed: /nothing/here could not be started")
+        }
+    }
+}
+
+test "the skills of a repository come one on each line" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let line = r#"{"data":{"kind":"item","skill":{"name":"NAME","description":"About\nit"}}}"#
+        s.write("says-install", "{\"data\":{\"kind\":\"summary\",\"total\":2}}\n${line.replace("NAME", "a")}\n${line.replace("NAME", "b")}\n")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            let list: skills.browser.Effect = .RunStep { job: 1, command: ["install", "acme/skills", "--list", "--limit", "500"] }
+            assert after(stand_in()?, s, list)? == "1 found a: About it, b: About it"
+            s.write("says-install", "{\"data\":{\"kind\":\"summary\",\"total\":0}}\n")?
+            assert after(stand_in()?, s, list)? == "1 failed: No skills found in that repository."
+        }
+    }
+}
+
+test "a comparison says of each copy whether it differs, or why nobody knows" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("says-check", """
+            {"data":{"results":[
+            {"scope":"global","name":"a","status":"ok","detail":"up to date","sourceType":"catalog"},
+            {"scope":"project","name":"a","status":"warning","detail":"differs","sourceType":"catalog"},
+            {"scope":"codex","name":"b","status":"unknown","detail":"no source","sourceType":null},
+            {"scope":"cursor","name":"c","status":"unknown","detail":"offline","sourceType":"github"}]}}
+            """)?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            assert after(stand_in()?, s, .Compare)? == """
+                a for every project CopyStatus.Same
+                a for this project CopyStatus.Differs
+                b for Codex CopyStatus.NotOurs
+                c for Cursor CopyStatus.Unknown { reason: offline }
+                """.trim()
+            assert after("/nothing/here", s, .Compare)?.starts_with("comparison failed: /nothing/here could not be started")
+        }
+    }
+}
+
+test "only what runs can be stopped" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("keep-back", "")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            let browser = skills.browser.opened(read_library(library_in(s))?, skills.browser.Start {})
+            let program = stand_in()?
+            let o = Outside.new(program, library_in(s))
+            let heard: Vec<bool> = [o.is_busy()]
+            for effect in [skills.browser.Effect.RunStep { job: 3, command: ["install", "pdf"] }, .Compare, .StopStep { job: 2 }] { heard.push(o.do(effect, browser).is_none()) }
+            heard.push(o.is_busy())
+            let _ = o.do(.StopStep { job: 3 }, browser)
+            heard.push(o.next_reply() is .Some(.StepEnded { job: 3, how: .Stopped }))
+            let _ = o.do(.StopComparing, browser)
+            heard.push(o.next_reply() is .Some(.CompareStopped))
+            heard.push(!o.is_busy())
+            Outside.close(move o)
+            assert heard == [false, true, true, true, true, true, true, true]
+        }
+    }
+}
+
+test "ctrl+c while the commands tidy up does not cut that short" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        for name in ["keep-back", "interrupts"] { s.write(name, "")? }
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            let browser = skills.browser.opened(read_library(library_in(s))?, skills.browser.Start {})
+            let program = stand_in()?
+            let o = Outside.new(program, library_in(s))
+            let _ = o.do(.RunStep { job: 1, command: ["install", "pdf"] }, browser)
+            wait_for_a_download(s)
+            Outside.close(move o)
+            assert s.names("tmp")? == ""
+        }
+    }
+}
+
+test "files on this computer are there at once" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        put(s, "home/.claude/skills/log-reader", r#"{"sourceType":"catalog"}"#)?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            let (kept, own) = ("${s.library}/skills/release-notes", "${s.home}/.claude/skills/log-reader")
+            assert after("", s, .LoadFile { key: skills.browser.FileKey { skill: "release-notes", folder: kept.clone() } })?.starts_with("file: ")
+            assert after("", s, .LoadFile { key: skills.browser.FileKey { skill: "log-reader", folder: own.clone() } })? == "installed: Text"
+            assert after("", s, .LoadFile { key: skills.browser.FileKey { skill: "log-reader", folder: own, path: "nothing.md" } })?.starts_with("no file: There is no nothing.md in ")
+            assert after("", s, .ListFiles { skill: "release-notes", folder: kept })? == "ListingStatus.Complete: SKILL.md references/style.md scripts/commits.sh"
+        }
+    }
+}
+
+test "files that are not here come from GitHub, and the names of a repository only once" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("web/raw.githubusercontent.com/acme/skills/HEAD/skills/plain-words/SKILL.md", "---\nname: plain-words\n---\nShort words.\n")?
+        s.write("web/api.github.com/repos/acme/skills/git/trees/HEAD recursive=1", r#"{"tree":[{"path":"skills/plain-words/SKILL.md","type":"blob"},{"path":"skills/plain-words/a.md","type":"blob"},{"path":"skills/api-review/b.md","type":"blob"}],"truncated":true}"#)?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            assert after("", s, .LoadFile { key: skills.browser.FileKey { skill: "plain-words" } })? == "file: Short words."
+            assert after("", s, .LoadFile { key: skills.browser.FileKey { skill: "api-review" } })? == "no file: GitHub answered 404."
+            assert after("", s, .ListFiles { skill: "log-reader", folder: "" })? == "ListingStatus.Failed: SKILL.md"
+            s.write("curl-ends", "6")?
+            assert after("", s, .LoadFile { key: skills.browser.FileKey { skill: "plain-words" } })? == "no file: GitHub did not answer."
+            skills.core.remove_file("${s.root}/curl-ends")
+            s.write("curl.log", "")?
+            let browser = skills.browser.opened(read_library(library_in(s))?, skills.browser.Start {})
+            let o = Outside.new("", library_in(s))
+            // Two at once wait for the same answer, and a later one has it already.
+            let _ = o.do(.ListFiles { skill: "plain-words", folder: "" }, browser)
+            let _ = o.do(.ListFiles { skill: "api-review", folder: "" }, browser)
+            let both: Vec<skills.browser.Reply> = []
+            while both.is_empty() { both = o.poll() }
+            let again = o.do(.ListFiles { skill: "plain-words", folder: "" }, browser)
+            Outside.close(move o)
+            assert both.len() == 2
+            assert both[0] is .FilesListed { skill, listing, .. } && skill == "plain-words" && listing.names == ["SKILL.md", "a.md"] && listing.status == .Partial
+            assert both[1] is .FilesListed { skill, listing, .. } && skill == "api-review" && listing.names == ["SKILL.md", "b.md"]
+            assert again is .Some(.FilesListed { listing, .. }) && listing.names.len() == 2
+            assert s.read("curl.log")?.lines().len() == 1
+        }
+    }
+}

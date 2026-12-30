@@ -1,0 +1,87 @@
+/// A field on the screen: its rows, what of it is in view, and where a click goes.
+namespace skills.browser
+
+/// The rows of the text in `columns`. No character is left out, so a space can stand at the end of a row.
+pub fn Field.rows(f: Field, columns: i64) -> Vec<skills.core.Line> {
+    let out: Vec<skills.core.Line> = []
+    let start: u64 = 0
+    // After the last space of the row, where it breaks best.
+    let gap: u64 = 0
+    let at: u64 = 0
+    while at < f.text.len() {
+        let end = std.text.next_grapheme(f.text, at)
+        let is_space = f.text.byte(at) == ' '
+        if f.text.byte(at) == '\n' {
+            out.push(skills.core.Line { start, end: at })
+            start = end
+        } else if !is_space && at > start && wide(f.text[start..end]) > std.num.max(1, columns) {
+            let to = if gap > start { gap } else { at }
+            out.push(skills.core.Line { start, end: to })
+            start = to
+        }
+        if is_space { gap = end }
+        at = end
+    }
+    out.push(skills.core.Line { start, end: at })
+    out
+}
+
+pub fn Field.row_at(f: Field, rows: Vec<skills.core.Line>) -> u64 {
+    let at = rows.len() - 1
+    while at > 0 && rows[at].start > f.caret { at -= 1 }
+    at
+}
+
+/// The place before the character at `column` of a row.
+pub fn Field.place_in(f: Field, row: skills.core.Line, column: i64) -> u64 {
+    let at = row.start
+    let before = at
+    while at < row.end {
+        let end = std.text.next_grapheme(f.text, at)
+        if wide(f.text[row.start..end]) > column { return at }
+        before = at
+        at = end
+    }
+    // The end of a row that only broke for lack of room is the start of the next one.
+    let goes_on = at < f.text.len() && f.text.byte(at) != '\n'
+    if goes_on { before } else { at }
+}
+
+/// The first column or row to show, so that the cursor is in view. It has one free cell after the end of a row.
+pub fn Field.first_shown(f: Field, size: Rect) -> i64 {
+    let rows = f.rows(size.w)
+    let (cursor, room, total) = if f.is_tall { (f.row_at(rows).to_i64(), size.h, rows.len().to_i64()) } else { (wide(f.text[..f.caret]), size.w, wide(f.text) + 1) }
+    within(within(f.from, cursor - room + 1, cursor), 0, std.num.max(0, total - room))
+}
+
+/// How a field looks. `hint` stands in it while it is empty.
+pub struct FieldLook { pub text: terminal.Style, pub hint: str = "", pub hint_style: terminal.Style, pub has_keys: bool }
+
+pub fn Canvas.field(mut c: Canvas, r: Rect, f: Field, look: FieldLook) {
+    if f.text.is_empty() { let _ = c.fitted(r, look.hint, look.hint_style) }
+    if f.is_tall { c.tall_field(r, f, look) } else { c.low_field(r, f, look) }
+}
+
+/// Without the keys a field shows its start, and says when there is more.
+priv fn Canvas.low_field(mut c: Canvas, r: Rect, f: Field, look: FieldLook) {
+    if !look.has_keys {
+        let _ = c.fitted(r, f.text, look.text)
+        return
+    }
+    let from = f.first_shown(r)
+    let _ = c.slid(r, f.text, from, look.text)
+    c.cursor(r.x + wide(f.text[..f.caret]) - from, r.y)
+}
+
+priv fn Canvas.tall_field(mut c: Canvas, r: Rect, f: Field, look: FieldLook) {
+    let rows = f.rows(r.w)
+    let from = if look.has_keys { f.first_shown(r) } else { 0 }
+    for y in 0..std.num.min(r.h, rows.len().to_i64() - from) {
+        let row = rows[(from + y).to_u64()]
+        let goes_on = !look.has_keys && y == r.h - 1 && rows.len().to_i64() > r.h
+        let _ = if goes_on { c.fitted(r.row(y), f.text.replace("\n", " ")[row.start..], look.text) } else { c.text(r.row(y), f.text[row.start..row.end], look.text) }
+    }
+    if !look.has_keys { return }
+    let at = f.row_at(rows)
+    c.cursor(r.x + std.num.min(wide(f.text[rows[at].start..f.caret]), r.w - 1), r.y + at.to_i64() - from)
+}

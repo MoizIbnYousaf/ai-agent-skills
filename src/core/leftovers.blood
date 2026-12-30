@@ -1,0 +1,50 @@
+/// What a run that was killed leaves beside its files and skills.
+namespace skills.core
+
+/// Repairs what a killed run left in `folder`: a copy that was not finished is removed, and a skill that had stepped aside
+/// comes back when nothing took its place. When something did, it stays: it can be somebody's own copy of the skill. What
+/// a program that still runs is working on is left alone.
+pub fn tidy_up(folder: str) needs { std.sys.Fs, std.sys.Process } {
+    for half in dead_halves(folder) {
+        let place = std.path.join(folder, half.name)
+        if !half.is_old { remove_tree(half.path) } else if entry_at(place).is_none() { std.sys.Fs.rename(half.path, place) ?? () }
+    }
+}
+
+/// Removes what killed runs left of the one file `name`. The folder can be somebody's home folder, so nothing else is touched.
+priv fn tidy_up_beside(folder: str, name: str) needs { std.sys.Fs, std.sys.Process } {
+    for half in dead_halves(folder) { if half.name == name && !half.is_old { remove_file(half.path) } }
+}
+
+/// Where a file or a folder is while it is on its way in or out.
+priv fn half_path(folder: str, name: str, pid: u64) -> str { std.path.join(folder, ".$name.new-$pid") }
+
+/// Something on its way in or out: `.NAME.new-PID` or `.NAME.old-PID`, the names that 5.x gave them too.
+priv struct Half { path: str, name: str, is_old: bool, pid: u64 }
+
+/// Those of programs that are gone. This program may be doing two things at once, so its own are not among them.
+priv fn dead_halves(folder: str) -> Vec<Half> needs { std.sys.Fs, std.sys.Process } {
+    let own = std.sys.Process.pid().to_u64()
+    let out: Vec<Half> = []
+    for entry in entries_in(folder) {
+        if half_of(folder, entry.name) is .Some(half) && half.pid != own && !is_running(half.pid) { out.push(half.clone()) }
+    }
+    out
+}
+
+priv fn half_of(folder: str, name: str) -> Option<Half> {
+    if !name.starts_with(".") { return .None }
+    for (mark, is_old) in [(".new-", false), (".old-", true)] {
+        let at = name.rfind(mark) ?? 0
+        if at < 2 { continue }
+        let pid: Option<u64> = try std.num.parse_u64(name[(at + mark.len())..])
+        if pid is .Some(n) { return .Some(Half { path: std.path.join(folder, name), name: name[1..at].clone(), is_old, pid: n }) }
+    }
+    .None
+}
+
+/// Whether another program runs under this number.
+pub fn is_running(pid: u64) -> bool needs { std.sys.Process } {
+    if pid == std.sys.Process.pid().to_u64() { return false }
+    match try std.sys.Process.kill(pid, 0) { .Ok(_) => true, .Err(e) => e.code == std.os.EPERM }
+}

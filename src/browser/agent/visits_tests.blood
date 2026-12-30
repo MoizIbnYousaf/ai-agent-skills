@@ -1,0 +1,37 @@
+/// What the tests of both sides share: a browser, a home folder of their own, and somebody at the door.
+namespace skills.browser.agent
+
+/// Does `steps`, as in `press down, type react`, and says what the agent hears.
+priv fn told(mut s: skills.browser.State, steps: str) -> str {
+    let all = [step_json(words) for words in steps.split(", ")]
+    asked(mut s, "{\"tool\":\"act\",\"input\":{\"steps\":[${std.text.join(all, ",")}]}}")
+}
+
+priv fn step_json(words: str) -> str {
+    let at = words.find(" ") ?? 0
+    "{\"action\":\"${words[..at]}\",\"value\":\"${words[(at + 1)..]}\"}"
+}
+
+priv fn asked(mut s: skills.browser.State, question: str) -> str { follow(mut s, question) ?? "done" }
+
+/// The screen after a frame.
+priv fn drawn(mut s: skills.browser.State) -> terminal.Grid { s.draw(skills.browser.theme(.None, false), terminal.new_grid(100, 30)) }
+
+/// Only a home folder: whoever starts `mcp` may pass on nothing else.
+priv fn only_home(home: str) -> std.sys.EnvMap fails { std.Malformed } { std.sys.EnvMap.from([("HOME", home.clone())])? }
+
+/// A home folder for one test. The path of a socket has to be short, and the usual temporary folder is not.
+priv fn new_home() -> str needs { std.sys.Fs, std.test.Asserts } fails { skills.core.Problem, std.Malformed } {
+    skills.testing.not_on_windows("The browser has no door for other programs on Windows yet.")
+    provide { std.sys.Env.Fixed(std.sys.EnvMap.from([("TMPDIR", "/tmp")])?) } { skills.core.temporary_folder("a-")? }
+}
+
+/// A program that calls the browser in this process. When nobody is there, what it says and hears later fails.
+priv fn call(home: str) -> std.os.Fd needs { std.sys.Unix, std.sys.Process } {
+    match move (try std.sys.Unix.connect("$home/.agent-skills/${std.sys.Process.pid()}.sock")) { .Ok(fd) => fd, .Err(_) => std.os.from_raw(-1) }
+}
+
+priv fn says(fd: std.os.Fd, text: str) -> bool needs { std.sys.Net } { (try std.sys.Net.send(fd, text)).is_ok() }
+
+/// What it hears within a few seconds.
+priv fn hears(fd: std.os.Fd) -> Heard needs { std.sys.Net, std.sys.Poll } { hear_line(fd, LONGEST_ANSWER, after(std.time.seconds(5))) ?? .Closed }

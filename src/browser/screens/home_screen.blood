@@ -1,0 +1,50 @@
+/// The first screen: the title, the search box, the bookcase, the sets, and what is chosen.
+namespace skills.browser
+
+pub fn Canvas.home_screen(mut c: Canvas, mut s: State) {
+    let r = s.window.inside()
+    let labels = s.library.label_columns(r.w)
+    let lines = s.library.lines(r.w - labels - 1)
+    let title = s.large_title(r.w)
+    let plan = plan_home(r.h - 1, HomeNeeds {
+        lines: lines.clone()
+        has_sets: !s.library.sets.is_empty()
+        has_large_title: title.is_some()
+        results: if s.is_searching() { s.found.hits.len().to_i64() } else { 0 }
+    })
+    let y = plan.top
+    if plan.brand == LARGE_ROWS && title is .Some(rows) { c.large_header(rows_from(r, y, plan.brand), s, rows) } else { c.header(r.row(y), s) }
+    y += plan.brand + plan.brand_gap
+    c.search_box(rows_from(r, y, plan.search), mut s)
+    y += plan.search + plan.search_gap
+    let books = rows_from(r, y, plan.books)
+    let pills = rows_from(r, books.bottom() + plan.books_gap, plan.sets)
+    s.window.has_sets = plan.sets > 0
+
+    // A shelf that is out lies over the bookcase and the sets.
+    let poses = s.poses()
+    let out = s.pulled()
+    let drawn = DrawnCase {}
+    if out < 1.0 {
+        drawn = c.bookcase(books, s, Case { lines, labels, look: plan.look, poses: poses.clone(), has_room_above: plan.search_gap > 0 })
+        s.window.lines_in_view = drawn.lines_in_view
+        if plan.books_gap > 0 { c.legend(r.row(books.bottom()), s, plan.look) }
+        if plan.sets > 0 { c.sets(pills, s) }
+    }
+    if out > 0.0 && s.area_on() is .Some(area) { c.shelf_out(rows_from(r, books.y, pills.bottom() - books.y), s, area, poses, drawn) }
+    c.preview(rows_from(r, pills.bottom() + plan.sets_gap, plan.preview), mut s)
+    c.footer(r.row(r.h - 1), s)
+}
+
+priv fn rows_from(r: Rect, y: i64, rows: i64) -> Rect { Rect { y: r.y + y, h: rows, ..r } }
+
+/// One pill for each set, after the one that lights every book.
+priv fn Canvas.sets(mut c: Canvas, r: Rect, s: State) {
+    let choices: Vec<Pill> = [Pill { title: "Every skill", target: .SetPill { id: .None } }]
+    let at: u64 = 0
+    for set in s.library.sets {
+        if s.set == .Some(set.id.clone()) { at = choices.len() }
+        choices.push(Pill { title: set.title.clone(), count: .Some(set.skills.len()), target: .SetPill { id: .Some(set.id.clone()) } })
+    }
+    c.pills(r, Pills { choices, at, has_keys: s.home.stop == .Sets, more: .Some(.MoreSets) }, c.theme.base)
+}

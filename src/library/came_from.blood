@@ -1,0 +1,32 @@
+/// What an entry says about where a copy came from.
+namespace skills.library
+
+/// `source` is `owner/repo`, an address for git, or the short name of the library. `page` is the page on GitHub, or "".
+@derive(Eq, Show)
+priv struct CameFrom { source: str, page: str }
+
+/// The origin of the skill in `folder` of `source`. A library is made to be published, so a folder on this computer is never
+/// named: without a source that others can reach, the skill is one of the library's own.
+priv fn came_from(source: Option<skills.source.Source>, folder: str, l: skills.catalog.Library) -> CameFrom {
+    let .Some(s) = source else { return CameFrom { source: own_source(l), page: "" } }
+    if !s.is_public() { return CameFrom { source: own_source(l), page: "" } }
+    match s.repository() {
+        .Some(repository) => {
+            let at = skills.catalog.Address { repository, ref: (s.ref ?? "").clone(), folder: std.path.join(s.folder, folder) }
+            CameFrom { source: at.repository.clone(), page: at.page() }
+        }
+        .None => CameFrom { source: s.address() ?? own_source(l), page: "" }
+    }
+}
+
+/// What the entries of the library's own skills say: its short name.
+priv fn own_source(l: skills.catalog.Library) -> str {
+    match l.kind {
+        .Bundled => skills.catalog.OWN_REPOSITORY.clone()
+        .Own { name, slug } => {
+            if !slug.is_empty() { return slug.clone() }
+            let made = skills.core.slug(if name.is_empty() { std.path.file_name(l.root) ?? "" } else { name })
+            if made.is_empty() { "library" } else { made }
+        }
+    }
+}

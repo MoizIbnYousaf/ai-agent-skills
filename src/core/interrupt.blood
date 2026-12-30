@@ -1,0 +1,32 @@
+namespace skills.core
+
+/// Whether somebody asked this program to end, with Ctrl-C or a signal. Work that takes time asks now and then and gives
+/// up with a `Problem`, so that every `defer` on the way out still tidies up.
+pub service Interrupt default Interrupt.Never { fn signal() -> Option<u8>; }
+
+/// Nobody asks, or the system ends the program at once.
+pub layer Interrupt.Never: Interrupt { fn signal() -> Option<u8> { .None } }
+
+/// Watches for the signals that end a program. The first one is remembered.
+pub layer Interrupt.Watched: Interrupt needs { std.sys.Signals } fails { std.sys.IoError } {
+    let watch: std.sys.SignalWatcher = start_watching()?
+    let first: std.sync.Atomic<u64> = no_signal()
+    defer stop_watching(move watch)
+    fn signal() -> Option<u8> {
+        if first.load(.Relaxed) == 0 {
+            let came: Option<std.sys.Signal> = std.sys.Signals.try_recv(watch) ?? .None
+            if came is .Some(s) { first.store(s.number().to_u64(), .Relaxed) }
+        }
+        let number = first.load(.Relaxed)
+        if number == 0 { .None } else { .Some(number.to_u8()) }
+    }
+}
+
+priv fn start_watching() -> std.sys.SignalWatcher needs { std.sys.Signals } fails { std.sys.IoError } { std.sys.Signals.open([.Int, .Term, .Hup])? }
+priv fn no_signal() -> std.sync.Atomic<u64> { std.sync.Atomic.new(0) }
+priv fn stop_watching(move watch: std.sys.SignalWatcher) needs { std.sys.Signals } { std.sys.Signals.close(move watch) ?? () }
+
+/// Gives up when somebody asked for it.
+pub fn go_on() needs { Interrupt } fails { Problem } { if Interrupt.signal().is_some() { fail stopped() } }
+
+pub fn stopped() -> Problem { Problem { code: .Interrupted, message: "Stopped before it was finished." } }

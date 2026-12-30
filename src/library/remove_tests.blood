@@ -1,0 +1,65 @@
+namespace skills.library
+
+/// The library of the sandbox, with one entry that says its files are in `path`.
+priv fn with_path(s: skills.testing.Sandbox, path: str) -> skills.catalog.Library needs { std.sys.Fs } fails { std.sys.IoError, NotFound } {
+    let l = new_library(s)?
+    let entry = skills.catalog.Skill { name: "x", description: "Use when x.", category: .Some(.Development), shelf: "workflow", branch: "Docs", author: "Ada", source: "mine", license: "MIT", why_here: "It says how we write things.", path: path.clone() }
+    let other = skills.catalog.Skill { name: "y", path: "skills/both/y", ..entry.clone() }
+    let value = skills.core.with(skills.core.parse_json(s.read("project/skills.json") ?? "{}") ?? .Null, "skills", skills.core.list([entry.entry(), other.entry()]))
+    s.write("project/skills.json", skills.core.pretty(value))?
+    l
+}
+
+test "only a skill of the library itself is deleted with its entry" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        for folder in ["skills/x", "skills/both", "skills/both/y", "mine", "../beside"] { s.write("project/$folder/SKILL.md", "")? }
+        s.write("project/skills/empty/notes.md", "")?
+        skills.testing.link("${s.root}/beside", "${s.project}/skills/link")?
+        for path in [".", "skills/..", "skills", "skills/empty", "..", "../beside", "${s.root}/beside", "skills/link", "skills/both", "mine"] {
+            let l = with_path(s, path)?
+            let before = s.names(".")?
+            provide { skills.core.Interrupt.Never } { assert !(remove(l, "x")?.files is .Deleted { .. }) }
+            assert skills.catalog.Catalog.load(l)?.skills.len() == 1
+            for name in before.split(" ") { assert skills.core.entry_at("${s.root}/$name").is_some() }
+        }
+        provide { skills.core.Interrupt.Never } {
+            assert remove(with_path(s, "./skills/x")?, "x")?.files == .Deleted("skills/x")
+            assert remove(with_path(s, "skills/gone")?, "x")?.files == .None
+        }
+        s.write("project/skills/z/SKILL.md", "")?
+        // When the folder of the skills is itself a link to somewhere else, what is there is not the library's.
+        std.sys.Fs.rename("${s.project}/skills", "${s.home}/skills")?
+        skills.testing.link("${s.home}/skills", "${s.project}/skills")?
+        provide { skills.core.Interrupt.Never } { assert remove(with_path(s, "skills/z")?, "x")?.files == .Kept("skills/z") }
+        skills.core.remove_file("${s.project}/skills")
+        std.sys.Fs.rename("${s.home}/skills", "${s.project}/skills")?
+        assert !s.names("project/skills")?.contains("x ") && s.names("project/skills")?.starts_with("both both/SKILL.md both/y")
+    }
+}
+
+test "a folder that another entry names in other letters stays" {
+    provide { std.sys.Host, skills.core.Interrupt.Never } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let l = with_path(s, "skills/Both/Y")?
+        s.write("project/skills/both/y/SKILL.md", "")?
+        // On a disk that tells `Y` from `y` the entry has no files.
+        let is_one = skills.core.entry_at("${s.project}/skills/Both/Y").is_some()
+        assert remove(l, "x")?.files == (if is_one { FilesAfter.Kept { folder: "skills/Both/Y" } } else { FilesAfter.None })
+        assert s.read("project/skills/both/y/SKILL.md")? == ""
+    }
+}
+
+test "a skill that others need stays, with its files" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let l = with_path(s, "skills/x")?
+        s.write("project/skills/x/SKILL.md", "")?
+        s.write("project/skills.json", s.read("project/skills.json")?.replace("\"requires\": []", "\"requires\": [\"x\"]").replace("\"name\": \"x\",", "\"name\": \"x\", \"requires\": [],"))?
+        provide { skills.core.Interrupt.Never } { assert (try remove(l, "x")) is .Err(p) && p.message == "Skill \"y\" requires unknown skill \"x\"" }
+        assert s.names("project/skills")? == "x x/SKILL.md"
+    }
+}

@@ -1,0 +1,95 @@
+/// A question on top of everything else: its title, a note, tabs, what to choose or to fill in, and the keys.
+namespace skills.browser
+
+const DIALOG_COLUMNS: i64 = 72
+/// The most rows of a menu with tabs, which keeps its size from tab to tab.
+const TAB_ROWS: i64 = 12
+/// The rows of the body that a long note cannot take.
+const LEAST_BODY: i64 = 3
+
+/// The columns of its text, between the sides of the panel.
+priv fn Body.columns(b: Body, window: Window) -> i64 {
+    match b {
+        .Form(_) => window.form_columns()
+        .Menu(_) | .Boxes(_) | .Line(_) => std.num.min(DIALOG_COLUMNS, window.columns - 2) - 2 * PANEL_SIDE
+    }
+}
+
+/// The rows that it would like to have.
+priv fn Body.rows(b: Body, columns: i64) -> i64 {
+    match b {
+        .Menu(menu) => {
+            if menu.pages.len() == 1 { return menu.pages[0].rows.len().to_i64() }
+            let tallest: i64 = 0
+            for page in menu.pages { tallest = std.num.max(tallest, page.rows.len().to_i64()) }
+            std.num.min(TAB_ROWS, tallest)
+        }
+        .Boxes(boxes) => boxes.rows.len().to_i64()
+        .Form(form) => form.plan(columns).rows + FORM_FOOT
+        .Line(_) => 1
+    }
+}
+
+pub fn Canvas.dialog(mut c: Canvas, mut s: State) {
+    if s.dialogs.open.is_empty() { return }
+    let last = s.dialogs.open.len() - 1
+    let d = s.dialogs.open[last].clone()
+    let columns = d.body.columns(s.window)
+    let space = s.window.rows - PANEL_FRAME
+    let wanted = d.body.rows(columns)
+    let tab_rows: i64 = if d.body is .Menu(menu) && menu.pages.len() > 1 { 2 } else { 0 }
+    let note_rows = std.num.min(skills.core.wrapped(d.note, columns.to_u64()).len().to_i64(), std.num.max(1, space - tab_rows - std.num.min(wanted, LEAST_BODY) - 1))
+    let head = tab_rows + (if note_rows > 0 { note_rows + 1 } else { 0 })
+    let rows = std.num.max(1, std.num.min(wanted, space - head))
+    let r = c.panel(columns + 2 * PANEL_SIDE, head + rows + PANEL_FRAME, d.title)
+    let overlay = c.theme.overlay.clone()
+    c.paragraph(Rect { h: note_rows, ..r }, d.note, overlay.muted)
+    if tab_rows > 0 && d.body is .Menu(menu) { c.tabs(r.row(head - tab_rows), menu) }
+    let hints = last_that_fit(d.body.hints(if last > 0 { "back" } else { "cancel" }), r.w)
+    let _ = c.hints(r.row(head + rows + 1), hints, overlay)
+    s.dialogs.open[last].body = c.dialog_body(Rect { h: rows, ..r.below(head) }, mut s.window, move d.body)
+}
+
+/// Returns the body as it was drawn, with what is in view.
+priv fn Canvas.dialog_body(mut c: Canvas, r: Rect, mut window: Window, move body: Body) -> Body {
+    match move body {
+        .Menu(menu) => {
+            c.menu(r, mut menu)
+            .Menu(menu)
+        }
+        .Boxes(boxes) => {
+            c.boxes(r, mut boxes)
+            .Boxes(boxes)
+        }
+        .Form(form) => {
+            window.field = c.form(r, mut form)
+            .Form(form)
+        }
+        .Line(line) => {
+            let overlay = c.theme.overlay.clone()
+            let _ = c.text(r, "›", overlay.accent)
+            window.field = r.after(2)
+            c.field(window.field, line.field, FieldLook { text: overlay.text, hint_style: overlay.faint, has_keys: true })
+            .Line(line)
+        }
+    }
+}
+
+priv fn Canvas.tabs(mut c: Canvas, r: Rect, menu: Menu) {
+    let choices = [Pill { title: menu.pages[i].title.clone(), target: .DialogTab { at: i } } for i in 0..menu.pages.len()]
+    c.pills(r, Pills { choices, at: menu.page }, c.theme.overlay)
+}
+
+/// `way_out` is what esc does here.
+priv fn Body.hints(b: Body, way_out: str) -> Vec<Hint> {
+    let out: Vec<Hint> = match b {
+        .Menu(menu) => if menu.pages.len() > 1 { [dialog_hint("⏎", "choose", .Send), dialog_hint("tab", "next", .Next)] } else { [dialog_hint("⏎", "choose", .Send)] }
+        .Boxes(_) => [dialog_hint("space", "check", .Check), dialog_hint("⏎", "install", .Send)]
+        .Form(_) => [dialog_hint("tab", "next", .Next), dialog_hint("ctrl+s", "save", .Save)]
+        .Line(_) => [dialog_hint("⏎", "save", .Send)]
+    }
+    out.push(dialog_hint("esc", way_out, .Back))
+    out
+}
+
+priv fn dialog_hint(key: str, label: str, does: DialogKey) -> Hint { hint(key, label, .DialogHint { key: does }) }

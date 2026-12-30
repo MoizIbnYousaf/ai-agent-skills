@@ -1,0 +1,39 @@
+namespace skills.cli
+
+test "the overview names every command that has a place in it, every agent and both scopes" {
+    let text = skills.core.unstyled(overview(.None))
+    for c in Command.values() {
+        let info = c.info()
+        assert info.group == .Other || text.contains("\n  ${info.name} ")
+    }
+    for agent in skills.install.agent_names() { assert text.contains(agent) }
+    for part in ["-p, --project", ".agents/skills/", "-g, --global", "~/.claude/skills/", "agent with shell access", "--area, --branch, and --why"] { assert text.contains(part) }
+    assert !text.contains("Using workspace")
+    assert skills.core.unstyled(overview(.Some("/work/lib"))).contains("\nUsing workspace library at /work/lib\n")
+}
+
+test "the help of a command shows how it is typed, its options and examples" {
+    let text = skills.core.unstyled(Command.Collections.help())
+    assert text == """
+
+        npx ai-agent-skills collections
+        List the collections: sets of skills that belong together.
+
+        Usage:
+          npx ai-agent-skills collections
+
+        Options:
+          --fields <a,b>                   Only these fields, in JSON.
+          --limit <n>                      At most this many.
+          --offset <n>                     Leave out this many first.
+          --format <text|json>             Text for people, or JSON for programs. A pipe gets JSON when this is left out.
+        """
+    let overview = skills.core.unstyled(overview(.None))
+    for c in Command.values() {
+        let help = skills.core.unstyled(c.help())
+        assert help.contains("npx ai-agent-skills ${c.info().name}") && help.len() < overview.len()
+        assert !help.contains("--agents") && !help.contains("--all-agents") && !help.contains("--unverify")
+    }
+    assert skills.core.unstyled(Command.List.help()).contains("One of development, document,")
+    assert skills.core.unstyled(Command.Install.help()).contains("The branch or tag to take.") // git takes no commit there
+}

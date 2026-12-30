@@ -1,0 +1,93 @@
+/// `validate`: a skill, or a library with everything in it.
+namespace skills.cli
+
+/// What there is to check. `library` when it is one, and else the folder of a skill.
+priv enum Checked { Library { library: skills.catalog.Library }, Skill { folder: str } }
+
+pub fn Call.validate(call: Call, mut answer: skills.core.Answer)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Progress, skills.core.Interrupt }
+    fails { skills.core.Problem }
+{
+    match call.checked()? {
+        .Library { library } => {
+            let catalog = skills.catalog.Catalog.load(library)?
+            let found = catalog.check({ text => skills.source.front_of(text) })?
+            let closing = ""
+            if call.args.has(.Sources) {
+                let sources = provide { skills.source.Downloads.Git } { check_sources(catalog)? }
+                closing = "${skills.catalog.sources_checked(catalog.repositories(), sources)}\n"
+                found.add(sources)
+                answer.put("sources", skills.core.object([("unanswered", skills.core.texts(sources.unanswered)), ("notes", skills.core.texts(sources.notes))]))
+            }
+            tell_findings("Library", library.root, found, closing, mut answer)
+            answer.set_data(findings_json(library.root, .Null, .Null, found))
+        }
+        .Skill { folder } => {
+            if call.args.has(.Sources) { fail skills.core.Problem { code: .InvalidFlags, message: "--sources checks a library, and $folder is none." } }
+            let check = skills.catalog.check_skill(folder, { text => skills.source.front_of(text) })?
+            tell_findings("Skill", folder, check.findings, about_skill(check), mut answer)
+            answer.set_data(findings_json(folder, skills.core.text(check.folder), summary_json(check.summary), check.findings))
+        }
+    }
+}
+
+/// Without a path it is the library around the current folder. A name that is no path is a skill of the library, or an
+/// installed one.
+priv fn Call.checked(call: Call) -> Checked needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    let typed = call.args.operand()
+    let folder = skills.core.absolute(if typed.is_empty() { "." } else { typed })?
+    if typed.is_empty() {
+        let root = call.library.root.clone()
+        if call.library.is_own() || skills.core.is_same_place(folder, root) || skills.core.is_below(folder, root) { return .Library(call.library.clone()) }
+    }
+    match skills.core.kind_at(folder) {
+        .None => .Skill(call.folder_of(typed)? ?? folder)
+        .Some(_) => if !skills.core.is_file("$folder/SKILL.md") && skills.core.is_file("$folder/skills.json") {
+            .Library(skills.catalog.Library.own(folder) ?? skills.catalog.Library.bundled(folder))
+        } else { .Skill(folder) }
+    }
+}
+
+priv fn Call.folder_of(call: Call, name: str) -> Option<str> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    if (try skills.core.check_skill_name(name)).is_err() { return .None }
+    let catalog = skills.catalog.Catalog.load(call.library)?
+    if catalog.find(name) is .Some(skill) && catalog.files(skill)? is .Kept { folder } { return .Some(folder) }
+    for scope in skills.install.Installed.read().scopes(name) { return .Some("${scope.folder()?}/$name") }
+    .None
+}
+
+priv fn tell_findings(kind: str, target: str, found: skills.catalog.Findings, closing: str, mut answer: skills.core.Answer) {
+    answer.say("\n${skills.core.bold("Validate $kind")}\n$target\n")
+    for e in found.errors { answer.found("  ${skills.core.red("ERROR")} ${skills.core.clean_line(e)}", e) }
+    for u in found.unanswered { answer.found("  ${skills.core.yellow("SKIP")}  ${skills.core.clean_line(u)}", u) }
+    for w in found.warnings { answer.say("  ${skills.core.yellow("WARN")}  ${skills.core.clean_line(w)}") }
+    for n in found.notes { answer.say("  INFO  ${skills.core.clean_line(n)}") }
+    if found.errors.is_empty() && found.warnings.is_empty() && found.unanswered.is_empty() { answer.say("  ${skills.core.green("PASS")} $kind is valid") }
+    answer.say("")
+    if !closing.is_empty() { answer.say(closing) }
+}
+
+priv fn about_skill(check: skills.catalog.SkillCheck) -> str {
+    let (name, description, size) = match check.summary {
+        .Some(s) => (s.name.clone(), safe_line(s.description), s.total_size)
+        .None => return ""
+    }
+    "  Name: ${known_or_none(name)}\n  Description: ${known_or_none(description)}\n  Size: ${skills.core.in_units(size, 1024)}KB\n  Path: ${check.folder}\n"
+}
+
+priv fn known_or_none(text: str) -> str { if text.is_empty() { "n/a" } else { text.clone() } }
+
+priv fn findings_json(target: str, folder: std.json.Value, summary: std.json.Value, found: skills.catalog.Findings) -> std.json.Value {
+    skills.core.object([
+        ("target", skills.core.text(target)), ("ok", skills.core.flag(found.errors.is_empty() && found.unanswered.is_empty())), ("skillDir", folder.clone()), ("summary", summary.clone())
+        ("errors", skills.core.texts(found.errors)), ("warnings", skills.core.texts(found.warnings))
+    ])
+}
+
+priv fn summary_json(summary: Option<skills.catalog.SkillSummary>) -> std.json.Value {
+    let .Some(s) = summary else { return .Null }
+    skills.core.object([
+        ("name", skills.core.text(s.name)), ("description", skills.core.text(s.description))
+        ("totalSize", skills.core.number(s.total_size)), ("skillMdSize", skills.core.number(s.file_size))
+    ])
+}

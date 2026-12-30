@@ -1,37 +1,29 @@
 {
   "name": "ai-agent-skills",
-  "version": "5.2.0",
+  "version": "6.0.0",
   "description": "A package manager for agent skills, with a library to browse and install from, or to build for your team.",
   "bin": {
     "ai-agent-skills": "bin/cli.js"
   },
   "engines": {
-    "node": ">=22"
-  },
-  "scripts": {
-    "test": "node --test \"test/*.test.js\" \"test/network/*.test.js\"",
-    "lint": "eslint . && prettier --check .",
-    "format": "prettier --write .",
-    "validate": "node scripts/validate.js",
-    "docs": "node scripts/render-docs.js",
-    "check:upstreams": "node scripts/check-upstreams.js",
-    "test:live": "node scripts/test-live.js",
-    "test:offline": "node --test \"test/*.test.js\"",
-    "vendor:tui": "node scripts/vendor-tui.js"
-  },
-  "dependencies": {
-    "yaml": "^2.9.1"
+    "node": ">=20"
   },
   "files": [
-    "bin/",
-    "src/",
-    "vendor/",
+    "bin/cli.js",
+    "bin/*/ai-agent-skills",
+    "bin/*/ai-agent-skills.exe",
     "skills/",
     "skills.json",
     "docs/workflows/",
     "FOR_YOUR_AGENT.md",
     "THIRD_PARTY_LICENSES.md"
   ],
+  "preferUnplugged": true,
+  "scripts": {
+    "build": "scripts/build.sh",
+    "test": "node --test test/launcher.test.js test/package.test.js test/program.test.js",
+    "prepublishOnly": "echo 'A checkout does not hold the programs for every system. Publish the tarball of the release.' && exit 1"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/MoizIbnYousaf/Ai-Agent-Skills.git"
@@ -54,13 +46,5 @@
   "bugs": {
     "url": "https://github.com/MoizIbnYousaf/Ai-Agent-Skills/issues"
   },
-  "homepage": "https://github.com/MoizIbnYousaf/Ai-Agent-Skills#readme",
-  "type": "module",
-  "devDependencies": {
-    "@eslint/js": "10.0.1",
-    "eslint": "10.17.0",
-    "eslint-config-prettier": "10.2.0",
-    "globals": "17.15.0",
-    "prettier": "3.10.3"
-  }
+  "homepage": "https://github.com/MoizIbnYousaf/Ai-Agent-Skills#readme"
 }

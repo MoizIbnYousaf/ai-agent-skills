@@ -1,0 +1,137 @@
+namespace skills.browser.agent
+
+const LOOKING: Question = Question { tool: "snapshot", input: "{}" }
+
+/// The socket of a browser with this number, in `home`.
+priv fn listener_of(home: str, pid: u64) -> std.os.Fd needs { std.sys.Fs, std.sys.Unix } {
+    std.sys.Fs.make_dir_all("$home/.agent-skills") ?? ()
+    match move (try std.sys.Unix.listen_with_mode("$home/.agent-skills/$pid.sock", 1, 0o600)) {
+        .Ok(fd) => { let _ = provide { std.sys.Net.Live } { try std.sys.Net.set_nonblocking(fd, true) }; fd }
+        .Err(_) => std.os.from_raw(-1)
+    }
+}
+
+priv fn was_called(listener: std.os.Fd) -> bool needs { std.sys.Unix, std.sys.Net } {
+    match move (try std.sys.Unix.accept(listener)) { .Ok(fd) => { hang_up(move fd); true }, .Err(_) => false }
+}
+
+const SHORT: std.time.Duration = std.time.millis(20)
+
+test "without a browser it says how to open one" {
+    provide { std.sys.Host, std.os.Libc } {
+        let home = new_home()?
+        defer skills.core.remove_tree(home)
+        provide { std.sys.Env.Fixed(only_home(home)?) } { assert ask(LOOKING, SHORT) == not_done(NOBODY) }
+    }
+}
+
+test "the browser that was opened last is asked, and only that one" {
+    provide { std.sys.Host, std.os.Libc } {
+        let home = new_home()?
+        defer skills.core.remove_tree(home)
+        provide { std.sys.Env.Fixed(only_home(home)?) } {
+            let first = listener_of(home, 2)
+            std.sys.Fs.set_times("$home/.agent-skills/2.sock", .Omit, .At { value: std.time.Timestamp { ns: 0 } }) ?? ()
+            let last = listener_of(home, 1)
+            assert ask(LOOKING, SHORT) == not_done(NO_ANSWER)
+            assert !was_called(first)
+            assert was_called(last)
+            hang_up(move first)
+            hang_up(move last)
+        }
+    }
+}
+
+test "a browser of somebody else is not asked" {
+    provide { std.sys.Host, std.os.Libc } {
+        let home = new_home()?
+        defer skills.core.remove_tree(home)
+        provide { std.sys.Env.Fixed(only_home(home)?) } {
+            let theirs = listener_of(home, 1)
+            provide { NobodyKnown } { assert ask(LOOKING, SHORT) == not_done(NOBODY) }
+            hang_up(move theirs)
+        }
+    }
+}
+
+test "a browser that was killed is forgotten, and one that takes no more callers is not" {
+    provide { std.sys.Host, std.os.Libc } {
+        let home = new_home()?
+        defer skills.core.remove_tree(home)
+        provide { std.sys.Env.Fixed(only_home(home)?) } {
+            // No program has this number, and the first program of the system always runs.
+            let (killed, running) = ("$home/.agent-skills/99999999.sock", "$home/.agent-skills/1.sock")
+            hang_up(listener_of(home, 1))
+            hang_up(listener_of(home, 99_999_999))
+            assert ask(LOOKING, SHORT) == not_done(NO_ANSWER)
+            assert skills.core.entry_at(killed).is_none()
+            assert skills.core.entry_at(running).is_some()
+        }
+    }
+}
+
+test "a question that is too long is not sent" {
+    provide { std.sys.Host, std.os.Libc } {
+        let answer = ask(Question { tool: "act", input: "\"${"x".repeat(70_000)}\"" }, SHORT)
+        assert answer == not_done("Not understood: it is longer than 64 KB.")
+    }
+}
+
+/// Opens a door, waits for one question, and answers it or goes away.
+priv fn serve_once(does_answer: bool) needs { std.sys.Env, std.sys.Fs, std.sys.Unix, std.sys.Net, std.sys.Poll, std.sys.Process, std.sys.Clock } {
+    let .Ok(s) = try skills.browser.browser([]) else { return }
+    let .Ok(door) = move (try Door.open()) else { return }
+    for _ in 0..5000 {
+        if door.question(std.perf.now_ns()) is .Some(question) {
+            let trouble = follow(mut s, question)
+            if does_answer { door.answer(trouble, drawn(mut s)) }
+            break
+        }
+        std.time.sleep(std.time.millis(1))
+    }
+    Door.close(move door)
+}
+
+/// Asks until the door is open.
+priv fn ask_once_open(question: Question) -> Answer
+    needs { std.sys.Env, std.sys.Fs, std.sys.Unix, std.sys.Net, std.sys.Poll, std.sys.Process, std.sys.Clock, std.os.Libc }
+{
+    for _ in 0..5000 {
+        let answer = ask(question, std.time.seconds(5))
+        if answer.text != NOBODY { return answer }
+        std.time.sleep(std.time.millis(1))
+    }
+    not_done(NOBODY)
+}
+
+test "the answer of the browser comes back as it is" {
+    provide { std.sys.Host, std.os.Libc, std.tasks.PoolTasks } {
+        let home = new_home()?
+        defer skills.core.remove_tree(home)
+        provide { std.sys.Env.Fixed(only_home(home)?) } {
+            scope {
+                let browser = fork { provide { std.sys.Unix.Live } { serve_once(true) } }
+                let steps = r#"{"steps":[{"action":"type","value":"pdf"},{"action":"press","value":"x"}]}"#
+                let answer = ask_once_open(Question { tool: "act", input: steps })
+                std.tasks.Task.join_ok(move browser)
+                assert !answer.ok
+                assert answer.text.starts_with("Step 2, press x: refused. An agent can only look around.\n") && answer.text.contains("█ pdf ")
+            }
+        }
+    }
+}
+
+test "a browser that closes in the middle is no success" {
+    provide { std.sys.Host, std.os.Libc, std.tasks.PoolTasks } {
+        let home = new_home()?
+        defer skills.core.remove_tree(home)
+        provide { std.sys.Env.Fixed(only_home(home)?) } {
+            scope {
+                let browser = fork { provide { std.sys.Unix.Live } { serve_once(false) } }
+                let answer = ask_once_open(LOOKING)
+                std.tasks.Task.join_ok(move browser)
+                assert answer == not_done(CLOSED)
+            }
+        }
+    }
+}

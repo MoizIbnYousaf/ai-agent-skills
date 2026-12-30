@@ -1,0 +1,18 @@
+namespace skills.catalog
+
+test "a skill is installed after what it needs, and nothing twice" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert names_of(c.install_order(["pdf-forms", "page-builder", "pdf"])?) == "pdf pdf-forms ui-research page-builder"
+        assert c.needed_by("ui-research") == ["page-builder"] && c.needed_by("page-builder").is_empty()
+    }
+}
+
+test "only the mistakes of the skills that are asked for count" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert (try c.install_order(["loop"])) is .Err(p) && p.message == "Dependency cycle detected: loop -> remotion-video -> loop"
+        assert (try c.install_order(["pdf", "animte"])) is .Err(p) && p.message == "Skill \"animte\" not found."
+        assert dependency_mistakes(c) == ["Skill \"loop\" requires unknown skill \"nowhere\"", "Dependency cycle detected: remotion-video -> loop -> remotion-video"]
+    }
+}

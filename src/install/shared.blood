@@ -1,0 +1,66 @@
+/// A source that is itself a library: its catalog says what there is, and in which order.
+namespace skills.install
+
+pub struct SharedLibrary {
+    pub from: Supplier
+    /// What to call it in a message.
+    pub label: str
+    /// How to see what it has: a command.
+    pub list_command: str
+}
+
+/// The library in an opened source, or `.None` when it is an ordinary one. `typed` is what somebody wrote for it.
+pub fn SharedLibrary.of(opened: skills.source.Opened, typed: str) -> Option<SharedLibrary>
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem }
+{
+    let .Some(library) = skills.catalog.Library.own(opened.path) else { return .None }
+    let label = opened.source.label()?
+    let catalog = try { skills.catalog.Catalog.load(library)? } catch { p => fail broken(label, p.message) }
+    let seen: Vec<str> = []
+    for skill in catalog.skills {
+        if seen.contains(skill.name) { fail broken(label, "Duplicate skill name: ${skill.name}") }
+        seen.push(skill.name.clone())
+    }
+    let list_command = "npx ai-agent-skills install ${skills.catalog.quoted(skills.source.without_password(typed))} --list"
+    .Some(SharedLibrary { from: Supplier { catalog, source: .Some(opened.source.clone()) }, label, list_command })
+}
+
+/// The skills of a collection, the ones that `wanted` names, or all of them.
+pub fn SharedLibrary.choose(l: SharedLibrary, collection: Option<str>, wanted: Vec<str>) -> Vec<skills.catalog.Skill> fails { skills.core.Problem } {
+    let names: Vec<str> = []
+    for w in wanted { if !w.trim().is_empty() && !names.contains(w.trim()) { names.push(w.trim()) } }
+    if l.from.source is .Some(source) && source.skill is .Some(one) && !names.contains(one) { names.push(one.clone()) }
+    let hint: Option<str> = .Some("Run: ${l.list_command}")
+    if collection is .Some(id) {
+        if !names.is_empty() { fail skills.core.Problem { code: .InvalidFlags, message: "Cannot combine --collection and --skill", hint: .Some("Choose one selection mode and retry.") } }
+        let found = try { l.from.catalog.collection(id)? } catch { p => fail skills.core.Problem { hint, ..p } }
+        return l.from.catalog.skills_in(found.collection)
+    }
+    if names.is_empty() || names.contains("*") { return l.from.catalog.skills.clone() }
+    let out: Vec<skills.catalog.Skill> = []
+    for name in names {
+        let .Some(skill) = l.from.catalog.find(name) else { fail skills.core.Problem { code: .Skill, message: "Skill \"$name\" not found in ${l.label}", hint } }
+        out.push(skill)
+    }
+    out
+}
+
+/// The items for skills of the library. A mistake in what they need is one of the library.
+pub fn SharedLibrary.items(l: SharedLibrary, chosen: Vec<skills.catalog.Skill>, with_needs: bool, bundled: skills.catalog.Catalog) -> Vec<Item>
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem }
+{
+    if chosen.is_empty() {
+        fail skills.core.Problem { code: .Empty, message: "No installable skills found in ${l.label}", hint: .Some("Add skills to the shared library first, then retry.") }
+    }
+    try { l.from.items([s.name.clone() for s in chosen], with_needs, bundled)? } catch { p => {
+        if p.code == .Catalog { fail broken(l.label, p.message) }
+        fail p
+    } }
+}
+
+priv fn broken(label: str, why: str) -> skills.core.Problem {
+    skills.core.Problem {
+        code: .Catalog, message: "Remote library catalog is invalid: $label"
+        hint: .Some("Run `npx ai-agent-skills validate` inside the shared library and fix: $why")
+    }
+}

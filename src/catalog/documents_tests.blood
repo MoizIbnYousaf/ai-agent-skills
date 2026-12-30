@@ -1,0 +1,132 @@
+namespace skills.catalog
+
+priv fn team(name: str) -> Library { Library { root: "/library", kind: .Own { name: name.clone(), slug: "team" } } }
+
+test "the documents of the example library are what its catalog says" {
+    provide { std.sys.Host } {
+        let c = Catalog.load(Library.bundled("test/fixtures/library"))?
+        let readme = skills.core.read_text("test/fixtures/library/README.md")?
+        assert c.readme(readme) == readme
+        assert c.work_areas() == skills.core.read_text("test/fixtures/library/WORK_AREAS.md")?
+        assert c.documents()? == Documents { is_readme_current: true, is_work_areas_current: true }
+        assert c.readme(readme.replace("| Writing | 2 |", "| Old | 9 |").replace("4%20skills", "x")) == readme
+    }
+}
+
+test "a library of one's own has its name and plain numbers" {
+    provide { std.sys.Host } {
+        let c = Catalog.read(team("Our Team"), skills.core.read_text("test/fixtures/catalogs/old.json")?)?
+        let readme = c.readme("${Section.Stats.empty()}\nbetween\n${Section.Collections.empty()}\n${Section.Shelves.empty()}\n${Section.Sources.empty()}")
+        assert readme == """
+            <!-- GENERATED:library-stats:start -->
+            <p align="center"><sub>9 skills · 2 shelves · 3 collections</sub></p>
+
+            <p align="center"><sub>1 copy kept here · 8 installed from their authors</sub></p>
+            <!-- GENERATED:library-stats:end -->
+            between
+            <!-- GENERATED:collection-table:start -->
+            | Collection | Why it exists | Start here |
+            | --- | --- | --- |
+            | `build-apps` | Screens that work. | `code-review`, `animate`, `gone` |
+            | `docs-and-research` | Read and write. | `pdf`, `code-review` |
+            | `empty` |  | n/a |
+            <!-- GENERATED:collection-table:end -->
+            <!-- GENERATED:shelf-table:start -->
+            | Shelf | Skills | What it covers |
+            | --- | --- | --- |
+            | Front of House | 5 | What people see. |
+            | Documents | 2 | Files \\| and texts. |
+            <!-- GENERATED:shelf-table:end -->
+            <!-- GENERATED:source-table:start -->
+            | Source repo | Skills |
+            | --- | --- |
+            | `acme/skills` | 6 |
+            | `emilkowalski/skills` | 1 |
+            | `mattpocock/skills` | 1 |
+            | `MoizIbnYousaf/Ai-Agent-Skills` | 1 |
+            <!-- GENERATED:source-table:end -->
+
+            """
+        assert c.work_areas().starts_with("# Our Team Work Areas\n\nShelf map")
+        assert c.work_areas().contains("| files | `pdf`, `pdf-forms` | Moiz, acme |")
+        assert Catalog.read(team(""), "{}")?.work_areas() == "# Work Areas\n\nShelf map for the library.\n\nHouse copies stay flat under `skills/<name>/`. The catalog holds the real structure.\n"
+    }
+}
+
+test "signs that mean something elsewhere stay as they are, and one thing is not many" {
+    let c = Catalog.read(team("T"), "{\"workAreas\":[{\"id\":\"a\",\"title\":\"A\",\"description\":\"Costs $$& and $$1 and $$'\"}],\"skills\":[{\"name\":\"x\",\"workArea\":\"a\",\"branch\":\"b\",\"source\":\"o/r\"}]}")?
+    assert c.readme(Section.Shelves.empty()).contains("| A | 1 | Costs $$& and $$1 and $$' |")
+    assert c.readme(Section.Stats.empty()).contains("<sub>1 skill · 1 shelf · 0 collections</sub>")
+    assert c.work_areas().contains("\n1 skill. Costs $$&") && c.work_areas().contains("| b | `x` | o/r |")
+    // The blank at the end is what 5.x wrote: without it every such library would be called out of date.
+    assert Catalog.read(team("T"), "{\"workAreas\":[{\"id\":\"a\",\"title\":\"A\"}]}")?.work_areas().contains("\n0 skills. \n")
+}
+
+test "a README without marks is left alone, and one with some of them gets those" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert c.readme("Hello") == "Hello\n" && missing_sections("Hello").len() == 4
+        assert missing_sections("${Section.Stats.empty()}\n<!-- GENERATED:shelf-table:start -->") == [.Shelves, .Collections, .Sources]
+    }
+}
+
+priv fn without_collections(c: Catalog) -> Catalog { catalog_of(c.library, c.text, skills.core.with(c.value.clone(), "collections", skills.core.list([]))) }
+
+test "a catalog is saved with its documents, and what somebody else wrote stays" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let c = Catalog.load(Library.bundled(s.library))?
+        assert without_collections(c).save()?.is_empty()
+        assert !s.read("library/README.md")?.contains("first-week") && s.read("library/skills.json")?.contains("\"reviewedBy\": { \"name\": \"Ada\", \"on\": \"2026-11-02\" }")
+        // Somebody else saved in between.
+        assert (try without_collections(c).save()) is .Err(p) && p.message.contains("changed by somebody else")
+        s.write("library/WORK_AREAS.md", "Mine.\n")?
+        s.write("library/README.md", "Mine too.\n")?
+        let notes = Catalog.load(Library.bundled(s.library))?.save()?
+        assert notes == ["README.md has no place for these parts: Numbers, Shelves, Collections, Sources. `npx ai-agent-skills build-docs` adds them.", "WORK_AREAS.md is not from this program, so it stays as it is. `npx ai-agent-skills build-docs` replaces it."]
+        assert s.read("library/WORK_AREAS.md")? == "Mine.\n" && s.read("library/README.md")? == "Mine too.\n"
+    }
+}
+
+test "somebody who asks for the documents gets both, whatever was there" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let c = Catalog.load(Library.bundled(s.library))?
+        s.write("library/WORK_AREAS.md", "Mine.\n")?
+        for readme in ["# Mine\n\n\n", "", "Text\n${Section.Shelves.empty()}"] {
+            s.write("library/README.md", readme)?
+            c.write_documents()?
+            assert c.documents()? == Documents { is_readme_current: true, is_work_areas_current: true }
+        }
+        skills.core.remove_file("${s.library}/README.md")
+        c.write_documents()?
+        assert c.documents()? == Documents { is_readme_current: true, is_work_areas_current: true }
+    }
+}
+
+test "documents that git checked out with CR LF are current, and stay that way" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        for name in ["README.md", "WORK_AREAS.md"] { s.write("library/$name", s.read("library/$name")?.replace("\n", "\r\n"))? }
+        let c = Catalog.load(Library.bundled(s.library))?
+        assert c.documents()? == Documents { is_readme_current: true, is_work_areas_current: true }
+        assert without_collections(c).save()?.is_empty()
+        s.write("library/README.md", "Mine\r\n")?
+        Catalog.load(Library.bundled(s.library))?.write_documents()?
+        for name in ["README.md", "WORK_AREAS.md"] {
+            let text = s.read("library/$name")?
+            assert !text.contains("first-week") && text.split("\n").len() > 20 && text.split("\n").len() == text.split("\r\n").len()
+        }
+    }
+}
+
+test "a README gets only the sections that it does not have" {
+    let whole = with_all_sections("# Mine\n\n")
+    assert whole.starts_with("# Mine\n\n## Managed Library\n\nThis repo is initialized") && whole.ends_with("### Sources\n\n${Section.Sources.empty()}\n")
+    assert missing_sections(whole).is_empty() && with_all_sections(whole) == whole
+    let some = with_all_sections(Section.Stats.empty())
+    assert some.split("library-stats:start").len() == 2 && some.contains("### Shelves\n\n${Section.Shelves.empty()}")
+}

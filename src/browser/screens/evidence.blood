@@ -1,0 +1,39 @@
+/// What the library knows about where a skill comes from and who looked at it.
+namespace skills.browser
+
+const MONTHS: [str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+/// `2026-03-13` as `13 Mar 2026`. Anything else stays as it is written in the library.
+pub fn day_words(day: str) -> str {
+    let parts = day.split("-")
+    if parts.len() < 3 || parts[0].len() != 4 || parts[1].len() != 2 || parts[2].len() < 2 { return day.clone() }
+    let month = std.num.parse_u64(parts[1]) ?? 0
+    let date = std.num.parse_u64(parts[2][..parts[2].floor_char_boundary(2)]) ?? 0
+    if month < 1 || month > 12 || date == 0 { return day.clone() }
+    "$date ${MONTHS[month - 1]} ${parts[0]}"
+}
+
+pub fn Skill.evidence(s: Skill, columns: i64, colors: Roles) -> Vec<Vec<Piece>> {
+    let day = day_words(s.verified_on)
+    let (mark, words, style) = match s.trust {
+        .Verified => ("✓", "Verified $day".trim().clone(), colors.ok)
+        .Reviewed => ("◦", if day.is_empty() { "Reviewed, not verified yet" } else { "Reviewed, last checked $day" }, colors.accent)
+        .Listed => ("·", "Listed, not checked yet", colors.muted)
+    }
+    let facts: Vec<str> = [words]
+    if !s.source.is_empty() { facts.push(s.origin()) }
+    if !s.license.is_empty() { facts.push(if s.license == "Not stated" { "license not stated" } else { s.license.clone() }) }
+    let lines = text_lines(std.text.join(facts, " · "), columns - 2, colors.muted)
+    if !lines.is_empty() { lines[0][0].style = style }
+    after_first(piece("$mark ", style), piece("  ", colors.text), lines)
+}
+
+priv fn Skill.origin(s: Skill) -> str {
+    match s.sync {
+        .Live => "live from ${s.source}"
+        .Mirror => "mirrored from ${s.source}"
+        .Snapshot => "a snapshot of ${s.source}"
+        .Adapted => "adapted from ${s.source}"
+        .Authored => "written for this library"
+    }
+}

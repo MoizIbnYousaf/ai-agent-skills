@@ -1,0 +1,137 @@
+/// What a job leaves behind: what the browser knows from now on, and what it says about it.
+namespace skills.browser
+
+pub fn State.finish(mut s: State, job: Job, found: Vec<FoundSkill>) {
+    let worked = job.steps.filter({ step => step.outcome == .Worked })
+    let failed = job.steps.filter({ step => step.outcome is .Failed { .. } })
+    s.take_in(job, worked)
+    if worked.len() == job.steps.len() {
+        s.jobs.retry = .None
+        s.tell_success(job, found)
+        return
+    }
+    if !worked.is_empty() { s.log(job, worked) }
+    let again = job.what_is_left()
+    if failed.is_empty() {
+        s.offer(.Bad, if !job.is_counted() { "Canceled: ${job.label(s.library)}." } else { "${job.how_far(worked)}Not done: ${again.names()}." }, .Some(.Retry))
+        s.jobs.retry = .Some(again)
+        return
+    }
+    let reason = if failed[0].outcome is .Failed { reason: why } { why.clone() } else { "" }
+    let text = if !job.is_counted() { reason } else { "${worked.len()} ${job.verb()}, ${failed.len()} failed: ${job.names_of(failed)}. $reason" }
+    s.jobs.finished.push(Notice { tone: .Bad, text: "${job.label(s.library)}: $text" })
+    s.tell_failure(again, text)
+}
+
+/// Says what went wrong: in a dialog, or in the footer when a dialog or a half-typed search is in the way. What somebody
+/// filled in comes back with it.
+priv fn State.tell_failure(mut s: State, again: Job, text: str) {
+    s.jobs.retry = .Some(again.clone())
+    let has_words = again.dialogs.any({ dialog => dialog.body.holds_words() })
+    let has_form = !again.dialogs.is_empty() && again.dialogs[again.dialogs.len() - 1].body is .Form(_)
+    if !has_words && (s.dialog().is_some() || s.is_typing()) {
+        s.offer(.Bad, text, .Some(.Retry))
+        return
+    }
+    let first = if has_form { MenuRow { label: "Back to the form", choice: .GoBack } } else { MenuRow { label: "Try again", choice: .TryAgain } }
+    let dialogs: Vec<Dialog> = if has_words { [dialog.from_the_top() for dialog in again.dialogs] } else { [] }
+    dialogs.push(Dialog { title: "That did not work", note: text.clone(), body: .Menu(menu([first, MenuRow { label: "Close" }])) })
+    s.show_later(dialogs)
+}
+
+/// Nobody knows which of the answers was wrong, so a form begins at the first one.
+priv fn Dialog.from_the_top(d: Dialog) -> Dialog {
+    if d.body is .Form(form) { Dialog { body: .Form(Form { at: 0, scroll: Scroll {}, ..form.clone() }), ..d.clone() } } else { d.clone() }
+}
+
+priv fn State.tell_success(mut s: State, job: Job, found: Vec<FoundSkill>) {
+    if job.task is .ReadRepository { repository } {
+        if s.is_typing() { s.say(.Good, "Found ${skills.core.count(found.len(), "skill")} in $repository. Leave the search to choose one.") }
+        let dialogs = job.dialogs.clone()
+        dialogs.push(found_dialog(repository, found))
+        s.show_later(dialogs)
+        return
+    }
+    let done = job.done_words(s.library)
+    if job.steps.len() == 1 { s.jobs.finished.push(Notice { tone: .Good, text: done.clone() }) } else { s.log(job, job.steps) }
+    if job.task is .Remove { .. } { s.offer(.Good, "$done.", .Some(.Undo)) } else { s.say(.Good, done) }
+}
+
+/// What the browser knows about the copies after the steps that worked.
+priv fn State.take_in(mut s: State, job: Job, worked: Vec<Step>) {
+    let names = [step.skill.clone() for step in worked]
+    match job.task {
+        .Install { wanted, places } => {
+            if wanted is .Picked { .. } { s.picks.skills = without(s.picks.skills, names) }
+            for place in places { for name in names { s.copy_is_new(name, place) } }
+        }
+        .Update { .. } => for step in worked { if step.place is .Some(place) { s.copy_is_new(step.skill, place) } }
+        .Remove { copy } => if !worked.is_empty() {
+            s.comparison.forget(copy)
+            s.jobs.undo = .Some(copy.clone())
+        }
+        .Save { skill, .. } => if !worked.is_empty() { s.jobs.added = skill.clone() }
+        .PutBack { .. } | .ReadRepository { .. } => ()
+    }
+}
+
+/// A copy that was installed just now is the same as its source, and has nothing left to put back.
+priv fn State.copy_is_new(mut s: State, skill: str, place: Place) {
+    s.comparison.is_same(skill, place)
+    if s.jobs.undo is .Some(copy) && copy.skill == skill && copy.place == place { s.jobs.undo = .None }
+}
+
+/// The job again, with only the steps that did not work.
+priv fn Job.what_is_left(j: Job) -> Job {
+    let steps = [Step { outcome: .Waiting, ..step.clone() } for step in j.steps if step.outcome != .Worked]
+    let names = skills.core.tidy([step.skill.clone() for step in steps])
+    let task: Task = match j.task {
+        .Install { wanted: .Picked { .. }, places } => .Install { wanted: .Picked { skills: names }, places: places.clone() }
+        .Update { .. } => .Update { skills: names }
+        .Install { .. } | .Remove { .. } | .PutBack { .. } | .ReadRepository { .. } | .Save { .. } => j.task.clone()
+    }
+    Job { task, steps, started_at: .None, is_canceled: false, ..j.clone() }
+}
+
+/// Whether it says how many worked and names the others. Nothing else names a skill that was chosen alone.
+priv fn Job.is_counted(j: Job) -> bool { j.steps.len() > 1 || j.task is .Install { wanted: .Picked { .. }, .. } }
+
+priv fn Job.verb(j: Job) -> str { if j.task is .Update { .. } { "updated" } else { "installed" } }
+
+priv fn Job.how_far(j: Job, worked: Vec<Step>) -> str { if worked.is_empty() { "Canceled. " } else { "${worked.len()} ${j.verb()}, then canceled. " } }
+
+/// The skills of the job, and where when one has several copies.
+priv fn Job.names_of(j: Job, steps: Vec<Step>) -> str {
+    let names: Vec<str> = []
+    for step in steps {
+        let has_others = j.steps.filter({ other => other.skill == step.skill }).len() > 1
+        names.push(if has_others && step.place is .Some(place) { "${step.skill} ${place.words()}" } else { step.skill.clone() })
+    }
+    std.text.join(names, ", ")
+}
+
+priv fn Job.names(j: Job) -> str { j.names_of(j.steps) }
+
+/// `Installed pdf for every project`.
+priv fn Job.done_words(j: Job, library: Library) -> str {
+    match j.task {
+        .Install { wanted: .Picked { skills: names }, places } => "Installed ${name_or_count(names)} ${words_of(places)}"
+        .Install { wanted, places } => "Installed ${wanted.words(library)} ${words_of(places)}"
+        .Update { skills: names } => if names.len() == 1 && j.steps.len() > 1 { "Updated ${names[0]} ${words_of([place for step in j.steps if step.place is .Some(place)])}" } else { "Updated ${name_or_count(names)}" }
+        .Remove { copy } => "Removed ${copy.skill} ${copy.place.from_words()}"
+        .PutBack { copy } => "${copy.skill} is back ${copy.place.words()}"
+        .ReadRepository { repository } => "Read $repository"
+        .Save { done, .. } => done.clone()
+    }
+}
+
+/// The same with every name, for the lines that stay in the terminal: one for each place.
+priv fn State.log(mut s: State, job: Job, steps: Vec<Step>) {
+    let places: Vec<Option<Place>> = []
+    for step in steps { if !places.contains(step.place) { places.push(step.place) } }
+    for place in places {
+        let names = std.text.join([step.skill.clone() for step in steps if step.place == place], ", ")
+        let where_to = if place is .Some(p) { " ${p.words()}" } else if job.task is .Install { places: all, .. } { " ${words_of(all)}" } else { "" }
+        s.jobs.finished.push(Notice { tone: .Good, text: "${if job.task is .Update { .. } { "Updated" } else { "Installed" }} $names$where_to" })
+    }
+}

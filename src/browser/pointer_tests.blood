@@ -1,0 +1,232 @@
+namespace skills.browser
+
+/// The middle of a place on the screen, for the wheel and for the right button.
+priv fn State.at(mut s: State, area: Rect, does: MouseDoes) {
+    s.pass(s.now + 1000)
+    s.take(.Mouse { x: area.x + area.w / 2, y: area.y + area.h / 2, does })
+    let _ = s.frame()
+}
+
+test "a click chooses a row of the list, and a second one reads it" {
+    let s = list_of([])?
+    assert s.click(.Row { skill: "colors" })
+    assert s.on() == "colors" && s.mode == .List
+    assert s.click(.Row { skill: "colors" })
+    assert s.mode == .Skill && s.on() == "colors"
+    assert s.click(.Row { skill: "motion" })
+    assert s.mode == .List && s.on() == "motion"
+}
+
+test "the header, the search box and the shelves above the list can be clicked" {
+    let s = list_of([])?
+    assert s.click(.SearchBox)
+    assert s.mode == .Search
+    s.type("pdf")
+    assert s.click(.ClearSearch)
+    assert s.search.text.is_empty() && s.mode == .Search
+    assert s.click(.ShelfPill { shelf: .Area { id: "docs" } })
+    assert s.shelf == .Area { id: "docs" }
+    assert s.click(.Title)
+    assert s.mode == .Home
+}
+
+test "the box in front of a row chooses it, and stays when something is chosen" {
+    let s = list_of([])?
+    s.keys("space")
+    assert s.click(.PickBox { skill: "colors" })
+    assert s.picks.skills == ["frontend-design", "colors"] && s.on() == "frontend-design"
+    assert s.click(.PickBox { skill: "frontend-design" })
+    assert s.picks.skills == ["colors"]
+}
+
+test "a book is chosen with a click, and read with another one" {
+    let s = browser([])?
+    assert s.click(.Book { skill: "pdf" })
+    assert s.on() == "pdf" && s.mode == .Home && s.home.stop == .Books
+    assert s.click(.Book { skill: "pdf" })
+    assert s.mode == .Skill
+}
+
+test "a row under the pointer raises no book after the way back" {
+    let s = list_of([])?
+    let _ = s.frame()
+    s.take(.Mouse { x: 6, y: 9, does: .Move })
+    assert s.pointer.over is .Some(.Row { .. })
+    s.keys("escape")
+    assert s.mode == .Home && s.pointer.over.is_none()
+}
+
+test "a dark book brings the light back" {
+    let s = browser([])?
+    s.keys("down down down right")
+    assert s.set == .Some("starter")
+    assert s.click(.Book { skill: "colors" })
+    assert s.set.is_none() && s.on() == "colors"
+}
+
+test "a result of a search on the bookcase works like a book" {
+    let s = browser([])?
+    s.type("react")
+    let second = s.library.skills[s.found.hits[1].at].name.clone()
+    assert s.click(.Row { skill: second.clone() })
+    assert s.on() == second && s.mode == .Home && s.search.text == "react"
+    assert s.click(.Row { skill: second })
+    assert s.mode == .Skill
+}
+
+test "the name of a shelf pulls it out, and its hint puts it back" {
+    let s = browser([])?
+    assert s.click(.ShelfName { area: "docs" })
+    assert s.shelf_out() == .Some(1)
+    assert s.first_lit(1) == s.library.at(s.on())
+    assert s.click(.Hint { action: .Back })
+    assert s.shelf_out().is_none()
+}
+
+test "a set is lit with a click, and becomes a list with another one" {
+    let s = browser([])?
+    assert s.click(.SetPill { id: .Some("talks") })
+    assert s.set == .Some("talks") && s.home.stop == .Sets && s.mode == .Home
+    assert s.click(.SetPill { id: .Some("talks") })
+    assert s.mode == .List && s.found.hits.len() == 2
+    s.keys("escape")
+    assert s.click(.SetPill { id: .None })
+    assert s.set.is_none()
+    assert s.click(.SetPill { id: .None })
+    assert s.asked()[0] == "Sets"
+}
+
+test "the preview under the bookcase opens the skill" {
+    let s = browser([])?
+    assert s.click(.Page)
+    assert s.mode == .Skill && s.on() == "frontend-design"
+}
+
+test "a click anywhere on the page beside the list opens the skill" {
+    let s = list_of([])?
+    s.at(s.panes().page, .Press)
+    assert s.mode == .Skill
+}
+
+test "the wheel scrolls what is under it, and the choice stays" {
+    let s = list_of([])?
+    s.resize(100, 14)
+    let on = s.on()
+    s.at(s.panes().list, .WheelDown)
+    assert s.list.scroll.at == 3 && s.on() == on
+    s.at(s.panes().list, .WheelUp)
+    assert s.list.scroll.at == 0
+}
+
+test "what was scrolled stays where it is when the program goes on after ctrl+z" {
+    let s = list_of([])?
+    s.resize(100, 14)
+    s.at(s.panes().list, .WheelDown)
+    s.resize(100, 14)
+    assert s.list.scroll.at == 3
+    s.resize(100, 15)
+    assert s.list.scroll.at == 0
+}
+
+test "the wheel on the bookcase goes over the shelves, and over the books of a shelf that is out" {
+    let s = browser([])?
+    let middle = Rect { x: 40, y: 8, w: 1, h: 1 }
+    s.at(middle, .WheelDown)
+    assert s.skill_on() is .Some(skill) && skill.area == "docs"
+    s.keys("shift+tab enter")
+    assert s.shelf_out() == .Some(0) && s.on() == "frontend-design"
+    s.at(middle, .WheelDown)
+    assert s.shelf_out() == .Some(0) && s.on() == "motion"
+}
+
+test "in a menu and in the boxes the wheel goes from row to row, wherever it is" {
+    let s = list_of([])?
+    s.keys("i")
+    s.at(Rect { x: 0, y: 0, w: 1, h: 1 }, .WheelDown)
+    s.at(Rect { x: 0, y: 0, w: 1, h: 1 }, .WheelDown)
+    assert s.menu_on().at == 2
+    s.keys("enter")
+    s.at(Rect { x: 0, y: 0, w: 1, h: 1 }, .WheelDown)
+    assert s.dialog() is .Some(dialog) && dialog.body is .Boxes(b) && b.at == 1
+}
+
+test "a scroll bar follows the pointer until the button is let go" {
+    let s = list_of([])?
+    s.resize(100, 14)
+    let bar: Rect = Rect {}
+    for hit in s.window.hits { if hit.target == (.Bar { pane: .List }) { bar = hit.area } }
+    assert bar.h > 3
+    s.take(.Mouse { x: bar.x, y: bar.y + bar.h - 1, does: .Press })
+    assert s.list.scroll.at > 0
+    s.take(.Mouse { x: 0, y: bar.y, does: .Drag })
+    assert s.list.scroll.at == 0
+    s.take(.Mouse { x: 0, y: bar.y, does: .Release })
+    s.take(.Mouse { x: 0, y: bar.y + 4, does: .Drag })
+    assert s.list.scroll.at == 0
+}
+
+test "the gap between the list and the page is dragged" {
+    let s = list_of([])?
+    let list = s.panes().list
+    // It is taken in its second column, and stays in the hand there.
+    s.take(.Mouse { x: list.right() + 1, y: 10, does: .Press })
+    s.take(.Mouse { x: list.right() + 1, y: 12, does: .Drag })
+    assert s.panes().list.w == list.w
+    s.take(.Mouse { x: list.right() + 6, y: 10, does: .Drag })
+    assert s.panes().list.w == list.w + 5
+    s.take(.Mouse { x: 0, y: 10, does: .Drag })
+    assert s.panes().list.w == 24
+}
+
+test "the right button opens the menu of what is under it" {
+    let s = list_of([])?
+    assert s.mouse(.Row { skill: "colors" }, .PressRight)
+    assert s.asked()[0] == "colors" && s.on() == "colors"
+    assert s.mouse(.DialogRow { at: 0 }, .PressRight)
+    assert s.dialogs.open.len() == 1
+    s.keys("escape")
+    s.at(s.panes().page, .PressRight)
+    assert s.asked()[0] == "colors"
+    s.keys("escape")
+    let links: Vec<Target> = [hit.target.clone() for hit in s.window.hits if hit.target is .SkillLink { .. }]
+    assert links.len() > 0 && s.mouse(links[0], .PressRight) && s.asked()[0] == "colors"
+    s.keys("escape")
+    assert s.mouse(.Title, .PressRight)
+    assert s.asked()[0] == "Everything you can do here"
+    s.keys("escape ?")
+    s.at(Rect { x: 1, y: 1, w: 1, h: 1 }, .PressRight)
+    assert s.dialogs.open.is_empty() && s.help.is_some()
+}
+
+test "every hint in the footer does what its key does" {
+    let s = list_of([])?
+    assert s.click(.Hint { action: .Search })
+    assert s.mode == .Search
+    s.keys("down")
+    assert s.click(.Hint { action: .More })
+    assert s.asked()[0] == "Everything you can do here"
+    assert s.click(.DialogHint { key: .Back })
+    assert s.dialogs.open.is_empty()
+}
+
+test "moving the pointer draws again only where something looks different" {
+    let s = list_of([])?
+    s.take(.Mouse { x: 0, y: 0, does: .Move })
+    s.is_stale = false
+    s.take(.Mouse { x: 0, y: 0, does: .Move })
+    assert !s.is_stale
+    let row = s.window.hits[s.window.hits.find_index({ hit => hit.target == .Row { skill: "colors" } }) ?? 0].area
+    s.take(.Mouse { x: row.x + 5, y: row.y, does: .Move })
+    assert s.is_stale
+    s.is_stale = false
+    s.take(.Mouse { x: row.x + 6, y: row.y, does: .Move })
+    assert !s.is_stale
+}
+
+test "a key on the bookcase takes the light from the pointer" {
+    let s = browser([])?
+    let _ = s.mouse(.Book { skill: "pdf" }, .Move)
+    assert s.pointer.over == .Some(.Book { skill: "pdf" })
+    s.keys("right")
+    assert s.pointer.over.is_none()
+}

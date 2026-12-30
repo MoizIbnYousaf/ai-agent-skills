@@ -1,0 +1,79 @@
+/// `install`, and `swift` and `mktg`, which install a collection.
+namespace skills.cli
+
+pub fn Call.install(call: Call, mut answer: skills.core.Answer)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Progress, skills.core.Interrupt, Person }
+    fails { skills.core.Problem }
+{
+    provide { skills.source.Downloads.Git } {
+        // Everything is looked up before the first skill is installed, so that a mistake in a name changes nothing.
+        let orders = call.orders(mut answer)?
+        if call.args.has(.List) { return }
+        let targets = skills.install.apart(call.destinations())?
+        let folders: Vec<str> = []
+        for t in targets { folders.push(t.folder()?) }
+        if call.args.has(.DryRun) { call.tell_plan(orders, targets, folders, mut answer)? } else { call.carry_out(orders, targets, folders, mut answer) }
+    }
+}
+
+/// Where an installation goes: as `Call.targets`, with both scopes for `--all`, and with the agents that the short forms
+/// are for.
+priv fn Call.destinations(call: Call) -> Vec<skills.install.Target> {
+    if call.agents.is_none() && call.args.has(.All) { return [.Scope(.Global), .Scope(.Project)] }
+    let is_open = call.agents.is_none() && call.args.scope().is_none() && call.settings.chosen().is_empty()
+    if is_open && !call.usual_agents.is_empty() { [.Agent(a) for a in call.usual_agents] } else { call.targets() }
+}
+
+/// Installs everything, and says what came of each skill, also of those before somebody stopped it.
+pub fn Call.carry_out(call: Call, orders: Vec<Order>, targets: Vec<skills.install.Target>, folders: Vec<str>, mut answer: skills.core.Answer)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt, skills.source.Downloads }
+{
+    let all: Vec<skills.install.Item> = []
+    for o in orders { for i in o.items { all.push(i.clone()) } }
+    let results: Vec<skills.install.Outcome> = []
+    let (completed, failed): (u64, u64) = (0, 0)
+    try {
+        for order in orders {
+            answer.say("\n${skills.core.bold("Installing ${order.title}")}")
+            for item in order.items {
+                let before = results.len()
+                item.install(all, targets, call.args.has(.Force), mut results)?
+                if tell_item(item, results[before..].to_vec(), mut answer) { completed += 1 } else { failed += 1 }
+            }
+        }
+    } catch { p => answer.failed(p) }
+    if completed > 0 { answer.success("\nFinished: ${skills.core.count(completed, "skill")} completed\nInstalled in ${std.text.join(folders, ", ")}") }
+    if failed > 0 {
+        answer.failed(skills.core.Problem {
+            code: .Install, message: "${skills.core.count(failed, "skill")} failed during install"
+            hint: .Some("Run the source again with --dry-run or --list to inspect the install plan and failing source.")
+        })
+    }
+    put_results(results, mut answer)
+}
+
+/// Says in one line what came of a skill, and why when it is not in every target. Returns whether it is.
+priv fn tell_item(item: skills.install.Item, outcomes: Vec<skills.install.Outcome>, mut answer: skills.core.Answer) -> bool {
+    tell_moves(item, mut answer)
+    let problems: Vec<skills.core.Problem> = []
+    for o in outcomes { if o.problem() is .Some(p) && !problems.contains(p) { problems.push(p) } }
+    let name = skills.core.clean_line(item.name)
+    let arrived = [o.target.name() for o in outcomes if o.problem().is_none()]
+    let but = if arrived.is_empty() { "" } else { skills.core.dim(" (installed in ${std.text.join(arrived, ", ")})") }
+    answer.say(if problems.is_empty() { "  ${skills.core.green("✓")} $name" } else { "  ${skills.core.red("✗")} $name$but" })
+    for p in problems { answer.failed(about(item.name, p)) }
+    for link in outcomes[0].skipped { answer.warn("Skipping symlink: $link") }
+    problems.is_empty()
+}
+
+priv fn tell_moves(item: skills.install.Item, mut answer: skills.core.Answer) {
+    for old in item.instead_of { answer.info("${skills.catalog.moved_text(old, item.name)} That one is installed in its place.") }
+}
+
+/// The problem with the name of the skill, when its text does not hold it.
+priv fn about(name: str, p: skills.core.Problem) -> skills.core.Problem {
+    if p.message.contains(name) { p.clone() } else { skills.core.Problem { message: "$name: ${p.message}", ..p.clone() } }
+}
+
+/// What happened to each copy, for a program.
+priv fn put_results(outcomes: Vec<skills.install.Outcome>, mut answer: skills.core.Answer) { answer.put("results", skills.core.list([o.json() for o in outcomes])) }

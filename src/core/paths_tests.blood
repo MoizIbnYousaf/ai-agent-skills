@@ -1,0 +1,61 @@
+namespace skills.core
+
+/// Somebody who stands in `folder`.
+pub layer Here.At(move folder: str): Here { fn folder() -> str { folder.clone() } }
+
+test "a path starts from the home folder, the current one or the root" {
+    provide { std.sys.Env.Fixed(std.sys.EnvMap.from([("HOME", "/home/ada")])?), Here.At("/work") } {
+        assert absolute("~")? == "/home/ada"
+        assert absolute("~/x/../y")? == "/home/ada/y"
+        assert absolute("../lib")? == "/lib"
+        assert absolute("./a/")? == "/work/a"
+        assert absolute("/a/b")? == "/a/b"
+    }
+}
+
+test "on Windows a path has a drive and either slash, and every path of ours has the one that all systems take" {
+    provide { std.sys.Env.Fixed(std.sys.EnvMap.from([("HOME", "C:/home/ada")])?), Here.At("C:/work") } {
+        for (typed, whole) in [
+            (r"C:\a\..\b\", "C:/b"), ("d:/x", "d:/x"), (r"..\lib", "C:/lib"), ("skills/pdf", "C:/work/skills/pdf"), ("~", "C:/home/ada"),
+            (r"~\x", "C:/home/ada/x"), (r"\tools", "C:/tools"), (r"\\server\share\x\..\y", "//server/share/y"), (r"C:\", "C:/"),
+        ] { assert absolute_in(.Windows, typed)? == whole }
+    }
+    assert normal_in(.Windows, "//server/team//skills/./pdf") == "//server/team/skills/pdf" && normal_in(.Posix, "//a/../b") == "/b"
+    for path in [r"..\lib", r"~\x", r"\\server\share", r"C:\x", "../x", r"skills\pdf"] { assert is_path_in(.Windows, path) }
+    assert !is_path_in(.Posix, r"..\lib") && !is_path_in(.Posix, r"a\b") && !is_path_in(.Windows, "a/b") && !is_path_in(.Windows, r"a/b/c\d") && slashed_in(.Posix, r"a\b") == r"a\b"
+}
+
+test "a path is told from a name and from an address" {
+    for path in [".", "..", "~", "./x", "../x", "../..", "/x", "~/x", ".\\x", "C:\\x", "c:/x"] { assert is_path(path) }
+    for other in ["", "x", ".x", "..x", "~x", "a/b", "C:x", "https://a/b", "git@a:b"] { assert !is_path(other) }
+}
+
+test "a name never leads out of its folder" {
+    assert child("/skills", "pdf")? == "/skills/pdf"
+    for name in ["", ".", "..", "a/b", "../x", "a\\b"] {
+        assert (try child("/skills", name)) is .Err(p) && p.message == "Invalid skill name: \"$name\" contains path characters"
+    }
+}
+
+test "links are followed to tell what is inside a folder" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("paths-")?
+        defer remove_tree(t)
+        std.sys.Fs.make_dir_all("$t/a/b")?
+        std.sys.Fs.make_dir_all("$t/ab")?
+        skills.testing.link("$t/ab", "$t/a/out")?
+        assert is_below("$t/a/b", "$t/a") && is_below("$t/a/not/yet", "$t/a")
+        assert !is_below("$t/a", "$t/a") && !is_below("$t/ab", "$t/a") && !is_below("$t/a/out", "$t/a") && !is_below("$t/a/../ab", "$t/a")
+        check_output("$t/a", "$t/a")?
+        check_output("$t/a/new/deep", "$t/a")?
+        assert (try check_output("$t/a/out/new", "$t/a")) is .Err(p) && p.message == "Output path \"$t/a/out/new\" escapes the allowed root \"$t/a\"."
+        assert is_same_place("$t/a/out", "$t/ab") && !is_same_place("$t/a", "$t/ab")
+    }
+}
+
+test "the package is found from the program, or where the variable says" {
+    provide { std.sys.Host } {
+        assert !package_root()?.is_empty()
+        provide { std.sys.Env.Overlay(std.sys.EnvPatch.new().set("AI_AGENT_SKILLS_ROOT", "/pkg")?) } { assert package_root()? == "/pkg" }
+    }
+}

@@ -1,8 +1,6 @@
 ---
 name: audit-library-health
 description: Use when checking the overall health of a skills library. Run doctor, validate, check for stale skills, and verify generated docs are in sync.
-category: workflow
-version: 4.1.0
 ---
 
 # Audit Library Health
@@ -14,8 +12,7 @@ Verify that a skills library is consistent, up-to-date, and ready to share or in
 ## Guardrails
 
 - Always use `--format json` for structured output when automating health checks.
-- Always use `--dry-run` before running `build-docs` to check if docs are already in sync.
-- Never push a library to a shared repo without passing `validate` and `doctor` first.
+- Never push a library to a shared repo before `validate --sources` passes.
 - Use `--fields` to limit output when inspecting large catalogs.
 
 ## Workflow
@@ -23,10 +20,10 @@ Verify that a skills library is consistent, up-to-date, and ready to share or in
 1. From the library's folder, check the library itself.
 
 ```bash
-npx ai-agent-skills validate
+npx ai-agent-skills validate --sources
 ```
 
-This checks the required fields, the files of every house copy, dependencies, and whether the generated docs are current.
+This checks the required fields, the files of every house copy, collections, dependencies, and whether the generated docs are current. With `--sources` it also confirms that every upstream skill still exists, and says where a missing one went. That part needs a network.
 
 2. Run doctor to check installed skills health.
 
@@ -40,13 +37,7 @@ npx ai-agent-skills doctor --format json
 npx ai-agent-skills check --format json
 ```
 
-4. Verify generated docs are in sync.
-
-```bash
-npx ai-agent-skills build-docs --dry-run --format json
-```
-
-If a value in `currentlyInSync` is false, regenerate:
+4. If `validate` says that the generated docs are out of date, rebuild them.
 
 ```bash
 npx ai-agent-skills build-docs
@@ -58,17 +49,17 @@ npx ai-agent-skills build-docs
 npx ai-agent-skills curate review --format json
 ```
 
+Each entry has the skill's name, shelf, branch and the reasons it is on the list.
+
 ## Health Checklist
 
-- [ ] `validate` passes with no errors
+- [ ] `validate --sources` passes with no errors
 - [ ] `doctor` reports no broken installs
-- [ ] `build-docs --dry-run` shows docs are in sync
+- [ ] `validate` does not call the generated docs out of date
 - [ ] No skills with empty `whyHere` fields
-- [ ] All house skills have matching folders in `skills/`
-- [ ] `skills.json` total matches actual skill count
 
 ## Gotchas
 
-- `validate` and `doctor` are read-only: they never mutate the library.
+- `validate`, `check` and `doctor` only read. They never change the library or an installed skill.
 - `check` downloads each source to compare it, so it can take a while.
-- The `curate review` queue is derived from missing fields and stale verification dates. It is a heuristic, not a mandate.
+- The `curate review` queue looks at trust, tags, labels, collections, the branch name and how long ago a skill was last edited. It is a heuristic, not a mandate.

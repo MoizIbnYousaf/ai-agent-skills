@@ -1,0 +1,103 @@
+/// What a key, a click, a reply or the clock does to the browser. The wishes that come of it are in `effects`.
+namespace skills.browser
+
+pub fn State.take(mut s: State, input: Input) {
+    let before = s.shown()
+    match input {
+        .Mouse { x, y, does } => {
+            if does != .Move && does != .Drag && does != .Release { s.moves.arrival = .None }
+            if does != .Move { s.is_stale = true }
+            if !s.window.is_too_small() && !s.pointer.selects_text { s.use_mouse(x, y, does) }
+        }
+        .Key(key) => {
+            s.is_stale = true
+            s.moves.arrival = .None
+            s.press(key)
+        }
+        .Typed { text } => {
+            s.type_in(text)
+            return
+        }
+        .Paste { text } => {
+            s.is_stale = true
+            s.moves.arrival = .None
+            s.paste(text)
+        }
+        // Another program can have changed the library while its window was in front.
+        .Focus { is_in } => s.window.look_again_at = if is_in { .Some(s.now + LOOK_AGAIN) } else { .None }
+        .Resize { columns, rows } => {
+            s.is_stale = true
+            // It comes with the same size when the program goes on after ctrl+z.
+            if columns == s.window.columns && rows == s.window.rows { return }
+            s.window.columns = columns
+            s.window.rows = rows
+            s.show_choice()
+        }
+    }
+    s.settle(before)
+}
+
+/// What came of an effect.
+pub fn State.hear(mut s: State, reply: Reply) {
+    let before = s.shown()
+    s.is_stale = true
+    match reply {
+        .StepEnded { job, how } => s.end_step(job, how)
+        .Compared { copies } => s.end_comparing(copies)
+        .CompareFailed { reason } => s.fail_comparing(reason)
+        .CompareStopped => s.stop_comparing()
+        .FileLoaded { key, file } => s.page.files.insert(key.clone(), file.clone())
+        .FilesListed { skill, folder, listing } => s.take_names(skill, folder, listing)
+        .LibraryRead(library) => {
+            s.adopt(library)
+            s.go_to_added()
+        }
+        .LibraryFailed { reason } => {
+            s.jobs.added = .None
+            s.say(.Bad, reason)
+        }
+        .Copied { text, is_certain } => if is_certain { s.say(.Good, "Copied: $text") } else { s.show_later([command_dialog(text)]) }
+        .OpenFailed { url } => s.say(.Bad, "No program opened $url")
+    }
+    s.settle(before)
+}
+
+/// The time goes on, to `now` in milliseconds.
+pub fn State.pass(mut s: State, now: u64) {
+    let is_first = s.now == 0
+    s.now = now
+    if is_first { s.open_bookcase() }
+    if s.moves.is_moving() || s.has_spinner() { s.is_stale = true }
+    s.end_moves()
+    if s.jobs.notice is .Some(notice) && notice.until <= now {
+        s.jobs.notice = .None
+        s.is_stale = true
+    }
+    let before = s.shown()
+    s.compare_when_due()
+    s.look_again_when_due()
+    s.settle(before)
+}
+
+/// When it has to look at the clock again. `.None` while nothing moves and nothing waits.
+pub fn State.wakes_at(s: State) -> Option<u64> {
+    let times: Vec<u64> = []
+    if s.moves.is_moving() { times.push(s.now + FRAME) }
+    if s.has_spinner() { times.push(s.now + SPINNER_STEP) }
+    if s.jobs.notice is .Some(notice) { times.push(notice.until) }
+    for time in [s.page.load_at, s.comparison.due_at, s.window.look_again_at] { if time is .Some(at) { times.push(at) } }
+    if times.is_empty() { return .None }
+    times.sort()
+    .Some(times[0])
+}
+
+priv fn State.has_spinner(s: State) -> bool { s.jobs.running().is_some() || s.comparison.running.is_some() }
+
+/// What follows from where the browser is now, whatever brought it there.
+priv fn State.settle(mut s: State, before: Option<Shown>) {
+    if s.leaving.is_some() { return }
+    s.show_waiting()
+    s.settle_reader()
+    s.want_files()
+    if before is .Some(shown) { s.move_from(shown) }
+}

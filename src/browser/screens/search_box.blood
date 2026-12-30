@@ -1,0 +1,57 @@
+/// The search box, with where it looks and the button for the sets at its end.
+namespace skills.browser
+
+pub fn Canvas.search_box(mut c: Canvas, r: Rect, mut s: State) {
+    let raised = c.theme.raised.clone()
+    let row = c.soft_box(r)
+    c.hit(r, .SearchBox)
+    let can_type = s.mode == .Home || s.mode == .Search
+    let _ = c.text(row.after(1), "⌕", if can_type { raised.accent } else { raised.muted })
+    let used = c.set_button(Rect { w: row.w - 1, ..row }, s)
+    let field = Rect { w: row.w - 5 - used, ..row.after(3) }
+    field.w -= c.search_end(field, s)
+    let has_keys = can_type && s.dialogs.open.is_empty() && s.help.is_none()
+    if has_keys { s.window.field = field }
+    c.field(field, s.search, FieldLook {
+        text: if has_keys { raised.text } else { raised.strong }
+        hint: if s.mode == .Home { "Type to search by name, topic or author" } else { "Search by name, topic or author" }
+        hint_style: raised.faint
+        has_keys
+    })
+}
+
+/// Opens the sets, and has the name of the one that is on. Returns the columns that it takes with a free one before it.
+priv fn Canvas.set_button(mut c: Canvas, r: Rect, s: State) -> i64 {
+    if s.library.sets.is_empty() { return 0 }
+    let name = match s.set_on() { .Some(set) => fit(set.title, r.w / 3), .None => "Sets" }
+    let label = " $name ▾ "
+    let style = if s.set.is_some() { c.theme.base.pill_on } else { c.theme.raised.button }
+    let _ = c.button(r.after(r.w - wide(label)), label, style, .Button { action: .ShowSets })
+    wide(label) + 1
+}
+
+/// Where a search looks, and a cross that clears it. Returns the columns that they take with a free one before them.
+priv fn Canvas.search_end(mut c: Canvas, r: Rect, s: State) -> i64 {
+    if s.search.text.is_empty() { return 0 }
+    let raised = c.theme.raised.clone()
+    let room = r.w - 3 - std.num.min(wide(s.search.text) + 2, r.w / 2)
+    let end: Vec<Piece> = []
+    for (place, all) in s.ways_out() {
+        if wide(place) + wide(all) > room { continue }
+        end.push(piece(place, raised.muted))
+        end.push(Piece { target: .Some(.Button { action: .SearchAll }), ..piece(all, raised.accent) })
+        break
+    }
+    end.push(Piece { target: .Some(.ClearSearch), ..piece(" ✕ ", raised.muted) })
+    let columns = width_of(end)
+    let _ = c.pieces(r.after(r.w - columns), end)
+    columns + 1
+}
+
+/// What to say of a search in one set or shelf, and what leads out of it, from the most words to the fewest.
+priv fn State.ways_out(s: State) -> Vec<(str, str)> {
+    let .Some(narrowing) = s.narrowing() else { return [] }
+    let place = "in ${narrowing.name} · "
+    let all = if narrowing.hidden > 0 { "search all ${narrowing.total}" } else { "search all" }
+    [(place.clone(), "$all ^l"), (place, "search all"), ("", "$all ^l"), ("", "all ^l")]
+}

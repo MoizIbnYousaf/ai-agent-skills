@@ -1,0 +1,111 @@
+/// `add`: one new skill for a library.
+namespace skills.library
+
+/// A skill on its way into a library. `entry` says what it is and where it comes from, but not yet where it stands.
+pub struct Addition {
+    pub entry: skills.catalog.Skill
+    pub way: Way
+    /// Where its files come from, as somebody would type it.
+    pub from: str
+}
+
+pub enum Way {
+    /// It comes with this program too, and the entry leads to the same place as ours.
+    Ours
+    /// The entry leads to the repository of its author.
+    Pointer
+    /// The library gets a copy of `folder`.
+    Copy { folder: str }
+    /// Its files are in the library already.
+    InPlace
+}
+
+pub fn Addition.of_ours(skill: skills.catalog.Skill) -> Addition {
+    let entry = skill.pointer()
+    Addition { from: entry.install_source.clone(), entry, way: .Ours }
+}
+
+/// A copy of one of ours, which can be a pointer itself. `c` is the library that comes with this program.
+pub fn Addition.copy_of_ours(skill: skills.catalog.Skill, c: skills.catalog.Catalog) -> Addition
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
+{
+    let ours = Addition.of_ours(skill)
+    let folder = if c.files(skill)? is .Kept { folder } { folder } else {
+        let .Some(source) = skills.source.Source.parse(ours.from) else { fail skills.core.problem("The files of \"${skill.name}\" cannot be found.") }
+        let opened = skills.source.open_again(source)?
+        if opened.skills.len() == 1 { opened.skills[0].path.clone() } else { opened.choose([skill.name.clone()])?[0].path.clone() }
+    }
+    let entry = skills.catalog.Skill { tier: .House, sync: .Snapshot, install_source: "", path: "skills/${skill.name}", ..ours.entry }
+    Addition { entry, way: .Copy(folder), from: ours.from }
+}
+
+/// A skill of any other source. GitHub keeps the files of its skills unless `wants_copy`, and a skill in the library's own
+/// folder stays where it is.
+pub fn Addition.from(opened: skills.source.Opened, found: skills.source.FoundSkill, l: skills.catalog.Library, wants_copy: bool) -> Addition
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt } fails { skills.core.Problem }
+{
+    skills.core.check_skill_name(found.name)?
+    let front = match found.front { .Some(f) => f.for_catalog(), .None => skills.catalog.Front {} }
+    let whole = skills.source.Source { folder: "", ..opened.source.clone() }
+    let from = whole.written(found.folder)?
+    if !wants_copy && opened.source.repository() is .Some(repository) {
+        check_branch(opened.source)?
+        let at = skills.catalog.Address { repository, ref: (opened.source.ref ?? "").clone(), folder: found.folder.clone() }
+        return Addition { entry: skills.catalog.Skill.from_author(found.name, front, at), way: .Pointer, from }
+    }
+    if skills.core.is_same_place(found.path, l.root) || skills.core.is_below(l.root, found.path) {
+        fail skills.core.problem("The library is inside \"${found.name}\", so it cannot hold that skill.")
+    }
+    let copy = "skills/${found.name}"
+    if folder_in(l, found.path) is .Some(folder) && (!wants_copy || folder == copy) {
+        if wants_copy { fail skills.core.problem("\"${found.name}\" is in this library already, in $folder. Add it without a copy.") }
+        return Addition { entry: authored(skills.catalog.Skill.kept_copy(found.name, front, own_source(l), "", folder)), way: .InPlace, from }
+    }
+    let known: Option<skills.source.Source> = if whole.place is .Folder { .. } { skills.source.cloned_from(opened.root) } else { .Some(whole) }
+    let origin = came_from(known, found.folder, l)
+    Addition { entry: skills.catalog.Skill.kept_copy(found.name, front, origin.source, origin.page, copy), way: .Copy(found.path.clone()), from }
+}
+
+/// An entry is an address on GitHub, and that does not say where the name of a branch ends and the folder begins.
+pub fn check_branch(source: skills.source.Source) fails { skills.core.Problem } {
+    if source.ref is .Some(ref) && ref.contains("/") { fail skills.core.problem("The catalog cannot point to \"$ref\". Use a branch or tag without a slash.") }
+}
+
+/// The place of `path` below the library.
+priv fn folder_in(l: skills.catalog.Library, path: str) -> Option<str> needs { std.sys.Fs } {
+    let (whole, root) = (skills.core.real_path(path) ?? path.clone(), skills.core.real_path(l.root) ?? l.root.clone())
+    try whole.strip_prefix("$root/")
+}
+
+/// Refuses a skill that the library has, or has the folder of. Asking about a new skill makes no sense before.
+pub fn Addition.check(a: Addition, c: skills.catalog.Catalog) needs { std.sys.Fs } fails { skills.core.Problem } {
+    if c.has(a.entry.name) { fail skills.core.problem("Skill \"${a.entry.name}\" already exists in this ${if c.library.is_own() { "workspace" } else { "library" }}.") }
+    if a.way is .Copy { .. } && skills.core.entry_at("${c.library.root}/${a.entry.path}").is_some() { fail skills.core.problem("Folder ${a.entry.path}/ already exists") }
+}
+
+/// A new skill in its library. `count` is how many there are now, and `notes` what a person should know about the files.
+pub struct Added { pub skill: skills.catalog.Skill, pub count: u64, pub notes: Vec<str> }
+
+/// Adds it. A copy goes again when the catalog cannot be saved.
+pub fn Addition.add_to(a: Addition, library: skills.catalog.Library, said: skills.catalog.Said, collections: Vec<str>) -> Added
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
+{
+    library.hold() {
+        let c = skills.catalog.Catalog.load(library)?
+        a.check(c)?
+        let next = c.with_skill(a.entry, said, collections, skills.catalog.today())?
+        let to = "${library.root}/${a.entry.path}"
+        let notes: Vec<str> = []
+        try {
+            if a.way is .Copy { folder } {
+                for link in skills.core.replace_skill(folder, to, .Library, { _ => () })? { notes.push("Skipping symlink: $link") }
+                for e in skills.catalog.check_skill(to, { text => skills.source.front_of(text) })?.findings.errors { notes.push("`validate` finds a mistake in it: $e") }
+            }
+            for note in next.save()? { notes.push(note.clone()) }
+        } catch { p => {
+            if a.way is .Copy { .. } { skills.core.remove_tree(to) }
+            fail p
+        } }
+        Added { skill: next.wanted(a.entry.name)?, count: next.skills.len(), notes }
+    }?
+}

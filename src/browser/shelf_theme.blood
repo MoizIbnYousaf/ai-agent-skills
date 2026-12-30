@@ -1,0 +1,170 @@
+/// The styles that take the color of a shelf: books, covers, and rows of the list. `hue` is the shelf's place.
+namespace skills.browser
+
+/// A row of the list with the color of its shelf behind it.
+@derive(Copy)
+pub struct RowStyles {
+    pub surface: terminal.Style
+    pub text: terminal.Style
+    pub note: terminal.Style
+    /// The edge at its start.
+    pub mark: terminal.Style
+    pub ok: terminal.Style
+    pub found: terminal.Style
+}
+
+/// The cover of a skill's page: its name, and the line under that.
+@derive(Copy)
+pub struct CoverStyles { pub title: terminal.Style, pub note: terminal.Style }
+
+/// How a book on the shelf that is out looks.
+@derive(Copy, Eq, Show)
+pub enum BookLook { Chosen, UnderPointer, Lit, Unlit }
+
+/// Every other branch of a shelf is a shade darker, so that they can be told apart.
+const SHADE: f64 = 0.24
+
+const PLAIN: terminal.Attr = terminal.ATTR_NONE
+const BOLD: terminal.Attr = terminal.ATTR_BOLD
+const SWAPPED: terminal.Attr = terminal.ATTR_REVERSE
+
+/// `is_on` is the row that the keys are on. The others are under the pointer, or chosen while the keys are elsewhere.
+pub fn Theme.row(t: Theme, hue: u64, is_on: bool) -> RowStyles {
+    match t.ground {
+        .Mixed(p) => {
+            let color = p.inks.hue(hue)
+            let bg = surface(mix(p.base, color, if is_on { 0.26 } else { 0.1 }), p.inks.text)
+            RowStyles {
+                surface: terminal.style_fg_bg(.Default, bg.shown)
+                text: write(bg, p.inks.text, BOLD), note: write(bg, tone(bg, 0.7), PLAIN)
+                mark: terminal.style_fg_bg(shown(color), bg.shown), ok: write(bg, p.inks.ok, PLAIN)
+                found: underlined(write(bg, mix(color, p.inks.text, 0.35), BOLD))
+            }
+        }
+        .Named { .. } => {
+            if is_on {
+                let on = plain_with(SWAPPED)
+                let mark = terminal.style_full(.Default, t.base.hue(hue).fg, SWAPPED)
+                return RowStyles { surface: on, text: with(on, BOLD), note: on, mark, ok: on, found: under_pointer(on) }
+            }
+            RowStyles { surface: t.base.surface, text: t.base.strong, note: t.base.muted, mark: t.base.hue(hue), ok: t.base.ok, found: t.base.found }
+        }
+    }
+}
+
+/// `is_open` while the page has the keys.
+pub fn Theme.cover(t: Theme, hue: u64, is_open: bool) -> CoverStyles {
+    match t.ground {
+        .Mixed(p) => {
+            let color = p.inks.hue(hue)
+            if is_open {
+                let far = if p.is_light { mix(color, hex(0xffffff), 0.86) } else { mix(color, hex(0x000000), 0.68) }
+                return CoverStyles { title: label(on_cloth(p), color, BOLD), note: label(far, color, PLAIN) }
+            }
+            let bg = surface(mix(p.raised, color, 0.3), p.inks.text)
+            CoverStyles { title: write(bg, p.inks.text, BOLD), note: write(bg, mix(p.raised, p.inks.text, 0.75), PLAIN) }
+        }
+        .Named { .. } => {
+            let color = t.base.hue(hue)
+            if is_open { CoverStyles { title: with(with(color, SWAPPED), BOLD), note: with(color, SWAPPED) } }
+            else { CoverStyles { title: with(color, BOLD), note: t.base.muted } }
+        }
+    }
+}
+
+/// The text on the cloth of a book.
+priv fn on_cloth(p: Paints) -> Rgb { if p.is_light { hex(0xffffff) } else { mix(p.base, hex(0x000000), 0.3) } }
+
+/// The cloth of a book. `branch` counts the branches of its shelf.
+priv fn cloth(p: Paints, hue: u64, branch: u64) -> Rgb {
+    let color = p.inks.hue(hue)
+    if branch % 2 == 0 { color } else { mix(color, if p.is_light { p.inks.paper } else { p.base }, SHADE) }
+}
+
+/// The spine of a book in the bookcase. It is drawn on the inside of the case, whose color it does not carry.
+pub fn Theme.spine(t: Theme, hue: u64, branch: u64) -> terminal.Color {
+    match t.ground {
+        .Mixed(p) => shown(cloth(p, hue, branch))
+        .Named { .. } => t.base.hue(hue).fg
+    }
+}
+
+/// The spine of a book that the search and the set leave out.
+pub fn Theme.spine_unlit(t: Theme, hue: u64) -> terminal.Style {
+    match t.ground {
+        .Mixed(p) => terminal.style_fg(shown(mix(p.base, p.inks.hue(hue), 0.34)))
+        .Named { .. } => t.base.muted
+    }
+}
+
+/// The spine under the pointer.
+pub fn Theme.spine_over(t: Theme, hue: u64) -> terminal.Style {
+    match t.ground {
+        .Mixed(p) => terminal.style_fg(shown(mix(p.inks.hue(hue), p.inks.paper, 0.45)))
+        .Named { .. } => with(t.base.hue(hue), BOLD)
+    }
+}
+
+/// The spine of the chosen book, and the bright top of a featured one.
+pub fn Theme.paper(t: Theme) -> terminal.Style {
+    match t.ground {
+        .Mixed(p) => terminal.style_fg(shown(p.inks.paper))
+        .Named { .. } => t.base.strong
+    }
+}
+
+/// A spine wide enough for a name, on the shelf that is out.
+pub fn Theme.title(t: Theme, hue: u64, branch: u64, look: BookLook) -> terminal.Style {
+    match t.ground {
+        .Mixed(p) => match look {
+            .Chosen => label(p.base, p.inks.paper, BOLD)
+            .UnderPointer => label(if p.is_light { hex(0xffffff) } else { p.base }, mix(p.inks.hue(hue), p.inks.paper, 0.45), BOLD)
+            .Lit => label(on_cloth(p), cloth(p, hue, branch), PLAIN)
+            .Unlit => {
+                let bg = surface(mix(p.base, p.inks.hue(hue), 0.16), p.inks.text)
+                write(bg, tone(bg, 0.5), PLAIN)
+            }
+        }
+        .Named { .. } => match look {
+            .Chosen => t.base.pill_on
+            .UnderPointer => with(with(t.base.hue(hue), SWAPPED), BOLD)
+            .Lit => with(t.base.hue(hue), SWAPPED)
+            .Unlit => t.base.muted
+        }
+    }
+}
+
+/// The marks on a book: installed, changed since, chosen to be installed.
+@derive(Copy, Eq, Show)
+pub enum Mark { Installed, Changed, Picked }
+
+pub fn Theme.mark(t: Theme, mark: Mark) -> terminal.Style {
+    match t.ground {
+        .Mixed(p) => terminal.style_fg(shown(mark_color(p, mark)))
+        .Named { has_color } => {
+            let at: u8 = match mark { .Installed => 2, .Changed => 3, .Picked => 6 }
+            terminal.style_full(named_color(at, has_color), .Default, BOLD)
+        }
+    }
+}
+
+/// A sign on a piece in its own color, on a book with a name.
+pub fn Theme.seal(t: Theme, sign: terminal.Style) -> terminal.Style {
+    match t.ground {
+        .Mixed(p) => match sign.fg {
+            .Rgb { r, g, b } => label(p.base, Rgb { r, g, b }, BOLD)
+            .Default | .Ansi { .. } | .Palette { .. } => with(sign, SWAPPED)
+        }
+        .Named { .. } => with(sign, SWAPPED)
+    }
+}
+
+/// The color of a surface as the ink of a glyph beside it, inside the bookcase.
+pub fn Theme.cloth_of(t: Theme, surface: terminal.Style) -> terminal.Style {
+    match t.ground {
+        .Mixed(_) => terminal.style_fg_bg(surface.bg, t.inside.surface.bg)
+        .Named { .. } => terminal.style_full(surface.fg, .Default, terminal.attr_without(surface.attr, SWAPPED))
+    }
+}
+
+priv fn mark_color(p: Paints, mark: Mark) -> Rgb { match mark { .Installed => p.inks.ok, .Changed => p.inks.warn, .Picked => p.inks.accent } }

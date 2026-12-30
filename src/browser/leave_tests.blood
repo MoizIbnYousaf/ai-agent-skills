@@ -1,0 +1,50 @@
+namespace skills.browser
+
+test "ctrl+c in a dialog leaves" {
+    let s = list_of([])?
+    s.keys("i ctrl+c")
+    assert s.leaving == .Some(.AtOnce)
+}
+
+test "leaving during a job is a question, and asked twice it cancels" {
+    let s = list_of([])?
+    s.keys("i 1 q")
+    assert s.asked() == ["Leave now?", "Stay here", "Leave when it is done", "Cancel it and leave"]
+    assert s.dialogs.open[0].note == "This is not finished: Installing frontend-design."
+    s.keys("enter")
+    assert s.dialogs.open.is_empty() && s.leaving.is_none()
+    s.keys("ctrl+c")
+    s.effects = []
+    // One that is held down asks once.
+    if key_named("ctrl+c") is .Some(key) { s.take(.Key(key)) }
+    assert s.leaving.is_none() && !s.dialogs.open.is_empty()
+    s.keys("ctrl+c")
+    assert s.leaving == .Some(.AtOnce)
+    assert s.effects == [.StopStep { job: 1 }, .Leave { finish: false }]
+}
+
+test "ctrl+c again and again leaves, however fast it comes" {
+    let s = list_of([])?
+    s.keys("i 1")
+    let .Some(key) = key_named("ctrl+c") else { return }
+    for _ in 0..3 {
+        assert s.leaving.is_none()
+        s.take(.Key(key))
+        s.pass(s.now + 200)
+    }
+    assert s.leaving == .Some(.AtOnce)
+}
+
+test "leaving when it is done goes through every step, and keeps what failed" {
+    let s = list_of([copy_of("pdf", EVERYWHERE), copy_of("pdf", HERE)])?
+    let _ = s.choose_skill("pdf")
+    s.keys("u q 2")
+    assert s.leaving == .Some(.WhenDone)
+    s.effects = []
+    s.answer_job(.Worked)
+    assert s.commands() == ["sync pdf --project"]
+    s.answer_job(.Failed { reason: "no space left on device" })
+    assert s.jobs.queue.is_empty()
+    let lines = [notice.text.clone() for notice in s.jobs.finished]
+    assert lines == ["Updated pdf for every project", "Updating pdf: 1 updated, 1 failed: pdf for this project. The disk is full."]
+}

@@ -1,0 +1,55 @@
+/// The row at the top of both screens: the logo, the name of the library, and how much is in it.
+namespace skills.browser
+
+/// From this width on it also says how many skills are installed.
+const INSTALLED_FROM: i64 = 60
+/// The columns beside a title in large letters, for the counts.
+const COUNTS_COLUMNS: i64 = 24
+
+/// How many skills are shown. A click opens the library in numbers.
+priv fn State.shown_count(s: State, style: terminal.Style) -> Piece {
+    let shown = if s.mode == .Home || s.is_over_home() { s.found.lit.len() } else { s.found.hits.len() }
+    let total = skills.core.count(s.library.skills.len(), "skill")
+    Piece { target: .Some(.Button { action: .Numbers }), ..piece(if shown == s.library.skills.len() { total } else { "$shown of $total" }, style) }
+}
+
+/// How many are installed, in the color that marks them on the shelves. A click shows them. Nothing without any.
+priv fn State.installed_count(s: State, style: terminal.Style) -> Option<Piece> {
+    let count = s.library.skills.filter({ skill => skill.is_installed() }).len()
+    if count == 0 { return .None }
+    .Some(Piece { target: .Some(.Button { action: .ShowInstalled }), ..piece("$count installed", style) })
+}
+
+pub fn Canvas.header(mut c: Canvas, r: Rect, s: State) {
+    let base = c.theme.base.clone()
+    let counts: Vec<Piece> = [s.shown_count(base.muted)]
+    if r.w >= INSTALLED_FROM && s.installed_count(base.ok) is .Some(installed) {
+        counts.push(piece(" · ", base.muted))
+        counts.push(installed)
+    }
+    let end = r.after(r.w - width_of(counts))
+    let _ = c.pieces(end, counts)
+    let shelves = s.library.areas.filter({ area => area.count() > 0 }).len()
+    let x = c.logo(r, shelves, base) + 1
+    let place = Rect { w: end.x - x - 2, ..r.after(x - r.x) }
+    x = c.fitted(place, s.library.title, if c.over == .Some(.Title) { under_pointer(base.strong) } else { base.strong })
+    // It leads back to the bookcase, so there it is no link.
+    if s.mode != .Home { c.hit(Rect { w: x - r.x, ..r.row(0) }, .Title) }
+}
+
+/// The title in large letters, when it has only letters that there are and the window has room for them.
+pub fn State.large_title(s: State, columns: i64) -> Option<(str, str)> {
+    let .Some((upper, lower)) = large(s.library.title) else { return .None }
+    if wide(upper) + COUNTS_COLUMNS > columns { return .None }
+    .Some((upper, lower))
+}
+
+/// The same as `header` in two rows, with the counts under each other.
+pub fn Canvas.large_header(mut c: Canvas, r: Rect, s: State, title: (str, str)) {
+    let base = c.theme.base.clone()
+    let _ = c.text(r.row(0), title.0, base.strong)
+    let _ = c.text(r.row(1), title.1, base.strong)
+    let count = s.shown_count(base.text)
+    let _ = c.pieces(r.row(0).after(r.w - wide(count.text)), [count])
+    if s.installed_count(base.ok) is .Some(installed) { let _ = c.pieces(r.row(1).after(r.w - wide(installed.text)), [installed]) }
+}

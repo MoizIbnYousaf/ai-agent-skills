@@ -1,0 +1,262 @@
+namespace skills.browser
+
+test "jobs run one after the other, and the footer hears of each" {
+    let s = list_of([])?
+    s.effects = []
+    s.keys("i 1 j i 2")
+    assert s.jobs.queue.len() == 2 && s.commands().len() == 1
+    s.answer_job(.Worked)
+    assert s.said() == "Installed frontend-design for every project"
+    assert s.commands() == ["install ${s.on()} --project"]
+    s.answer_job(.Worked)
+    assert s.jobs.queue.is_empty() && s.jobs.finished.len() == 2
+}
+
+test "the same install asked for twice runs once" {
+    let s = list_of([])?
+    s.effects = []
+    s.keys("i 1 i 1")
+    assert s.jobs.queue.len() == 1
+    s.keys("i 2")
+    assert s.jobs.queue.len() == 2
+}
+
+test "after a job the library is read again" {
+    let s = list_of([])?
+    s.keys("i 1")
+    s.effects = []
+    s.answer_job(.Failed { reason: "no" })
+    assert s.effects.contains(.ReadLibrary { if_changed: false })
+}
+
+test "ctrl+x stops the job that runs, and the ones that wait go on" {
+    let s = list_of([])?
+    s.keys("i 1 j i 1")
+    s.effects = []
+    s.keys("ctrl+x")
+    assert s.effects == [.StopStep { job: 1 }] && s.jobs.queue[0].is_canceled
+    s.answer_job(.Stopped)
+    assert s.said() == "Canceled: Installing frontend-design." && s.jobs.queue.len() == 1
+    s.answer_job(.Worked)
+    assert s.said().starts_with("Installed ")
+}
+
+test "a job that ends just before it is stopped has worked" {
+    let s = list_of([])?
+    s.keys("i 1 ctrl+x")
+    s.answer_job(.Worked)
+    assert s.said() == "Installed frontend-design for every project"
+}
+
+test "several installs that are stopped say how far they came, and the rest can be done" {
+    let s = list_of([])?
+    s.keys("space j space j space i 1")
+    let names = s.picks.skills.clone()
+    s.answer_job(.Worked)
+    s.keys("ctrl+x")
+    s.answer_job(.Stopped)
+    assert s.said() == "1 installed, then canceled. Not done: ${names[1]}, ${names[2]}."
+    s.effects = []
+    s.keys("r")
+    assert s.commands() == ["install ${names[1]} --global"]
+}
+
+test "reading a repository can be stopped too" {
+    let s = list_of([])?
+    s.keys(": 1")
+    s.type("ada/more")
+    s.keys("enter ctrl+x")
+    assert s.jobs.queue[0].is_canceled
+    s.answer_job(.Stopped)
+    assert s.jobs.queue.is_empty() && s.said() == "Canceled: Reading ada/more."
+}
+
+test "a change to the library cannot be stopped" {
+    let s = list_of([])?
+    s.keys(": 3 ctrl+x")
+    assert !s.can_cancel() && !s.jobs.queue[0].is_canceled
+}
+
+test "a failure is a dialog, and trying again runs the same" {
+    let s = list_of([])?
+    s.keys("i 1")
+    s.answer_job(.Failed { reason: "  The folder is a link.  " })
+    assert s.asked() == ["That did not work", "Try again", "Close"] && s.dialogs.open[0].note == "The folder is a link."
+    s.effects = []
+    s.keys("1")
+    assert s.commands() == ["install frontend-design --global"]
+}
+
+test "a failure that was closed can be tried again, but r belongs to a file that did not load" {
+    let s = list_of([])?
+    s.keys("i 1")
+    s.answer_job(.Failed { reason: "no" })
+    s.keys("escape")
+    s.effects = []
+    s.keys("r")
+    assert s.commands() == ["install frontend-design --global"]
+    s.answer_job(.Failed { reason: "no" })
+    s.keys("escape j enter")
+    let on = s.on()
+    s.hear(.FileLoaded { key: FileKey { skill: on.clone() }, file: .Failed { reason: "GitHub did not answer." } })
+    s.effects = []
+    s.keys("r")
+    assert s.commands().is_empty() && s.page.files.lookup(FileKey { skill: on }) is .Some(.Loading)
+    s.keys("ctrl+r")
+    assert s.commands() == ["install frontend-design --global"]
+}
+
+test "r beside a file that did not load does what the footer offers, as long as it does" {
+    let s = list_of([])?
+    s.hear(.FileLoaded { key: FileKey { skill: "frontend-design" }, file: .Failed { reason: "GitHub did not answer." } })
+    s.keys("i 1 ctrl+x")
+    s.answer_job(.Stopped)
+    s.effects = []
+    assert s.key_for(.Retry) == "r"
+    s.keys("r")
+    assert s.commands() == ["install frontend-design --global"]
+}
+
+test "a failure during a search or a dialog is a line in the footer, with an offer that outlives it" {
+    let s = list_of([])?
+    s.keys("i 1 /")
+    s.answer_job(.Failed { reason: "connect ECONNREFUSED 1.2.3.4" })
+    assert s.dialogs.open.is_empty() && s.said() == "Its source could not be reached. Check your internet connection."
+    assert s.jobs.retry.is_some() && s.jobs.notice is .Some(notice) && notice.offer == .Some(.Retry)
+    s.pass(s.now + 6000)
+    assert s.jobs.notice.is_none() && s.jobs.retry.is_some()
+}
+
+test "the skills of a repository do not interrupt a search" {
+    let s = list_of([])?
+    s.keys(": 1")
+    s.type("ada/more")
+    s.keys("enter escape")
+    s.type("lo")
+    s.answer_job(.Found { skills: [FoundSkill { name: "ink", description: "" }] })
+    s.type("cal")
+    assert s.search.text == "local" && s.dialogs.open.is_empty()
+    assert s.said() == "Found 1 skill in ada/more. Leave the search to choose one."
+    s.keys("escape")
+    assert s.asked() == ["Skills in ada/more", "ink"]
+}
+
+test "a repository without skills says so" {
+    let s = list_of([])?
+    s.keys(": 1")
+    s.type("ada/none")
+    s.keys("enter")
+    s.answer_job(.Failed { reason: "No skills found in that repository." })
+    assert s.dialogs.open[s.dialogs.open.len() - 1].note == "No skills found in that repository."
+}
+
+test "a removal asks, and can be undone in the same place" {
+    let copy = InstalledCopy { source: ["ada/motion", "--skill", "motion", "--ref", "v2"], ..copy_of("motion", HERE) }
+    let s = list_of([copy])?
+    let _ = s.choose_skill("motion")
+    s.keys("x")
+    assert s.asked() == ["Remove motion?", "Keep it", "Remove it from this project"]
+    assert s.dialogs.open[0].note == "This deletes .agents/skills/motion, with any changes made there. Undo installs it again from its source."
+    s.effects = []
+    s.keys("2")
+    assert s.commands() == ["uninstall motion --project"]
+    s.answer_job(.Worked)
+    assert s.said() == "Removed motion from this project."
+    s.hear(.LibraryRead(library_with(ten_names(), [])?))
+    s.effects = []
+    s.keys("z")
+    assert s.commands() == ["install ada/motion --skill motion --ref v2 --project --no-deps"]
+    s.answer_job(.Worked)
+    assert s.said() == "motion is back for this project" && s.jobs.undo.is_none()
+}
+
+test "with two copies the question names both, and a copy for another agent is one of them" {
+    let link = InstalledCopy { is_link: true, ..copy_of("pdf", .For { agent: .Codex }) }
+    let s = list_of([copy_of("pdf", EVERYWHERE), link])?
+    let _ = s.choose_skill("pdf")
+    s.keys("x")
+    assert s.asked() == ["Remove pdf?", "Keep it", "Remove it from every project", "Remove it from Codex"]
+    assert s.dialogs.open[0].note.starts_with("This deletes the one you choose of ~/.claude/skills/pdf and ~/.codex/skills/pdf (a link), with")
+    s.effects = []
+    s.keys("3")
+    assert s.commands() == ["uninstall pdf --agent codex"]
+}
+
+test "a copy that somebody else put there stays, and is not updated" {
+    let s = list_of([InstalledCopy { is_ours: false, ..copy_of("pdf", EVERYWHERE) }])?
+    let _ = s.choose_skill("pdf")
+    s.keys("x")
+    assert s.asked() == ["pdf stays", "Close"]
+    assert s.dialogs.open[0].note == "This tool did not install the copy in ~/.claude/skills/pdf, so it does not delete it."
+    s.keys("escape")
+    s.effects = []
+    s.keys("u")
+    assert s.commands().is_empty() && s.said() == "This tool did not install pdf, so it leaves that copy alone."
+}
+
+test "an old undo is gone when the skill was installed again by hand" {
+    let s = list_of([copy_of("pdf", EVERYWHERE)])?
+    let _ = s.choose_skill("pdf")
+    s.keys("x 2")
+    s.answer_job(.Worked)
+    assert s.jobs.undo.is_some()
+    s.keys("i 1")
+    s.answer_job(.Worked)
+    assert s.jobs.undo.is_none()
+}
+
+test "an update takes each copy from its source, for other agents too" {
+    let s = list_of([copy_of("pdf", EVERYWHERE), copy_of("pdf", .For { agent: .Codex })])?
+    let _ = s.choose_skill("pdf")
+    s.effects = []
+    s.keys("u u")
+    assert s.commands() == ["sync pdf --global"] && s.jobs.queue.len() == 1
+    s.answer_job(.Worked)
+    assert s.commands() == ["sync pdf --agent codex"]
+    s.answer_job(.Worked)
+    assert s.said() == "Updated pdf for every project and for Codex"
+}
+
+test "a whole set is installed with one command" {
+    let s = list_of([])?
+    s.set_filter(Filter { set: .Some("talks") })
+    s.keys("I")
+    assert s.asked()[0] == "Install the 2 skills in Talks"
+    s.effects = []
+    s.keys("1")
+    assert s.commands() == ["install --collection talks --global"]
+    s.answer_job(.Worked)
+    assert s.said() == "Installed the 2 skills in Talks for every project"
+}
+
+test "an update of every copy is told with one line for each place" {
+    let s = list_of([copy_of("pdf", EVERYWHERE), copy_of("pdf", HERE)])?
+    let _ = s.choose_skill("pdf")
+    s.keys("u")
+    s.answer_job(.Worked)
+    s.answer_job(.Worked)
+    assert [notice.text.clone() for notice in s.jobs.finished] == ["Updated pdf for every project", "Updated pdf for this project"]
+}
+
+test "what this program says itself is told in the words of the browser, without the name again" {
+    let s = list_of([])?
+    for (said, told) in [
+        ("frontend-design: Repository not found: acme/skills. It may be private or the URL may be wrong.", "Its repository does not exist, or it is private.")
+        ("frontend-design: Could not reach acme/skills. Check the address and your internet connection.", "Its source could not be reached. Check your internet connection.")
+        ("frontend-design: The folder is a link.", "The folder is a link.")
+    ] {
+        s.keys("i 1")
+        s.answer_job(.Failed { reason: said.clone() })
+        assert s.dialogs.open[0].note == told
+        s.keys("escape")
+    }
+}
+
+test "a line in the footer goes after six seconds" {
+    let s = list_of([])?
+    s.say(.Good, "Done")
+    s.pass(s.now + 5999)
+    assert s.said() == "Done"
+    s.pass(s.now + 1)
+    assert s.said().is_empty()
+}

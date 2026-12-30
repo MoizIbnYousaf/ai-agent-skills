@@ -1,0 +1,69 @@
+/// What goes in and out of the browser. Nothing in it touches the terminal, the disk or another program: it asks for an
+/// `Effect`, the loop around it does that, and brings back a `Reply`.
+namespace skills.browser
+
+/// What a person does.
+pub enum Input {
+    Key(Key)
+    /// Letters that came together: a paste into a terminal that does not say so, or keys over a slow line.
+    Typed { text: str }
+    Paste { text: str }
+    Mouse { x: i64, y: i64, does: MouseDoes }
+    /// The window of the terminal is in front again, or no longer.
+    Focus { is_in: bool }
+    Resize { columns: i64, rows: i64 }
+}
+
+/// `code` is the character, or one of `terminal.KEY_*`. A key that came together with others is not `is_alone`: that is
+/// a paste into a terminal which does not say so, and it answers no question. Neither does a key that is held down.
+@derive(Copy, Eq, Show)
+pub struct Key { pub code: u32, pub mods: u8 = 0, pub is_alone: bool = true, pub is_held: bool = false }
+
+@derive(Copy, Eq, Show)
+pub enum MouseDoes { Move, Press, PressRight, Drag, Release, WheelUp, WheelDown }
+
+@derive(Eq, Show)
+pub enum Effect {
+    /// Run the next step of a job: a command of this program, beside the screen.
+    RunStep { job: u64, command: Vec<str> }
+    StopStep { job: u64 }
+    Compare
+    StopComparing
+    LoadFile { key: FileKey }
+    ListFiles { skill: str, folder: str }
+    /// Read the library again. With `if_changed` only when its stamp is another one.
+    ReadLibrary { if_changed: bool }
+    OpenUrl { url: str }
+    CopyText { text: str }
+    /// Stop until the shell brings this program back.
+    Suspend
+    /// Close the screen. With `finish` what runs and waits is finished first, in the terminal.
+    Leave { finish: bool }
+}
+
+pub enum Reply {
+    StepEnded { job: u64, how: StepEnd }
+    Compared { copies: Vec<Compared> }
+    CompareFailed { reason: str }
+    CompareStopped
+    FileLoaded { key: FileKey, file: SkillFile }
+    FilesListed { skill: str, folder: str, listing: Listing }
+    LibraryRead(Library)
+    /// `skills.json` cannot be read just now. The old library stays on the screen.
+    LibraryFailed { reason: str }
+    /// Whether the text is on the clipboard for certain. A terminal does not say.
+    Copied { text: str, is_certain: bool }
+    /// No program took the address.
+    OpenFailed { url: str }
+}
+
+pub enum StepEnd {
+    Worked
+    /// The skills in a repository that was read.
+    Found { skills: Vec<FoundSkill> }
+    Failed { reason: str }
+    Stopped
+}
+
+@derive(Eq, Show)
+pub struct FoundSkill { pub name: str, pub description: str }

@@ -1,0 +1,148 @@
+/// The mouse: what the pointer is over lights up, and a press does what is under it.
+namespace skills.browser
+
+pub fn State.use_mouse(mut s: State, x: i64, y: i64, does: MouseDoes) {
+    match does {
+        .Move => s.point_at(x, y)
+        .Drag => if s.pointer.drag is .Some(drag) { s.drag_to(drag, x, y) } else { s.point_at(x, y) }
+        .Release => s.pointer.drag = .None
+        .Press => s.press_mouse(x, y)
+        .PressRight => s.press_right(x, y)
+        .WheelUp => s.turn_wheel(x, y, -1)
+        .WheelDown => s.turn_wheel(x, y, 1)
+    }
+}
+
+/// Only a place that looks different under the pointer is worth another frame.
+priv fn State.point_at(mut s: State, x: i64, y: i64) {
+    let over: Option<Target> = if hit_at(s.window.hits, x, y) is .Some(hit) { .Some(hit.target.clone()) } else { .None }
+    if over == s.pointer.over { return }
+    s.pointer.over = over
+    s.is_stale = true
+}
+
+priv fn State.press_mouse(mut s: State, x: i64, y: i64) {
+    let is_echo = s.help.is_none() && s.is_echo(.Click)
+    s.dialogs.last_press = .Some(.Click)
+    let .Some(hit) = hit_at(s.window.hits, x, y) else {
+        s.help = .None
+        return
+    }
+    if is_echo { return }
+    let target = hit.target.clone()
+    if s.start_drag(target, hit.area, x, y) { return }
+    if s.help.is_some() { s.click_in_help(target) } else if s.dialog().is_some() { s.click_in_dialog(hit, x, y) } else { s.click_on(target) }
+}
+
+/// A click beside the rows closes the list of keys.
+priv fn State.click_in_help(mut s: State, target: Target) {
+    if target is .HelpRow { at } {
+        s.do_help_row(at)
+    } else if target == (.Hint { action: .Up }) || target == (.Hint { action: .Down }) {
+        s.press_in_help(Key { code: if target == (.Hint { action: .Up }) { terminal.KEY_UP } else { terminal.KEY_DOWN } })
+    } else {
+        s.help = .None
+    }
+}
+
+/// The parts of the dialog on the screen. Nothing behind it is reached.
+priv fn State.click_in_dialog(mut s: State, hit: Hit, x: i64, y: i64) {
+    match hit.target {
+        .Outside => s.click_outside()
+        .DialogTab { at } => s.show_tab(at)
+        .DialogHint { key } => s.press_dialog_hint(key)
+        .DialogRow { at } => if s.boxes_on().is_some() { s.tick(at) } else { s.choose_row(at) }
+        .FormPart { at } => s.click_part(at)
+        .FormText { part } => s.click_text(part, x - hit.area.x, y - hit.area.y, hit.area)
+        .FormOption { part, option } => {
+            s.go_to_part(part)
+            if s.form_on() is .Some(form) { s.take_option(form, option) }
+        }
+        .Nothing | .Title | .Button { .. } | .Hint { .. } | .SearchBox | .ClearSearch | .ShelfPill { .. } | .MorePills { .. } | .MoreSets
+        | .Row { .. } | .PickBox { .. } | .Divider | .Bar { .. } | .Page | .SkillLink { .. } | .SetLink { .. } | .File { .. } | .Folder { .. }
+        | .ShelfName { .. } | .Book { .. } | .SetPill { .. } | .TurnPage { .. } | .HelpRow { .. } => ()
+    }
+}
+
+/// The hints of a dialog do what their keys do.
+priv fn State.press_dialog_hint(mut s: State, key: DialogKey) {
+    let name = match key { .Send => "enter", .Next => "tab", .Check => "space", .Save => "ctrl+s", .Back => "escape" }
+    if key == .Back { s.go_back_in_dialogs() } else if key_named(name) is .Some(pressed) { s.use_in_dialog(pressed) }
+}
+
+/// What a press does at a place that is no part of a dialog.
+pub fn State.click_on(mut s: State, target: Target) {
+    match target {
+        .Nothing | .Divider | .Bar { .. } => ()
+        .Title => s.go_home()
+        .Button { action } | .Hint { action } => s.act(action)
+        .SearchBox => s.act(.Search)
+        .ClearSearch => s.clear_search()
+        .ShelfPill { shelf } => s.set_filter(Filter { shelf: shelf.clone(), ..s.filter() })
+        .MorePills { next } => if s.found.shelves.get_view(next) is .Some(pill) { s.set_filter(Filter { shelf: pill.shelf.clone(), ..s.filter() }) }
+        .MoreSets => s.act(.ShowSets)
+        .Row { skill } => s.click_row(skill)
+        .PickBox { skill } => s.toggle_pick(skill)
+        .Page => if s.mode != .Skill { s.act(.Open) }
+        .SkillLink { skill } => s.follow_link(skill)
+        .SetLink { id } => s.show_list(Filter { set: .Some(id.clone()) })
+        .File { path } => s.open_file(path)
+        .Folder { path } => s.click_folder(path)
+        .ShelfName { area } => if s.library.area_at(area) is .Some(at) { s.pull_shelf(at) }
+        .Book { skill } => s.click_book(skill)
+        .SetPill { id } => s.click_set(id)
+        .TurnPage { step } => s.turn_page(step)
+        .Outside | .DialogRow { .. } | .DialogTab { .. } | .DialogHint { .. } | .FormPart { .. } | .FormText { .. } | .FormOption { .. } | .HelpRow { .. } => ()
+    }
+}
+
+/// The first click chooses a row, and the second one reads it.
+priv fn State.click_row(mut s: State, name: str) {
+    if s.mode == .Home {
+        s.click_book(name)
+        return
+    }
+    if s.mode == .List && s.name_on() == .Some(name.clone()) { s.act(.Open) } else if s.choose_skill(name) { s.mode = .List }
+}
+
+priv fn State.click_book(mut s: State, name: str) {
+    let .Some(at) = s.library.at(name) else { return }
+    if s.home.stop == .Books && s.name_on() == .Some(name.clone()) {
+        s.read_book(name)
+        return
+    }
+    // A dark book brings the others back too.
+    if !s.is_lit(at) { s.set_filter(Filter { shelf: s.shelf.clone() }) }
+    s.home.stop = .Books
+    s.home.book = .Some(name.clone())
+    if s.is_searching() { let _ = s.choose_skill(name) }
+}
+
+/// The first click lights the books of a set, and the second one shows them as a list.
+priv fn State.click_set(mut s: State, id: Option<str>) {
+    if s.home.stop == .Sets && s.set == id {
+        s.open_on_bookcase()
+        return
+    }
+    s.set_filter(Filter { set: id.clone(), shelf: s.shelf.clone() })
+    s.home.stop = .Sets
+}
+
+/// The menu of what is under the pointer: of a skill, or of this screen. A dialog and the list of keys have none.
+priv fn State.press_right(mut s: State, x: i64, y: i64) {
+    if s.dialog().is_some() || s.help.is_some() { return }
+    s.dialogs.last_press = .Some(.Click)
+    let hit = hit_at(s.window.hits, x, y)
+    let name = ""
+    if hit is .Some(place) && place.target.skill() is .Some(about) {
+        name = about.to_owned()
+    } else if s.shows_page() && s.panes().page.has(x, y) || hit is .Some(place) && place.target == .Page {
+        name = s.name_on() ?? ""
+    }
+    if name.is_empty() {
+        s.show_more()
+        return
+    }
+    if hit is .Some(place) && place.target is .Row { .. } && s.mode != .Home { let _ = s.choose_skill(name) }
+    s.show_skill_menu(name)
+}

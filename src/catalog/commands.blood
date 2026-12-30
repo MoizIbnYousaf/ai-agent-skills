@@ -1,0 +1,20 @@
+/// Commands to copy, quoted for a shell.
+namespace skills.catalog
+
+pub fn install_command(name: str) -> str { "npx ai-agent-skills install ${quoted(name)}" }
+
+/// The command that gets a skill straight from its author. `.None` for the skills of this library and for sources that
+/// are not on GitHub.
+pub fn author_command(s: Skill) -> Option<str> {
+    let is_foreign = s.tier == .Upstream && s.source != OWN_REPOSITORY && !s.source_url.is_empty()
+    if !is_foreign || Address.read(s.source).is_none() { return .None }
+    .Some(install_command(s.install_source))
+}
+
+/// `value` as one word of a shell. What steers a terminal is left out: when it is pasted, it could end the word.
+pub fn quoted(value: str) -> str {
+    let word = skills.core.clean(value)
+    let is_plain = !word.is_empty()
+    for b in std.bytes.of_str(word) { if !std.text.is_ascii_alnum(b) && !"._:/=@-".contains(std.text.from_scalar(b.to_u32())) { is_plain = false } }
+    if is_plain { word } else { "'${word.replace("'", "'\\''")}'" }
+}

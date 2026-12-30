@@ -1,0 +1,57 @@
+namespace skills.browser
+
+test "a move goes from one value to the other in its time" {
+    let m = Move { from: 0.0, to: 10.0, began: 100, takes: 200, curve: .Straight }
+    assert [m.at(now) for now in [0u64, 100, 150, 200, 300, 900]] == [0.0, 0.0, 2.5, 5.0, 10.0, 10.0]
+    assert !m.is_over(299) && m.is_over(300)
+}
+
+test "a move that takes no time is there at once" {
+    assert Move { from: 0.0, to: 1.0, began: 50, takes: 0 }.at(0) == 0.0
+    assert Move { from: 0.0, to: 1.0, began: 50, takes: 0 }.at(50) == 1.0
+    assert Move {}.is_over(0) && Move {}.at(0) == 1.0
+}
+
+test "curves start and end together, and are apart on the way" {
+    let ways = [Move { from: 0.0, to: 1.0, takes: 100, curve } for curve in [Curve.Straight, .SlowEnd, .SlowEnds]]
+    for m in ways { assert m.at(0) == 0.0 && m.at(100) == 1.0 }
+    assert [m.at(25) for m in ways] == [0.25, 0.578125, 0.0625]
+    assert [m.at(50) for m in ways] == [0.5, 0.875, 0.5]
+}
+
+test "a move turns around where it is, and needs as long as the way back" {
+    let m = Move { from: 0.0, to: 1.0, began: 0, takes: 200, curve: .Straight }
+    m.turn(0.0, 50)
+    assert m.at(50) == 0.25
+    assert m.takes == 50
+    assert m.at(100) == 0.0
+    m.turn(0.0, 70)
+    assert m.takes == 50
+    let rested = Move { from: 0.0, to: 1.0, began: 0, takes: 200 }
+    rested.turn(0.0, 1000)
+    assert rested == Move { from: 1.0, to: 0.0, began: 1000, takes: 200 }
+}
+
+test "a rectangle on its way stands on whole cells" {
+    let from = Rect { x: 0, y: 10, w: 1, h: 3 }
+    let to = Rect { x: 9, y: 0, w: 40, h: 20 }
+    assert between(from, to, 0.0) == from
+    assert between(from, to, 1.0) == to
+    assert between(from, to, 0.5) == Rect { x: 5, y: 5, w: 21, h: 12 }
+}
+
+test "books arrive from left to right, all of them in time" {
+    assert arrived(1000, 0, 80, 1045) == 0.5
+    assert arrived(1000, 40, 80, 1045) == 0.0
+    assert arrived(1000, 79, 80, 1000 + ARRIVAL) == 1.0
+}
+
+test "a book that is being installed goes up and down, and stands still without motion" {
+    assert pulse(0, true) == 0.0
+    assert pulse(450, true) > 0.99
+    assert pulse(123, false) == 0.5
+}
+
+test "the spinner turns every 90 milliseconds" {
+    assert [spinner(now) for now in [0u64, 89, 90, 899, 900]] == ["⠋", "⠋", "⠙", "⠏", "⠋"]
+}

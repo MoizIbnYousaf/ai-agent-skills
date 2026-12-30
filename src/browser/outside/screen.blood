@@ -1,0 +1,214 @@
+/// The browser on a real terminal: what comes in, what is drawn, and when.
+namespace skills.browser.outside
+
+/// How the browser was closed. `Ended` is an exit code: the terminal is gone, or a signal came.
+@derive(Copy)
+pub enum Closed { Left { finish: bool }, Ended { code: u8 } }
+
+/// The exit code of a program whose terminal is gone.
+const HUNG_UP: u8 = 129
+
+const MILLISECOND: u64 = 1_000_000
+
+/// So long the first picture waits for the terminal to say which background it has.
+const TIME_TO_SAY_COLORS: u64 = 50 * MILLISECOND
+
+/// How often to look whether a command has ended or a file has come.
+const LOOK_AFTER: u64 = 30 * MILLISECOND
+
+pub struct Screen {
+    out: terminal.Screen
+    theme: skills.browser.Theme
+    has_color: bool
+    /// Nothing is drawn before this time.
+    waits_until: u64
+    frames: u64 = 0
+    has_mouse: bool = true
+}
+
+/// Shows the browser until it is closed.
+pub fn show(mut s: skills.browser.State, mut o: Outside, mut door: skills.browser.agent.Door) -> Closed
+    needs {
+        std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Signals, std.sys.Unix, std.sys.Net, std.sys.Poll, skills.core.Here
+        terminal.HostSys, terminal.TermWakeCtlSys, std.os.Libc, std.os.ExitCleanup
+    }
+{
+    let host = terminal.Host.open_options(terminal.HostOptions { mouse: true, kitty: true, probes: true })
+    let wake = terminal.WakeChannel.open()
+    let ending = Ending.watch()
+    let size = host.size()
+    let has_color = skills.core.allows_colours()
+    let screen = Screen {
+        out: terminal.Screen.from_caps(terminal.caps_from_env(), .Dark, size.ws_col, size.ws_row)
+        theme: skills.browser.theme(.None, has_color)
+        has_color
+        waits_until: host.now() + TIME_TO_SAY_COLORS
+    }
+    let buffer = std.Vec.zeroed_u8(65536)
+    s.take(.Resize { columns: size.ws_col.to_i64(), rows: size.ws_row.to_i64() })
+    let closed: Option<Closed> = .None
+    while closed.is_none() {
+        s.pass(host.now() / MILLISECOND)
+        for reply in o.poll() { s.hear(reply) }
+        closed = screen.answer(mut s, mut o, mut host)
+        if ending.code() is .Some(code) { closed = .Some(.Ended { code }) }
+        if closed.is_some() { break }
+        if !screen.draw(mut s, mut host) { closed = .Some(.Ended { code: HUNG_UP }); break }
+        let ready = door.wait(wake, mut host, ending.fd(), screen.wakes_at(s, o))
+        let n = if ready > 0 && ready & terminal.WAIT_INPUT != 0 { host.read(host.now(), mut buffer.slice_mut(0, buffer.len())) } else { 0 }
+        if ready < 0 || n < 0 { closed = .Some(.Ended { code: HUNG_UP }); break }
+        s.pass(host.now() / MILLISECOND)
+        if ready & (terminal.WAIT_RESIZE | terminal.WAIT_RESUMED) != 0 { screen.fit(mut s, host.size()) }
+        if n > 0 { screen.out.keys_from_host(host) }
+        screen.hear(mut s, buffer.view_range(0, n.to_u64()))
+        if door.question(host.now()) is .Some(question) {
+            let trouble = skills.browser.agent.follow(mut s, question)
+            // An agent sees where everything has come to rest.
+            s.moves = skills.browser.Moves {}
+            closed = screen.answer(mut s, mut o, mut host)
+            let _ = screen.draw(mut s, mut host)
+            door.answer(trouble, screen.out.grid)
+        }
+    }
+    Ending.close(move ending)
+    terminal.WakeChannel.close(move wake)
+    give_back(move host)
+    closed ?? .Ended { code: HUNG_UP }
+}
+
+/// Leaves the terminal as a shell expects it. `Host.close` leaves on what was on before, and after a browser that was
+/// killed the terminal still says when its background changes: a shell takes that for something typed.
+priv fn give_back(move host: terminal.Host) needs { terminal.HostSys, std.os.Libc, std.os.ExitCleanup } {
+    let _ = host.write("\x1b[?2031l")
+    let _ = terminal.Host.close(move host)
+}
+
+/// Does what the browser wishes for, until it has no more wishes. An answer can bring new ones. What it wishes for after it
+/// has left stays in `s.effects`: that is the next step of a job that goes on.
+pub fn Screen.answer(mut screen: Screen, mut s: skills.browser.State, mut o: Outside, mut host: terminal.Host) -> Option<Closed>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, terminal.HostSys, std.os.Libc, std.os.ExitCleanup }
+{
+    while s.effects.try_remove(0) is .Some(effect) {
+        match effect {
+            .Leave { finish } => return .Some(.Left { finish })
+            // Windows has nothing like it: there this would end the program.
+            .Suspend => if std.os.target() != .Windows { std.sys.Process.kill(std.sys.Process.pid().to_u64(), std.os.SIGTSTP) ?? () }
+            .CopyText { text } => {
+                let _ = host.write(terminal.clip_seq_for(text, screen.out.caps.mux))
+                s.hear(.Copied { text: text.clone(), is_certain: put_on_clipboard(text) })
+            }
+            .RunStep { .. } | .StopStep { .. } | .Compare | .StopComparing | .LoadFile { .. } | .ListFiles { .. } | .ReadLibrary { .. } | .OpenUrl { .. } =>
+                if o.do(effect, s) is .Some(reply) { s.hear(reply) }
+        }
+    }
+    .None
+}
+
+/// Puts `text` on the clipboard of this Mac. The terminal is asked too, but it does not say whether it did, and over SSH
+/// it is the only way.
+priv fn put_on_clipboard(text: str) -> bool needs { std.sys.Env, std.sys.Process } {
+    std.os.target() == .MacOs && !is_remote() && skills.core.give(std.sys.command("pbcopy"), text)
+}
+
+pub fn is_remote() -> bool needs { std.sys.Env } { std.sys.Env.var_non_empty("SSH_CONNECTION").is_some() || std.sys.Env.var_non_empty("SSH_TTY").is_some() }
+
+/// Draws when something changed. False when the terminal is gone.
+priv fn Screen.draw(mut screen: Screen, mut s: skills.browser.State, mut host: terminal.Host) -> bool needs { terminal.HostSys, std.os.Libc, std.os.ExitCleanup } {
+    // With the mouse at the terminal, the person can select text.
+    if screen.has_mouse == s.pointer.selects_text {
+        screen.has_mouse = !s.pointer.selects_text
+        if !host.write(if screen.has_mouse { "\x1b[?1003h\x1b[?1006h" } else { "\x1b[?1006l\x1b[?1003l" }) { return false }
+    }
+    let bytes: u64 = 0
+    if s.is_stale && host.now() >= screen.waits_until {
+        screen.frames += 1
+        screen.out.grid = s.draw(screen.theme, std.mem.replace(mut screen.out.grid, terminal.new_grid(1, 1)))
+        bytes = screen.out.present(screen.frames)
+    }
+    host.show(mut screen.out, bytes)
+}
+
+/// When there is something to do without a key, in the time of the terminal. 0 is never.
+priv fn Screen.wakes_at(screen: Screen, s: skills.browser.State, o: Outside) -> u64 {
+    let due: u64 = 0
+    let now = s.now * MILLISECOND
+    if o.is_busy() { due = sooner(due, now + LOOK_AFTER) }
+    if s.is_stale { due = sooner(due, screen.waits_until) }
+    if s.wakes_at() is .Some(at) { due = sooner(due, at * MILLISECOND) }
+    screen.out.wait_deadline(due)
+}
+
+priv fn sooner(a: u64, b: u64) -> u64 { if a == 0 || b < a { b } else { a } }
+
+/// The window has another size, or this program goes on after it was stopped and nothing of the screen is left.
+priv fn Screen.fit(mut screen: Screen, mut s: skills.browser.State, size: terminal.Winsize) {
+    screen.out.fit(size.ws_col, size.ws_row)
+    screen.out.enc.note_resume()
+    terminal.redraw(mut screen.out.grid, mut screen.out.enc)
+    s.take(.Resize { columns: size.ws_col.to_i64(), rows: size.ws_row.to_i64() })
+}
+
+/// Takes what came with one read. A key is alone when no other came with it.
+pub fn Screen.hear(mut screen: Screen, mut s: skills.browser.State, input: [u8]) {
+    let inputs: Vec<skills.browser.Input> = []
+    while true {
+        match screen.out.read_event(input) {
+            .None => break
+            .Key { code, mods, kind, .. } => if kind != terminal.KEY_RELEASE {
+                let is_held = kind == terminal.KEY_REPEAT
+                add_key(mut inputs, if screen.is_line_feed() { skills.browser.Key { code: 'j', mods: terminal.MOD_CTRL, is_held } } else { skills.browser.Key { code, mods, is_held } })
+            }
+            .Paste { span } => inputs.push(.Paste { text: std.text.from_utf8_lossy(screen.out.rx.view_of()[span.off..(span.off + span.len)]) })
+            .Mouse { kind, button, col, row, .. } => if mouse(kind, button) is .Some(does) { inputs.push(.Mouse { x: col.to_i64(), y: row.to_i64(), does }) }
+            .Focus { gained } => inputs.push(.Focus { is_in: gained })
+            .Background { rgb, .. } => screen.see_background(rgb, mut s)
+            // Every terminal answers this one, so an answer about the background would be here by now.
+            .DeviceAttrs => screen.waits_until = 0
+            .Resize { .. } => inputs.push(.Resize { columns: screen.out.grid.cols.to_i64(), rows: screen.out.grid.rows.to_i64() })
+            _ => ()
+        }
+    }
+    let is_alone = inputs.filter({ came => came is .Key(_) || came is .Typed { .. } }).len() == 1
+    for came in inputs { s.take(if came is .Key(key) { .Key(skills.browser.Key { is_alone, ..key }) } else { came.clone() }) }
+}
+
+/// Whether the last key was a line feed. Most terminals send that for ctrl+j, and `read_event` takes it for Enter.
+priv fn Screen.is_line_feed(screen: Screen) -> bool {
+    let at = screen.out.keys.last_span.off.to_u64()
+    at < screen.out.rx.len() && screen.out.rx.view_of()[at] == '\n'
+}
+
+/// Letters that follow each other are one text, so that a long one does not take a search for each of them.
+priv fn add_key(mut inputs: Vec<skills.browser.Input>, key: skills.browser.Key) {
+    if key.is_typed() && inputs.len() > 0 {
+        let before = match inputs[inputs.len() - 1] {
+            .Typed { text } => text.clone()
+            .Key(last) => if last.is_typed() { std.text.from_scalar(last.code) } else { "" }
+            .Paste { .. } | .Mouse { .. } | .Focus { .. } | .Resize { .. } => ""
+        }
+        if !before.is_empty() {
+            inputs[inputs.len() - 1] = .Typed { text: "$before${std.text.from_scalar(key.code)}" }
+            return
+        }
+    }
+    inputs.push(.Key(key))
+}
+
+priv fn mouse(kind: u8, button: u8) -> Option<skills.browser.MouseDoes> {
+    if kind == terminal.MOUSE_MOVE { return .Some(.Move) }
+    if kind == terminal.MOUSE_SCROLL_UP { return .Some(.WheelUp) }
+    if kind == terminal.MOUSE_SCROLL_DOWN { return .Some(.WheelDown) }
+    if kind == terminal.MOUSE_PRESS && button == 2 { return .Some(.PressRight) }
+    if button != 0 { return .None }
+    if kind == terminal.MOUSE_PRESS { .Some(.Press) } else if kind == terminal.MOUSE_DRAG { .Some(.Drag) } else if kind == terminal.MOUSE_RELEASE { .Some(.Release) } else { .None }
+}
+
+/// A terminal that says only light or dark is asked for the color, and answers again.
+priv fn Screen.see_background(mut screen: Screen, rgb: Option<u32>, mut s: skills.browser.State) {
+    screen.waits_until = 0
+    let .Some(color) = rgb else { return }
+    // Mixed colors come out garish when each becomes the nearest of 16.
+    if screen.out.caps.color < .C256 { return }
+    screen.theme = skills.browser.theme(.Some(skills.browser.hex(color)), screen.has_color)
+    s.is_stale = true
+}

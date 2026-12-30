@@ -1,0 +1,122 @@
+namespace skills.catalog
+
+/// A catalog as versions 3 and 4 wrote it, with fields that are missing and mistakes that people make by hand.
+priv fn old_catalog() -> Catalog needs { std.sys.Fs } fails { skills.core.Problem } {
+    Catalog.read(Library.bundled("/library"), skills.core.read_text("test/fixtures/catalogs/old.json")?)?
+}
+
+priv fn names_of(skills: Vec<Skill>) -> str { std.text.join([s.name.clone() for s in skills], " ") }
+
+test "a field that an old entry does not have gets its usual value" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        let pdf = c.wanted("pdf")?
+        assert (pdf.tier, pdf.origin, pdf.trust, pdf.sync) == (.House, .Authored, .Verified, .Authored)
+        assert pdf.is_verified() && pdf.folder() == "skills/pdf" && pdf.install_source == ""
+        let forms = c.wanted("pdf-forms")?
+        assert (forms.tier, forms.origin, forms.trust, forms.sync) == (.Upstream, .Curated, .Listed, .Snapshot)
+        assert forms.install_source == "acme/skills" && forms.path == "" && forms.depends_on == ["pdf"]
+        let animate = c.wanted("animate")?
+        assert (animate.trust, animate.sync) == (.Reviewed, .Adapted)
+        assert c.wanted("ui-research")?.sync == .Mirror
+        assert c.wanted("loop")?.category == .None && c.wanted("animate")?.category == .Some(.Creative)
+        assert c.kept() == 1 && c.skills.len() == 9 && c.version == "4.2.0"
+    }
+}
+
+test "a file that cannot be read says which one and why" {
+    provide { std.sys.Host } {
+        assert (try Catalog.read(Library.bundled("/library"), "{\n  \"skills\": [}")) is .Err(p) && p.message.contains("line 2")
+        assert (try Catalog.load(Library.bundled("/nowhere"))) is .Err(p) && p.code == .Error && p.message.starts_with("Failed to load skills.json: Could not read /nowhere/skills.json")
+        assert Catalog.read(Library.bundled("/library"), "{\"skills\": 3, \"collections\": null}")?.skills.is_empty()
+        assert (try Catalog.read(Library.bundled("/library"), "[]")) is .Err(_)
+    }
+}
+
+test "a skill that is not there leads to the one that was meant or that it became" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert (try c.wanted("animte")) is .Err(p) && p.message == "Skill \"animte\" not found." && p.hint == .Some("Did you mean: animate?")
+        assert (try c.wanted("fade")) is .Err(p) && p.message == "fade is now part of animate." && p.hint == .Some("Get it with `npx ai-agent-skills install animate`.")
+        assert (try c.wanted("quite-different")) is .Err(p) && p.hint == .None && p.code == .Skill
+    }
+}
+
+test "the files of a skill are in its library when they are there, whatever its entry says" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let c = Catalog.load(Library.bundled(s.library))?
+        assert c.files(c.wanted("release-notes")?)? == .Kept("${s.library}/skills/release-notes")
+        assert c.files(c.wanted("log-reader")?)? == .Elsewhere
+        s.write("library/skills/log-reader/SKILL.md", "here")?
+        assert c.files(c.wanted("log-reader")?)? == .Kept("${s.library}/skills/log-reader")
+        assert c.files(Skill { name: "lost" })? == .Missing("${s.library}/skills/lost")
+        assert c.files(Skill { name: "all", path: "." })? == .Kept(s.library.clone())
+        for path in ["..", "../home", "skills/../.."] {
+            assert (try c.files(Skill { name: "odd", path: path.clone(), tier: .Upstream, source: "a/b" })) is .Err(p) && p.message.starts_with("The library entry for \"odd\" points outside the library: ")
+        }
+        skills.testing.link(s.home, "${s.library}/skills/link")?
+        assert (try c.files(Skill { name: "link" })) is .Err(_)
+    }
+}
+
+test "a library whose parts lead out of it by a link is not changed" {
+    provide { std.sys.Host, skills.core.Interrupt.Never } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let l = Library.bundled(s.library)
+        s.write("home/.profile", "mine")?
+        s.write("home/a/skills", "a file")?
+        std.sys.Fs.make_dir_all("${s.home}/notes")?
+        std.sys.Fs.make_dir_all("${s.home}/b/README.md")?
+        for (name, to) in [("README.md", ".profile"), ("README.md", "b/README.md"), ("WORK_AREAS.md", "not-there"), ("skills.json", ".profile"), ("skills", "notes"), ("skills", "a/skills"), (".ai-agent-skills", "not-there")] {
+            let (path, aside) = ("${s.library}/$name", "${s.root}/aside")
+            let was_there = skills.core.entry_at(path).is_some()
+            if was_there { std.sys.Fs.rename(path, aside)? }
+            skills.testing.link("../home/$to", path)?
+            assert (try l.hold({ => () })) is .Err(p) && p.message.starts_with("$name") && p.message.ends_with(" leads out of the library, to ${s.home}/${if name == ".ai-agent-skills" { "not-there/config.json" } else { to }}, so nothing was changed.")
+            skills.core.remove_file(path)
+            if was_there { std.sys.Fs.rename(aside, path)? }
+        }
+        // A link that stays inside is fine.
+        std.sys.Fs.make_dir_all("${s.library}/docs")?
+        std.sys.Fs.rename(l.readme(), "${s.library}/docs/README.md")?
+        skills.testing.link("docs/README.md", l.readme())?
+        l.hold({ => () })?
+        assert s.names("home")? == ".profile a a/skills b b/README.md notes"
+    }
+}
+
+test "a library whose parts are links to files of the same names is changed where they are" {
+    provide { std.sys.Host, skills.core.Interrupt.Never } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let l = Library.bundled(s.library)
+        std.sys.Fs.make_dir_all("${s.home}/dotfiles")?
+        for name in ["skills.json", "README.md", "WORK_AREAS.md", "skills"] {
+            std.sys.Fs.rename("${s.library}/$name", "${s.home}/dotfiles/$name")?
+            skills.testing.link("../home/dotfiles/$name", "${s.library}/$name")?
+        }
+        let _ = l.hold() { Catalog.load(l)?.with_changes("release-notes", Said { notes: .Some("Kept elsewhere.") }, [], [], "2026-12-30")?.save()? }?
+        assert s.read("home/dotfiles/skills.json")?.contains("Kept elsewhere.") && Catalog.load(l)?.documents()? == Documents { is_readme_current: true, is_work_areas_current: true }
+        for name in ["skills.json", "README.md", "WORK_AREAS.md"] { assert skills.core.entry_at("${s.library}/$name") == .Some(.Symlink) }
+        // Only the settings of a library are called like this, and not those of another program.
+        s.write("home/.docker/config.json", "{}")?
+        std.sys.Fs.make_dir_all("${s.library}/.ai-agent-skills")?
+        skills.testing.link("../../home/.docker/config.json", l.settings())?
+        assert (try l.hold({ => () })) is .Err(p) && p.message.ends_with("/.docker/config.json, so nothing was changed.")
+    }
+}
+
+test "a library of one's own is a folder with a catalog and settings" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        assert Library.own(s.library).is_none()
+        s.write("library/.ai-agent-skills/config.json", "{\"libraryName\": \"Our Team\", \"librarySlug\": \"our-team\"}")?
+        assert Library.own(s.library) is .Some(l) && l.kind is .Own { name, slug } && name == "Our Team" && slug == "our-team"
+        s.write("library/.ai-agent-skills/config.json", "{ broken")?
+        assert Library.own(s.library) is .Some(l) && l.kind is .Own { name, .. } && name == ""
+    }
+}

@@ -1,0 +1,130 @@
+/// A table as lines: in a frame, or as a list where the frame would break its words.
+namespace skills.browser
+
+/// The first row has the labels. Rows can have fewer cells than others.
+pub struct Table { rows: Vec<Vec<Passage>>, columns: u64 }
+
+/// Below this many columns, a table that does not fit is a list.
+const STACK_BELOW: i64 = 70
+
+priv fn Table.width_of(t: Table, column: u64) -> i64 {
+    let widest: i64 = 1
+    for row in t.rows { if row.get_view(column) is .Some(cell) { widest = std.num.max(widest, cell.width()) } }
+    widest
+}
+
+/// The widest character of a column, which is the least that it needs.
+priv fn Table.least_of(t: Table, column: u64) -> i64 {
+    let widest: i64 = 1
+    for row in t.rows { if row.get_view(column) is .Some(cell) { widest = std.num.max(widest, widest_character(cell.text)) } }
+    widest
+}
+
+priv fn widest_character(text: str) -> i64 {
+    let widest: i64 = 1
+    let at: u64 = 0
+    while at < text.len() {
+        let end = std.text.next_grapheme(text, at)
+        widest = std.num.max(widest, wide(text[at..end]))
+        at = end
+    }
+    widest
+}
+
+pub fn Table.is_list(t: Table, room: i64) -> bool {
+    let needs = 3 * t.columns.to_i64() + 1
+    for i in 0..t.columns { needs += t.width_of(i) }
+    room < STACK_BELOW && needs > room
+}
+
+/// Each row as an item, with a line `label: value` for each cell that says something.
+pub fn Table.items(t: Table, colors: Roles) -> Vec<Passage> {
+    let out: Vec<Passage> = []
+    for i in 1..t.rows.len() {
+        let item = Passage {}
+        for column in 0..t.rows[i].len() {
+            let cell = t.rows[i][column].clone()
+            if cell.text.is_empty() { continue }
+            if !item.text.is_empty() { item.add(piece("\n", colors.text)) }
+            if t.rows[0].get_view(column) is .Some(label) && !label.text.is_empty() { item.add(piece("${label.text}: ", with(colors.text, terminal.ATTR_BOLD))) }
+            item.join(cell)
+        }
+        if !item.text.is_empty() { out.push(item) }
+    }
+    out
+}
+
+/// The widths of the columns, and the space on each side of a cell.
+priv struct Widths { columns: Vec<i64>, pad: i64 }
+
+/// The widest columns give way first. What is then left over goes to them again, the last one first.
+priv fn Table.widths(t: Table, room: i64) -> Widths {
+    let needs = [t.least_of(i) for i in 0..t.columns]
+    let wants = [t.width_of(i) for i in 0..t.columns]
+    let count = t.columns.to_i64()
+    let lines = count + 1
+    let pad: i64 = if 4 * count + 1 <= room && sum(needs) + 2 * count + lines <= room { 1 } else { 0 }
+    let free = room - lines - 2 * pad * count
+    let limit = largest(wants)
+    let columns = capped(wants, needs, limit)
+    while sum(columns) > free && limit > 1 {
+        limit -= 1
+        columns = capped(wants, needs, limit)
+    }
+    let left = free - sum(columns)
+    for back in 0..t.columns {
+        let i = t.columns - 1 - back
+        if left > 0 && columns[i] < wants[i] {
+            columns[i] += 1
+            left -= 1
+        }
+    }
+    Widths { columns, pad }
+}
+
+priv fn capped(wants: Vec<i64>, needs: Vec<i64>, limit: i64) -> Vec<i64> { [std.num.max(needs[i], std.num.min(wants[i], limit)) for i in 0..wants.len()] }
+
+priv fn sum(numbers: Vec<i64>) -> i64 {
+    let all: i64 = 0
+    for n in numbers { all += n }
+    all
+}
+
+priv fn largest(numbers: Vec<i64>) -> i64 {
+    let found: i64 = 0
+    for n in numbers { found = std.num.max(found, n) }
+    found
+}
+
+pub fn Table.framed(t: Table, room: i64, colors: Roles) -> Vec<Vec<Piece>> {
+    let widths = t.widths(room)
+    let out: Vec<Vec<Piece>> = []
+    for i in 0..t.rows.len() {
+        out.push([piece(if i == 0 { widths.line("┌", "┬", "┐") } else { widths.line("├", "┼", "┤") }, colors.muted)])
+        let cells = [if t.rows[i].get_view(c) is .Some(cell) { cell.lines(widths.columns[c]) } else { [] } for c in 0..t.columns]
+        let height: u64 = 1
+        for lines in cells { height = std.num.max(height, lines.len()) }
+        for y in 0..height { out.push(widths.row(cells, y, colors)) }
+    }
+    out.push([piece(widths.line("└", "┴", "┘"), colors.muted)])
+    out
+}
+
+priv fn Widths.line(w: Widths, left: str, middle: str, right: str) -> str {
+    "$left${std.text.join(["─".repeat((n + 2 * w.pad).to_u64()) for n in w.columns], middle)}$right"
+}
+
+/// Line `y` of a row of cells.
+priv fn Widths.row(w: Widths, cells: Vec<Vec<Vec<Piece>>>, y: u64, colors: Roles) -> Vec<Piece> {
+    let out: Vec<Piece> = [piece("│", colors.muted)]
+    let pad = " ".repeat(w.pad.to_u64())
+    for c in 0..cells.len() {
+        let line = cells[c].get_cloned(y) ?? []
+        let free = " ".repeat(std.num.max(0, w.columns[c] - width_of(line)).to_u64())
+        out.push(piece(pad, colors.text))
+        for p in line { out.push(p.clone()) }
+        out.push(piece("$free$pad", colors.text))
+        out.push(piece("│", colors.muted))
+    }
+    out
+}

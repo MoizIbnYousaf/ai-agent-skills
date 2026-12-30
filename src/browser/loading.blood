@@ -1,0 +1,55 @@
+/// Getting the files of the skill that is on. What the page needs is asked for when the browser has settled, so that no
+/// way to a skill can forget it.
+namespace skills.browser
+
+/// How long a skill beside the list is on before its file is loaded. Passing by does not load it.
+const REST: u64 = 200
+
+pub fn State.want_files(mut s: State) {
+    let key = if s.skill_on() is .Some(skill) { skill.file_key(s.shown_path()) } else { FileKey { skill: "" } }
+    if key.skill.is_empty() || !s.shows_page() || s.page.files.contains(key) {
+        s.page.load_at = .None
+    } else if s.mode == .Skill || s.page.load_at is .Some(at) && at <= s.now {
+        s.page.load_at = .None
+        s.page.files.insert(key.clone(), .Loading)
+        s.effects.push(.LoadFile { key })
+    } else if s.page.load_at.is_none() {
+        s.page.load_at = .Some(s.now + REST)
+    }
+    if s.mode == .Skill { s.want_names() }
+}
+
+/// Whether the page about the skill is on the screen.
+pub fn State.shows_page(s: State) -> bool {
+    match s.mode {
+        .Home => false
+        .Skill => true
+        .Search | .List => s.panes().has_two
+    }
+}
+
+/// The names of all its files, once for each skill and folder.
+priv fn State.want_names(mut s: State) {
+    let .Some(skill) = s.skill_on() else { return }
+    let key = skill.file_key(MAIN_FILE)
+    if s.page.listings.contains(key) { return }
+    s.effects.push(.ListFiles { skill: key.skill.clone(), folder: key.folder.clone() })
+    s.page.listings.insert(key, Listing {})
+}
+
+/// Without an answer the main file is the only one that is known.
+pub fn State.take_names(mut s: State, skill: str, folder: str, listing: Listing) {
+    let names: Vec<str> = if listing.names.is_empty() { [MAIN_FILE] } else { listing.names.clone() }
+    s.page.listings.insert(FileKey { skill: skill.clone(), folder: folder.clone() }, Listing { names, status: listing.status })
+    if s.page.reader.skill == skill { s.page.reader.closed = s.closed_at_first() }
+}
+
+/// After an install, an update or a removal a skill can have other files.
+pub fn State.forget_files(mut s: State) {
+    let kept: Map<FileKey, SkillFile> = Map.new()
+    for (key, file) in s.page.files.entries() { if key.folder.is_empty() && !(file is .Failed { .. }) { kept.insert(key.clone(), file.clone()) } }
+    s.page.files = kept
+    let names: Map<FileKey, Listing> = Map.new()
+    for (key, listing) in s.page.listings.entries() { if key.folder.is_empty() && listing.status != .Failed { names.insert(key.clone(), listing.clone()) } }
+    s.page.listings = names
+}

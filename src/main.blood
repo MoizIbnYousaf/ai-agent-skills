@@ -1,0 +1,16 @@
+namespace skills
+
+pub fn main() -> u8 {
+    // Only Windows needs this: the layer that asks questions reaches the console there through raw addresses.
+    provide { std.Unsafe } {
+        provide { std.sys.Host, std.os.Libc, std.os.ExitCleanup, terminal.HostSys, terminal.TermWakeCtlSys, skills.core.Here.Process, skills.browser.AtTerminal } {
+            // An older console of Windows shows colours only when it is asked to. Everywhere else this does nothing.
+            for stream in [1i32, 2] { let _ = std.sys.enable_vt_fd(stream) }
+            match skills.cli.run(std.os.args()) {
+                .Exit { code } => code
+                .Browse { call } => skills.browser.outside.browse(call)
+                .ServeAgents => skills.browser.agent.serve_mcp()
+            }
+        }
+    }
+}

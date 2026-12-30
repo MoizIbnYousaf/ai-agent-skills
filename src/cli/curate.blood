@@ -1,0 +1,112 @@
+/// `curate`: changes what a library says about a skill, takes one out, or shows what still needs work.
+namespace skills.cli
+
+pub fn Call.curate(call: Call, mut answer: skills.core.Answer)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt } fails { skills.core.Problem }
+{
+    skills.library.check_editable(call.library, "curate")?
+    let name = call.args.operand()
+    if call.args.has(.Remove) { return call.remove_from_library(name, mut answer)? }
+    let changes = call.args.changes()
+    if !changes.is_empty() { return call.edit(name, changes, mut answer)? }
+    if name == "review" { return tell_queue(skills.catalog.Catalog.load(call.library)?, mut answer) }
+    fail skills.core.Problem {
+        message: "No curator edits specified."
+        hint: .Some("Use flags like --area, --branch, --category, --why, --notes, --tags, --labels, --collection, --remove-from-collection, --trust, --feature, or --remove --yes.")
+    }
+}
+
+/// What was asked for, as a program finds it in the answer.
+priv fn Arguments.changes(a: Arguments) -> Vec<(str, std.json.Value)> {
+    let out: Vec<(str, std.json.Value)> = []
+    let texts: Vec<(str, Flag)> = [("workArea", .Area), ("branch", .Branch), ("category", .Category), ("description", .Description), ("whyHere", .Why), ("notes", .Notes)]
+    for (key, flag) in texts { if a.text(flag) is .Some(said) { out.push((key.clone(), skills.core.text(said))) } }
+    for (key, flag) in [("tags", Flag.Tags), ("labels", Flag.Labels)] { a.add_names(key, flag, mut out) }
+    if a.trust() is .Some(level) { out.push(("trust", skills.core.text(level))) }
+    if a.featured() is .Some(is_on) { out.push(("featured", skills.core.flag(is_on))) }
+    if a.text(.LastVerified) is .Some(day) { out.push(("lastVerified", skills.core.text(day))) }
+    if a.has(.ClearVerified) { out.push(("clearVerified", skills.core.flag(true))) }
+    for (key, flag) in [("collectionsAdd", Flag.Collection), ("collectionsRemove", Flag.RemoveFromCollection)] { a.add_names(key, flag, mut out) }
+    out
+}
+
+priv fn Arguments.add_names(a: Arguments, key: str, flag: Flag, mut out: Vec<(str, std.json.Value)>) {
+    if !a.has(flag) { return }
+    let said = skills.core.text(std.text.join(a.names(flag), ","))
+    // A list on standard input is told as one.
+    if a.payload is .Some(p) && p.value(flag.keys()) is .Some(piped) && piped == skills.core.texts(a.names(flag)) { said = piped }
+    out.push((key.clone(), said))
+}
+
+priv fn Call.edit(call: Call, name: str, changes: Vec<(str, std.json.Value)>, mut answer: skills.core.Answer)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
+{
+    let library = call.library.clone()
+    let (join, leave, said) = (call.args.names(.Collection), call.args.names(.RemoveFromCollection), call.args.said())
+    if call.args.has(.DryRun) {
+        let next = skills.catalog.Catalog.load(library)?.with_changes(name, said, join, leave, skills.catalog.today())?
+        let skill = next.wanted(name)?
+        let actions: Vec<skills.core.Action> = [action("update-skill", "Update $name", placement(next, skill))]
+        if !join.is_empty() { actions.push(join_action(name, join)) }
+        if !leave.is_empty() { actions.push(action("collection-removal", "Remove $name from collections", std.text.join(leave, ", "))) }
+        return call.would(actions, [("skill", skill.entry()), ("changes", skills.core.object(changes))], mut answer)
+    }
+    let notes = library.hold() { skills.catalog.Catalog.load(library)?.with_changes(name, said, join, leave, skills.catalog.today())?.save()? }?
+    answer.success("Updated $name")
+    for note in notes { answer.warn(note) }
+}
+
+priv fn Call.remove_from_library(call: Call, name: str, mut answer: skills.core.Answer)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
+{
+    let what = "$name from the library"
+    if call.args.has(.DryRun) {
+        let c = skills.catalog.Catalog.load(call.library)?
+        let _ = c.without_skill(name, skills.catalog.today())?
+        let detail = match skills.library.files_after(c, c.wanted(name)?) {
+            .None => "Catalog metadata only"
+            .Deleted { folder } => "Also delete $folder"
+            .Kept { folder } => "The files in $folder stay"
+        }
+        return call.would([action("remove-skill", "Remove $what", detail)], [("skillName", skills.core.text(name)), ("remove", skills.core.flag(true))], mut answer)
+    }
+    if !call.args.has(.Yes) { fail skills.core.problem("Removing a skill from the library requires --yes.") }
+    let done = skills.library.remove(call.library, name)?
+    answer.success("Removed $what")
+    if done.files is .Kept { folder } { answer.info("Its files stay in $folder.") }
+    for note in done.notes { answer.warn(note) }
+}
+
+// The review queue
+
+priv fn tell_queue(c: skills.catalog.Catalog, mut answer: skills.core.Answer) needs { std.sys.Clock } {
+    let queue = c.review_queue(skills.catalog.today())
+    answer.say("\n${skills.core.bold("Needs Review")}\n")
+    answer.say(if queue.is_empty() { skills.core.green("Review queue is empty.") } else { std.text.join(blocks(c, queue), "\n\n") })
+    answer.say("")
+    answer.put("reviews", skills.core.list([review_json(r) for r in queue]))
+}
+
+/// One block for each reason, the most common first.
+priv fn blocks(c: skills.catalog.Catalog, queue: Vec<skills.catalog.Review>) -> Vec<str> {
+    let reasons: Vec<skills.catalog.ReviewReason> = []
+    for r in queue { for reason in r.reasons { if !reasons.contains(reason) { reasons.push(reason) } } }
+    let groups = [(reason.text(), queue.filter({ r => r.reasons.contains(reason) })) for reason in reasons]
+    groups.sort_by { a, b => if a.1.len() != b.1.len() { b.1.len().cmp(a.1.len()) } else { skills.core.collate(a.0, b.0) } }
+    [block(c, title, all) for (title, all) in groups]
+}
+
+priv fn block(c: skills.catalog.Catalog, title: str, all: Vec<skills.catalog.Review>) -> str {
+    let sorted = [r.skill.clone() for r in all]
+    sorted.sort_by { a, b => skills.core.collate(a.name, b.name) }
+    let lines: Vec<str> = [skills.core.bold(title)]
+    for s in sorted { lines.push("  ${skills.core.green(s.name)} ${skills.core.dim("(${placement(c, s)})")}") }
+    std.text.join(lines, "\n")
+}
+
+priv fn review_json(r: skills.catalog.Review) -> std.json.Value {
+    skills.core.object([
+        ("name", skills.core.text(r.skill.name)), ("workArea", skills.core.text(r.skill.shelf)), ("branch", skills.core.text(r.skill.branch))
+        ("reasons", skills.core.texts([reason.text() for reason in r.reasons]))
+    ])
+}

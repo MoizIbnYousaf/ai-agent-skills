@@ -1,0 +1,80 @@
+/// JSON whose shape is not known: every key stays, in its order, and numbers stay as they are written.
+namespace skills.core
+
+/// Reads one JSON document. The message says where it is wrong.
+pub fn parse_json(text: str) -> std.json.Value fails { Problem } {
+    try { std.json.Value.parse(text)? } catch { bad => {
+        let at = bad.location(text)
+        fail problem("it is not JSON (line ${at.line}, column ${at.column})")
+    } }
+}
+
+/// What `JSON.stringify(value, null, 2)` writes.
+pub fn pretty(value: std.json.Value) -> str { std.json.encode_pretty(value) }
+
+// Reading
+
+pub fn text_at(value: std.json.Value, key: str) -> Option<str> {
+    let .Some(found) = value.get_view(key) else { return .None }
+    found.as_str()
+}
+
+pub fn flag_at(value: std.json.Value, key: str) -> Option<bool> {
+    let .Some(found) = value.get_view(key) else { return .None }
+    found.as_bool()
+}
+
+/// The items of the list at `key`. Anything else has none.
+pub fn items_at(value: std.json.Value, key: str) -> Vec<std.json.Value> {
+    match value.get_view(key) { .Some(found) => list_items(found), .None => [] }
+}
+
+/// The items of a list. Anything else has none.
+pub fn list_items(value: std.json.Value) -> Vec<std.json.Value> { if value is .List { items } { items.view_of().to_vec() } else { [] } }
+
+/// The texts in the list at `key`.
+pub fn texts_at(value: std.json.Value, key: str) -> Vec<str> {
+    let .Some(.List { items }) = value.get_view(key) else { return [] }
+    let out: Vec<str> = []
+    for item in items.view_of() { if item.as_str() is .Some(s) { out.push(s) } }
+    out
+}
+
+pub fn keys_of(value: std.json.Value) -> Vec<str> { if value is .Object { keys, .. } { keys.view_of().to_vec() } else { [] } }
+
+// Making
+
+pub fn text(s: str) -> std.json.Value { .Str(s.clone()) }
+pub fn text_or_null(s: Option<str>) -> std.json.Value { match s { .Some(found) => text(found), .None => .Null } }
+pub fn flag(b: bool) -> std.json.Value { .Bool(b) }
+pub fn number(n: u64) -> std.json.Value { std.json.Value.from_u64(n) }
+pub fn texts(items: Vec<str>) -> std.json.Value { list([text(s) for s in items]) }
+
+pub fn list(items: Vec<std.json.Value>) -> std.json.Value {
+    let out = std.buf.new()
+    for item in items { out.push(item.clone()) }
+    .List { items: out }
+}
+
+/// An object with these fields, in this order.
+pub fn object(fields: Vec<(str, std.json.Value)>) -> std.json.Value {
+    let out = std.json.object()
+    for (key, value) in fields { out.push(key, value) }
+    out.finish()
+}
+
+/// `value` with `key` set to `next`: in its place when it is there, else at the end.
+pub fn with(move value: std.json.Value, key: str, move next: std.json.Value) -> std.json.Value {
+    match move value {
+        .Object { keys, values } => {
+            let at = keys.len()
+            for i in 0..keys.len() { if keys[i] == key { at = i } }
+            if at < keys.len() { values.set(at, next) } else {
+                keys.push(key.clone())
+                values.push(next)
+            }
+            .Object { keys, values }
+        }
+        other => other
+    }
+}

@@ -1,0 +1,92 @@
+/// The skills that a command is about to install, and where their files are.
+namespace skills.install
+
+pub struct Item {
+    /// The name of the folder that it gets.
+    pub name: str
+    pub files: Item.Files
+    /// Where the files are, in words that can be typed again.
+    pub origin: str
+    /// Nobody asked for it, but a skill that was asked for does not work without it.
+    pub is_dependency: bool = false
+    /// Skills that the library lists and that are a part of this one now.
+    pub instead_of: Vec<str> = []
+}
+
+pub enum Item.Files {
+    Here { supply: Supply }
+    /// With the author. `library` is the repository of the shared library that recommends the skill, or "".
+    Author { source: skills.source.Source, library: str }
+    /// Nowhere, although the library lists it.
+    Nowhere { problem: skills.core.Problem }
+}
+
+/// What a library says about its skills, as `house` and `upstream`.
+pub fn Item.tier(i: Item) -> skills.catalog.Tier { if i.files is .Author { .. } { .Upstream } else { .House } }
+
+/// The files of the skill. Those of an author are downloaded, together with what `all` needs from the same repository.
+pub fn Item.supply(i: Item, all: Vec<Item>) -> Supply
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
+{
+    match i.files {
+        .Here { supply } => supply.clone()
+        .Nowhere { problem } => fail problem.clone()
+        .Author { source, library } => {
+            let opened = skills.source.open(source, folders_in(source, all))?
+            // The entry can name the skill differently than its author does.
+            let found = opened.choose(if source.skill.is_some() { [] } else { [i.name.clone()] })?[0]
+            supply_from(opened, found, i.name, library)?
+        }
+    }
+}
+
+/// Installs the skill into each of `targets`, also when one of them refuses it, and adds what came of it to `done`.
+/// Fails only when somebody stopped the program.
+pub fn Item.install(i: Item, all: Vec<Item>, targets: Vec<Target>, force: bool, mut done: Vec<Outcome>)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
+{
+    let supply = try i.supply(all)
+    for target in targets {
+        match supply {
+            .Ok(found) => done.push(found.place(target, force)?)
+            .Err(p) => done.push(failed(i.name, target, target.place_of(i.name)?, p)?)
+        }
+    }
+}
+
+/// What an installation into each of `targets` would do, without a download.
+pub fn Item.planned(i: Item, targets: Vec<Target>, force: bool) -> Vec<Outcome> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    let out: Vec<Outcome> = []
+    for target in targets {
+        let path = target.place_of(i.name)?
+        let status: Status = if i.files is .Nowhere { problem } { .Failed(problem.clone()) }
+            else if !force && target.has_foreign(i.name)? { .LeftAlone("$path was not installed by ai-agent-skills. It is only replaced with --force.") }
+            else { .Planned }
+        out.push(Outcome { name: i.name.clone(), target, path, status })
+    }
+    out
+}
+
+/// The folders that `all` needs from the repository of `source`.
+priv fn folders_in(source: skills.source.Source, all: Vec<Item>) -> Vec<str> {
+    let out: Vec<str> = []
+    for i in all { if i.files is .Author { source: other, .. } && other.place == source.place && other.ref == source.ref { out.push(other.folder.clone()) } }
+    out
+}
+
+/// A skill that was found in a source. It gets the name `name`.
+priv fn supply_from(opened: skills.source.Opened, found: skills.source.FoundSkill, name: str, library: str) -> Supply
+    needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem }
+{
+    let record = Record.of_source(opened.source, found.folder, found.path, found.name)?
+    Supply { name: name.clone(), path: found.path.clone(), record: if library.is_empty() { record } else { record.through(library) } }
+}
+
+/// The skills `found` of a source, which are on this computer already.
+pub fn items_of_source(opened: skills.source.Opened, found: Vec<skills.source.FoundSkill>) -> Vec<Item>
+    needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem }
+{
+    let out: Vec<Item> = []
+    for f in found { out.push(Item { name: f.name.clone(), files: .Here(supply_from(opened, f, f.name, "")?), origin: opened.source.written(f.folder)? }) }
+    out
+}

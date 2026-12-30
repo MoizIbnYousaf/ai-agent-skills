@@ -1,0 +1,129 @@
+/// What tests share: a home folder, a project and a library of their own, and a git that never leaves this computer.
+namespace skills.testing
+
+/// Folders for one test, below `root`:
+///
+/// - `home`, `project`: both empty
+/// - `library`: a copy of `test/fixtures/library`, two shelves with a house skill and three from elsewhere
+/// - `upstream/OWNER/REPO`: what the stand-in for git clones for `https://github.com/OWNER/REPO`
+/// - `web/HOST/PATH`: what the stand-in for curl answers for `https://HOST/PATH`
+/// - `tmp`: where temporary folders go, so that a test can see that none stays
+///
+/// `env` is the environment of the program under test:
+/// `provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never }`.
+pub struct Sandbox { pub root: str, pub home: str, pub project: str, pub library: str, pub env: std.sys.EnvMap }
+
+pub fn Sandbox.make() -> Sandbox needs { std.sys.Env, std.sys.Fs } fails { skills.core.Problem, std.sys.IoError, std.Malformed } {
+    let root = skills.core.real_path(skills.core.temporary_folder("sandbox-")?)?
+    for name in ["home", "project", "tmp", "upstream"] { std.sys.Fs.create_dir("$root/$name")? }
+    copy("test/fixtures/library", "$root/library")?
+    let path = std.sys.Env.var("PATH") ?? "/usr/bin:/bin"
+    let programs = skills.core.real_path("test/fixtures/bin")?
+    let (system, between) = (std.path.host_flavor(), if std.os.target() == .Windows { ";" } else { ":" })
+    let .Some(git) = std.sys.which_for(system, "git", .BinaryOnly) else { fail skills.core.problem("These tests need git.") }
+    if std.os.target() == .Windows && !skills.core.is_file("$programs/git.exe") { fail skills.core.problem("Run scripts/build.sh --stand-in first.") }
+    let env = std.sys.EnvMap.from([
+        ("SANDBOX", root.clone()), ("HOME", "$root/home"), ("USERPROFILE", "$root/home"), ("TMPDIR", "$root/tmp"), ("TEMP", "$root/tmp"),
+        ("AI_AGENT_SKILLS_ROOT", "$root/library"), ("PATH", "$programs$between$path"), ("REAL_GIT", skills.core.slashed(git)),
+        // Git for Windows needs the first, changes arguments that look like paths without the second, and writes links as
+        // links only with the third.
+        ("SystemRoot", std.sys.Env.var("SystemRoot") ?? ""), ("MSYS_NO_PATHCONV", "1"), ("MSYS", "winsymlinks:nativestrict"),
+        ("GIT_CONFIG_GLOBAL", "/dev/null"), ("GIT_CONFIG_NOSYSTEM", "1"),
+        ("GIT_AUTHOR_NAME", "Ada"), ("GIT_AUTHOR_EMAIL", "ada@example.com"), ("GIT_AUTHOR_DATE", "2026-11-01T10:00:00Z"),
+        ("GIT_COMMITTER_NAME", "Ada"), ("GIT_COMMITTER_EMAIL", "ada@example.com"), ("GIT_COMMITTER_DATE", "2026-11-01T10:00:00Z"),
+    ])?
+    Sandbox { home: "$root/home", project: "$root/project", library: "$root/library", env, root }
+}
+
+/// Puts `test/fixtures/upstream/REPOSITORY` on the stand-in for GitHub, as `acme/skills`. Returns its folder, to change it
+/// further.
+pub fn Sandbox.publish(s: Sandbox, repository: str) -> str needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Problem, skills.core.Trouble, std.sys.IoError } {
+    let folder = "${s.root}/upstream/$repository"
+    copy("test/fixtures/upstream/$repository", folder)?
+    s.start_repository(folder)?
+    folder
+}
+
+/// Makes a repository of `folder`. GitHub takes the address with and without `.git`, so a file of that name leads there.
+pub fn Sandbox.start_repository(s: Sandbox, folder: str) needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Trouble, std.sys.IoError } {
+    s.git(folder, ["init", "-q", "-b", "main"])?
+    std.sys.write_text("$folder.git", "gitdir: $folder/.git\n")?
+    s.commit(folder)?
+}
+
+/// Makes a link at `path`. Blood makes none on Windows, so a command of the system does, for an account that may.
+pub fn link(target: str, path: str) needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    if std.os.target() != .Windows { return std.sys.Fs.symlink(target, path)? }
+    let whole = std.path.join_in(.Windows, std.path.parent(path) ?? "", target)
+    let kind = if skills.core.is_folder(whole) { "/D " } else { "" }
+    let made = std.sys.Process.run_status(std.sys.Command.win_shell("cmd.exe", "mklink $kind\"${path.replace("/", "\\")}\" \"${target.replace("/", "\\")}\""))?
+    if !(made.status is .Code { code: 0 }) { fail std.sys.io(.Denied, path) }
+}
+
+/// Commits everything in a published repository.
+pub fn Sandbox.commit(s: Sandbox, folder: str) needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Trouble } {
+    s.git(folder, ["add", "-A"])?
+    s.git(folder, ["commit", "-q", "-m", "Change the skills"])?
+}
+
+/// Runs git in a folder of the sandbox.
+pub fn Sandbox.git(s: Sandbox, folder: str, args: Vec<str>) needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Trouble } {
+    provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Interrupt.Never } {
+        let all: Vec<str> = ["-C", folder.clone()]
+        for a in args { all.push(a.clone()) }
+        let _ = skills.core.run("git", all, std.time.seconds(30))?
+    }
+}
+
+/// From now on git only says `said` and fails.
+pub fn Sandbox.break_git(s: Sandbox, said: str) needs { std.sys.Fs } fails { std.sys.IoError } { std.sys.Fs.write_atomic("${s.root}/git-says", said)? }
+
+/// How git was called, one line for each time.
+pub fn Sandbox.git_calls(s: Sandbox) -> Vec<str> needs { std.sys.Fs } { (std.sys.Fs.read_text("${s.root}/git.log") ?? "").lines() }
+
+/// What is in `folder`, below the sandbox, in one line: `home/.claude/skills`.
+pub fn Sandbox.names(s: Sandbox, folder: str) -> str needs { std.sys.Fs } fails { skills.core.Problem } {
+    let path = "${s.root}/$folder"
+    if !skills.core.is_folder(path) { return "" }
+    provide { skills.core.Interrupt.Never } { std.text.join([e.path.clone() for e in skills.core.walk(path, { e => e.name != ".git" })?], " ") }
+}
+
+pub fn Sandbox.write(s: Sandbox, path: str, text: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let whole = "${s.root}/$path"
+    std.sys.Fs.make_dir_all(std.path.parent(whole) ?? s.root)?
+    std.sys.Fs.write_atomic(whole, text)?
+}
+
+pub fn Sandbox.read(s: Sandbox, path: str) -> str needs { std.sys.Fs } fails { skills.core.Problem } { skills.core.read_text("${s.root}/$path")? }
+
+pub fn Sandbox.remove(s: Sandbox) needs { std.sys.Fs } { skills.core.remove_tree(s.root) }
+
+priv fn copy(from: str, to: str) needs { std.sys.Fs } fails { skills.core.Problem, std.sys.IoError } {
+    std.sys.Fs.make_dir_all(to)?
+    provide { skills.core.Interrupt.Never } {
+        for e in skills.core.walk(from, { _ => true })? {
+            if e.kind == .Dir { std.sys.Fs.create_dir("$to/${e.path}")? } else { let _ = std.sys.Fs.copy_file("$from/${e.path}", "$to/${e.path}")? }
+        }
+    }
+}
+
+/// Skips a test that cannot mean anything on Windows, and says why.
+pub fn not_on_windows(why: str) needs { std.test.Asserts } { if std.os.target() == .Windows { std.test.skip(why) } }
+
+test "a sandbox has a library, and a git that clones from folders only" {
+    provide { std.sys.Host } {
+        let s = Sandbox.make()?
+        defer s.remove()
+        assert s.names("library/skills")? == "release-notes release-notes/SKILL.md release-notes/references release-notes/references/style.md release-notes/scripts release-notes/scripts/commits.sh"
+        let _ = s.publish("acme/skills")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Interrupt.Never } {
+            let limit = std.time.seconds(30)
+            let _ = skills.core.run("git", ["clone", "--depth", "1", "https://github.com/acme/skills", "${s.project}/got"], limit)?
+            assert s.names("project/got/skills")? == "api-review api-review/SKILL.md api-review/checklist.md plain-words plain-words/SKILL.md"
+            assert s.git_calls()[3].starts_with("clone --depth 1 https://github.com/acme/skills ")
+            assert (try skills.core.run("git", ["ls-remote", "https://example.com/a/b"], limit)) is .Err(.Failed { said }) && said.contains("not allowed")
+            s.break_git("fatal: Authentication failed")?
+            assert (try skills.core.run("git", ["fetch"], limit)) is .Err(.Failed { said }) && said == "fatal: Authentication failed"
+        }
+    }
+}

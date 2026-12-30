@@ -1,0 +1,36 @@
+/// "Did you mean": one answer for every name that somebody mistyped.
+namespace skills.core
+
+const MOST_SUGGESTIONS: u64 = 3
+
+/// The names that somebody may have meant who typed `typed`, the nearest first, at most three.
+pub fn did_you_mean(typed: str, names: Vec<str>) -> Vec<str> {
+    let word = plain_name(typed)
+    let near: Vec<(u64, str)> = []
+    for name in names { if how_far(word, plain_name(name)) is .Some(far) { near.push((far, name.clone())) } }
+    near.sort_by { a, b => a.0.cmp(b.0) }
+    [name.clone() for (_, name) in first(near, MOST_SUGGESTIONS)]
+}
+
+/// `Did you mean: pdf, pdf-tools?`, or `.None` when nothing is near.
+pub fn suggestion(typed: str, names: Vec<str>) -> Option<str> {
+    let near = did_you_mean(typed, names)
+    if near.is_empty() { .None } else { .Some("Did you mean: ${std.text.join(near, ", ")}?") }
+}
+
+/// `PDF_Tools ` as `pdf-tools`.
+priv fn plain_name(s: str) -> str { std.text.lower(s.trim()).replace(" ", "-").replace("_", "-") }
+
+/// How far a name is from what was typed. A few wrong letters come first, then names that begin with it, then names that
+/// have it as one of their words or somewhere inside, then names that are a part of it.
+priv fn how_far(typed: str, name: str) -> Option<u64> {
+    if typed.trim_matches("-").is_empty() || name.is_empty() { return .None }
+    let wrong = std.text.damerau_levenshtein(typed, name, typed.len() / 3)
+    if wrong.is_some() { return wrong }
+    let is_long = typed.len() > 2
+    if name.starts_with(typed) { return .Some(100) }
+    if name.contains("-$typed") { return .Some(101) }
+    if is_long && name.contains(typed) { return .Some(102) }
+    if is_long && "-$typed-".contains("-$name-") { return .Some(103) }
+    .None
+}

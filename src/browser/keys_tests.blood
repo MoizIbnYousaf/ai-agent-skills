@@ -1,0 +1,71 @@
+namespace skills.browser
+
+/// The hints as the footer writes them, without what the footer adds.
+priv fn State.hint_line(s: State) -> str {
+    std.text.join(["${std.text.join([key.name.clone() for key in hint.keys], " ")} ${hint.label}" for hint in s.hints()], "   ")
+}
+
+test "each part of the browser says which keys it has" {
+    let s = browser([copy_of("pdf", EVERYWHERE)])?
+    assert s.hint_line() == "⏎ open   ← → books   ↑ ↓ shelves   space choose   tab shelf   ^s sets   esc quit   : library   ? keys"
+    s.type("pdf")
+    assert s.hint_line() == "⏎ open   ↑ ↓ results   tab shelf   ^s sets   esc clear   ^c quit"
+    s.keys("escape tab")
+    assert s.hint_line() == "⏎ open   ← → books   ↑ ↓ shelves   tab shelf   ^s sets   esc back   : library   ? keys   ^c quit"
+    s.keys("enter")
+    assert s.hint_line() == "⏎ open   ← → books   ↑ ↓ shelves   esc put back   space choose   tab shelf   ^s sets   : library   ? keys"
+    s.keys("escape space")
+    assert s.hint_line() == "⏎ open   ← → books   ↑ ↓ shelves   i install   space choose   tab shelf   ^s sets   esc clear   : library   ? keys   ^c quit"
+}
+
+test "the list, the search box and the open skill have their own keys" {
+    let s = list_of([copy_of("pdf", EVERYWHERE)])?
+    assert s.hint_line() == "⏎ read   i install   space choose   / search   o source   y copy   a all   tab shelf   f sets   c edit   : library   = compare   esc bookcase   ? keys   q quit"
+    s.keys("/")
+    assert s.hint_line() == "↓ list   ⏎ read   tab shelf   ^s sets   esc back   ^c quit"
+    s.keys("down enter")
+    assert s.hint_line() == "⏎ install   esc back   / search   o source   y copy   c edit   : library   = compare   ? keys   q quit"
+    s.keys("tab")
+    assert s.hint_line().starts_with("⏎ open   esc back")
+}
+
+test "what is installed can be updated and removed, and what somebody else put there cannot" {
+    let s = list_of([copy_of("pdf", EVERYWHERE), InstalledCopy { is_ours: false, ..copy_of("slides", EVERYWHERE) }])?
+    let _ = s.choose_skill("pdf")
+    assert s.hint_line().contains("i install elsewhere") && s.hint_line().contains("u update") && s.hint_line().contains("x remove")
+    let _ = s.choose_skill("slides")
+    assert !s.hint_line().contains("u update") && !s.hint_line().contains("x remove")
+    assert s.help().any({ row => row.keys == "x" })
+}
+
+test "a key does one thing at a time" {
+    let s = list_of([copy_of("pdf", EVERYWHERE)])?
+    for mode in Mode.values() {
+        s.mode = mode
+        let seen: Vec<str> = []
+        for row in s.shortcuts() {
+            for name in row.keys.split(" ") {
+                assert key_named(name).is_some()
+                assert !seen.contains(name)
+                seen.push(name.clone())
+            }
+        }
+    }
+}
+
+test "the list of keys has one row for each thing to do, and then the mouse" {
+    let s = list_of([])?
+    let rows = s.help()
+    let names: Vec<str> = [row.does.clone() for row in rows]
+    assert skills.core.tidy(names).len() == names.len()
+    assert rows.any({ row => row.does == "Next shelf" && row.keys == "tab ]" })
+    assert rows[rows.len() - 1].keys == "shift drag" && rows[rows.len() - 1].action.is_none()
+}
+
+test "the key of an action is the one that works here" {
+    let s = list_of([])?
+    s.jobs.undo = .Some(copy_of("pdf", EVERYWHERE))
+    assert s.key_for(.Undo) == "z"
+    s.mode = .Search
+    assert s.key_for(.Undo) == "^z"
+}

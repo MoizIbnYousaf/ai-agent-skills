@@ -1,0 +1,113 @@
+/// Where every book stands. A shelf that is too long for the screen goes on in the line below, so that no book is left
+/// out, however large the library is.
+namespace skills.browser
+
+/// A book of a shelf. `skill` and `area` are places in the library, and `branch` counts the branches of the shelf.
+@derive(Copy, Eq, Show)
+pub struct Book { pub skill: u64, pub area: u64, pub branch: u64 }
+
+/// A book in its line, counted from the start of the books.
+@derive(Copy, Eq, Show)
+pub struct StandingBook { pub skill: u64, pub branch: u64, pub x: i64, pub w: i64 }
+
+@derive(Eq, Show)
+pub struct BookLine { pub area: u64, pub books: Vec<StandingBook>, pub is_first: bool, pub is_last: bool }
+
+const THICKEST: i64 = 4
+
+/// The width of a book on the shelf that is out: a letter, and the gap to the next one.
+pub const TITLED: i64 = 3
+
+/// Every book in the order of the shelves. Those of one branch stand together.
+pub fn Library.books(l: Library) -> Vec<Book> {
+    let places: Map<str, u64> = Map.new()
+    for i in 0..l.skills.len() { places.insert(l.skills[i].name.clone(), i) }
+    let out: Vec<Book> = []
+    for area in 0..l.areas.len() {
+        for branch in 0..l.areas[area].branches.len() {
+            for name in l.areas[area].branches[branch].skills {
+                if places.lookup(name) is .Some(skill) { out.push(Book { skill, area, branch }) }
+            }
+        }
+    }
+    out
+}
+
+/// The room for the names of the shelves and their counts, left of the books.
+pub fn Library.label_columns(l: Library, columns: i64) -> i64 {
+    let longest: i64 = 0
+    for area in l.areas { if area.count() > 0 { longest = std.num.max(longest, wide("${area.title} ${area.count()}")) } }
+    std.num.min(longest + 2, if columns < 60 { 14 } else { 24 })
+}
+
+pub fn Area.count(a: Area) -> u64 {
+    let sum: u64 = 0
+    for branch in a.branches { sum += branch.skills.len() }
+    sum
+}
+
+/// The bookcase in `columns`, without the shelves that are empty. All books are as thick as the longest shelf allows.
+pub fn Library.lines(l: Library, columns: i64) -> Vec<BookLine> {
+    let books = l.books()
+    let thickness = THICKEST
+    for area in l.areas {
+        let count = std.num.max(1, area.count().to_i64())
+        thickness = std.num.min(thickness, (columns - area.branches.len().to_i64() + 1) / count)
+    }
+    let out: Vec<BookLine> = []
+    for area in 0..l.areas.len() {
+        let own = books.filter({ b => b.area == area })
+        if own.is_empty() { continue }
+        for line in lines_of(area, own, l.areas[area].branches.len().to_i64(), columns, std.num.max(1, thickness)) { out.push(line.clone()) }
+    }
+    out
+}
+
+/// The shelf that is out, with room for a name on every book. Each line is a page of its own.
+pub fn Library.pages(l: Library, area: u64, columns: i64) -> Vec<BookLine> {
+    let own = l.books().filter({ b => b.area == area })
+    let pages = lines_of(area, own, l.areas[area].branches.len().to_i64(), columns, TITLED)
+    for page in mut pages { spread(mut page.books, l.areas[area].branches, columns) }
+    pages
+}
+
+priv fn lines_of(area: u64, books: Vec<Book>, branches: i64, columns: i64, thickness: i64) -> Vec<BookLine> {
+    let lines: Vec<Vec<StandingBook>> = [[]]
+    let cells = books.len().to_i64() * thickness
+    // The gaps between the branches make way when that saves a line.
+    let has_gaps = cells > columns || cells + branches - 1 <= columns
+    let x: i64 = 0
+    for i in 0..books.len() {
+        if has_gaps && x > 0 && books[i].branch != books[i - 1].branch { x += 1 }
+        if x + thickness > columns && x > 0 {
+            lines.push([])
+            x = 0
+        }
+        let last = lines.len() - 1
+        lines[last].push(StandingBook { skill: books[i].skill, branch: books[i].branch, x, w: std.num.min(thickness, columns) })
+        x += thickness
+    }
+    [BookLine { area, books: lines[i].clone(), is_first: i == 0, is_last: i + 1 == lines.len() } for i in 0..lines.len()]
+}
+
+/// Moves the branches of a page as far apart as their titles need, when there is room for all of them.
+priv fn spread(mut books: Vec<StandingBook>, branches: Vec<Branch>, columns: i64) {
+    let widths: Vec<i64> = [0 for _ in branches]
+    for book in books { widths[book.branch] += TITLED }
+    let total: i64 = 0
+    for i in 0..branches.len() {
+        if widths[i] > 0 { widths[i] = std.num.max(widths[i] + 1, wide(branches[i].title) + 2) }
+        total += widths[i]
+    }
+    if total > columns { return }
+    let start: i64 = 0
+    let place: i64 = 0
+    for i in 0..books.len() {
+        if i > 0 && books[i].branch != books[i - 1].branch {
+            start += widths[books[i - 1].branch]
+            place = 0
+        }
+        books[i].x = start + place * TITLED
+        place += 1
+    }
+}

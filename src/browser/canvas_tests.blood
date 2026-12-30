@@ -1,0 +1,109 @@
+namespace skills.browser
+
+priv fn canvas(columns: u64, rows: u64) -> Canvas { Canvas { grid: terminal.new_grid(columns, rows), theme: theme(.None, false) } }
+
+/// What stands on row `y`, without the spaces at its end.
+pub fn row_of(g: terminal.Grid, y: u64) -> str {
+    let out = ""
+    for x in 0..g.cols { out.push(terminal.cell_text(g, x, y)) }
+    out.trim_end()
+}
+
+test "text stays inside its place" {
+    let c = canvas(12, 3)
+    let plain = c.theme.base.text
+    assert c.text(Rect { x: 2, y: 1, w: 4, h: 1 }, "abcdef", plain) == 6
+    assert row_of(c.grid, 1) == "  abcd"
+    assert c.text(Rect { x: 0, y: 0, w: 5, h: 0 }, "abc", plain) == 0
+    assert c.text(Rect { x: 10, y: 2, w: 9, h: 1 }, "xyz", plain) == 13
+    assert row_of(c.grid, 0) == ""
+    assert row_of(c.grid, 2) == "          xy"
+    let _ = c.text(Rect { x: -2, y: 0, w: 6, h: 1 }, "abcdef", plain)
+    assert row_of(c.grid, 0) == "cdef"
+    let _ = c.text(Rect { x: 0, y: -1, w: 6, h: 2 }, "no", plain)
+    assert row_of(c.grid, 0) == "cdef"
+}
+
+test "a wide letter that does not fit leaves a space" {
+    let c = canvas(6, 1)
+    let _ = c.text(Rect { w: 6, h: 1 }, "......", c.theme.base.text)
+    let _ = c.text(Rect { w: 3, h: 1 }, "日本", c.theme.base.text)
+    assert terminal.cell_text(c.grid, 0, 0) == "日"
+    assert terminal.cell_text(c.grid, 2, 0) == " "
+    assert terminal.cell_text(c.grid, 3, 0) == "."
+}
+
+test "what does not fit ends with a sign, and what is on the right ends at the edge" {
+    let c = canvas(10, 2)
+    let _ = c.fitted(Rect { w: 5, h: 1 }, "abcdefgh", c.theme.base.text)
+    assert row_of(c.grid, 0) == "abcd…"
+    c.right(Rect { y: 1, w: 9, h: 1 }, "end", c.theme.base.text)
+    assert row_of(c.grid, 1) == "      end"
+}
+
+test "pieces of a row can be clicked, and light up under the pointer" {
+    let c = canvas(20, 1)
+    c.over = .Some(.Button { action: .Install })
+    let base = c.theme.base
+    let end = c.pieces(Rect { x: 1, w: 10, h: 1 }, [
+        piece("a ", base.text),
+        Piece { target: .Some(.Button { action: .Install }), ..piece("put", base.accent) },
+        Piece { target: .Some(.Button { action: .Undo }), ..piece(" undo it", base.accent) },
+    ])
+    assert end == 11
+    assert hit_at(c.hits, 3, 0) is .Some(h) && h.target == .Button { action: .Install }
+    assert hit_at(c.hits, 5, 0) is .Some(h) && h.target == .Button { action: .Install }
+    assert hit_at(c.hits, 10, 0) is .Some(h) && h.target == .Button { action: .Undo }
+    assert hit_at(c.hits, 11, 0).is_none() && hit_at(c.hits, 1, 0).is_none()
+    assert terminal.cell_style(c.grid, 3, 0) == under_pointer(base.accent)
+    assert terminal.cell_style(c.grid, 7, 0) == base.accent
+}
+
+test "a piece with an address is a link of the terminal, only as far as it is drawn" {
+    let c = canvas(8, 1)
+    let _ = c.pieces(Rect { w: 4, h: 1 }, [piece("a ", c.theme.base.text), Piece { url: "https://example.com", ..piece("guide", c.theme.base.link) }])
+    let linked = [x for x in 0u64..8 if terminal.cell_link(terminal.cell(c.grid, x, 0).a) > 0]
+    assert linked == [2, 3]
+    assert c.grid.links == ["https://example.com"]
+}
+
+test "a bar shows its thumb, takes a press, and is not there when everything fits" {
+    let c = canvas(1, 6)
+    let place = Rect { w: 1, h: 6 }
+    c.bar(place, Scroll { at: 3, rows: 6, total: 12 }, .List, c.theme.base.text, .Some(c.theme.base.line))
+    assert [row_of(c.grid, y) for y in 0u64..6] == ["│", "│", "┃", "┃", "┃", "│"]
+    assert hit_at(c.hits, 0, 5) is .Some(h) && h.target == .Bar { pane: .List }
+    let empty = canvas(1, 6)
+    empty.bar(place, Scroll { rows: 6, total: 6 }, .List, c.theme.base.text, .None)
+    assert row_of(empty.grid, 0) == "" && empty.hits.is_empty()
+}
+
+test "a meter fills in eighths" {
+    let c = canvas(4, 1)
+    let place = Rect { w: 4, h: 1 }
+    c.meter(place, 0.5, c.theme.base.accent, c.theme.base.faint)
+    assert row_of(c.grid, 0) == "██░░"
+    c.meter(place, 0.28, c.theme.base.accent, c.theme.base.faint)
+    assert row_of(c.grid, 0) == "█▏░░"
+    c.meter(place, 7.0, c.theme.base.accent, c.theme.base.faint)
+    assert row_of(c.grid, 0) == "████"
+}
+
+test "a frame has its title in the top edge, cut where it does not fit" {
+    let c = canvas(9, 3)
+    let inner = c.frame(Rect { w: 9, h: 3 }, "Long name", c.theme.base.accent)
+    assert row_of(c.grid, 0) == "╭ Long… ╮"
+    assert row_of(c.grid, 1) == "│       │"
+    assert row_of(c.grid, 2) == "╰───────╯"
+    assert inner == Rect { x: 1, y: 1, w: 7, h: 1 }
+}
+
+test "what a search found is lit, in any order and only once" {
+    let c = canvas(20, 1)
+    let base = c.theme.base
+    let text = "é👩pdf-tools"
+    let _ = c.lit(Rect { w: 20, h: 1 }, text, [skills.catalog.Span { start: 10, end: 14 }, skills.catalog.Span { start: 6, end: 11 }], base.text, base.found)
+    assert row_of(c.grid, 0) == text
+    let lit = [x for x in 0u64..20 if terminal.cell_style(c.grid, x, 0) == base.found]
+    assert lit == [3, 4, 5, 6, 7, 8, 9, 10]
+}

@@ -1,0 +1,124 @@
+/// What a command is, and what can be asked about each one. The table in `commands.blood` gives the answers.
+namespace skills.cli
+
+@derive(Copy, Eq, Show, std.Variants)
+pub enum Command {
+    Browse
+    Mcp
+    Swift
+    Mktg
+    List
+    Collections
+    Install
+    Add
+    Uninstall
+    Sync
+    Search
+    Info
+    Preview
+    Catalog
+    Curate
+    Vendor
+    Check
+    Doctor
+    Validate
+    Init
+    InitLibrary
+    Import
+    BuildDocs
+    Config
+    Help
+    Describe
+    Version
+}
+
+pub struct CommandInfo {
+    pub name: str
+    pub about: str
+    pub group: Group
+    /// Other names that are understood.
+    pub also: Vec<str> = []
+    pub operand: Option<Operand> = .None
+    pub flags: Vec<Flag> = []
+    /// Keys of the JSON on standard input that are neither the operand nor an option.
+    pub keys: Vec<str> = []
+    /// How it is typed, without the program's name.
+    pub forms: Vec<str>
+    pub examples: Vec<str> = []
+}
+
+/// Where the help lists a command.
+@derive(Copy, Eq, Show)
+pub enum Group {
+    Find
+    Install
+    Library
+    Program
+    /// Nowhere: another name for something that the help shows elsewhere.
+    Other
+}
+
+/// The words after a command's name.
+pub struct Operand {
+    pub name: str
+    pub count: Count = .One
+    pub is_required: bool = false
+    pub input: skills.core.Input
+    /// What to say when it is missing.
+    pub asks: str = ""
+    pub keys: Vec<str> = []
+}
+
+@derive(Copy, Eq, Show)
+pub enum Count {
+    One
+    Many
+    /// Several words that belong together.
+    Phrase
+}
+
+/// The command with this name.
+pub fn Command.named(typed: str) -> Option<Command> {
+    for c in Command.values() {
+        let info = c.info()
+        if info.name == typed || info.also.contains(typed) { return .Some(c) }
+    }
+    .None
+}
+
+/// The options that it is described with. Every command but `mcp`, which speaks a language of its own, has both formats.
+pub fn Command.options(c: Command) -> Vec<Flag> {
+    let out = c.info().flags
+    if c != .Mcp { out.push(.Format) }
+    out
+}
+
+/// Whether it takes `flag`. Every command can explain itself, and `--json` asks for JSON where it reads none. `mcp` has
+/// only one format, but a program that starts it with another one, as 5.x allowed, still gets its server.
+pub fn Command.takes(c: Command, flag: Flag) -> bool { flag == .Help || flag == .Json || flag == .Format || c.options().contains(flag) }
+
+/// Whether `--json` makes it read an object from standard input. `help` and `describe` answer in JSON instead.
+pub fn Command.reads_json(c: Command) -> bool { c.info().flags.contains(.Json) && c != .Help && c != .Describe }
+
+/// Whether it downloads or copies, so that somebody may want to stop it half-way.
+pub fn Command.takes_time(c: Command) -> bool {
+    match c.info().group {
+        .Install => true
+        .Library => true
+        .Other => c != .Describe
+        .Find => false
+        .Program => false
+    }
+}
+
+/// The problem of a command that lacks what it works on, and how it is typed.
+pub fn Command.usage(c: Command, message: str) -> skills.core.Problem {
+    // These two take so many options that an example says more than the form.
+    if c == .Catalog || c == .Vendor {
+        let examples = std.text.join(["  npx ai-agent-skills $e" for e in c.info().examples], "\n")
+        return skills.core.Problem { message: message.clone(), hint: .Some("\nExamples:\n$examples") }
+    }
+    let lines: Vec<str> = []
+    for form in c.info().forms { lines.push("${if lines.is_empty() { "Usage:" } else { "      " }} npx ai-agent-skills $form") }
+    skills.core.Problem { message: message.clone(), hint: .Some(std.text.join(lines, "\n")) }
+}

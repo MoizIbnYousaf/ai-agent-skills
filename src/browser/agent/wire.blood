@@ -1,0 +1,77 @@
+/// What `mcp` and an open browser say to each other: a line of JSON there, a line of JSON back, and the connection closes.
+namespace skills.browser.agent
+
+/// A call as the agent made it. `mcp` does not look into it: only the browser says what is allowed.
+@derive(std.Json)
+pub struct Question {
+    pub tool: str
+    @std.Json(raw: true) pub input: str
+}
+
+/// `text` is the screen. When something was not done, a line above it says why.
+@derive(Eq, std.Json)
+pub struct Answer { pub ok: bool, pub text: str }
+
+const LONGEST_QUESTION: u64 = 64 * 1024
+const LONGEST_ANSWER: u64 = 4 * 1024 * 1024
+
+priv fn after(limit: std.time.Duration) -> u64 { std.perf.now_ns() + limit.ns.to_u64() }
+
+/// Whether the program at the other end is this person's own. Both sides ask that: somebody else who could write into the
+/// folder of sockets would otherwise tell the agent what to do.
+priv fn is_ours(fd: std.os.Fd) -> bool needs { std.sys.Unix } {
+    try { std.os.current_euid() == .Some(std.sys.Unix.peer(fd)?.uid()) } catch { std.sys.IoError { .. } => false }
+}
+
+/// Waits until something can be read from `fd` or written to it. False when it is `until` first.
+priv fn is_ready(fd: std.os.Fd, to: std.sys.InterestFlag, until: u64) -> bool needs { std.sys.Poll } fails { std.sys.IoError } {
+    let poller = std.sys.Poll.open()?
+    defer { std.sys.Poll.close(mut poller) ?? () }
+    std.sys.Poll.register_fd(mut poller, fd.borrow(), std.sys.Token { raw: 1 }, std.sys.Interest.of(to))?
+    let events: Vec<std.sys.PollEvent> = []
+    loop {
+        let now = std.perf.now_ns()
+        if now >= until { return false }
+        if std.sys.Poll.wait(mut poller, mut events, .Some(until - now))? > 0 { return true }
+    }
+}
+
+/// Sends `json` as a line. False when the other side has not taken all of it at `until`.
+priv fn send_line(fd: std.os.Fd, json: str, until: u64) -> bool needs { std.sys.Net, std.sys.Poll } fails { std.sys.IoError } {
+    std.sys.Net.set_nonblocking(fd, true)?
+    let line = std.bytes.Bytes.new()
+    line.push_str(json)
+    line.push_byte('\n')
+    let sent: u64 = 0
+    while sent < line.len() {
+        // `Net.send` does not say how much went out before it had to wait.
+        match try std.sys.Net.send_from(fd, line, sent) {
+            .Ok(n) => sent += n
+            .Err(e) => {
+                if e.kind != .WouldBlock { fail e }
+                if !is_ready(fd, .Writable, until)? { return false }
+            }
+        }
+    }
+    true
+}
+
+@derive(Eq, Show)
+priv enum Heard { Line { json: str }, TooLate, Closed }
+
+/// The line that comes from `fd` before `until`.
+priv fn hear_line(fd: std.os.Fd, longest: u64, until: u64) -> Heard needs { std.sys.Net, std.sys.Poll } fails { std.sys.IoError } {
+    let got = std.bytes.Bytes.new()
+    loop {
+        if !is_ready(fd, .Readable, until)? { return .TooLate }
+        if got.len() >= longest || std.sys.Net.recv_upto(fd, mut got, longest - got.len())? == 0 { return .Closed }
+        if whole_line(got) is .Some(json) { return .Line { json } }
+    }
+}
+
+/// What came, once its end is there.
+priv fn whole_line(got: std.bytes.Bytes) -> Option<str> {
+    let n = got.len()
+    if n == 0 || got.byte(n - 1) != '\n' { return .None }
+    .Some(std.text.from_utf8_lossy(got.view_of()[..(n - 1)]))
+}

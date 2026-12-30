@@ -1,0 +1,26 @@
+/// The signals that end the browser. It gives the terminal back and stops its commands before it goes.
+namespace skills.browser.outside
+
+/// Open it after the terminal, which else takes these signals for itself. Close it with `close`.
+pub linear struct Ending { watcher: Option<std.sys.SignalWatcher> }
+
+pub fn Ending.watch() -> Ending needs { std.sys.Signals } {
+    Ending { watcher: (try std.sys.Signals.open([.Int, .Term, .Hup, .Quit])).ok() }
+}
+
+/// The exit code for a signal that came.
+pub fn Ending.code(e: Ending) -> Option<u8> needs { std.sys.Signals } {
+    let .Some(watcher) = e.watcher else { return .None }
+    let came: Option<std.sys.Signal> = std.sys.Signals.try_recv(watcher) ?? .None
+    if came is .Some(signal) { .Some(128 + signal.number().to_u8()) } else { .None }
+}
+
+/// What can be waited for: it can be read when a signal came. Below 0 there is nothing.
+pub fn Ending.fd(e: Ending) -> i32 needs { std.sys.Signals } {
+    if e.watcher is .Some(watcher) && std.sys.Signals.poll_fd(watcher) is .Some(fd) { fd.raw_fd() } else { -1 }
+}
+
+pub fn Ending.close(move e: Ending) needs { std.sys.Signals } {
+    let Ending { watcher } = move e
+    if move watcher is .Some(open) { std.sys.Signals.close(move open) ?? () }
+}

@@ -1,0 +1,93 @@
+/// `sync`: installed skills as their sources have them now.
+namespace skills.cli
+
+pub fn Call.sync(call: Call, mut answer: skills.core.Answer)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Progress, skills.core.Interrupt }
+    fails { skills.core.Problem }
+{
+    let names = skills.core.tidy(call.args.words)
+    if names.is_empty() && !call.args.has(.All) { fail call.command.usage("Please specify a skill name or use --all.") }
+    let libraries = skills.install.Libraries.load(call.library)?
+    let installed = call.installed_here()?
+    let (chosen, foreign): (Vec<skills.install.InstalledCopy>, Vec<skills.install.InstalledCopy>) = ([], [])
+    for c in installed { if names.is_empty() || names.contains(c.name) { if c.is_ours() { chosen.push(c.clone()) } else { foreign.push(c.clone()) } } }
+    for name in names {
+        for place in call.places_without(name, installed)? { answer.failed(call.nothing_to_sync(name, place)?) }
+        let is_enough = !call.has_targets() && chosen.any({ c => c.name == name })
+        if !is_enough && foreign.any({ c => c.name == name }) { answer.failed(left_alone(name)) }
+    }
+    if names.is_empty() {
+        if installed.is_empty() { answer.warn("No skills installed${call.place_named()}") }
+        else if !call.args.has(.DryRun) { answer.say("\n${skills.core.bold("Syncing ${chosen.len()} skill(s)${call.place_named()}...")}\n") }
+    }
+    if call.args.has(.DryRun) && !chosen.is_empty() { answer.say("\n${skills.core.bold("Dry Run")} (no changes made)\n") }
+    let results: Vec<skills.install.Outcome> = []
+    try {
+        provide { skills.source.Downloads.Git } { for c in chosen { results.push(call.sync_one(c, libraries, mut answer)?) } }
+    } catch { p => answer.failed(p) }
+    if names.is_empty() && !installed.is_empty() {
+        let failed = results.filter({ o => o.problem().is_some() }).len()
+        let refreshed = results.filter({ o => o.status is .Updated || o.status is .Planned }).len()
+        answer.say("\n${skills.core.bold("Summary:")} $refreshed ${if call.args.has(.DryRun) { "would be refreshed" } else { "refreshed" }}, $failed failed")
+        if !foreign.is_empty() { answer.say(skills.core.dim("Left alone, not installed by ai-agent-skills: ${std.text.join(names_of_copies(foreign), ", ")}")) }
+    }
+    for c in foreign { results.push(c.outcome(.LeftAlone("not installed by ai-agent-skills"))) }
+    put_results(results, mut answer)
+}
+
+/// The installed skills of `sync` and `check`: in the places that somebody named, or else in all there are.
+pub fn Call.installed_here(call: Call) -> Vec<skills.install.InstalledCopy> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    skills.install.without_repeats(skills.install.copies(if call.has_targets() { call.targets() } else { skills.install.every_target() })?)
+}
+
+/// ` in codex, cursor`, when somebody named them.
+priv fn Call.place_named(call: Call) -> str { if call.has_targets() { " in ${std.text.join([t.name() for t in call.targets()], ", ")}" } else { "" } }
+
+priv fn names_of_copies(copies: Vec<skills.install.InstalledCopy>) -> Vec<str> { skills.core.tidy([skills.core.clean_line(c.name) for c in copies]) }
+
+/// Where a skill should be and is not, such as ` in codex`. When nobody named a place, one copy anywhere is enough.
+priv fn Call.places_without(call: Call, name: str, installed: Vec<skills.install.InstalledCopy>) -> Vec<str>
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem }
+{
+    if !call.has_targets() { return if installed.any({ c => c.name == name }) { [] } else { [""] } }
+    let out: Vec<str> = []
+    for target in skills.install.apart(call.targets())? { if target.find(name)?.is_none() { out.push(" in ${target.name()}") } }
+    out
+}
+
+priv fn left_alone(name: str) -> skills.core.Problem {
+    skills.core.Problem {
+        message: "\"$name\" was not installed by ai-agent-skills, so it was left alone."
+        hint: .Some("To replace it with the library's version, use 'install $name --force'.")
+    }
+}
+
+priv fn Call.nothing_to_sync(call: Call, name: str, place: str) -> skills.core.Problem
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem }
+{
+    let elsewhere: Vec<str> = if call.has_targets() { other_places(name, [])? } else { [] }
+    let p = not_installed(name, place, elsewhere)
+    if elsewhere.is_empty() { skills.core.Problem { hint: .Some("Use 'install' to add it first."), ..p } } else { p }
+}
+
+priv fn Call.sync_one(call: Call, c: skills.install.InstalledCopy, libraries: skills.install.Libraries, mut answer: skills.core.Answer) -> skills.install.Outcome
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
+{
+    let done = if call.args.has(.DryRun) { c.planned_sync(libraries) } else { c.sync(libraries)? }
+    match done.status {
+        .Installed => tell_update(c, mut answer)?
+        .Updated => tell_update(c, mut answer)?
+        .Planned => tell(["Would update: ${c.name} (from ${c.origin_label()?})", "Target: ${c.target.name()}", "Path: ${c.path}"], mut answer)
+        .LeftAlone { why } => answer.warn(why)
+        .Failed { problem } => answer.failed(skills.core.Problem { message: "Failed to update ${c.name}: ${problem.message}", ..problem.clone() })
+        .Removed => ()
+    }
+    for link in done.skipped { answer.warn("Skipping symlink: $link") }
+    done
+}
+
+priv fn tell_update(c: skills.install.InstalledCopy, mut answer: skills.core.Answer) needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem } {
+    answer.info("Updating ${c.name} from ${c.origin_label()?}...")
+    answer.success("Updated: ${c.name}")
+    tell(["Target: ${c.target.name()}", "Location: ${c.path}"], mut answer)
+}

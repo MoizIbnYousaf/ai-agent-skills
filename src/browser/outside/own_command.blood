@@ -1,0 +1,76 @@
+/// Commands of this program that run beside the screen, each as a program of its own. So the browser and the command line
+/// have one set of rules, and what hangs or is stopped leaves the screen alone.
+namespace skills.browser.outside
+
+pub linear struct Command {
+    priv job: skills.core.Job
+    /// Downloads go to a folder of their own, so that nothing of them is left when the command is stopped.
+    priv downloads: str
+    /// Somebody asked it to end. When it has not by then, it is killed.
+    priv ends_by: Option<u64>
+}
+
+/// What a command said, and why it did not work.
+pub struct Said { pub is_ok: bool, pub was_stopped: bool, pub documents: Vec<std.json.Value>, pub trouble: str }
+
+const TIME_TO_TIDY_UP: std.time.Duration = std.time.seconds(5)
+
+/// Starts `program`, which is this one, with `words`.
+pub fn Command.start(program: str, words: Vec<str>) -> Command needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { skills.core.Problem } {
+    let downloads = skills.core.temporary_folder("ai-skills-browser-")?
+    let args = words.clone()
+    for word in ["--format", "json"] { args.push(word.clone()) }
+    let env = ["$name=$value" for (name, value) in std.sys.Env.vars() if !is_temporary_folder(name)]
+    for name in TEMPORARY_FOLDER { env.push("$name=$downloads") }
+    let job = skills.core.Job.start(program, args, .Some(env), true) catch { std.sys.IoError { kind, .. } => {
+        skills.core.remove_tree(downloads)
+        fail skills.core.problem("$program could not be started: ${kind.message()}")
+    } }
+    Command { job, downloads, ends_by: .None }
+}
+
+const TEMPORARY_FOLDER: [str; 3] = ["TMPDIR", "TMP", "TEMP"]
+
+priv fn is_temporary_folder(name: str) -> bool { skills.core.is_one_of(name, TEMPORARY_FOLDER[..]) }
+
+/// True once it has ended.
+pub fn Command.poll(mut c: Command) -> bool needs { std.sys.Clock, std.sys.Process } { c.job.poll() || (c.ends_by is .Some(end) && std.sys.Clock.now() >= end) }
+
+/// Asks it to end. It stops git and takes back what it did by halves, so it needs a moment.
+pub fn Command.stop(mut c: Command) needs { std.sys.Clock, std.sys.Process } {
+    if c.ends_by.is_some() { return }
+    let time = if c.job.ask_to_end() { TIME_TO_TIDY_UP.ns.to_u64() } else { 0 }
+    c.ends_by = .Some(std.sys.Clock.now() + time)
+}
+
+/// What it said, once `poll` is true.
+pub fn Command.finish(move c: Command) -> Said needs { std.sys.Env, std.sys.Fs, std.sys.Process, skills.core.Here } {
+    let Command { job, downloads, ends_by } = move c
+    let was_stopped = ends_by.is_some()
+    let has_ended = job.poll()
+    let ended = if has_ended { skills.core.Job.finish(move job) } else {
+        skills.core.Job.cancel(move job)
+        skills.core.Ended { ok: false, code: .None, out: "", err: "" }
+    }
+    skills.core.remove_tree(downloads)
+    if !has_ended { skills.install.repair() }
+    let documents = documents_in(ended.out)
+    // A signal decides the exit code, also when it came after the work was done.
+    let is_ok = ended.ok || (was_stopped && documents.any({ document => skills.core.text_at(document, "status") == .Some("ok") }))
+    Said { is_ok, was_stopped, documents, trouble: if is_ok { "" } else { trouble_of(documents, ended.err) } }
+}
+
+/// One document, or one on each line.
+priv fn documents_in(out: str) -> Vec<std.json.Value> {
+    if (try skills.core.parse_json(out)) is .Ok(document) { return [document] }
+    let documents: Vec<std.json.Value> = []
+    for line in out.lines() { if (try skills.core.parse_json(line)) is .Ok(document) { documents.push(document) } }
+    documents
+}
+
+priv fn trouble_of(documents: Vec<std.json.Value>, err: str) -> str {
+    for document in documents {
+        for problem in skills.core.items_at(document, "errors") { if skills.core.text_at(problem, "message") is .Some(message) { return message } }
+    }
+    if err.trim().is_empty() { "The command did not finish." } else { err.trim() }
+}

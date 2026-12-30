@@ -1,0 +1,99 @@
+/// The repositories that a command downloads: each one once, however many skills come from it, and gone when it ends.
+namespace skills.source
+
+pub service Downloads {
+    /// Makes sure that the repository of `source` is on this computer, with at least its folder and those in `also`.
+    fn repository(source: Source, also: Vec<str>) -> Download fails { skills.core.Problem };
+}
+
+/// A repository in the folder `path`. `source` is what was asked for, with its branch as the repository calls it.
+priv struct Download { pub source: Source, pub path: str }
+
+pub layer Downloads.Git: Downloads
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt, skills.core.Progress }
+{
+    let kept: Shared<Mutex<Kept>> = Shared.new_mutex(Kept {})
+    defer remove_checkouts(move kept)
+    fn repository(source: Source, also: Vec<str>) -> Download fails { skills.core.Problem } {
+        kept.with_mutex { mut all => download(mut all, source, also)? }
+    }
+}
+
+/// `folders` are those that are there. None stands for all of them.
+priv struct Checkout { address: str, ref: Option<str>, path: str, folders: Vec<str> }
+
+/// `failed` has the addresses that gave no answer. Nobody waits a minute for each of twenty skills from there.
+priv struct Kept { checkouts: Vec<Checkout> = [], failed: Map<str, skills.core.Problem> = Map.new() }
+
+priv fn remove_checkouts(move kept: Shared<Mutex<Kept>>) needs { std.sys.Fs } {
+    kept.with_mutex { mut all => for c in all.checkouts { skills.core.remove_tree(c.path) } }
+    Shared.release_mutex(move kept)
+}
+
+priv fn download(mut kept: Kept, source: Source, also: Vec<str>) -> Download
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt, skills.core.Progress } fails { skills.core.Problem }
+{
+    let address = clone_address(source.place)
+    if kept.failed.get_cloned(address) is .Some(p) { fail p }
+    for i in 0..kept.checkouts.len() {
+        let c = kept.checkouts[i].clone()
+        if !is_of(c, source) { continue }
+        let found: Option<Source> = if c.ref is .Some(name) { on_branch(source, name) } else { .Some(source.clone()) }
+        let .Some(known) = found else { continue }
+        try { add_folders(mut kept.checkouts[i], folders_of(known, also))? } catch { e => fail explained(source, e) }
+        return Download { source: known, path: c.path }
+    }
+    skills.core.Progress.say("Cloning ${name_of(source)}...")
+    let path = skills.core.temporary_folder("ai-skills-")?
+    errdefer skills.core.remove_tree(path)
+    let (known, folders) = try { clone_on_its_branch(source, path, also)? } catch { p => {
+        if p.code != .Source { kept.failed.insert(address, p.clone()) }
+        fail p
+    } }
+    kept.checkouts.push(Checkout { address, ref: known.ref.clone(), path: path.clone(), folders })
+    Download { source: known, path }
+}
+
+/// Whether `c` can hold the repository of `source`, at the branch that it means.
+priv fn is_of(c: Checkout, source: Source) -> bool { c.address == clone_address(source.place) && c.ref.is_some() == source.ref.is_some() }
+
+/// The folders to have, or none when one of them is the whole repository.
+priv fn folders_of(source: Source, also: Vec<str>) -> Vec<str> {
+    if source.folder.is_empty() || also.contains("") { return [] }
+    let out: Vec<str> = [source.folder.clone()]
+    for folder in also { if !out.contains(folder) { out.push(folder.clone()) } }
+    out
+}
+
+/// Downloads into the empty folder `path`. When git does not know the branch, the address may mean a longer one.
+priv fn clone_on_its_branch(source: Source, path: str, also: Vec<str>) -> (Source, Vec<str>)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
+{
+    try { (source.clone(), clone(source, path, folders_of(source, also))?) } catch { trouble => {
+        if !is_missing_branch(trouble) { fail explained(source, trouble) }
+        let found = find_branch(source) catch { e => fail explained(source, e) }
+        let .Some(longer) = found else { fail explained(source, trouble) }
+        try { (longer.clone(), clone(longer, path, folders_of(longer, []))?) } catch { e => fail explained(longer, e) }
+    } }
+}
+
+priv fn add_folders(mut c: Checkout, wanted: Vec<str>)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Trouble }
+{
+    if c.folders.is_empty() { return }
+    if wanted.is_empty() {
+        let _ = git(["-C", c.path.clone(), "sparse-checkout", "disable"])?
+        c.folders = []
+        return
+    }
+    let missing: Vec<str> = []
+    for folder in wanted { if !is_in_any(folder, c.folders) { missing.push(folder.clone()) } }
+    if missing.is_empty() { return }
+    choose_folders(c.path, "add", missing)?
+    for folder in missing { c.folders.push(folder.clone()) }
+}
+
+priv fn is_in_any(folder: str, all: Vec<str>) -> bool {
+    for one in all { if folder == one || folder.starts_with("$one/") { return true } }
+    false
+}

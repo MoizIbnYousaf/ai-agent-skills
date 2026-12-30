@@ -1,0 +1,29 @@
+namespace skills.source
+
+test "every address of a repository on GitHub names the same one" {
+    for address in ["acme/skills", "https://github.com/acme/skills", "git@github.com:acme/skills.git", "ssh://git@github.com/acme/skills", "git://github.com/acme/skills.git"] {
+        assert Source.parse(address) is .Some(source) && source.on_github() == .Some("acme/skills")
+    }
+    for address in ["git@gitlab.com:acme/skills.git", "https://git.example.com/acme/skills.git", "./skills"] {
+        assert Source.parse(address) is .Some(source) && source.on_github().is_none()
+    }
+}
+
+test "a clone knows where others can get it" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("project/skills/a/SKILL.md", "")?
+        s.git(s.project, ["init", "-q"])?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Interrupt.Never } {
+            assert cloned_from(s.project).is_none()
+            s.git(s.project, ["remote", "add", "origin", "git@github.com:acme/skills.git"])?
+            let found = cloned_from("${s.project}/skills")
+            assert found is .Some(source) && source.repository() == .Some("acme/skills") && source.folder == "skills"
+            s.git(s.project, ["remote", "set-url", "origin", "https://ada:secret@git.example.com/team/x.git"])?
+            assert cloned_from(s.project) is .Some(source) && source.address() == .Some("https://git.example.com/team/x.git")
+            s.git(s.project, ["remote", "set-url", "origin", "file:///Users/ada/x"])?
+            assert cloned_from(s.project).is_none() && cloned_from(s.home).is_none()
+        }
+    }
+}

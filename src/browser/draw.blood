@@ -1,0 +1,31 @@
+/// One frame of the browser.
+namespace skills.browser
+
+/// Draws everything on `grid`, and keeps in the state what can be clicked there.
+pub fn State.draw(mut s: State, theme: Theme, move grid: terminal.Grid) -> terminal.Grid {
+    terminal.clear(mut grid)
+    terminal.hide_cursor(mut grid)
+    let c = Canvas { grid: move grid, theme: theme.clone(), over: s.pointer.over.clone() }
+    if s.window.is_too_small() { c.too_small() } else { c.screen(mut s) }
+    s.window.hits = std.mem.take(mut c.hits)
+    s.is_stale = false
+    c.grid
+}
+
+priv fn Canvas.too_small(mut c: Canvas) {
+    let all = c.size()
+    let base = c.theme.base.clone()
+    let _ = c.fitted(all.row(0), "Make this window a little bigger.", base.strong)
+    let _ = c.fitted(all.row(1), "It needs $LEAST_COLUMNS by $LEAST_ROWS.", base.muted)
+}
+
+priv fn Canvas.screen(mut c: Canvas, mut s: State) {
+    s.window.field = Rect {}
+    s.window.links = []
+    if s.mode == .Home || s.is_over_home() { c.home_screen(mut s) } else { c.library_screen(mut s) }
+    // A skill on its way out of the bookcase takes no clicks yet.
+    if s.is_over_home() { c.hits.clear() }
+    c.opening(s)
+    if s.help.is_some() { c.help(mut s) }
+    c.dialog(mut s)
+}

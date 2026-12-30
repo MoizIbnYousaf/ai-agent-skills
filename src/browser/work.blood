@@ -1,0 +1,81 @@
+/// The queue of jobs: one runs, and the others wait for it.
+namespace skills.browser
+
+const NOTICE_STAYS: u64 = 6000
+
+/// A line in the footer for a while.
+pub fn State.say(mut s: State, tone: Tone, text: str) { s.offer(tone, text, .None) }
+
+/// The same with what can be done about it.
+pub fn State.offer(mut s: State, tone: Tone, text: str, offer: Option<Action>) {
+    s.jobs.notice = .Some(Notice { tone, text: skills.core.clean_line(text), offer, until: s.now + NOTICE_STAYS })
+}
+
+/// Puts a job at the end of the queue. The same one is not done twice.
+pub fn State.start_job(mut s: State, task: Task, steps: Vec<Step>) {
+    let commands = [step.command.clone() for step in steps]
+    if s.jobs.queue.any({ j => j.task == task && !j.is_canceled && [step.command.clone() for step in j.steps] == commands }) { return }
+    s.jobs.queue.push(Job { id: s.jobs.next_id, task: task.clone(), steps: steps.clone(), dialogs: s.dialogs.chosen_in.clone() })
+    s.jobs.next_id += 1
+    if s.jobs.queue.len() == 1 { s.run_first() }
+}
+
+/// Runs the first job, or the next step of it.
+priv fn State.run_first(mut s: State) {
+    let .Some(job) = s.jobs.running() else { return }
+    if job.next_step() is .Some(at) { s.effects.push(.RunStep { job: job.id, command: job.steps[at].command.clone() }) }
+    if job.started_at.is_none() { s.jobs.queue[0].started_at = .Some(s.now) }
+}
+
+/// The step that runs now, or the next one.
+pub fn Job.next_step(j: Job) -> Option<u64> { j.steps.find_index({ step => step.outcome == .Waiting }) }
+
+/// The step of the running job is over. The next one follows, or the next job.
+pub fn State.end_step(mut s: State, id: u64, how: StepEnd) {
+    if s.jobs.running() is .Some(first) && first.id != id || s.jobs.queue.is_empty() { return }
+    let job = s.jobs.queue[0].clone()
+    let .Some(at) = job.next_step() else { return }
+    match how {
+        // It can have finished just before it was canceled.
+        .Worked | .Found { .. } => job.steps[at].outcome = .Worked
+        // What the stopped program said last is no reason.
+        .Failed { reason } => if !job.is_canceled { job.steps[at].outcome = .Failed { reason: plain_reason(without_name(reason, job.steps[at].skill)) } }
+        .Stopped => job.is_canceled = true
+    }
+    if !job.is_canceled && job.next_step().is_some() {
+        s.jobs.queue[0] = job
+        s.run_first()
+        return
+    }
+    let _ = s.jobs.queue.remove(0) ?? job
+    let found: Vec<FoundSkill> = if how is .Found { skills: all } { all.clone() } else { [] }
+    s.finish(job, found)
+    if !(job.task is .ReadRepository { .. }) { s.effects.push(.ReadLibrary { if_changed: false }) }
+    s.run_first()
+}
+
+/// A command says which skill it means. Here the line has its name already.
+priv fn without_name(reason: str, skill: str) -> view str {
+    let name = "$skill: "
+    if reason.starts_with(name) { reason[name.len()..reason.len()] } else { reason }
+}
+
+/// Stops the job that runs, or else the comparison. The jobs that wait go on.
+pub fn State.cancel(mut s: State) {
+    if s.jobs.running() is .Some(job) && job.task.can_cancel() {
+        s.effects.push(.StopStep { job: job.id })
+        s.jobs.queue[0].is_canceled = true
+    } else if s.comparison.running is .Some(running) {
+        s.comparison.running = .Some(Comparing { is_canceled: true, ..running })
+        s.effects.push(.StopComparing)
+    }
+}
+
+/// Does what failed or was stopped once more, without the steps that worked.
+pub fn State.try_again(mut s: State) {
+    let .Some(job) = std.mem.take(mut s.jobs.retry) else { return }
+    s.jobs.notice = .None
+    s.dialogs.chosen_in = job.dialogs.clone()
+    s.start_job(job.task, job.steps)
+    s.dialogs.chosen_in = []
+}

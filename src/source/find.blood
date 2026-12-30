@@ -1,0 +1,81 @@
+/// Finding the skills in a folder: the folder itself, the usual places, or anywhere a few levels down.
+namespace skills.source
+
+/// A folder with a `SKILL.md`.
+pub struct FoundSkill {
+    /// The name that it is installed under: `My Skill` is `my-skill`.
+    pub name: str
+    /// The name as the skill writes it, or empty.
+    pub title: str
+    pub description: str
+    /// The folder below the repository, with `/`. Empty when the repository is the skill.
+    pub folder: str
+    /// The same folder as a whole path.
+    pub path: str
+    /// What it says about itself. `.None` when its SKILL.md starts with the text.
+    pub front: Option<FrontMatter>
+}
+
+/// Where repositories keep their skills.
+const USUAL_PLACES: [str; 7] = ["skills", "skills/.curated", "skills/.experimental", "skills/.system", ".agents/skills", ".augment/skills", ".claude/skills"]
+
+/// How many folders deep the search goes when the usual places hold nothing.
+const DEEPEST: u64 = 6
+
+/// The skills in `folder`, which is a part of `root`. When two have the same name, the first one counts. With
+/// `is_closed` a link does not lead out of `root`: in a repository of somebody else it could go to any place on this
+/// computer.
+priv fn find_skills(root: str, folder: str, is_closed: bool) -> Vec<FoundSkill> needs { std.sys.Fs, skills.core.Interrupt } fails { skills.core.Problem } {
+    let place = Search { root: root.clone(), is_closed }
+    if place.is_skill(folder) { return [place.read(folder)] }
+    let found: Vec<str> = []
+    for usual in USUAL_PLACES { for f in place.folders_in(inside(folder, usual)) { if place.is_skill(f) { found.push(f.clone()) } } }
+    if found.is_empty() { place.look_below(folder, 1, mut found)? }
+    let out: Vec<FoundSkill> = []
+    let names: Vec<str> = []
+    for f in found {
+        let skill = place.read(f)
+        let name = std.text.ascii_lower_str(skill.name)
+        if names.contains(name) { continue }
+        names.push(name)
+        out.push(skill)
+    }
+    out
+}
+
+priv struct Search { root: str, is_closed: bool }
+
+priv fn inside(folder: str, name: str) -> str { if folder.is_empty() { name.clone() } else { "$folder/$name" } }
+
+priv fn Search.is_skill(s: Search, folder: str) -> bool needs { std.sys.Fs } {
+    let file = std.path.join(s.root, inside(folder, "SKILL.md"))
+    skills.core.is_file(file) && (!s.is_closed || skills.core.is_below(file, s.root))
+}
+
+/// The folders in `folder` by name, without links and without those that never hold skills of their own. What cannot be
+/// read holds none.
+priv fn Search.folders_in(s: Search, folder: str) -> Vec<str> needs { std.sys.Fs } {
+    [inside(folder, e.name) for e in skills.core.entries_in(std.path.join(s.root, folder)) if e.kind == .Dir && !skills.core.is_one_of(e.name, [".git", "node_modules", "dist", "build", "__pycache__"])]
+}
+
+/// Skills do not hold other skills, so the search stops at each one.
+priv fn Search.look_below(s: Search, folder: str, depth: u64, mut found: Vec<str>) needs { std.sys.Fs, skills.core.Interrupt } fails { skills.core.Problem } {
+    skills.core.go_on()?
+    for f in s.folders_in(folder) {
+        if s.is_skill(f) { found.push(f.clone()) } else if depth < DEEPEST { s.look_below(f, depth + 1, mut found)? }
+    }
+}
+
+priv fn Search.read(s: Search, folder: str) -> FoundSkill needs { std.sys.Fs } {
+    let path = if folder.is_empty() { s.root.clone() } else { std.path.join(s.root, folder) }
+    let text = try { std.sys.Fs.read_regular_bounded(std.path.join(path, "SKILL.md"), skills.core.SKILL_LIMIT)? } catch { std.sys.IoError { .. } => std.bytes.Bytes.new() }
+    let front = FrontMatter.parse(std.text.from_utf8_lossy(text.view_of()))
+    let (title, description) = match front { .Some(f) => (f.title(), f.text("description") ?? ""), .None => ("", "") }
+    // `My Skill` becomes `my-skill`, the form that agents expect.
+    let slug = skills.core.folder_name(title)
+    let name = if slug.is_empty() { undotted(std.path.file_name(path) ?? "") } else { slug }
+    FoundSkill { name, title, description, folder: folder.clone(), path, front }
+}
+
+/// Names that start with a dot are for this program: `.pdf.old-7` is a `pdf` that stepped aside, and comes back.
+priv fn undotted(name: str) -> str { if name.starts_with(".") { undotted(name[1..].clone()) } else { name.clone() } }

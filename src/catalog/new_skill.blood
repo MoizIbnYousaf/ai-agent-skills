@@ -1,0 +1,39 @@
+/// New entries. There is one way to make each kind: a skill that stays with its author, a copy that the library keeps, and
+/// a skill of the library that comes with this program.
+namespace skills.catalog
+
+/// The entry for a skill that is installed from its author. `front` is the top of its SKILL.md.
+pub fn Skill.from_author(name: str, front: Front, at: Address) -> Skill {
+    let owner = at.repository.split("/")[0].clone()
+    Skill { tier: .Upstream, sync: .Live, author: first_said([front.author.clone(), owner]), install_source: at.written(), source: at.repository.clone(), source_url: at.page(), ..described(name, front) }
+}
+
+/// The entry for a skill whose files are in `path` in the library. `source` says where the copy came from: `owner/repo`,
+/// an address for git, or the short name of the library when that was a folder on somebody's computer, as a catalog is
+/// made to be published. `page` is its page on GitHub, or "".
+pub fn Skill.kept_copy(name: str, front: Front, source: str, page: str, path: str) -> Skill {
+    let owner = if Address.read(page) is .Some(at) { at.repository.split("/")[0].clone() } else { "unknown" }
+    Skill { tier: .House, sync: .Snapshot, author: first_said([front.author.clone(), owner]), source: source.clone(), source_url: page.clone(), path: path.clone(), ..described(name, front) }
+}
+
+priv fn described(name: str, front: Front) -> Skill {
+    Skill { name: name.clone(), description: front.description.trim(), category: .Some(.Development), license: first_said([front.license.clone(), "Not stated"]) }
+}
+
+priv fn first_said(texts: Vec<str>) -> str {
+    for text in texts { if !text.trim().is_empty() { return text.trim() } }
+    ""
+}
+
+/// The entry for a skill of the library that comes with this program, in somebody else's library: it leads to the same
+/// files, and what the curators here said about it does not count there.
+pub fn Skill.pointer(s: Skill) -> Skill {
+    let home = Address { repository: OWN_REPOSITORY.clone(), folder: s.folder() }
+    Skill {
+        tier: .Upstream, origin: .Curated, sync: .Live, trust: .Listed, featured: false, path: ""
+        install_source: if s.tier == .House || s.install_source.is_empty() { home.written() } else { s.install_source.clone() }
+        source_url: if s.source_url.is_empty() { home.page() } else { s.source_url.clone() }
+        why_here: "", notes: "", last_verified: "", last_updated: ""
+        ..s.clone()
+    }
+}

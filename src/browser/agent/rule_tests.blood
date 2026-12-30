@@ -1,0 +1,58 @@
+namespace skills.browser.agent
+
+priv fn may(s: skills.browser.State, does: skills.browser.Action) -> bool {
+    refusal_of_key(s, skills.browser.Key { code: 'x' }, .Some(does)).is_none()
+}
+
+test "in every mode an agent may do what only looks, and nothing else" {
+    let s = skills.browser.browser([])?
+    for mode in skills.browser.Mode.values() {
+        s.mode = mode
+        for does in skills.browser.Action.values() {
+            if does == .Back && mode == .Home { continue }
+            assert may(s, does) == does.looks()
+        }
+    }
+    assert refusal_of_key(s, skills.browser.Key { code: 'x' }, .None) == .Some(.NotLooking)
+}
+
+test "an agent goes back, but not out of the browser" {
+    for ways_in in ["tab", "tab enter", "down down down", "down down down right", "p"] {
+        let s = skills.browser.browser([])?
+        assert !may(s, .Back)
+        s.keys(ways_in)
+        assert may(s, .Back)
+    }
+}
+
+test "a shelf that is out is no way back in a window without room for it" {
+    let s = skills.browser.browser([])?
+    s.keys("tab enter")
+    s.resize(100, 20)
+    assert !may(s, .Back)
+    s.keys("escape")
+    assert s.leaving == .Some(.AtOnce)
+}
+
+test "an agent does not go back when that forgets what the person chose, or when there is no bookcase" {
+    let s = skills.browser.browser([])?
+    s.mode = .List
+    assert may(s, .Back)
+    s.picks.skills = ["pdf"]
+    assert !may(s, .Back)
+    let empty = skills.browser.opened(skills.browser.Library {}, skills.browser.Start {})
+    assert !may(empty, .Back)
+}
+
+test "enter in the row of sets opens a set, but not the menu of them" {
+    let s = skills.browser.browser([])?
+    s.keys("down down down")
+    assert !may(s, .Open)
+    s.keys("right")
+    assert may(s, .Open)
+}
+
+test "words are letters and digits, not only of English, and a few signs" {
+    for text in ["webapp", "react native", "a._/@-b", "é1", "日本", "3d"] { assert is_words(text) }
+    for text in ["", " a", "/x", "a\nb", "a\u{1b}[31m", "!bad", "a,b"] { assert !is_words(text) }
+}

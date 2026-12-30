@@ -1,0 +1,70 @@
+/// `install … --list`: what there is, without installing any of it.
+namespace skills.cli
+
+/// Skills of the library, by name.
+pub fn Call.list_named(call: Call, found: Vec<skills.catalog.Skill>, mut answer: skills.core.Answer) needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    let page = call.page(SKILL_FIELDS.to_vec(), USUAL_SKILL_FIELDS.to_vec())?
+    let stock = call.stock()?
+    call.records(page, "summary", page.summary(found.len()), "skill", [stock.record(s) for s in found], mut answer)
+    if call.args.has(.Fields) { return }
+    for skill in page.items(found) { answer.say(stock.line(skill, LINE)) }
+    tell_part(page, found.len(), mut answer)
+}
+
+/// The skills of a source.
+pub fn Call.list_source(call: Call, typed: str, opened: skills.source.Opened, found: Vec<skills.source.FoundSkill>, mut answer: skills.core.Answer)
+    needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem }
+{
+    let page = call.page(["name", "description", "relativeDir"], ["name", "description"])?
+    let items = [skills.core.object([
+        ("name", skills.core.text(f.name)), ("description", safe_text(f.description))
+        ("relativeDir", if f.folder.is_empty() { .Null } else { skills.core.text(f.folder) })
+    ]) for f in found]
+    call.records(page, "summary", summary_of(opened.source.label()?, page, found.len()), "skill", items, mut answer)
+    if call.args.has(.Fields) { return }
+    answer.say("\n${skills.core.bold("Available Skills")} (${found.len()} found)\n")
+    for f in page.items(found) {
+        answer.say("  ${skills.core.green(skills.core.clean_line(f.name))}")
+        if !f.description.is_empty() { answer.say("    ${skills.core.dim(safe_line(f.description))}") }
+    }
+    answer.say("")
+    tell_part(page, found.len(), mut answer)
+    answer.say(skills.core.dim("Install: npx ai-agent-skills ${skills.catalog.quoted(skills.source.without_password(typed))} --skill <name>"))
+}
+
+/// The skills of a source that is a library.
+pub fn Call.list_library(call: Call, library: skills.install.SharedLibrary, found: Vec<skills.catalog.Skill>, mut answer: skills.core.Answer)
+    needs { std.sys.Fs } fails { skills.core.Problem }
+{
+    let page = call.page(["name", "tier", "workArea", "branch", "whyHere", "description"], ["name", "tier", "workArea", "branch", "whyHere"])?
+    let rows: Vec<(skills.catalog.Skill, str)> = []
+    for skill in found { rows.push((skill.clone(), if library.from.catalog.files(skill)? == .Elsewhere { "upstream" } else { "house" })) }
+    let items = [skills.core.object([
+        ("name", skills.core.text(s.name)), ("tier", skills.core.text(tier)), ("workArea", skills.core.text(s.shelf)), ("branch", skills.core.text(s.branch))
+        ("whyHere", safe_text(s.why_here)), ("description", safe_text(s.description))
+    ]) for (s, tier) in rows]
+    call.records(page, "summary", summary_of(library.label, page, found.len()), "skill", items, mut answer)
+    if call.args.has(.Fields) { return }
+    answer.say("\n${skills.core.bold(library.label)} (${skills.core.count(found.len(), "skill")})\n")
+    let names = widest([s.name.clone() for (s, _) in rows])
+    let shelves = widest([s.shelf.clone() for (s, _) in rows])
+    for (s, tier) in page.items(rows) {
+        let name = skills.core.pad(skills.core.green(skills.core.clean_line(s.name)), names)
+        let shelf = skills.core.pad(skills.core.clean_line(s.shelf), shelves)
+        answer.say("  $name  ${skills.core.dim(skills.core.pad(tier, 8))}  $shelf  ${safe_line(s.why_here)}")
+    }
+    tell_part(page, found.len(), mut answer)
+}
+
+/// How many cells the longest of these takes.
+priv fn widest(texts: Vec<str>) -> u64 {
+    let out: u64 = 0
+    for text in texts { out = std.num.max(out, skills.core.width(skills.core.clean_line(text))) }
+    out
+}
+
+priv fn summary_of(source: str, page: skills.core.Page, total: u64) -> Vec<(str, std.json.Value)> {
+    let out: Vec<(str, std.json.Value)> = [("source", skills.core.text(source))]
+    for part in page.summary(total) { out.push(part.clone()) }
+    out
+}

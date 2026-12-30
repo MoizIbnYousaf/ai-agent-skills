@@ -1,0 +1,53 @@
+/// Whether a library on disk is in order: its catalog, the skills that it keeps, and what is written from the catalog.
+/// There is one list of rules. In the library of this program nothing may be out of date; in somebody's own a warning is
+/// enough for that.
+namespace skills.catalog
+
+pub fn Catalog.check(c: Catalog, read_front: str -> Option<Front>) -> Findings needs { std.sys.Fs, skills.core.Interrupt } fails { skills.core.Problem } {
+    let f = c.mistakes()
+    let kept: Vec<str> = []
+    for s in c.skills {
+        if s.tier == .Upstream || s.name.is_empty() { continue }
+        kept.push(std.path.normalize(s.folder()))
+        match try c.files(s) {
+            .Ok(.Kept { folder }) => for e in check_skill(folder, read_front)?.findings.errors { f.errors.push("${s.name}: $e") }
+            .Ok(.Missing { .. }) | .Ok(.Elsewhere) => f.errors.push("${s.name}: its folder ${s.folder()} is missing")
+            .Err(p) => f.errors.push(p.message.clone())
+        }
+    }
+    let less = Findings {}
+    for name in folders_in("${c.library.root}/skills") { if !kept.contains("skills/$name") { less.errors.push("skills/$name is a folder, but skills.json has no bundled skill there") } }
+    let documents = c.documents()?
+    if c.library.is_own() {
+        if !documents.is_readme_current || !documents.is_work_areas_current { less.errors.push("README.md or WORK_AREAS.md is out of date. Run `npx ai-agent-skills build-docs`.") }
+        f.add(Findings { warnings: less.errors.clone() })
+        return f
+    }
+    if !documents.is_readme_current { less.errors.push("README.md generated sections are out of sync with skills.json") }
+    if !documents.is_work_areas_current { less.errors.push("WORK_AREAS.md is out of sync with skills.json") }
+    f.add(less)
+    f.add(version_mistakes(c)?)
+    f
+}
+
+/// The folders in `folder` by name. Hidden ones are not skills.
+priv fn folders_in(folder: str) -> Vec<str> needs { std.sys.Fs } {
+    [e.name.clone() for e in skills.core.entries_in(folder) if !e.name.starts_with(".") && skills.core.is_folder("$folder/${e.name}")]
+}
+
+/// The program and its catalog are published together, so they have one version. Files that a package leaves out say nothing.
+priv fn version_mistakes(c: Catalog) -> Findings needs { std.sys.Fs } fails { skills.core.Problem } {
+    let f = Findings {}
+    for name in ["package.json", "package.blood"] {
+        let .Some(text) = skills.core.read_text_if_there("${c.library.root}/$name")? else { continue }
+        let version = if name == "package.json" { word(skills.core.parse_json(text) ?? .Null, "version") } else { version_in(text) }
+        if version != c.version { f.errors.push("skills.json version \"${c.version}\" does not match $name version \"$version\"") }
+    }
+    f
+}
+
+/// What a line such as `version: "6.0.0"` says.
+priv fn version_in(package: str) -> str {
+    for line in package.lines() { if (try line.trim().strip_prefix("version: \"")) is .Ok(rest) { return rest.split("\"")[0].clone() } }
+    ""
+}

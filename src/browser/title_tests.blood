@@ -1,0 +1,26 @@
+namespace skills.browser
+
+test "a title in large letters" {
+    assert large("AI Kit") == .Some(("▄▀█ █   █▄▀ █ ▀█▀", "█▀█ █   █ █ █  █ "))
+}
+
+test "both rows of every large letter are as wide as each other" {
+    for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ".chars() {
+        assert large(std.text.from_scalar(c)) is .Some((upper, lower)) && wide(upper) == wide(lower)
+    }
+}
+
+test "a title with anything else stays small" {
+    assert large("Team-Library").is_none()
+    assert large("Skills 2").is_none()
+    assert large("Übung").is_none()
+    assert large("").is_none()
+}
+
+test "the logo has a book for each shelf, one at least and six at most" {
+    let c = canvas(10, 1)
+    let base = c.theme.base
+    assert c.logo(Rect { w: 10, h: 1 }, 0, base) == 1
+    assert c.logo(Rect { w: 10, h: 1 }, 3, base) == 3
+    assert c.logo(Rect { w: 10, h: 1 }, 9, base) == 6
+}

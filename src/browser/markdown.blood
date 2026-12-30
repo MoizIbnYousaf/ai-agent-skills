@@ -1,0 +1,191 @@
+/// A file as lines of styled text that fit a width.
+namespace skills.browser
+
+/// What a file is laid out on. `files` are the files of the skill, and `path` is the one that is shown.
+pub struct Paper { pub columns: i64, pub colors: Roles, pub files: Vec<str> = [], pub path: str = MAIN_FILE }
+
+/// The deepest that quotes and lists move to the right.
+const DEEPEST: u64 = 16
+/// The least that is left for the text.
+const LEAST_TEXT: i64 = 4
+
+pub fn Paper.markdown(p: Paper, text: str) -> Vec<Vec<Piece>> {
+    let w = Writer { paper: p.clone(), insets: [Inset { is_item: false }], lines: [] }
+    md.parse_events(text, .Gfm) { batch, inlines =>
+        for at in 0..batch.events.len { w.block(batch, at, mut inlines, text) }
+    }
+    w.lines
+}
+
+/// Code, or a text without marks. A line that is too long goes on under its own indent.
+pub fn Paper.code(p: Paper, text: str) -> Vec<Vec<Piece>> {
+    let is_prose = is_prose_name(p.path)
+    code_lines(text, p.columns, if is_prose { p.colors.text } else { p.colors.code })
+}
+
+/// `LICENSE` and `notes.txt` are for people.
+priv fn is_prose_name(path: str) -> bool {
+    let name = path.split("/")[path.split("/").len() - 1].clone()
+    !name.contains(".") || std.text.ascii_lower_str(name).ends_with(".txt")
+}
+
+priv fn code_lines(text: str, columns: i64, style: terminal.Style) -> Vec<Vec<Piece>> {
+    let out: Vec<Vec<Piece>> = []
+    for line in skills.core.clean(text.replace("\t", "  ")).split("\n") {
+        let words = line.trim_start()
+        let indent = std.num.min((line.len() - words.len()).to_i64(), columns / 4)
+        let lead = " ".repeat(std.num.max(0, indent).to_u64())
+        let rows = skills.core.wrap(words, std.num.max(1, columns - indent).to_u64())
+        if rows.is_empty() { out.push([]) }
+        for row in rows { out.push([piece("$lead$row", style)]) }
+    }
+    out
+}
+
+/// A quote or an item of a list. Its first line begins with `mark`, and the others with `rest`.
+priv struct Inset { mark: str = "", rest: str = "", is_item: bool, has_lines: bool = false }
+
+priv struct Writer {
+    paper: Paper
+    /// From the page itself to the innermost one.
+    insets: Vec<Inset>
+    lines: Vec<Vec<Piece>>
+}
+
+priv fn Writer.room(w: Writer) -> i64 {
+    let used: i64 = 0
+    for inset in w.insets { used += wide(inset.rest) }
+    std.num.max(LEAST_TEXT, w.paper.columns - used)
+}
+
+/// In a quote, what has no look of its own is quieter.
+priv fn Writer.style(w: Writer) -> terminal.Style {
+    if w.insets.any({ inset => inset.rest == QUOTE }) { w.paper.colors.muted } else { w.paper.colors.text }
+}
+
+const QUOTE: str = "│ "
+
+priv fn Writer.block(mut w: Writer, batch: md.Batch, at: u64, mut inlines: md.Inlines, source: str) {
+    let style = w.style()
+    let colors = w.paper.colors.clone()
+    let is_apart = is_after_gap(source, batch.sources[at].start)
+    match batch.events[at] {
+        .Quote { count } => {
+            w.begin(is_apart)
+            for _ in 0..count { w.enter(Inset { mark: QUOTE, rest: QUOTE, is_item: false }) }
+        }
+        .EndQuote { count } | .EndList { count, .. } => for _ in 0..count { w.leave() }
+        .Item { kind, position, task } => {
+            if position is .First { .. } { w.begin(is_apart) }
+            w.enter(w.item(kind, task))
+        }
+        .EndItem => w.leave()
+        .Heading { text, .. } => w.write(paragraph(w.paper, mut inlines, text.slice(batch.text), with(colors.accent, terminal.ATTR_BOLD)), is_apart)
+        .Para { text, .. } => w.write(paragraph(w.paper, mut inlines, text.slice(batch.text), style), is_apart)
+        .Raw { text } => w.write(html(w.paper, mut inlines, text.slice(batch.text), style), is_apart)
+        .Rule => {
+            w.begin(is_apart)
+            w.put([piece("─".repeat(w.room().to_u64()), colors.muted)])
+        }
+        .Code { text, .. } => {
+            w.begin(is_apart)
+            let lines = code_lines(without_last_break(std.text.from_utf8_lossy(text.slice(batch.text))), w.room() - 2, colors.code)
+            for line in lines { w.put_after("  ", line) }
+        }
+        .Table { text, layout } => {
+            w.begin(is_apart)
+            w.table(w.read_table(text.slice(batch.text), batch.columns[layout.start..layout.end], layout.body, mut inlines))
+        }
+    }
+}
+
+priv fn without_last_break(text: str) -> str { if text.ends_with("\n") { text[..text.len() - 1].clone() } else { text.clone() } }
+
+/// Whether the line above the one at `at` is empty, but for the marks of a quote.
+priv fn is_after_gap(source: str, at: u64) -> bool {
+    let above = source[..source.floor_char_boundary(at)]
+    let end = above.rfind("\n") ?? 0
+    let start = if (try above[..end].rfind("\n")) is .Ok(before) { before + 1 } else { 0 }
+    let line = above[start..end].clone()
+    line.replace(">", " ").trim().is_empty()
+}
+
+/// Leaves a line free before a block. In a list only where the file has one.
+priv fn Writer.begin(mut w: Writer, is_apart: bool) {
+    let is_in_list = w.insets.any({ inset => inset.is_item })
+    if w.insets[w.insets.len() - 1].has_lines && (is_apart || !is_in_list) { w.put([]) }
+}
+
+priv fn Writer.enter(mut w: Writer, inset: Inset) {
+    w.insets.push(if w.insets.len() > DEEPEST { Inset { is_item: inset.is_item } } else { inset.clone() })
+}
+
+/// An item without any text still shows its mark.
+priv fn Writer.leave(mut w: Writer) {
+    let last = w.insets[w.insets.len() - 1].clone()
+    if last.is_item && !last.has_lines { w.put([]) }
+    let _ = w.insets.try_pop()
+}
+
+priv fn Writer.item(w: Writer, kind: md.ListKind, task: md.TaskState) -> Inset {
+    let depth: u64 = 0
+    for inset in w.insets { if inset.is_item { depth += 1 } }
+    let sign = match task {
+        .Checked => "☑"
+        .Unchecked => "☐"
+        .None => match kind {
+            .Ordered { start } => "$start."
+            .Bullet => bullet(depth)
+        }
+    }
+    Inset { mark: "$sign ", rest: " ".repeat(skills.core.width(sign) + 1), is_item: true }
+}
+
+priv fn bullet(depth: u64) -> str { ["•", "◦", "▪"][depth % 3].clone() }
+
+priv fn Writer.write(mut w: Writer, text: Passage, is_apart: bool) {
+    if text.text.trim().is_empty() { return }
+    w.begin(is_apart)
+    for line in text.lines(w.room()) { w.put(line) }
+}
+
+priv fn Writer.put(mut w: Writer, line: Vec<Piece>) { w.put_after("", line) }
+
+/// One line, behind the marks of the quotes and items that it is in.
+priv fn Writer.put_after(mut w: Writer, lead: str, line: Vec<Piece>) {
+    let out: Vec<Piece> = []
+    for inset in mut w.insets {
+        let mark = if inset.has_lines { inset.rest.clone() } else { inset.mark.clone() }
+        if !mark.is_empty() { out.push(piece(mark, w.paper.colors.muted)) }
+        inset.has_lines = true
+    }
+    if !lead.is_empty() { out.push(piece(lead, w.paper.colors.text)) }
+    for p in line { out.push(p.clone()) }
+    w.lines.push(out)
+}
+
+priv fn Writer.read_table(w: Writer, text: [u8], labels: [md.TableColumn], body: u64, mut inlines: md.Inlines) -> Table {
+    let style = w.style()
+    let rows: Vec<Vec<Passage>> = [[cell(w.paper, mut inlines, label.cell.slice(text), with(style, terminal.ATTR_BOLD)) for label in labels]]
+    let columns = labels.len
+    let spans: Vec<md.Span> = []
+    for line in std.text.from_utf8_lossy(text[body..]).lines() {
+        let row = std.bytes.of_str(line)
+        md.split_table_row(row, mut spans)
+        rows.push([cell(w.paper, mut inlines, span.slice(row), style) for span in spans])
+        columns = std.num.max(columns, spans.len())
+    }
+    Table { rows, columns }
+}
+
+priv fn Writer.table(mut w: Writer, table: Table) {
+    if !table.is_list(w.room()) {
+        for line in table.framed(w.room(), w.paper.colors) { w.put(line) }
+        return
+    }
+    for item in table.items(w.paper.colors) {
+        w.enter(w.item(.Bullet, .None))
+        for line in item.lines(w.room()) { w.put(line) }
+        w.leave()
+    }
+}

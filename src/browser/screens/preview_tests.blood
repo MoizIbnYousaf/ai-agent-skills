@@ -1,0 +1,58 @@
+namespace skills.browser
+
+test "the preview says what the chosen book is" {
+    let s = browser([copy_of("pdf", EVERYWHERE)])?
+    s.keys("down")
+    assert s.row_with("▌ pdf") == "   ▌ pdf                                                                                    acme"
+    assert s.row_with("Documents / Files") == "   ▌ ✓ installed globally   Documents / Files · reviewed                               ○ choose"
+    s.keys("space")
+    assert s.row_with("Documents / Files").ends_with("● chosen")
+}
+
+test "the last line of the caption ends before the button beside it" {
+    let s = browser([copy_of("frontend-design", EVERYWHERE)])?
+    s.resize(66, 24)
+    assert s.row_with("○ choose") == "   ▌ ✓ installed globally   Web / Design · verifie…  ○ choose"
+}
+
+test "a shelf and a set have a caption too" {
+    let s = browser([])?
+    s.keys("home left")
+    assert s.row_with("▌ Web").ends_with("5 skills")
+    assert !s.row_with("Pages and what is on them.").is_empty()
+    assert !s.row_with("Design 3 · Testing 2").is_empty()
+    assert s.click(.SetPill { id: .Some("talks") })
+    assert s.row_with("▌ Talks").ends_with("Set of 2")
+    assert !s.row_with("For the stage.").is_empty()
+    assert !s.row_with("Press enter to see its skills and to install them together.").is_empty()
+    s.keys("left left")
+    assert !s.row_with("▌ Sets").is_empty()
+}
+
+test "results stand under each other, and say when there are more" {
+    let s = browser([])?
+    s.type("a")
+    assert s.row_with("█ frontend-design") == "   █ frontend-design  Pages with a face of their own.                                            ┃"
+    s.resize(40, 12)
+    assert s.frame()[8..11].to_vec() == [
+        " █ frontend-design  Pages with a face… ┃"
+        " ▌ motion           Movement for page…"
+        " ▌ pdf              Fill and split PD…"
+    ]
+    s.keys("down down down down down")
+    assert s.frame()[9] == " █ plain-words      Say it so that pe… ┃"
+}
+
+test "the wheel over the results goes through them, and not over the shelves" {
+    let s = browser([])?
+    s.resize(40, 12)
+    s.type("a")
+    assert s.mouse(.Row { skill: "pdf" }, .WheelDown)
+    assert s.on() == "motion" && s.frame()[9].starts_with(" █ motion")
+}
+
+test "a search without results says how to go on" {
+    let s = browser([])?
+    s.type("zzz")
+    assert !s.row_with("Nothing matches.").is_empty() && !s.row_with("Press esc to clear the search.").is_empty()
+}

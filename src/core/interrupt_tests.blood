@@ -1,0 +1,18 @@
+namespace skills.core
+
+test "work gives up once somebody asks for it, and keeps on doing so" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("stop-")?
+        defer remove_tree(t)
+        save("$t/src/SKILL.md", "x")?
+        provide { std.sys.Signals.Test, Interrupt.Watched } {
+            go_on()?
+            std.sys.Signals.Test.inject(.Int)
+            assert Interrupt.signal() == .Some(2)
+            std.sys.Signals.Test.inject(.Term)
+            assert Interrupt.signal() == .Some(2)
+            assert (try replace_skill("$t/src", "$t/skills/x", .Agent, { _ => () })) is .Err(p) && p.code == .Interrupted
+            assert std.sys.Fs.list("$t/skills")?.is_empty()
+        }
+    }
+}

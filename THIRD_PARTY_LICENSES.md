@@ -2,22 +2,52 @@
 
 This package includes work by other people. The rest of it is under the [MIT license](./LICENSE).
 
+## Skills
+
 | Part | Author | License |
 | --- | --- | --- |
 | `skills/backend-development`, `skills/code-documentation`, `skills/database-design`, `skills/llm-application-dev` | [Seth Hobson](https://github.com/wshobson/agents) | MIT |
 | `skills/changelog-generator`, `skills/content-research-writer` | [ComposioHQ](https://github.com/ComposioHQ/awesome-claude-skills) | Apache-2.0 |
 | `skills/verification-agent` | [shersdk](https://github.com/shersdk) | MIT |
-| `vendor/tui` | [Vercel](https://github.com/vercel-labs/tui) | Apache-2.0, full text in `vendor/tui/LICENSE` |
 
 `skills/ask-questions-if-underspecified` follows a post by [thsottiaux](https://github.com/thsottiaux), which did not state a license.
 
 Some of these skills were edited for this library. Skills that install from their authors' repositories are not part of this package and keep their own licenses.
+
+## The program
+
+The programs in `bin/` are written in [Blood](https://github.com/anomalyco/blood) and contain parts of its standard library and packages, with some work by others. The ones for Linux also hold a C library, because they use none from the system.
+
+| Part | Author | License |
+| --- | --- | --- |
+| Blood's runtime, standard library and packages | [Anomaly](https://github.com/anomalyco/blood) | MIT |
+| Character data for the width and case of text | [Unicode, Inc.](https://www.unicode.org/) | Unicode License V3 |
+| Table of image placeholders | Mitchell Hashimoto and [Ghostty](https://github.com/ghostty-org/ghostty) contributors | MIT |
+| Table for sines and cosines | Sun Microsystems, [FDLIBM](https://www.netlib.org/fdlibm/) | FDLIBM notice |
+| Linux: the C library | Rich Felker and others, [musl](https://musl.libc.org/) 1.2.5 | MIT |
+| Linux: start-up code and arithmetic | [LLVM](https://llvm.org/) contributors, in part through Rust's [compiler-builtins](https://github.com/rust-lang/compiler-builtins) | Apache-2.0 with LLVM exceptions, and MIT |
+| Linux: rounding | Jorge Aparicio and others, Rust's [libm](https://github.com/rust-lang/compiler-builtins/tree/main/libm) | MIT |
+| Windows: start-up code of the C runtime | Microsoft | [Visual Studio's terms for code that may be distributed](https://visualstudio.microsoft.com/license-terms/) |
+
+The terminal browser of versions 5.0 to 5.2 was built with [tui](https://github.com/vercel-labs/tui) by Vercel. The browser in version 6 looks and works the same, without it.
 
 ## MIT
 
 Copyright (c) 2024 Seth Hobson (`backend-development`, `code-documentation`, `database-design`, `llm-application-dev`)
 
 Copyright (c) shersdk (`verification-agent`)
+
+Copyright (c) 2026 Anomaly (Blood)
+
+Copyright (c) Mitchell Hashimoto and Ghostty contributors
+
+Copyright (c) 2005-2020 Rich Felker, et al. (musl)
+
+Copyright (c) 1999-2019 Arm Limited (copying memory, in musl for arm64)
+
+Copyright (c) 2009-2016 by the contributors listed in [CREDITS.TXT](https://github.com/llvm/llvm-project/blob/main/compiler-rt/CREDITS.TXT) (LLVM's compiler-rt)
+
+Copyright (c) 2018 Jorge Aparicio (libm)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -37,7 +67,64 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+## Unicode License V3
+
+```text
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 1991-2026 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY
+DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
+SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
+TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT
+DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of data files and any associated documentation (the "Data Files") or
+software and any associated documentation (the "Software") to deal in the
+Data Files or Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, and/or sell
+copies of the Data Files or Software, and to permit persons to whom the
+Data Files or Software are furnished to do so, provided that either (a)
+this copyright and permission notice appear with all copies of the Data
+Files or Software, or (b) this copyright and permission notice appear in
+associated Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE
+BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES,
+OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
+WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA
+FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall
+not be used in advertising or otherwise to promote the sale, use or other
+dealings in these Data Files or Software without prior written
+authorization of the copyright holder.
+```
+
+## FDLIBM
+
+```text
+Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+
+Developed at SunSoft, a Sun Microsystems, Inc. business.
+Permission to use, copy, modify, and distribute this
+software is freely granted, provided that this notice
+is preserved.
+```
+
 ## Apache License 2.0
+
+For ComposioHQ's skills and LLVM's code. The exceptions for LLVM's code are at the end.
 
 ```text
                                  Apache License
@@ -227,4 +314,22 @@ SOFTWARE.
       file or class name and description of purpose be included on the
       same "printed page" as the copyright notice for easier
       identification within third-party archives.
+```
+
+### LLVM exceptions
+
+```text
+As an exception, if, as a result of your compiling your source code, portions
+of this Software are embedded into an Object form of such source code, you
+may redistribute such embedded portions in such Object form without complying
+with the conditions of Sections 4(a), 4(b) and 4(d) of the License.
+
+In addition, if you combine or link compiled forms of this Software with
+software that is licensed under the GPLv2 ("Combined Software") and if a
+court of competent jurisdiction determines that the patent provision (Section
+3), the indemnity provision (Section 9) or other Section of the License
+conflicts with the conditions of the GPLv2, you may retroactively and
+prospectively choose to deem waived or otherwise exclude such Section(s) of
+the License, but only in their entirety and only with respect to the Combined
+Software.
 ```

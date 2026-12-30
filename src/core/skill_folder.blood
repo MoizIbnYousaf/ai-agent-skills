@@ -1,0 +1,149 @@
+/// The folder of one skill: copying it into place whole or not at all, comparing two copies, and deleting one.
+namespace skills.core
+
+/// The file that says where an installed skill came from.
+pub const RECORD: str = ".skill-meta.json"
+
+/// The most bytes that one skill may hold.
+pub const SKILL_LIMIT: u64 = 50 * 1024 * 1024
+
+/// Who gets the copy of a skill. A library is made to be published, so files such as `.env` at the top of a skill, and
+/// the `metadata.json` of other installers, stay behind.
+@derive(Copy, Eq, Show)
+pub enum CopyFor { Agent, Library }
+
+/// Whether `entry` belongs to a skill, and not to the tools that were at work in its folder.
+pub fn belongs(entry: Entry, reader: CopyFor) -> bool {
+    if is_one_of(entry.name, [".git", ".github", "node_modules", ".DS_Store", "__pycache__", "__pypackages__"]) { return false }
+    if entry.depth > 0 { return true }
+    if entry.name == RECORD { return false }
+    match reader {
+        .Agent => true
+        .Library => !entry.name.starts_with(".") && entry.name != "metadata.json"
+    }
+}
+
+/// Copies the skill in `from` to the new folder `to` and returns the links it left out, as links can lead anywhere. Without
+/// its SKILL.md it would be no skill.
+priv fn copy_skill(from: str, to: str, reader: CopyFor, installed: str) -> Vec<str>
+    needs { std.sys.Fs, Interrupt } fails { Problem, std.sys.IoError }
+{
+    if entry_at(std.path.join(from, "SKILL.md")) == .Some(.Symlink) { fail problem("Its SKILL.md is a link, and links are not copied.") }
+    let entries = walk(from, { e => belongs(e, reader) && !is_a_copy(std.path.join(from, e.path), e, installed) })?
+    let left = SKILL_LIMIT
+    for e in entries {
+        if e.size > left { fail problem("Skill exceeds maximum size of ${SKILL_LIMIT / 1024 / 1024}MB") }
+        left -= e.size
+    }
+    let skipped: Vec<str> = []
+    std.sys.Fs.make_dir_all(to)?
+    for e in entries {
+        go_on()?
+        let target = std.path.join(to, e.path)
+        match e.kind {
+            .Dir => std.sys.Fs.create_dir(target)?
+            .File => copy_file(std.path.join(from, e.path), target)?
+            .Symlink => skipped.push(e.path.clone())
+            .Other => ()
+        }
+    }
+    skipped
+}
+
+/// A project can be a skill and hold the folders that skills are installed into, this one too. `installed` is one of them.
+priv fn is_a_copy(path: str, e: Entry, installed: str) -> bool needs { std.sys.Fs } {
+    e.kind == .Dir && (is_same_place(path, installed) || is_file(std.path.join(path, RECORD)))
+}
+
+/// Copies what a file says and who may run it, and nothing else that a system remembers about files, such as a lock.
+priv fn copy_file(from: str, to: str) needs { std.sys.Fs } fails { Problem, std.sys.IoError } {
+    let (bytes, mode) = try { (std.sys.Fs.read_regular_bounded_nofollow(from, SKILL_LIMIT)?, mode_of(from)?) } catch { e => fail file_problem("read", from, e.kind) }
+    write_new(to, bytes, .Some(mode), false)?
+}
+
+/// Puts a copy of the skill in `source` at `destination`, over what is there, and returns the links that were left out.
+/// The copy is made beside it, given to `finish`, and then takes its place in one step: whenever this stops, a whole
+/// folder is at `destination`, the old or the new one.
+pub fn replace_skill(source: str, destination: str, reader: CopyFor, finish: str -> () fails E) -> Vec<str>
+    needs { std.sys.Fs, std.sys.Process, Interrupt } fails { Problem, E }
+{
+    let folder = std.path.parent(destination) ?? "."
+    let (from, parent) = try {
+        std.sys.Fs.make_dir_all(folder)?
+        (real_path(source)?, real_path(folder)?)
+    } catch { e => fail file_problem("open", e.path, e.kind) }
+    let name = std.path.file_name(destination) ?? ""
+    let target = std.path.join(parent, name)
+    if entry_at(target) == .Some(.Dir) && (is_same_place(from, target) || is_below(from, target)) {
+        fail problem("$source is inside $destination, the folder it would replace")
+    }
+    tidy_up(parent)
+    let copy = half_path(parent, name, std.sys.Process.pid().to_u64())
+    remove_tree(copy)
+    defer remove_tree(copy)
+    let skipped = try { copy_skill(from, copy, reader, parent)? } catch {
+        std.sys.IoError { kind, .. } => fail file_problem("write to", destination, kind)
+        Problem { code, message, hint } => fail Problem { code, message, hint }
+    }
+    finish(copy)?
+    try { put_in_place(copy, target)? } catch { e => fail file_problem("replace", destination, e.kind) }
+    skipped
+}
+
+/// Moves `copy` to `target`. Another program can fill or empty the place between the look and the move, so it looks again.
+priv fn put_in_place(copy: str, target: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    for _ in 0..4 { if (try swap_in(copy, target)).is_ok() { return } }
+    swap_in(copy, target)?
+}
+
+/// Moves `copy` to `target`. What was at `target` ends up at `copy`.
+priv fn swap_in(copy: str, target: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    if entry_at(target).is_none() { return std.sys.Fs.rename(copy, target)? }
+    if (try std.sys.Fs.exchange(copy, target)).is_ok() { return }
+    // Some systems cannot swap. Then the old one steps aside first, and comes back when the new one does not fit.
+    let aside = copy.replace(".new-", ".old-")
+    std.sys.Fs.rename(target, aside)?
+    let moved = try std.sys.Fs.rename(copy, target)
+    if moved.is_ok() { return std.sys.Fs.rename(aside, copy) ?? () }
+    if entry_at(target).is_none() { std.sys.Fs.rename(aside, target)? } else { remove_tree(aside) }
+    moved?
+}
+
+/// Whether `copy` still holds what `source` does: the same files with the same bytes. Links, empty folders, permissions
+/// and what other tools left there do not count, nor do the installed skills that `source` holds.
+pub fn is_same_skill(source: str, copy: str) -> bool needs { std.sys.Fs, Interrupt } fails { Problem } {
+    let installed = std.path.parent(copy) ?? "."
+    let (left, right) = (files_of(source, installed)?, files_of(copy, installed)?)
+    if left.len() != right.len() { return false }
+    for i in 0..left.len() {
+        if left[i].path != right[i].path || left[i].size != right[i].size { return false }
+    }
+    for e in left {
+        try {
+            if std.sys.Fs.read(std.path.join(source, e.path))? != std.sys.Fs.read(std.path.join(copy, e.path))? { return false }
+        } catch { io => fail file_problem("read", io.path, io.kind) }
+    }
+    true
+}
+
+priv fn files_of(folder: str, installed: str) -> Vec<Entry> needs { std.sys.Fs, Interrupt } fails { Problem } {
+    let wanted = walk(folder, { e => belongs(e, .Agent) && !is_a_copy(std.path.join(folder, e.path), e, installed) })?
+    [e.clone() for e in wanted if e.kind == .File]
+}
+
+/// Deletes the skill in `path`: only a real folder, strictly inside `folder`, that holds a `SKILL.md`. It steps aside
+/// first, so that a deletion that stops halfway leaves no half skill, and `tidy_up` finishes it.
+pub fn remove_skill(path: str, folder: str) needs { std.sys.Fs } fails { Problem } {
+    if entry_at(path) != .Some(.Dir) { fail problem("$path is not a folder, so nothing was deleted.") }
+    if !is_below(path, folder) { fail problem("$path is not inside $folder, so nothing was deleted.") }
+    if !is_file(std.path.join(path, "SKILL.md")) { fail problem("$path holds no SKILL.md, so nothing was deleted.") }
+    let aside = try {
+        let real = real_path(path)?
+        let name = std.path.file_name(real) ?? ""
+        let (pid, _) = std.sys.Fs.temp_seed(name)
+        let aside = half_path(std.path.parent(real) ?? "/", name, pid.to_u64())
+        std.sys.Fs.rename(real, aside)?
+        aside
+    } catch { e => fail file_problem("delete", path, e.kind) }
+    try { delete_tree(aside)? } catch { e => fail Problem { hint: .Some("What is left of it is in $aside."), ..file_problem("delete all of", path, e.kind) } }
+}

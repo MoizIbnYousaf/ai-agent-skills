@@ -1,0 +1,79 @@
+/// Inside the open skill: its links, and the way back through the skills that they led to.
+namespace skills.browser
+
+/// Where the reader is belongs to one skill, and starts anew with the next. In the list the way that links led is over.
+pub fn State.settle_reader(mut s: State) {
+    if s.mode != .Skill { s.page.trail = [] }
+    let name = if s.mode == .Skill { s.name_on() ?? "" } else { "" }
+    if s.page.reader.skill != name { s.page.reader = Reader { skill: name, closed: s.closed_at_first() } }
+}
+
+/// The folders of a skill with many files are closed at first.
+pub fn State.closed_at_first(s: State) -> Vec<str> {
+    let names = s.file_names()
+    if names.len() <= OPEN_ALL { [] } else { folders_of(names) }
+}
+
+/// To the next link, over the files at the end, and then back to the text. A link out of view comes to the middle.
+pub fn State.move_link(mut s: State, step: i64) {
+    let stops: Vec<Focus> = [.Text]
+    for at in 0..s.window.links.len() { stops.push(.Link { at }) }
+    if s.file_names().len() > 1 { stops.push(.Files) }
+    let at = stops.find_index({ stop => stop == s.page.reader.focus }) ?? 0
+    s.focus(stops[wrapped(at, step, stops.len())])
+    if s.page.reader.focus is .Link { at: link } {
+        let row = s.window.links[link].row
+        let scroll = s.page.scroll
+        if row < scroll.at || row >= scroll.at + scroll.rows { s.page.scroll.go(row - scroll.rows / 2) }
+    }
+}
+
+/// Gives the arrows to the text, a link or the files.
+pub fn State.focus(mut s: State, focus: Focus) {
+    if focus == .Files && s.page.reader.focus != .Files {
+        s.page.reader.file_row = s.files_in_tree().find_index({ row => row.path == s.page.reader.path }) ?? 0
+        s.show_file_row()
+    }
+    s.page.reader.focus = focus
+}
+
+/// What Enter does on a link or in the tree of files.
+pub fn State.open_link(mut s: State) {
+    match s.page.reader.focus {
+        .Text => ()
+        .Files => s.open_file_row()
+        .Link { at } => if s.window.links.get_view(at) is .Some(link) { s.click_on(link.target.clone()) }
+    }
+}
+
+/// Reads a skill that a link on this page leads to.
+pub fn State.follow_link(mut s: State, name: str) {
+    let .Some(from) = s.skill_on() else { return }
+    let here = from.name.clone()
+    if !s.page.trail.is_empty() && s.page.trail[s.page.trail.len() - 1].led_to != here { s.page.trail = [] }
+    s.page.trail.push(Visit { skill: here, filter: s.filter(), led_to: name.clone() })
+    s.read(name)
+}
+
+/// One step back inside the open skill. False when there is none, and it is time to go back to the list.
+pub fn State.step_back(mut s: State) -> bool {
+    if s.page.reader.focus != .Text {
+        s.page.reader.focus = .Text
+        return true
+    }
+    if s.page.reader.path != MAIN_FILE {
+        s.open_file(MAIN_FILE)
+        return true
+    }
+    let .Some(visit) = s.page.trail.try_pop() else { return false }
+    if visit.led_to != s.page.reader.skill { return false }
+    s.set_filter(visit.filter)
+    s.read(visit.skill)
+    true
+}
+
+/// Shows more or less about every skill, until the browser closes.
+pub fn State.fold_about(mut s: State) {
+    s.page.is_folded = .Some(!s.window.is_folded)
+    if s.page.reader.focus is .Link { .. } { s.page.reader.focus = .Text }
+}

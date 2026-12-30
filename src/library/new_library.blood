@@ -1,0 +1,122 @@
+/// `init-library`: a library of somebody's own, in a new folder or in one that is there.
+namespace skills.library
+
+/// A library that is not there yet.
+pub struct NewLibrary {
+    pub name: str
+    pub slug: str
+    pub root: str
+    /// It goes into the current folder, among what is there.
+    pub is_here: bool
+}
+
+/// The library that `init-library TYPED` makes: `.` in the current folder, and a name in a new folder below it.
+pub fn NewLibrary.at(typed: str) -> NewLibrary needs { std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    let here = skills.core.Here.folder()?
+    let is_here = typed.trim() == "."
+    let name = if is_here { std.path.file_name(here) ?? "" } else { typed.trim() }
+    let slug = skills.core.slug(name)
+    if slug.is_empty() { fail skills.core.problem("The workspace name needs at least one letter or number.") }
+    let new = NewLibrary { root: if is_here { here } else { "$here/$slug" }, name, slug, is_here }
+    new.check_free()?
+    new
+}
+
+/// Nothing of somebody's is written over.
+priv fn NewLibrary.check_free(n: NewLibrary) needs { std.sys.Fs } fails { skills.core.Problem } {
+    if skills.catalog.Library.own(n.root).is_some() { fail skills.core.problem("Workspace already initialized at ${n.root}") }
+    if skills.core.entry_at("${n.root}/skills.json").is_some() { fail skills.core.problem("Refusing to overwrite the skills.json in ${n.root}") }
+    if n.is_here { return n.library().check_closed()? }
+    if skills.core.entry_at(n.root).is_none() { return }
+    let there: Vec<std.sys.DirEntry> = try { std.sys.Fs.list(n.root)? } catch { _ => fail n.occupied() }
+    if !there.is_empty() { fail n.occupied() }
+}
+
+priv fn NewLibrary.occupied(n: NewLibrary) -> skills.core.Problem { skills.core.problem("Refusing to overwrite existing directory: ${n.root}") }
+
+/// Writes the library, and returns what a person should know about the documents that were there.
+pub fn NewLibrary.write(n: NewLibrary, starter: Starter) -> Vec<str>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
+{
+    let is_new = skills.core.entry_at(n.root).is_none()
+    try { std.sys.Fs.make_dir_all(n.root)? } catch { e => fail skills.core.file_problem("create", n.root, e.kind) }
+    try {
+        n.library().hold() {
+            n.check_free()?
+            n.write_files(starter)?
+        }?
+    } catch { p => {
+        if is_new { skills.core.remove_tree(n.root) }
+        fail p
+    } }
+}
+
+pub fn NewLibrary.library(n: NewLibrary) -> skills.catalog.Library { skills.catalog.Library { root: n.root.clone(), kind: .Own { name: n.name.clone(), slug: n.slug.clone() } } }
+
+priv fn NewLibrary.write_files(n: NewLibrary, starter: Starter) -> Vec<str>
+    needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Problem }
+{
+    let library = n.library()
+    let about = skills.core.object([("libraryName", skills.core.text(n.name)), ("librarySlug", skills.core.text(n.slug)), ("mode", skills.core.text("workspace"))])
+    let text = file_text(n.first_catalog(starter))
+    let catalog = skills.catalog.Catalog.read(library, text)?
+    let old = (skills.core.read_text_if_there(library.readme())? ?? "").clone()
+    let readme = if old.trim().is_empty() { first_readme(n.name) } else { skills.catalog.with_all_sections(old) }
+    let notes: Vec<str> = []
+    if !old.trim().is_empty() && readme != old { notes.push("README.md already existed. Appended a managed-library section with generated markers.") }
+    let drafts: Vec<skills.core.Draft> = [
+        skills.core.Draft { path: library.settings(), text: file_text(about) }
+        skills.core.Draft { path: library.skills_json(), text }
+        skills.core.Draft { path: library.readme(), text: catalog.readme(readme) }
+    ]
+    if skills.core.entry_at("${n.root}/skills/.gitkeep").is_none() { drafts.push(skills.core.Draft { path: "${n.root}/skills/.gitkeep", text: "" }) }
+    if skills.core.entry_at(library.work_areas()).is_none() { drafts.push(skills.core.Draft { path: library.work_areas(), text: catalog.work_areas() }) }
+    else { notes.push("WORK_AREAS.md already existed. Preserved it as-is; run build-docs later if you want to replace it.") }
+    skills.core.save_all(drafts)?
+    notes
+}
+
+priv fn NewLibrary.first_catalog(n: NewLibrary, starter: Starter) -> std.json.Value needs { std.sys.Clock } {
+    skills.core.object([
+        ("version", skills.core.text(skills.core.VERSION)), ("updated", skills.core.text(skills.catalog.moment(skills.catalog.today()))), ("total", skills.core.number(0))
+        ("workAreas", skills.core.list([s.entry() for s in starter.shelves])), ("collections", skills.core.list([c.entry() for c in starter.collections])), ("skills", skills.core.list([]))
+        ("libraryName", skills.core.text(n.name)), ("librarySlug", skills.core.text(n.slug))
+    ])
+}
+
+priv fn file_text(value: std.json.Value) -> str { "${skills.core.pretty(value)}\n" }
+
+priv fn first_readme(name: str) -> str { """
+    <h1 align="center">${in_html(name)}</h1>
+
+    <p align="center">
+      <strong>A personal library of agent skills.</strong>
+    </p>
+
+    <p align="center">
+      Your own shelves, managed with ai-agent-skills.
+    </p>
+
+    ${skills.catalog.Section.Stats.empty()}
+
+    ## Library
+
+    This workspace is your library root.
+
+    Use `ai-agent-skills` to keep the catalog, house copies, and generated docs in sync.
+
+    ## Shelves
+
+    ${skills.catalog.Section.Shelves.empty()}
+
+    ## Collections
+
+    ${skills.catalog.Section.Collections.empty()}
+
+    ## Sources
+
+    ${skills.catalog.Section.Sources.empty()}
+
+    """ }
+
+priv fn in_html(text: str) -> str { text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") }

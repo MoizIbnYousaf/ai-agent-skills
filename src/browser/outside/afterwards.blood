@@ -1,0 +1,33 @@
+/// What goes on when the screen is closed: jobs that were still running, and the lines that say what was done.
+namespace skills.browser.outside
+
+/// Waits for everything that runs and waits. The answer is an exit code: a signal ends the waiting.
+priv fn finish_jobs(mut s: skills.browser.State, mut o: Outside) -> u8
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio, std.sys.Clock, std.sys.Signals, skills.core.Here }
+{
+    let told: u64 = 0
+    let ending = Ending.watch()
+    let ended: Option<u8> = .None
+    while ended.is_none() && s.jobs.running() is .Some(job) {
+        if job.id != told {
+            told = job.id
+            provide { skills.core.Progress.Shown } { skills.core.Progress.say("${job.label(s.library)}…") }
+        }
+        for effect in std.mem.take(mut s.effects) { if o.do(effect, s) is .Some(reply) { s.hear(reply) } }
+        for reply in o.poll() { s.hear(reply) }
+        std.sys.Clock.sleep(std.time.millis(20))
+        ended = ending.code()
+    }
+    Ending.close(move ending)
+    ended ?? 0
+}
+
+/// One line for everything that was done during the visit.
+priv fn tell(s: skills.browser.State, mut answer: skills.core.Answer) {
+    for notice in s.jobs.finished {
+        match notice.tone {
+            .Good => answer.say("${skills.core.green("✓")} ${notice.text}")
+            .Bad => answer.failed(skills.core.problem(notice.text))
+        }
+    }
+}

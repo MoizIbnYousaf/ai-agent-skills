@@ -1,0 +1,22 @@
+namespace skills.cli
+
+test "no two options share a spelling" {
+    let seen: Vec<str> = []
+    for f in Flag.values() {
+        let info = f.info()
+        let all: Vec<str> = [info.name.clone()]
+        if info.short is .Some(s) { all.push(s) }
+        for s in info.also { all.push(s.clone()) }
+        for s in all {
+            assert !seen.contains(s)
+            seen.push(s.clone())
+            assert Flag.spelled(s) == .Some(f)
+        }
+    }
+}
+
+test "an option has a name in code" {
+    assert Flag.DryRun.key() == "dryRun"
+    assert Flag.RemoveFromCollection.key() == "removeFromCollection"
+    assert Flag.Area.key() == "area"
+}

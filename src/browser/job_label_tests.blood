@@ -1,0 +1,22 @@
+namespace skills.browser
+
+priv fn label_of(task: Task) -> str {
+    let library = Library { sets: [SkillSet { id: "mine", title: "My Picks", skills: ["pdf", "docx"] }] }
+    Job { id: 1, task: task.clone(), steps: [] }.label(library)
+}
+
+test "a job says what it does while it runs" {
+    let copy = InstalledCopy { skill: "pdf", place: .In { scope: .Global }, folder: "/home/ada/pdf", short_folder: "~/pdf", is_ours: true, source: ["pdf"] }
+    assert label_of(.Install { wanted: .One { skill: "pdf" }, places: [] }) == "Installing pdf"
+    assert label_of(.Install { wanted: .Picked { skills: ["pdf"] }, places: [] }) == "Installing 1 skill"
+    assert label_of(.Install { wanted: .Set { id: "mine" }, places: [] }) == "Installing the 2 skills in My Picks"
+    assert label_of(.Update { skills: ["pdf"] }) == "Updating pdf"
+    assert label_of(.Update { skills: ["pdf", "docx"] }) == "Updating 2 skills"
+    assert label_of(.Remove { copy: copy.clone() }) == "Removing pdf"
+    assert label_of(.PutBack { copy }) == "Putting pdf back"
+    assert label_of(.ReadRepository { repository: "ada/skills" }) == "Reading ada/skills"
+}
+
+test "comparing says how much it downloads" {
+    assert Comparing { skills: 1, started_at: 0 }.label() == "Comparing 1 skill with the source, one download for each repository"
+}

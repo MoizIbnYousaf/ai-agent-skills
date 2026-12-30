@@ -1,0 +1,86 @@
+namespace skills.browser
+
+test "a job that ends does not move the choice" {
+    let s = list_of([copy_of("frontend-design", EVERYWHERE)])?
+    s.keys("x 2 j j j")
+    let on = s.on()
+    s.answer_job(.Worked)
+    s.hear(.LibraryRead(library_with(ten_names(), [])?))
+    assert s.on() == on && s.library.skills.all({ skill => !skill.is_installed() })
+}
+
+test "an open skill keeps its place on the page, and its files are read again" {
+    let s = list_of([])?
+    s.keys("j enter")
+    let on = s.on()
+    s.hear(.FileLoaded { key: FileKey { skill: on.clone() }, file: .Failed { reason: "GitHub did not answer." } })
+    s.effects = []
+    let folder = "/home/ada/$on"
+    let copy = InstalledCopy { folder: folder.clone(), ..copy_of(on, EVERYWHERE) }
+    s.hear(.LibraryRead(library_with(ten_names(), [copy])?))
+    assert s.on() == on && s.mode == .Skill
+    assert s.effects.contains(.LoadFile { key: FileKey { skill: on, folder } })
+}
+
+test "the page beside the list has the new text at once after a job" {
+    let s = list_of([])?
+    let on = s.on()
+    s.effects = []
+    let folder = "/home/ada/$on"
+    let copy = InstalledCopy { folder: folder.clone(), ..copy_of(on, EVERYWHERE) }
+    s.hear(.LibraryRead(library_with(ten_names(), [copy])?))
+    assert s.effects == [.LoadFile { key: FileKey { skill: on, folder } }]
+}
+
+test "a shelf, a set and a skill that are gone make way" {
+    let s = list_of([])?
+    s.set_filter(Filter { shelf: .Area { id: "web" }, set: .Some("talks") })
+    assert s.on() == "motion"
+    let left = library_with(["pdf"], [])?
+    left.areas = left.areas.filter({ area => area.id == "docs" })
+    s.hear(.LibraryRead(left))
+    assert s.shelf == .All && s.set.is_none() && s.on() == "pdf"
+}
+
+test "the list takes over from an open skill when it is gone and nothing else is found" {
+    let s = list_of([])?
+    s.set_filter(Filter { shelf: .Area { id: "phone" } })
+    s.keys("enter")
+    s.hear(.LibraryRead(library_with(["pdf"], [])?))
+    assert s.mode == .List && s.found.hits.is_empty()
+}
+
+test "a library that cannot be read keeps the old one on the screen" {
+    let s = list_of([])?
+    s.hear(.LibraryFailed { reason: "Failed to load skills.json: line 1" })
+    assert s.library.skills.len() == 10 && s.said() == "Failed to load skills.json: line 1" && s.leaving.is_none()
+}
+
+test "an empty library is a list, and one that gets its first skill can have a bookcase" {
+    let s = browser([])?
+    s.hear(.LibraryRead(library_with([], [])?))
+    assert s.mode == .List && s.skill_on().is_none()
+    s.keys("escape")
+    assert s.leaving == .Some(.AtOnce)
+}
+
+test "the library is read again when the window comes back, but not under a question" {
+    let s = list_of([])?
+    s.pass(s.now + 1000)
+    s.effects = []
+    s.take(.Focus { is_in: false })
+    s.take(.Focus { is_in: true })
+    s.pass(s.now + 149)
+    assert s.effects.is_empty()
+    s.pass(s.now + 1)
+    assert s.effects == [.ReadLibrary { if_changed: true }]
+    s.effects = []
+    s.take(.Focus { is_in: true })
+    s.take(.Focus { is_in: false })
+    s.pass(s.now + 1000)
+    assert s.effects.is_empty()
+    s.keys("i")
+    s.take(.Focus { is_in: true })
+    s.pass(s.now + 1000)
+    assert !s.effects.contains(.ReadLibrary { if_changed: true })
+}

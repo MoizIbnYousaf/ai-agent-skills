@@ -1,0 +1,68 @@
+/// Shares the rows of the first screen. Everything starts as small as it can be, and then grows in a fixed order for as
+/// long as there is room, so that a short window loses air before it loses books.
+namespace skills.browser
+
+/// The rows of each part, from the top. A `gap` is what stays free under it.
+@derive(Eq, Show)
+pub struct HomePlan {
+    pub top: i64 = 0
+    pub brand: i64 = 1
+    pub brand_gap: i64 = 0
+    pub search: i64 = 1
+    pub search_gap: i64 = 0
+    pub books: i64
+    /// The first of these rows has the legend.
+    pub books_gap: i64 = 0
+    pub sets: i64 = 0
+    pub sets_gap: i64 = 0
+    pub preview: i64 = 2
+    pub preview_gap: i64 = 0
+    pub look: CaseLook = FLAT
+}
+
+/// What wants to have a place. `results` is how many skills a search found, and 0 without one.
+pub struct HomeNeeds { pub lines: Vec<BookLine>, pub has_sets: bool, pub has_large_title: bool, pub results: i64 = 0 }
+
+/// The highest books during a search. Most of them have sunk then, and the results need the rows.
+const HIGHEST_IN_SEARCH: i64 = 3
+
+/// The rows of the preview around the results.
+const PREVIEW_EDGE: i64 = 2
+
+pub fn HomePlan.rows(p: HomePlan) -> i64 {
+    p.top + p.brand + p.brand_gap + p.search + p.search_gap + p.books + p.books_gap + p.sets + p.sets_gap + p.preview + p.preview_gap
+}
+
+pub fn plan_home(rows: i64, needs: HomeNeeds) -> HomePlan {
+    let p = HomePlan { books: std.num.min(FLAT.rows_of(needs.lines), std.num.max(3, rows - 4)) }
+    p.take(HomePlan { search_gap: 1, ..p }, rows)
+    p.take(HomePlan { preview: 3, ..p }, rows)
+    p.look_better(FLAT_SHELVES, needs, rows)
+    if needs.has_sets { p.take(HomePlan { sets: 1, sets_gap: 1, ..p }, rows) }
+    p.take(HomePlan { preview_gap: 1, ..p }, rows)
+    p.take(HomePlan { brand_gap: 1, ..p }, rows)
+    p.look_better(FLAT_LINES, needs, rows)
+    p.take(HomePlan { books_gap: 1, ..p }, rows)
+    p.take(HomePlan { preview: 4, ..p }, rows)
+    p.look_better(TWO_HIGH, needs, rows)
+    if needs.has_large_title { p.take(HomePlan { brand: LARGE_ROWS, ..p }, rows) }
+    p.take(HomePlan { top: 1, ..p }, rows)
+    p.take(HomePlan { search: 3, ..p }, rows)
+    p.look_better(THREE_HIGH, needs, rows)
+    p.take(HomePlan { preview: 6, ..p }, rows)
+    p.look_better(FOUR_HIGH, needs, rows)
+    p.look_better(FIVE_HIGH, needs, rows)
+    p.take(HomePlan { preview: 8, ..p }, rows)
+    p.take(HomePlan { books_gap: 2, ..p }, rows)
+    let wanted = needs.results + PREVIEW_EDGE
+    if wanted > p.preview { p.preview = std.num.min(wanted, p.preview + rows - p.rows()) }
+    p
+}
+
+/// Grows to `next`, if that fits.
+priv fn HomePlan.take(mut p: HomePlan, next: HomePlan, rows: i64) { if next.rows() <= rows { p = next } }
+
+priv fn HomePlan.look_better(mut p: HomePlan, look: CaseLook, needs: HomeNeeds, rows: i64) {
+    if needs.results > 0 && look.rows > HIGHEST_IN_SEARCH { return }
+    p.take(HomePlan { look, books: look.rows_of(needs.lines), ..p }, rows)
+}

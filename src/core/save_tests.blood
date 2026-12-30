@@ -1,0 +1,80 @@
+namespace skills.core
+
+test "a saved file is whole, keeps its permissions, and a link stays a link" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("files-")?
+        defer remove_tree(t)
+        save("$t/new/deep.json", "one")?
+        assert mode_of("$t/new/deep.json")? == 0o644
+        std.sys.Fs.write("$t/private", std.bytes.of_str("old"))?
+        skills.testing.link("$t/private", "$t/link")?
+        save("$t/link", "new")?
+        assert entry_at("$t/link") == .Some(.Symlink)
+        assert read_text("$t/private")? == "new"
+        assert mode_of("$t/private")? == usual_mode()
+        assert [e.name.clone() for e in std.sys.Fs.list(t)?] == ["link", "new", "private"]
+    }
+}
+
+test "files that belong together change together" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("files-")?
+        defer remove_tree(t)
+        std.sys.Fs.write("$t/a", std.bytes.of_str("a1"))?
+        save("$t/b", "b1")?
+        provide { Fs.Stuck } {
+            let r = try save_all([Draft { path: "$t/a", text: "a2" }, Draft { path: "$t/new", text: "n" }, Draft { path: "$t/stuck", text: "x" }])
+            assert r is .Err(p) && p.message == "Could not save $t/stuck: Input/output error"
+        }
+        assert read_text("$t/a")? == "a1" && mode_of("$t/a")? == usual_mode()
+        assert [e.name.clone() for e in std.sys.Fs.list(t)?] == ["a", "b"]
+        save_all([Draft { path: "$t/a", text: "a2", was: .Some("a1") }, Draft { path: "$t/b", text: "b2" }])?
+        assert read_text("$t/a")? == "a2"
+        assert read_text("$t/b")? == "b2"
+    }
+}
+
+/// What a new file has here. Windows knows no permissions like these, and names the same ones for every file.
+priv fn usual_mode() -> u16 { if std.os.target() == .Windows { 0o644 } else { 0o600 } }
+
+/// A disk that puts nothing at the name `stuck`.
+priv layer Fs.Stuck: std.sys.Fs needs { std.sys.Fs } {
+    fn rename(from: str, to: str) fails { std.sys.IoError } {
+        if to.ends_with("/stuck") { fail std.sys.io_of(std.os.EIO, to) }
+        std.sys.Fs.rename(from, to)?
+    }
+    ..
+}
+
+test "only a file is replaced" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("files-")?
+        defer remove_tree(t)
+        std.sys.Fs.make_dir_all("$t/folder")?
+        assert (try save("$t/folder", "x")) is .Err(p) && p.message == "Could not save $t/folder: it is not a file"
+        if std.os.target() != .Windows { assert (try save("/dev/null", "x")) is .Err(p) && p.message == "Could not save /dev/null: it is not a file" }
+        assert std.sys.Fs.list(t)?.len() == 1
+    }
+}
+
+test "a file that somebody else changed is not replaced" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("files-")?
+        defer remove_tree(t)
+        save("$t/a", "theirs")?
+        let r = try save_all([Draft { path: "$t/a", text: "mine", was: .Some("before") }])
+        assert r is .Err(p) && p.message == "$t/a was changed by somebody else in the meantime."
+        assert read_text("$t/a")? == "theirs"
+        assert std.sys.Fs.list(t)?.len() == 1
+    }
+}
+
+test "saving removes what a killed run left of the same file" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("files-")?
+        defer remove_tree(t)
+        for name in [".a.new-99999999", ".b.new-99999999", ".a.new-$FIRST_PROCESS", ".a.old-99999999"] { std.sys.Fs.write("$t/$name", [])? }
+        save("$t/a", "x")?
+        assert [e.name.clone() for e in std.sys.Fs.list(t)?] == [".a.new-$FIRST_PROCESS", ".a.old-99999999", ".b.new-99999999", "a"]
+    }
+}

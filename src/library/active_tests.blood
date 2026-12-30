@@ -1,0 +1,17 @@
+namespace skills.library
+
+test "the library is the nearest one of somebody's own, or the one of this program" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("home/mine/skills.json", "{}")?
+        s.write("home/mine/.ai-agent-skills/config.json", r#"{"libraryName":"Mine","librarySlug":"mine"}"#)?
+        s.write("home/mine/skills/a/SKILL.md", "")?
+        provide { std.sys.Env.Fixed(s.env.clone()) } {
+            for folder in ["home/mine", "home/mine/skills/a"] {
+                provide { skills.core.Here.At("${s.root}/$folder") } { assert active()?.root == "${s.root}/home/mine" && active()?.is_own() }
+            }
+            provide { skills.core.Here.At(s.project.clone()) } { assert active()?.root == s.library && !active()?.is_own() }
+        }
+    }
+}

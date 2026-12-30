@@ -1,0 +1,48 @@
+/// `search`: the skills that have every word that was typed, the best first.
+namespace skills.cli
+
+pub fn Call.search(call: Call, mut answer: skills.core.Answer) needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    let page = call.page(SKILL_FIELDS.to_vec(), USUAL_SKILL_FIELDS.to_vec())?
+    let query = call.args.operand()
+    let stock = call.stock()?
+    let chosen = call.select(stock, page, [("query", skills.core.text(query))], mut answer)?
+    let found = stock.catalog.index(chosen.skills).find(query)
+    // Names that only have the letters somewhere are no result, but maybe what was meant.
+    let hits: Vec<skills.catalog.Skill> = if found.is_loose { [] } else { [chosen.skills[h.at].clone() for h in found.hits] }
+    let near = if hits.is_empty() { names_like(query, chosen.skills, found) } else { [] }
+    let summary: Vec<(str, std.json.Value)> = [("query", skills.core.text(query))]
+    for part in page.summary(hits.len()) { summary.push(part.clone()) }
+    summary.push(("filters", call.filters()))
+    summary.push(("suggestions", skills.core.texts(near)))
+    call.records(page, "summary", summary, "skill", [stock.record(s) for s in hits], mut answer)
+    if chosen.note is .Some(note) { answer.info(note) }
+    if hits.is_empty() {
+        answer.say(skills.core.yellow("No skills found matching \"$query\""))
+        if !near.is_empty() { answer.say("\nDid you mean: ${std.text.join(near, ", ")}?") }
+        return
+    }
+    if call.args.has(.Fields) { return }
+    let place = if chosen.collection is .Some(k) { " in ${skills.core.clean_line(k.title)}" } else { "" }
+    answer.say("\n${skills.core.bold("Search Results")} (${skills.core.count_of(hits.len(), "match", "matches")}$place)\n")
+    for skill in page.items(hits) { stock.tell_hit(skill, mut answer) }
+    tell_part(page, hits.len(), mut answer)
+}
+
+priv fn names_like(query: str, all: Vec<skills.catalog.Skill>, found: skills.catalog.Found) -> Vec<str> {
+    let near = skills.core.did_you_mean(query, [s.name.clone() for s in all])
+    if !near.is_empty() || !found.is_loose { return near }
+    [all[h.at].name.clone() for h in skills.core.first(found.hits, 3)]
+}
+
+priv fn Stock.tell_hit(s: Stock, skill: skills.catalog.Skill, mut answer: skills.core.Answer) {
+    let tags = std.text.join(skills.core.first(skill.tags, 3), ", ")
+    let badges = spaced([
+        skills.core.dim("[${s.place(skill)}]"), s.installed_badge(skill.name)
+        if tags.is_empty() { "" } else { skills.core.magenta("[${skills.core.clean_line(tags)}]") }, s.collections_badge(skill.name)
+    ])
+    let origin: Vec<str> = [skill.origin.name(), skill.trust.name()]
+    if !skill.source.is_empty() { origin.push(skill.source.clone()) }
+    answer.say("${skills.core.green(skill.name)} $badges")
+    answer.say("  ${skills.core.dim(std.text.join(origin, " · "))}")
+    answer.say("  ${skills.core.cut(safe_line(skill.description), LINE - 2)}\n")
+}

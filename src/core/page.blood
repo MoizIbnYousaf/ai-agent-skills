@@ -1,0 +1,61 @@
+/// `--fields`, `--limit` and `--offset`.
+namespace skills.core
+
+/// The part of a long list that somebody asked for. `fields` is empty when they asked for the usual ones.
+pub struct Page { pub fields: Vec<str> = [], pub limit: Option<u64> = .None, pub offset: u64 = 0 }
+
+/// Reads the three options as they were typed. `command` is for the message.
+pub fn Page.read(command: str, fields: Option<str>, limit: Option<str>, offset: Option<str>) -> Page fails { Problem } {
+    let page = Page { fields: word_list(fields ?? "") }
+    if limit is .Some(typed) {
+        page.limit = .Some(whole_number(typed) ?? fail Problem {
+            code: .InvalidLimit, message: "Invalid --limit value for $command.", hint: .Some("Use a non-negative integer such as `--limit 10`.")
+        })
+    }
+    if offset is .Some(typed) {
+        page.offset = whole_number(typed) ?? fail Problem {
+            code: .InvalidOffset, message: "Invalid --offset value for $command.", hint: .Some("Use a non-negative integer such as `--offset 20`.")
+        }
+    }
+    page
+}
+
+priv fn whole_number(typed: str) -> Option<u64> {
+    for c in typed.chars() { if c < '0' || c > '9' { return .None } }
+    try std.num.parse_u64(typed)
+}
+
+/// The same page, with `usual` fields when nobody asked for others.
+pub fn Page.or_fields(p: Page, usual: Vec<str>) -> Page { Page { fields: if p.fields.is_empty() { usual.clone() } else { p.fields.clone() }, ..p.clone() } }
+
+/// The items of `all` that are on this page.
+pub fn Page.items<T: Clone>(p: Page, all: Vec<T>) -> Vec<T> {
+    let (start, end) = p.span(all.len())
+    all[start..end].to_vec()
+}
+
+priv fn Page.span(p: Page, total: u64) -> (u64, u64) {
+    let start = std.num.min(p.offset, total)
+    let left = total - start
+    (start, start + std.num.min(p.limit ?? left, left))
+}
+
+/// `total returned limit offset fields`, the keys that every summary has, in this order.
+pub fn Page.summary(p: Page, total: u64) -> Vec<(str, std.json.Value)> {
+    let (start, end) = p.span(total)
+    let limit: std.json.Value = if p.limit is .Some(n) { number(n) } else { .Null }
+    [("total", number(total)), ("returned", number(end - start)), ("limit", limit), ("offset", number(p.offset)), ("fields", texts(p.fields))]
+}
+
+/// `value` with only the fields of the page, in their order. What it does not have is left out.
+pub fn Page.masked(p: Page, value: std.json.Value) -> std.json.Value { picked(value, p.fields) }
+
+/// `value` with only `keys`, in their order.
+pub fn picked(value: std.json.Value, keys: Vec<str>) -> std.json.Value {
+    let out: Vec<(str, std.json.Value)> = []
+    for key in keys {
+        let found: Option<std.json.Value> = try value.get(key)
+        if found is .Some(v) { out.push((key.clone(), v.clone())) }
+    }
+    object(out)
+}

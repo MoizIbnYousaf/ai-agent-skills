@@ -1,0 +1,48 @@
+/// Moving along rows with keys: in menus, boxes, lists and the tree of files.
+namespace skills.browser
+
+/// The page keys go this far in rows that have no page of their own.
+const PAGE: i64 = 10
+
+/// How far a key goes among `count` rows. `.None` for the other keys.
+pub fn list_step(key: Key, count: u64) -> Option<i64> {
+    if key.goes("down") || key.is("ctrl+n") { return .Some(1) }
+    if key.goes("up") || key.is("ctrl+p") { return .Some(-1) }
+    if key.goes("pagedown") { return .Some(PAGE) }
+    if key.goes("pageup") { return .Some(-PAGE) }
+    if key.goes("home") { return .Some(-count.to_i64()) }
+    if key.goes("end") { .Some(count.to_i64()) } else { .None }
+}
+
+/// The row `step` away from `at`, as far as there are rows.
+pub fn stepped(at: u64, step: i64, count: u64) -> u64 { within(at.to_i64() + step, 0, count.to_i64() - 1).to_u64() }
+
+/// One step to either side, and around the ends.
+pub fn wrapped(at: u64, step: i64, count: u64) -> u64 { ((at.to_i64() + step + count.to_i64()) % count.to_i64()).to_u64() }
+
+/// Letters that come this soon after each other are one word.
+const WORD_PAUSE: u64 = 500
+
+/// The next row whose label starts with the letters that were typed. One letter, also when it is typed again and again,
+/// goes on from row to row.
+pub fn Typed.find(mut t: Typed, key: Key, at: u64, labels: Vec<str>, now: u64) -> Option<u64> {
+    if !key.is_typed() || key.code == ' ' { return .None }
+    let letter = std.text.from_scalar(key.code).lower()
+    let word = if now <= t.at + WORD_PAUSE { "${t.letters}$letter" } else { letter.clone() }
+    t.at = now
+    t.letters = word.clone()
+    if row_with(word, at, labels) is .Some(row) { return .Some(row) }
+    t.letters = letter.clone()
+    row_with(letter, at, labels)
+}
+
+priv fn row_with(word: str, at: u64, labels: Vec<str>) -> Option<u64> {
+    let first = word[..std.text.next_grapheme(word, 0)].clone()
+    let is_one = word == first.repeat(word.len() / first.len())
+    let start = if is_one { first } else { word.clone() }
+    for i in 0..labels.len() {
+        let row = (at + i + (if is_one { 1 } else { 0 })) % labels.len()
+        if labels[row].lower().starts_with(start) { return .Some(row) }
+    }
+    .None
+}

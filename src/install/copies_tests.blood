@@ -1,0 +1,43 @@
+namespace skills.install
+
+priv fn told(all: Vec<InstalledCopy>) -> str {
+    std.text.join(["${c.target.name()}:${c.name}${if c.is_ours() { "" } else { "?" }}${if c.is_link { "@" } else { "" }}" for c in all], " ")
+}
+
+test "every installed copy is found once, whoever has it" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let ours = r#"{"source":"registry"}"#
+        for folder in ["home/.claude/skills/a", "home/.codex/skills/a", "home/.codex/skills/.system", "project/.agents/skills/b", "project/.github/skills/c", "home/.config/opencode/skills/d", "elsewhere/e"] {
+            s.write("$folder/SKILL.md", "")?
+            s.write("$folder/.skill-meta.json", ours)?
+        }
+        s.write("home/.claude/skills/mine/SKILL.md", "")?
+        s.write("home/.claude/skills/empty/notes.md", "")?
+        // An agent can be given the skills of another one by a link to all of them, or to one.
+        std.sys.Fs.make_dir_all("${s.home}/.gemini")?
+        skills.testing.link("${s.home}/.claude/skills", "${s.home}/.gemini/skills")?
+        skills.testing.link("${s.home}/.claude/skills/a", "${s.project}/.agents/skills/a")?
+        skills.testing.link("${s.root}/elsewhere/e", "${s.project}/.agents/skills/e")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            assert told(copies(every_target())?).contains("project:a@ project:b project:e@")
+            assert told(without_repeats(copies(every_target())?)) == "claude:a claude:mine? project:b project:e@ vscode:c opencode:d codex:a"
+            assert told(copies([.Agent(.Copilot), .Agent(.Claude)])?) == "copilot:c claude:a claude:mine?"
+            assert Target.find(.Agent(.Codex), "a")? is .Some(copy) && copy.path == "${s.home}/.codex/skills/a"
+            assert Target.find(.Agent(.Codex), "mine")?.is_none()
+            assert (try Target.find(.Agent(.Codex), "../a")) is .Err(_)
+        }
+    }
+}
+
+test "what a killed run left is repaired" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("home/.claude/skills/.a.old-999999/SKILL.md", "")?
+        s.write("project/.cursor/skills/.b.new-999999/SKILL.md", "")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } { repair() }
+        assert s.names("home/.claude/skills")? == "a a/SKILL.md" && s.names("project/.cursor/skills")? == ""
+    }
+}

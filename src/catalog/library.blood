@@ -1,0 +1,57 @@
+namespace skills.catalog
+
+/// A folder with a `skills.json`.
+pub struct Library { pub root: str, pub kind: Library.Kind }
+
+pub enum Library.Kind {
+    /// The one that comes with this program, or a checkout of it.
+    Bundled
+    /// One that somebody made with `init-library`. Its name and short name are "" when its settings do not say them.
+    Own { name: str, slug: str }
+}
+
+const SETTINGS: str = ".ai-agent-skills/config.json"
+
+pub fn Library.bundled(root: str) -> Library { Library { root: root.clone(), kind: .Bundled } }
+
+/// The one that comes with this program.
+pub fn Library.ours() -> Library needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { skills.core.Problem } { Library.bundled(skills.core.package_root()?) }
+
+/// The library that somebody made in exactly this folder, or `.None`.
+pub fn Library.own(root: str) -> Option<Library> needs { std.sys.Fs } {
+    if !skills.core.is_file("$root/skills.json") || !skills.core.is_file("$root/$SETTINGS") { return .None }
+    // Without readable settings it is still a library, only one without a name.
+    let settings = try { skills.core.parse_json(skills.core.read_text("$root/$SETTINGS")?)? } catch { skills.core.Problem { .. } => .Null }
+    let name = skills.core.text_at(settings, "libraryName") ?? ""
+    let slug = skills.core.text_at(settings, "librarySlug") ?? ""
+    .Some(Library { root: root.clone(), kind: .Own { name, slug } })
+}
+
+pub fn Library.is_own(l: Library) -> bool {
+    match l.kind {
+        .Own { .. } => true
+        .Bundled => false
+    }
+}
+
+/// Refuses a library with a part that a link takes out of its folder to something else. A library can come from anybody, and
+/// what a change writes into it would then go to any file of this computer. A link to a file or folder of the same name is
+/// fine: people keep a `skills.json` among their dotfiles.
+pub fn Library.check_closed(l: Library) needs { std.sys.Fs } fails { skills.core.Problem } {
+    let parts: Vec<(str, std.sys.FileKind)> = [("skills.json", .File), ("README.md", .File), ("WORK_AREAS.md", .File), ("skills", .Dir), (SETTINGS, .File)]
+    for (name, kind) in parts {
+        let path = "${l.root}/$name"
+        if skills.core.is_below(path, l.root) { continue }
+        let real = skills.core.real_path(path) ?? path
+        if real.ends_with("/$name") && skills.core.kind_at(real) == .Some(kind) { continue }
+        fail skills.core.Problem {
+            message: "$name leads out of the library, to $real, so nothing was changed."
+            hint: .Some("Put the file or folder itself in place of the link, or let the link lead to one that is called $name too.")
+        }
+    }
+}
+
+pub fn Library.skills_json(l: Library) -> str { "${l.root}/skills.json" }
+pub fn Library.settings(l: Library) -> str { "${l.root}/$SETTINGS" }
+pub fn Library.readme(l: Library) -> str { "${l.root}/README.md" }
+pub fn Library.work_areas(l: Library) -> str { "${l.root}/WORK_AREAS.md" }

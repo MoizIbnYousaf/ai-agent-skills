@@ -1,0 +1,69 @@
+namespace skills.library
+
+priv fn json(text: str) -> Option<std.json.Value> fails { skills.core.Problem } { .Some(skills.core.parse_json(text)?) }
+
+priv fn refused(work_areas: str) -> str {
+    try {
+        let _ = Starter.read(json(work_areas)?, .None)?
+        ""
+    } catch { p => p.message }
+}
+
+test "a library starts with the shelves that somebody names" {
+    let usual = Starter.read(.None, .None)?
+    assert [s.id.clone() for s in usual.shelves] == ["frontend", "backend", "mobile", "workflow", "agent-engineering"] && usual.collections.is_empty()
+    let own = Starter.read(json(r#"["mobile","mobile"," app-store ",{"id":"research","title":"Reading"},{"id":"backend","description":" "}]"#)?, json(r#"["starter-pack",{"id":"x","skills":["a","b"]}]"#)?)?
+    assert [s.title.clone() for s in own.shelves] == ["Mobile", "App Store", "Reading", "Backend"]
+    assert own.shelves[0].description.starts_with("Native apps") && own.shelves[3].description.starts_with("Systems")
+    assert own.collections[0].title == "Starter Pack" && own.keep_only(["b"]) == ["The collection \"x\" starts without a: there is no such skill in the library yet."] && own.collections[1].skills == ["b"]
+}
+
+test "a shelf needs an id that can be typed" {
+    assert refused("[]") == "init-library JSON payload requires workAreas to be a non-empty array when provided." && refused("\"x\"") == refused("[]")
+    assert refused(r#"[" "]"#) == "workAreas entries must not be blank." && refused("[1]") == "workAreas entries must be strings or objects."
+    assert refused(r#"[{"title":"X"}]"#) == "Each workAreas object must include an id."
+    assert refused(r#"["Foo Bar"]"#) == "Invalid id \"Foo Bar\" in workAreas. Use lowercase words with hyphens."
+    assert (try Starter.read(.None, json("{}")?)) is .Err(p) && p.message == "init-library JSON payload requires collections to be an array when provided."
+}
+
+/// Makes the library that `typed` names, in the project of the sandbox.
+priv fn made(s: skills.testing.Sandbox, typed: str) -> Vec<str> needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Problem } {
+    provide { skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never } { NewLibrary.at(typed)?.write(Starter.read(.None, .None)?)? }
+}
+
+priv fn why_not(s: skills.testing.Sandbox, typed: str) -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock } {
+    match try made(s, typed) { .Ok(_) => "", .Err(p) => p.message.replace(s.root, "~") }
+}
+
+test "a new library is complete, and its documents are up to date" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        assert made(s, "Équipe <C#> & Co")?.is_empty()
+        assert s.names("project")? == "equipe-c-co equipe-c-co/.ai-agent-skills equipe-c-co/.ai-agent-skills/config.json equipe-c-co/README.md equipe-c-co/WORK_AREAS.md equipe-c-co/skills equipe-c-co/skills/.gitkeep equipe-c-co/skills.json"
+        let c = skills.catalog.Catalog.load(library_in("${s.project}/equipe-c-co")?)?
+        assert c.documents()? == skills.catalog.Documents { is_readme_current: true, is_work_areas_current: true } && c.mistakes().errors.is_empty()
+        assert skills.core.keys_of(c.value) == ["version", "updated", "total", "workAreas", "collections", "skills", "libraryName", "librarySlug"]
+        let readme = s.read("project/equipe-c-co/README.md")?
+        assert readme.starts_with("<h1 align=\"center\">Équipe &lt;C#&gt; &amp; Co</h1>\n") && readme.contains("0 skills · 5 shelves · 0 collections")
+        assert [line.clone() for line in readme.lines() if line.starts_with("## ")] == ["## Library", "## Shelves", "## Collections", "## Sources"]
+        assert why_not(s, "equipe c co") == "Workspace already initialized at ~/project/equipe-c-co"
+    }
+}
+
+test "what is there stays" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("project/README.md", "# Ours\n")?
+        s.write("project/WORK_AREAS.md", "Mine\n")?
+        assert why_not(s, "日本") == "The workspace name needs at least one letter or number."
+        s.write("project/full/x", "")?
+        assert why_not(s, "full") == "Refusing to overwrite existing directory: ~/project/full"
+        s.write("project/skills.json", "{}")?
+        assert why_not(s, ".") == "Refusing to overwrite the skills.json in ~/project"
+        skills.core.remove_file("${s.project}/skills.json")
+        assert made(s, ".")? == ["README.md already existed. Appended a managed-library section with generated markers.", "WORK_AREAS.md already existed. Preserved it as-is; run build-docs later if you want to replace it."]
+        assert s.read("project/README.md")?.starts_with("# Ours\n\n## Managed Library") && s.read("project/WORK_AREAS.md")? == "Mine\n"
+    }
+}

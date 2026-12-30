@@ -1,0 +1,75 @@
+/// What is on: the skill, the shelf and the set that a key or a hint is about.
+namespace skills.browser
+
+pub fn State.is_lit(s: State, skill: u64) -> bool { s.found.lit.contains(skill) }
+
+/// How many skills of a shelf are lit.
+pub fn State.lit_on(s: State, area: u64) -> u64 {
+    let id = s.library.areas[area].id.clone()
+    s.found.lit.filter({ at => s.library.skills[at].area == id }).len()
+}
+
+/// Every book is lit: no words and no set.
+pub fn State.shows_all(s: State) -> bool { s.found.lit.len() == s.library.skills.len() }
+
+/// How many skills a shelf has: `7`, or `2 of 7` while some are not lit.
+pub fn State.count_on(s: State, area: u64) -> str {
+    let total = s.library.areas[area].count()
+    if s.shows_all() { "$total" } else { "${s.lit_on(area)} of $total" }
+}
+
+/// The chosen book, or the first lit one while that is not lit. A place in `library.skills`.
+pub fn State.book_on(s: State) -> Option<u64> {
+    let chosen: Option<u64> = if s.home.book is .Some(name) { s.library.at(name) } else { .None }
+    if chosen is .Some(skill) && s.is_lit(skill) { return chosen }
+    for book in s.library.books() { if s.is_lit(book.skill) { return .Some(book.skill) } }
+    .None
+}
+
+/// The arrows go over the shelves, and not over rows.
+pub fn State.is_on_shelves(s: State) -> bool { s.mode == .Home && !s.is_searching() }
+
+/// The skill that the keys are about: the book on the shelves, or the row of the list or of the results. A place in
+/// `library.skills`.
+pub fn State.place_on(s: State) -> Option<u64> {
+    if s.is_on_shelves() { return s.book_on() }
+    let .Some(hit) = s.found.hits.get_view(s.list.at) else { return .None }
+    .Some(hit.at)
+}
+
+pub fn State.skill_on(s: State) -> Option<view Skill> {
+    let .Some(at) = s.place_on() else { return .None }
+    s.library.skills.get_view(at)
+}
+
+pub fn State.name_on(s: State) -> Option<str> { if s.skill_on() is .Some(skill) { .Some(skill.name.clone()) } else { .None } }
+
+/// The shelf whose name is on, or the one of the chosen book. A place in `library.areas`.
+pub fn State.area_on(s: State) -> Option<u64> {
+    if s.home.stop is .Shelf { id } { return s.library.area_at(id) }
+    let .Some(skill) = s.book_on() else { return .None }
+    s.library.area_at(s.library.skills[skill].area)
+}
+
+pub fn State.set_on(s: State) -> Option<view SkillSet> {
+    let .Some(id) = s.set else { return .None }
+    s.library.set(id)
+}
+
+/// A search in one shelf or set, and what it does not show.
+@derive(Eq, Show)
+pub struct Narrowing { pub name: str, pub hidden: u64, pub total: u64 }
+
+pub fn State.narrowing(s: State) -> Option<Narrowing> {
+    if !s.is_searching() { return .None }
+    let names: Vec<str> = []
+    if s.set_on() is .Some(set) { names.push(set.title.clone()) }
+    match s.shelf {
+        .All => ()
+        .Area { id } => if s.library.area(id) is .Some(area) { names.push(area.title.clone()) }
+        .Installed => names.push("Installed")
+    }
+    if names.is_empty() { return .None }
+    let total = s.found.everywhere
+    .Some(Narrowing { name: std.text.join(names, " / "), hidden: total - std.num.min(total, s.found.hits.len()), total })
+}

@@ -1,0 +1,99 @@
+/// What moves on the screen when something changes. It is decoration: the browser is where it is at once, and no key
+/// waits for it.
+namespace skills.browser
+
+const BOOK_RISES: u64 = 180
+const BOOK_STANDS: u64 = 160
+const SHELF_COMES: u64 = 240
+const PAGE_OPENS: u64 = 180
+/// The time from one frame to the next while something moves.
+const FRAME: u64 = 16
+
+/// What the screen showed before a key, a click or a reply.
+pub struct Shown { mode: Mode, up: Vec<str>, lit: Vec<u64>, is_out: bool, places: Vec<Hit> }
+
+pub fn State.shown(s: State) -> Option<Shown> {
+    if !s.start.may_move { return .None }
+    .Some(Shown { mode: s.mode, up: s.books_up(), lit: s.found.lit.clone(), is_out: s.shelf_out().is_some(), places: s.window.hits.clone() })
+}
+
+/// The books that are pulled up: the chosen one, and the one under the pointer.
+priv fn State.books_up(s: State) -> Vec<str> {
+    if s.mode != .Home { return [] }
+    let out: Vec<str> = []
+    if s.home.stop == .Books && s.skill_on() is .Some(skill) { out.push(skill.name.clone()) }
+    if s.pointer.over is .Some(target) && target.skill() is .Some(name) { out.push(name.to_owned()) }
+    skills.core.tidy(out)
+}
+
+/// Sends everything that has another place now on its way.
+pub fn State.move_from(mut s: State, before: Shown) {
+    let up = s.books_up()
+    if s.mode == .Home && before.mode == .Home {
+        for name in before.up { if !up.contains(name) { aim(mut s.moves.raised, name, 0.0, BOOK_RISES, s.now) } }
+        for name in up { if !before.up.contains(name) { aim(mut s.moves.raised, name, 1.0, BOOK_RISES, s.now) } }
+        if s.found.lit != before.lit { s.move_lit(before.lit) }
+        if s.shelf_out().is_some() != before.is_out { s.moves.shelf = .Some(turned(s.moves.shelf, if before.is_out { 0.0 } else { 1.0 }, SHELF_COMES, .SlowEnds, s.now)) }
+    }
+    if s.mode != before.mode { s.move_page_from(before) }
+}
+
+/// In a search the books that were not found sink, and the others stand up again.
+priv fn State.move_lit(mut s: State, before: Vec<u64>) {
+    for at in 0..s.library.skills.len() {
+        let is_lit = s.is_lit(at)
+        if is_lit != before.contains(at) { aim(mut s.moves.standing, s.library.skills[at].name, if is_lit { 1.0 } else { 0.0 }, BOOK_STANDS, s.now) }
+    }
+}
+
+/// A skill opens out of its row or its book, and goes back into its row.
+priv fn State.move_page_from(mut s: State, before: Shown) {
+    let is_open = s.mode == .Skill
+    let old = std.mem.take(mut s.moves.page)
+    if s.mode == .Home || (!is_open && before.mode != .Skill) { return }
+    let .Some(skill) = s.skill_on() else { return }
+    let place = place_of(before.places, skill.name)
+    if place.is_none() && !is_open && old is .Some(way) { place = .Some(way.place) }
+    let .Some(from) = place else { return }
+    let last: Option<Move> = if old is .Some(way) { .Some(way.open) } else { .None }
+    s.moves.page = .Some(PageMove { open: turned(last, if is_open { 1.0 } else { 0.0 }, PAGE_OPENS, .SlowEnd, s.now), place: from, from: before.mode })
+}
+
+/// Where the last frame had this skill.
+priv fn place_of(hits: Vec<Hit>, name: str) -> Option<Rect> {
+    if topmost(hits, { hit => hit.target == (.Row { skill: name.clone() }) || hit.target == (.Book { skill: name.clone() }) }) is .Some(hit) { .Some(hit.area) } else { .None }
+}
+
+/// On the way to `to`, from the other end or from where it is now.
+priv fn turned(old: Option<Move>, to: f64, takes: u64, curve: Curve, now: u64) -> Move {
+    if old is .Some(way) && !way.is_over(now) {
+        let on = way
+        on.turn(to, now)
+        return on
+    }
+    Move { from: 1.0 - to, to, began: now, takes, curve }
+}
+
+priv fn aim(mut moves: Map<str, Move>, name: str, to: f64, takes: u64, now: u64) { moves.insert(name.clone(), turned(moves.lookup(name), to, takes, .SlowEnd, now)) }
+
+/// The books come in when the browser opens, until somebody does something.
+pub fn State.open_bookcase(mut s: State) {
+    if s.start.may_move && s.mode == .Home { s.moves.arrival = .Some(Move { from: 0.0, to: 1.0, began: s.now, takes: ARRIVAL, curve: .Straight }) }
+}
+
+/// Forgets what has arrived.
+pub fn State.end_moves(mut s: State) {
+    if s.moves.arrival is .Some(way) && way.is_over(s.now) { s.moves.arrival = .None }
+    if s.moves.shelf is .Some(way) && way.is_over(s.now) { s.moves.shelf = .None }
+    if s.moves.page is .Some(way) && way.open.is_over(s.now) { s.moves.page = .None }
+    s.moves.raised = still_moving(s.moves.raised, s.now)
+    s.moves.standing = still_moving(s.moves.standing, s.now)
+}
+
+priv fn still_moving(moves: Map<str, Move>, now: u64) -> Map<str, Move> {
+    let out: Map<str, Move> = Map.new()
+    for (name, way) in moves.entries() { if !way.is_over(now) { out.insert(name.clone(), way) } }
+    out
+}
+
+pub fn Moves.is_moving(m: Moves) -> bool { m.arrival.is_some() || m.shelf.is_some() || m.page.is_some() || m.raised.len() > 0 || m.standing.len() > 0 }

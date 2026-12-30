@@ -1,0 +1,136 @@
+namespace skills.cli
+
+/// The same sandbox, with somebody in another folder of it.
+priv fn standing_in(s: skills.testing.Sandbox, folder: str) -> skills.testing.Sandbox { skills.testing.Sandbox { project: "${s.root}/$folder", ..s.clone() } }
+
+/// What a program finds in `data`, with `~` for the sandbox. It is what `help --json` says.
+priv fn data_of(s: skills.testing.Sandbox, line: str) -> str needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { std.Malformed, skills.core.Problem, NotFound } {
+    let printed = ran(s, line, .Program, "")?.out
+    assert undescribed(Arguments.read(line.split(" ")).meant(), printed).is_empty()
+    skills.core.parse_json(printed)?.get("data")?.encode().replace(s.root, "~")
+}
+
+/// What a person reads, on both streams.
+priv fn read_out(s: skills.testing.Sandbox, line: str) -> str needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { std.Malformed } {
+    let ran = person(s, line)?
+    skills.core.clean("${ran.out}${ran.err}").replace(s.root, "~")
+}
+
+test "init starts a skill and says how to check it" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let dry = data_of(s, "init my-skill --dry-run")?
+        assert dry == r#"{"dryRun":true,"actions":[{"type":"create-skill","target":"Create my-skill/SKILL.md","detail":"~/project/my-skill/SKILL.md"}],"command":"init","name":"my-skill","targetDir":"~/project/my-skill","skillMdPath":"~/project/my-skill/SKILL.md"}"#
+        assert s.names("project")? == ""
+        assert read_out(s, "init My-Skill")? == "Created ~/project/my-skill/SKILL.md\n\nEdit the file, then validate:\n  npx ai-agent-skills validate my-skill\n"
+        assert s.names("project")? == "my-skill my-skill/SKILL.md"
+        assert data_of(standing_in(s, "project/my-skill"), "init other")?.starts_with(r#"{"name":"other","targetDir":"~/project/my-skill/other","skillMdPath":"#)
+    }
+}
+
+test "build-docs writes both documents, also in a checkout of this program" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        assert read_out(s, "build-docs")?.starts_with("build-docs only works inside an initialized library workspace or the maintainer repo.\nCreate one")
+        std.sys.Fs.create_dir("${s.library}/.git")?
+        s.write("library/WORK_AREAS.md", "old")?
+        s.write("library/README.md", "Ours.\n")?
+        let there = standing_in(s, "library")
+        assert data_of(there, "build-docs --dry-run")?.ends_with(r#""currentlyInSync":{"readmeMatches":false,"workAreasMatches":false}}"#)
+        assert s.read("library/WORK_AREAS.md")? == "old"
+        assert data_of(there, "build-docs")? == r#"{"readmePath":"~/library/README.md","workAreasPath":"~/library/WORK_AREAS.md"}"#
+        assert data_of(there, "build-docs --dry-run")?.ends_with(r#""currentlyInSync":{"readmeMatches":true,"workAreasMatches":true}}"#)
+        assert s.read("library/README.md")?.starts_with("Ours.\n\n## Managed Library")
+        s.write("library/skills.json", "{")?
+        assert read_out(there, "build-docs")?.starts_with("Failed to build docs: Failed to load skills.json: ")
+    }
+}
+
+test "init-library makes a library and says what comes next" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let dry = data_of(s, "init-library team --areas mobile --dry-run")?
+        assert dry.contains(r#""actions":[{"type":"create-workspace","target":"Create workspace team","detail":"~/project/team"},{"type":"seed-work-areas","target":"Seed work areas","detail":"mobile"},{"type":"seed-collections","target":"Seed collections","detail":"none"}],"command":"init-library","libraryName":"team""#)
+        assert dry.ends_with(r#""workAreas":["mobile"],"collections":[],"import":null}"#) && s.names("project")? == ""
+        let text = read_out(s, "init-library team --areas mobile")?
+        assert text.starts_with("Created library workspace: team\nPath: ~/project/team\n\nNext steps:\n") && text.contains("add frontend-design --area mobile ") && text.contains("gh repo create <owner>/team --private ")
+        assert read_out(s, "init-library team")? == "Workspace already initialized at ~/project/team\n"
+        let piped = ran(s, "init-library --json", .Program, r#"{"name":"C# Skills","areas":["code"],"collections":[{"id":"first","skills":["x"]}]}"#)?.out.replace(s.root, "~")
+        assert ran(s, "init-library --json --areas mobile -n", .Program, r#"{"name":"two","areas":["code"]}"#)?.out.contains("\"detail\": \"code\"")
+        assert piped.contains(r#""config": "~/project/c-skills/.ai-agent-skills/config.json""#) && piped.contains("starts without x")
+    }
+}
+
+test "init-library takes the skills of the current folder along" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("project/skills/expo-app/SKILL.md", "---\nname: expo-app\ndescription: Use when building Expo apps.\n---\n")?
+        s.write("project/skills/odd/SKILL.md", "---\nname: Odd_One\ndescription: x\n---\n")?
+        assert data_of(s, "init-library mine --import --dry-run")?.contains(r#""import":{"rootDir":"~/project","discovered":1,"skipped":1,"failed":0}"#)
+        let data = data_of(s, "init-library mine --import --auto-classify")?
+        assert data.starts_with(r#"{"libraryName":"mine","librarySlug":"mine","targetDir":"~/project/mine","files":"#) && data.contains(r#""workAreas":["#)
+        assert data.contains(r#""command":"import","rootDir":"~/project","discoveredCount":2,"importedCount":1,"copiedCount":1,"inPlaceCount":0,"autoClassifiedCount":1"#)
+        assert s.names("project/mine/skills")? == ".gitkeep expo-app expo-app/SKILL.md"
+        let again = read_out(standing_in(s, "project/mine"), "import ..")?
+        assert again.starts_with("Imported 0 of 2 skills as copies in skills/, from ~/project\n\nSkipped Invalid Names\n  Odd_One - Invalid skill name")
+        assert again.contains("Skipped Duplicates\n  expo-app - Skill already exists in the workspace catalog.\n") && !again.contains("Next steps")
+        assert read_out(s, "import")?.ends_with("Hint: run npx ai-agent-skills init-library . --import from the root of an existing skill repo.\n")
+    }
+}
+
+/// The library that comes with the program, as its maintainer has it.
+priv fn checkout(s: skills.testing.Sandbox) -> skills.testing.Sandbox needs { std.sys.Fs } fails { std.sys.IoError } {
+    if !skills.core.is_folder("${s.library}/.git") { std.sys.Fs.create_dir("${s.library}/.git")? }
+    standing_in(s, "library")
+}
+
+test "curate changes only what is said" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let here = checkout(s)?
+        assert read_out(s, "curate release-notes --notes x")?.starts_with("curate only works inside a managed workspace or the maintainer repo.\n")
+        let dry = data_of(here, "curate log-reader --branch Logs --collection first-week --tags a,b --dry-run")?
+        assert dry.starts_with(r#"{"dryRun":true,"actions":[{"type":"update-skill","target":"Update log-reader","detail":"Code / Logs"},{"type":"collection-membership","target":"Add log-reader to collections","detail":"first-week"}],"command":"curate","skill":{"name":"log-reader""#)
+        assert dry.ends_with(r#""changes":{"branch":"Logs","tags":"a,b","collectionsAdd":"first-week"}}"#)
+        assert ran(here, "curate --json", .Program, r#"{"name":"log-reader","tags":["a","b"],"labels":"c, d","dryRun":true}"#)?.out.contains("\"tags\": [\n        \"a\",\n        \"b\"\n      ],\n      \"labels\": \"c,d\"")
+        assert read_out(here, "curate log-reader --branch Logs --notes")?.starts_with("--notes needs a value.")
+        assert data_of(here, "curate log-reader --branch Logs --unfeature --remove-from-collection on-call")? == r#"{"messages":[{"level":"success","message":"Updated log-reader"}]}"#
+        let log_reader = skills.catalog.Catalog.load(skills.catalog.Library.bundled(s.library))?.wanted("log-reader")?
+        assert log_reader.branch == "Logs" && !log_reader.featured
+        assert read_out(here, "curate log-reader --area attic --dry-run")?.starts_with("Invalid workArea \"attic\"\n")
+        assert read_out(here, "curate log-reader")?.starts_with("No curator edits specified.\nUse flags like --area, ")
+        assert read_out(here, "curate")?.starts_with("Please specify a skill name or \"review\".\nUsage: npx ai-agent-skills curate <skill-name> [flags]\n")
+        assert ran(here, "curate --json", .Program, r#"{"name":"nope","notes":"x"}"#)?.out.contains(r#"Skill \"nope\" not found in catalog"#)
+    }
+}
+
+test "curate --remove says which files go, and asks for a yes" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let here = checkout(s)?
+        assert data_of(here, "curate release-notes --remove --dry-run")? == r#"{"dryRun":true,"actions":[{"type":"remove-skill","target":"Remove release-notes from the library","detail":"Also delete skills/release-notes"}],"command":"curate","skillName":"release-notes","remove":true}"#
+        assert data_of(here, "curate log-reader --remove --dry-run")?.contains("Catalog metadata only")
+        assert read_out(here, "curate release-notes --remove")? == "Removing a skill from the library requires --yes.\n"
+        assert read_out(here, "curate plain-words --remove --yes")?.contains("requires unknown skill \"plain-words\"")
+        assert s.names("library/skills")?.starts_with("release-notes ")
+        assert read_out(here, "curate release-notes --remove --yes")? == "Removed release-notes from the library\n" && s.names("library/skills")? == ""
+    }
+}
+
+test "curate review lists what needs work, for people by reason" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let here = checkout(s)?
+        let text = read_out(here, "curate review")?
+        assert text.starts_with("\nNeeds Review\n\nnever curated\n  api-review (Code / Review)\n  log-reader (Code / Operations)\n")
+        assert text.ends_with("\n\nlisted trust\n  api-review (Code / Review)\n  log-reader (Code / Operations)\n\n")
+        assert data_of(here, "curate review")?.contains(r#""reviews":[{"name":"#)
+    }
+}

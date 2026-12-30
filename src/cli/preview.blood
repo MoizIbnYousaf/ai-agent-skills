@@ -1,0 +1,77 @@
+/// `preview`: the SKILL.md of a skill, before it is installed.
+namespace skills.cli
+
+const PREVIEW_FIELDS: [str; 8] = ["name", "sourceType", "description", "whyHere", "path", "installSource", "content", "sanitized"]
+
+pub fn Call.preview(call: Call, mut answer: skills.core.Answer) needs { std.sys.Fs } fails { skills.core.Problem } {
+    let page = call.page(PREVIEW_FIELDS.to_vec(), [])?
+    let name = call.args.operand()
+    let shown = try { call.look_up(name)? } catch { p => {
+        if p.code == .Skill { answer.set_data(skills.core.object([("name", skills.core.text(name))])) }
+        fail p
+    } }
+    let data = shown.json(name)
+    if page.fields.is_empty() {
+        answer.set_data(data)
+        return shown.tell(name, mut answer)
+    }
+    answer.set_data(skills.core.with(page.masked(data), "fields", skills.core.texts(page.fields)))
+    for f in page.fields { answer.say("${skills.core.bold("$f:")} ${in_line(data.get_view(f))}") }
+}
+
+/// What there is to read of a skill.
+priv enum Shown {
+    /// Its SKILL.md, which the library has.
+    File { path: str, text: skills.source.Checked }
+    /// What the catalog says, because the file is with the author.
+    Entry { skill: skills.catalog.Skill }
+}
+
+priv fn Call.look_up(call: Call, name: str) -> Shown needs { std.sys.Fs } fails { skills.core.Problem } {
+    let catalog = skills.catalog.Catalog.load(call.library)?
+    let folder = match catalog.find(name) {
+        .Some(skill) => match catalog.files(skill)? {
+            .Kept { folder } => folder
+            .Missing { folder } => folder
+            .Elsewhere => return .Entry(skill)
+        }
+        // A skill that is still being written may not be in the catalog.
+        .None => skills.core.child("${call.library.root}/skills", name)?
+    }
+    let path = "$folder/SKILL.md"
+    if skills.core.is_file(path) { return .File { path, text: skills.source.without_suspicious_lines(skills.core.read_text(path)?) } }
+    let _ = catalog.wanted(name)?
+    fail skills.core.Problem { code: .Skill, message: "The files of \"$name\" are missing: there is no $path." }
+}
+
+pub fn Shown.json(s: Shown, name: str) -> std.json.Value {
+    match s {
+        .File { path, text } => skills.core.object([
+            ("name", skills.core.text(name)), ("sourceType", skills.core.text("house")), ("path", skills.core.text(path))
+            ("content", skills.core.text(text.text)), ("sanitized", skills.core.flag(text.is_changed))
+        ])
+        .Entry { skill } => {
+            let (description, why) = (skills.source.without_suspicious_lines(skill.description), skills.source.without_suspicious_lines(skill.why_here))
+            skills.core.object([
+                ("name", skills.core.text(name)), ("sourceType", skills.core.text("upstream")), ("description", skills.core.text(description.text))
+                ("whyHere", skills.core.text(why.text)), ("installSource", skills.core.text(skill.install_source)), ("content", .Null)
+                ("sanitized", skills.core.flag(description.is_changed || why.is_changed))
+            ])
+        }
+    }
+}
+
+priv fn Shown.tell(s: Shown, name: str, mut answer: skills.core.Answer) {
+    answer.say("\n${skills.core.bold("Preview:")} $name\n")
+    match s {
+        .File { text, .. } => {
+            if text.is_changed { answer.warn("Preview content was sanitized to remove suspicious instructions.") }
+            answer.say(skills.core.clean(text.text))
+        }
+        .Entry { skill } => {
+            answer.say(safe_line(skill.description))
+            if !skill.why_here.is_empty() { answer.say("\n${skills.core.dim(safe_line(skill.why_here))}") }
+            answer.say("\n${skills.core.cyan("Cataloged upstream skill. Install pulls live from: ${skill.install_source}")}")
+        }
+    }
+}

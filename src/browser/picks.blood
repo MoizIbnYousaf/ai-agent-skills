@@ -1,0 +1,43 @@
+/// Choosing several skills, to install them together. What was chosen on another shelf stays chosen.
+namespace skills.browser
+
+/// The skills that a range or "everything" is about: the lit books, or the list.
+priv fn State.names_shown(s: State) -> Vec<str> {
+    if s.is_on_shelves() { [s.library.skills[at].name.clone() for at in s.found.lit] } else { [s.library.skills[h.at].name.clone() for h in s.found.hits] }
+}
+
+pub fn State.toggle_pick(mut s: State, name: str) {
+    if name.is_empty() { return }
+    if s.picks.skills.contains(name) { s.picks.skills = without(s.picks.skills, [name.clone()]) } else { s.picks.skills.push(name.clone()) }
+    s.picks.anchor = .Some(name.clone())
+    s.picks.before = s.picks.skills.clone()
+}
+
+pub fn without(names: Vec<str>, gone: Vec<str>) -> Vec<str> { names.filter({ name => !gone.contains(name) }) }
+
+/// Shift with an arrow: everything from where it began up to here. Going back lets go of what only the range had.
+pub fn State.extend_pick(mut s: State, step: i64) {
+    let to = s.list.at.to_i64() + step
+    if to < 0 || to >= s.found.hits.len().to_i64() { return }
+    let names = s.names_shown()
+    let anchor = s.picks.anchor ?? ""
+    let from = names.find_index({ name => name == anchor }) ?? s.list.at
+    if names[from] != anchor {
+        s.picks.anchor = .Some(names[from].clone())
+        s.picks.before = s.picks.skills.clone()
+    }
+    s.picks.skills = s.picks.before.clone()
+    for i in std.num.min(from, to.to_u64())..=std.num.max(from, to.to_u64()) { if !s.picks.skills.contains(names[i]) { s.picks.skills.push(names[i].clone()) } }
+    s.choose(to)
+}
+
+/// Everything on the screen, or nothing of it when all of it was chosen.
+pub fn State.pick_all(mut s: State) {
+    let names = s.names_shown()
+    let chosen = s.picks.skills.clone()
+    let others = without(names, chosen)
+    if others.is_empty() { s.picks.skills = without(chosen, names) } else { s.picks.skills.append_move(others) }
+    s.picks.anchor = .None
+}
+
+pub fn State.clear_picks(mut s: State) { s.picks = Picks {} }

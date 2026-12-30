@@ -1,0 +1,96 @@
+/// What is where on the screen, for the mouse.
+namespace skills.browser
+
+/// A place that answers to the mouse. The one drawn last is on top.
+pub struct Hit { pub area: Rect, pub target: Target, pub wheel: Option<Pane> = .None }
+
+/// The thing under the pointer. A press does what it says, and what lights up under the pointer is found by it.
+@derive(Eq, Show)
+pub enum Target {
+    /// Only takes the wheel, or keeps a click from what is behind it.
+    Nothing
+    /// The logo and the name of the library, which lead to the bookcase.
+    Title
+    /// A button with one of the actions, or a hint in the footer. They are two, so that only the one under the pointer
+    /// lights up.
+    Button { action: Action }
+    Hint { action: Action }
+    SearchBox
+    ClearSearch
+
+    /// Filters above the list. `MorePills` goes to the next one that has no room, and `MoreSets` lists all sets.
+    ShelfPill { shelf: Shelf }
+    MorePills { next: u64 }
+    MoreSets
+    /// A row of the list or of the results on the bookcase, and the box at its start.
+    Row { skill: str }
+    PickBox { skill: str }
+    /// Between the list and the page.
+    Divider
+    Bar { pane: Pane }
+
+    /// The page about the skill that is on, or what the bookcase says about the chosen book, shelf or set. A press opens it.
+    Page
+    /// The links on a page.
+    SkillLink { skill: str }
+    SetLink { id: str }
+    File { path: str }
+    Folder { path: str }
+
+    ShelfName { area: str }
+    Book { skill: str }
+    SetPill { id: Option<str> }
+    /// The next page or the one before, of a shelf that is out.
+    TurnPage { step: i64 }
+
+    /// Around the dialog, a row of it, and a part of its form.
+    Outside
+    DialogRow { at: u64 }
+    DialogTab { at: u64 }
+    DialogHint { key: DialogKey }
+    FormPart { at: u64 }
+    /// The text of a field, without its name.
+    FormText { part: u64 }
+    FormOption { part: u64, option: u64 }
+    HelpRow { at: u64 }
+}
+
+/// The hints at the bottom of a dialog.
+@derive(Copy, Eq, Show)
+pub enum DialogKey { Send, Next, Check, Save, Back }
+
+/// The parts of the screen that scroll.
+@derive(Copy, Eq, Show)
+pub enum Pane {
+    List, Page, Files, Results, Dialog, Form, Select, Help
+    /// The wheel goes from shelf to shelf, or along the books of the one that is out.
+    Shelves, Books
+}
+
+/// The skill that it is about, for the menu of the right button and for what lights up. A link belongs to the page it is on.
+pub fn Target.skill(t: Target) -> Option<view str> {
+    match t {
+        .Row { skill } | .PickBox { skill } | .Book { skill } => .Some(skill)
+        .Nothing | .Title | .Button { .. } | .Hint { .. } | .SearchBox | .ClearSearch | .ShelfPill { .. } | .MorePills { .. }
+        | .MoreSets | .Divider | .Bar { .. } | .Page | .SkillLink { .. } | .SetLink { .. } | .File { .. } | .Folder { .. } | .ShelfName { .. } | .SetPill { .. }
+        | .TurnPage { .. } | .Outside | .DialogRow { .. } | .DialogTab { .. } | .DialogHint { .. } | .FormPart { .. }
+        | .FormText { .. } | .FormOption { .. } | .HelpRow { .. } => .None
+    }
+}
+
+/// The topmost of the places that fit: what is drawn last lies over the rest.
+pub fn topmost(hits: Vec<Hit>, fits: (Hit) -> bool) -> Option<view Hit> {
+    for i in 0..hits.len() {
+        let at = hits.len() - 1 - i
+        if fits(hits[at]) { return hits.get_view(at) }
+    }
+    .None
+}
+
+/// What a press at this place reaches.
+pub fn hit_at(hits: Vec<Hit>, x: i64, y: i64) -> Option<view Hit> { topmost(hits, { hit => hit.area.has(x, y) }) }
+
+/// What the wheel turns at this place.
+pub fn wheel_at(hits: Vec<Hit>, x: i64, y: i64) -> Option<Pane> {
+    if topmost(hits, { hit => hit.wheel.is_some() && hit.area.has(x, y) }) is .Some(hit) { hit.wheel } else { .None }
+}

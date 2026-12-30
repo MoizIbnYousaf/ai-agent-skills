@@ -1,0 +1,60 @@
+namespace skills.browser
+
+priv fn small_library(copies: Vec<InstalledCopy>) -> Library needs { std.sys.Fs } fails { skills.core.Problem } {
+    let kept = skills.catalog.Library { root: "/library/ours", kind: .Own { name: "", slug: "" } }
+    library_of(skills.catalog.Catalog.read(kept, skills.core.read_text("test/fixtures/catalogs/old.json")?)?, copies, true, "2026-12-29")
+}
+
+test "the library has its shelves, also those that only skills name, and its sets in their order" {
+    provide { std.sys.Host } {
+        let l = small_library([])?
+        assert l.title == "ours" && l.is_workspace && l.can_edit
+        assert [a.title.clone() for a in l.areas] == ["Front of House", "Documents", "Attic Rooms", "Other"]
+        assert [a.is_unlisted for a in l.areas] == [false, false, true, true]
+        assert [b.title.clone() for b in l.areas[0].branches] == ["Quality", "Misc", "Motion"]
+        assert l.areas[0].branches[0].skills == ["code-review", "security-code-review", "ui-research"]
+        assert [s.title.clone() for s in l.sets] == ["Build Apps", "Docs and Research"]
+        assert l.sets[0].skills == ["code-review", "animate"]
+        assert l.reviews.len() == 9 && l.reviews.any({ r => r.skill == "loop" && r.reasons.contains("not in any collection") })
+        assert [s.title.clone() for s in l.sources] == ["acme", "Emil Kowalski", "Matt Pocock", "Moiz"]
+    }
+}
+
+test "a skill says what a person wants to know about it" {
+    provide { std.sys.Host } {
+        let l = small_library([])?
+        let .Some(pdf) = l.skill("pdf") else { return }
+        assert [pdf.area_title.clone(), pdf.branch_title.clone(), pdf.source_title.clone()] == ["Documents", "Files", "Moiz"]
+        assert pdf.set_titles == ["Docs and Research"] && pdf.is_featured && !pdf.is_installed()
+        let .Some(builder) = l.skill("page-builder") else { return }
+        assert builder.needs_titles == ["UI Research"] && builder.branch_title == "Misc"
+        assert l.similar("ui-research", 2).len() == 2 && l.similar("nobody", 2).is_empty()
+    }
+}
+
+test "without a folder in the library, the files are those of an installed copy" {
+    provide { std.sys.Host } {
+        let copy = InstalledCopy { skill: "animate", place: .In { scope: .Global }, folder: "/home/x/.claude/skills/animate", is_ours: true }
+        let l = small_library([copy])?
+        let .Some(animate) = l.skill("animate") else { return }
+        assert animate.folder == .Some("/home/x/.claude/skills/animate") && animate.is_folder_installed && animate.is_ours()
+        let .Some(review) = l.skill("code-review") else { return }
+        assert review.folder.is_none() && !review.is_folder_installed
+    }
+}
+
+test "an entry without a name is left out" {
+    provide { std.sys.Host } {
+        let kept = skills.catalog.Library { root: "/library/ours", kind: .Own { name: "", slug: "" } }
+        let text = r#"{"skills": [null, 7, "text", {"description": "no name"}, {"name": "pdf"}]}"#
+        let l = library_of(skills.catalog.Catalog.read(kept, text)?, [], true, "2026-12-29")
+        assert [s.name.clone() for s in l.skills] == ["pdf"] && [r.skill.clone() for r in l.reviews] == ["pdf"]
+    }
+}
+
+test "the library that comes with this program has its own title" {
+    provide { std.sys.Host } {
+        let l = library_of(skills.catalog.Catalog.read(skills.catalog.Library.bundled("/library"), "{}")?, [], false, "2026-12-29")
+        assert l.title == "AI Agent Skills" && !l.is_workspace && l.skills.is_empty()
+    }
+}

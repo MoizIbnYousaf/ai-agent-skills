@@ -1,0 +1,95 @@
+/// The catalog together with what is installed, as the commands that read it show it.
+namespace skills.cli
+
+pub struct Stock { catalog: skills.catalog.Catalog, installed: skills.install.Installed }
+
+pub fn Call.stock(call: Call) -> Stock needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    Stock { catalog: skills.catalog.Catalog.load(call.library)?, installed: skills.install.Installed.read() }
+}
+
+/// The skills that the options of the command line let through. When one of these is a mistake, the answer still says what
+/// was asked for: `asked` and the usual rest.
+pub fn Call.select(call: Call, stock: Stock, page: skills.core.Page, asked: Vec<(str, std.json.Value)>, mut answer: skills.core.Answer) -> skills.catalog.Selection
+    fails { skills.core.Problem }
+{
+    let args = call.args.clone()
+    let filter = skills.catalog.Filter {
+        category: args.text(.Category), shelf: args.text(.Area), tags: args.names(.Tags), collection: args.text(.Collection)
+    }
+    stock.catalog.select(filter) catch { p => {
+        if p.code == .Collection { tell_collections(stock.catalog, p, mut answer) }
+        let data = asked.clone()
+        data.push(("filters", call.filters()))
+        data.push(("fields", skills.core.texts(page.fields)))
+        data.push(("limit", if page.limit is .Some(n) { skills.core.number(n) } else { .Null }))
+        data.push(("offset", skills.core.number(page.offset)))
+        answer.set_data(skills.core.object(data))
+        fail p
+    } }
+}
+
+/// Shows the collections that there are to somebody who asked for an unknown one. `p` is what is wrong: a collection that
+/// is gone for good comes without a hint, and no other one is meant.
+priv fn tell_collections(c: skills.catalog.Catalog, p: skills.core.Problem, mut answer: skills.core.Answer) {
+    if p.hint.is_none() || c.collections.is_empty() { return }
+    answer.say("\n${skills.core.dim("Available collections:")}")
+    for k in c.collections { answer.say("  ${skills.core.cyan(k.id)} - ${skills.core.clean_line(k.title)}") }
+}
+
+/// The options that chose the skills, as they were typed.
+pub fn Call.filters(call: Call) -> std.json.Value {
+    let out: Vec<(str, std.json.Value)> = [("category", skills.core.text_or_null(call.args.text(.Category)))]
+    if call.command == .List || call.args.has(.Tags) { out.push(("tags", skills.core.text_or_null(call.args.text(.Tags)))) }
+    out.push(("collection", skills.core.text_or_null(call.args.text(.Collection))))
+    out.push(("workArea", skills.core.text_or_null(call.args.text(.Area))))
+    skills.core.object(out)
+}
+
+/// What `--fields` can name.
+const SKILL_FIELDS: [str; 17] = [
+    "name", "description", "workArea", "branch", "category", "tier", "distribution", "source", "installSource", "trust", "origin"
+    "featured", "verified", "tags", "collections", "installState", "whyHere"
+]
+
+const USUAL_SKILL_FIELDS: [str; 4] = ["name", "tier", "workArea", "description"]
+
+/// A skill for a program.
+pub fn Stock.record(s: Stock, skill: skills.catalog.Skill) -> std.json.Value {
+    let category: Option<str> = if skill.category is .Some(found) { .Some(found.name()) } else { .None }
+    let values: Vec<std.json.Value> = [
+        skills.core.text(skill.name), safe_text(skill.description), text_if_any(skill.shelf), text_if_any(skill.branch)
+        skills.core.text_or_null(category), skills.core.text(skill.tier.name()), skills.core.text(skill.tier.distribution())
+        text_if_any(skill.source), text_if_any(skill.install_source), skills.core.text(skill.trust.name()), skills.core.text(skill.origin.name())
+        skills.core.flag(skill.featured), skills.core.flag(skill.is_verified()), skills.core.texts(skill.tags)
+        skills.core.texts([k.id.clone() for k in s.catalog.collections_with(skill.name)])
+        skills.core.text_or_null(s.installed.text(skill.name)), safe_text(skill.why_here)
+    ]
+    skills.core.object([(SKILL_FIELDS[i].clone(), values[i].clone()) for i in 0..SKILL_FIELDS.len()])
+}
+
+/// What others wrote, without lines that look like orders to an agent.
+priv fn safe_text(text: str) -> std.json.Value { skills.core.text(skills.source.without_suspicious_lines(text).text) }
+
+/// The same in one line for a person.
+priv fn safe_line(text: str) -> str { skills.core.clean_line(skills.source.without_suspicious_lines(text).text) }
+
+priv fn text_if_any(text: str) -> std.json.Value { if text.is_empty() { .Null } else { skills.core.text(text) } }
+
+/// `Frontend / Motion`
+pub fn Stock.place(s: Stock, skill: skills.catalog.Skill) -> str {
+    skills.core.clean_line("${s.catalog.shelf_title(skill.shelf)} / ${skills.catalog.branch_title(skill.branch)}")
+}
+
+/// `[installed globally]`, or "".
+pub fn Stock.installed_badge(s: Stock, name: str) -> str {
+    if s.installed.text(name) is .Some(state) { skills.core.magenta("[$state]") } else { "" }
+}
+
+/// `{My Picks, Build Apps}`, or "".
+pub fn Stock.collections_badge(s: Stock, name: str) -> str {
+    let titles = [skills.core.clean_line(k.title) for k in s.catalog.collections_with(name)]
+    if titles.is_empty() { "" } else { skills.core.dim("{${std.text.join(titles, ", ")}}") }
+}
+
+/// Texts that are not empty, with a space between them.
+priv fn spaced(parts: Vec<str>) -> str { std.text.join([p.clone() for p in parts if !p.is_empty()], " ") }

@@ -1,0 +1,181 @@
+/// From what somebody typed to the command that does it.
+namespace skills.cli
+
+/// How the program goes on once the command line is dealt with. The browser and its server are not in this folder.
+pub enum Next { Exit { code: u8 }, Browse { call: Call }, ServeAgents }
+
+/// What a command works with.
+pub struct Call {
+    pub command: Command
+    pub args: Arguments
+    pub library: skills.catalog.Library
+    pub settings: Settings
+    /// The agents that were named on the command line.
+    pub agents: Option<Vec<skills.install.Agent>>
+    /// Those that an installation is for when neither the command line nor the settings name any.
+    pub usual_agents: Vec<skills.install.Agent>
+    pub format: skills.core.Format
+}
+
+/// Where a command looks for installed skills: the agents or the scope on the command line, or else the agents of the
+/// settings.
+pub fn Call.targets(call: Call) -> Vec<skills.install.Target> {
+    if call.agents is .Some(agents) { return [.Agent(a) for a in agents] }
+    if call.args.scope() is .Some(scope) { return [.Scope(scope)] }
+    let chosen = call.settings.chosen()
+    if chosen.is_empty() { [.Agent(.Claude)] } else { [.Agent(a) for a in chosen] }
+}
+
+/// Does what `argv` asks for, and prints the answer.
+pub fn run(argv: Vec<str>) -> Next
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio, std.sys.Clock, std.sys.Signals, skills.core.Here, Person }
+{
+    let args = Arguments.read(argv)
+    let answer = skills.core.Answer.new()
+    let name = args.title()
+    let format = try { args.format()? } catch { p => {
+        answer.failed(p)
+        answer.print(name, skills.core.Format.usual())
+        return .Exit(1)
+    } }
+    let next: Next = .Exit(0)
+    try {
+        let call = prepare(move args, format, mut answer)?
+        name = call.command.info().name.clone()
+        next = match format {
+            .Text => provide { skills.core.Progress.Shown } { call.start(mut answer)? }
+            .Json => provide { skills.core.Progress.Silent } { call.start(mut answer)? }
+        }
+        // A description is for programs, whoever asks for it.
+        if call.args.wants_schema() { name = "help"; format = .Json }
+    } catch { p => answer.failed(p) }
+    match next {
+        .Exit { code } => {
+            answer.print(name, format)
+            .Exit(if code == 0 { answer.exit_code() } else { code })
+        }
+        .Browse { call } => {
+            answer.print(name, .Text)
+            .Browse(call)
+        }
+        .ServeAgents => .ServeAgents
+    }
+}
+
+/// What the answer calls the command, before anything is known about a first word that is none.
+priv fn Arguments.title(a: Arguments) -> str {
+    match a.command {
+        .Some(command) => command.info().name.clone()
+        .None => if a.words.is_empty() { "help" } else { a.words[0].clone() }
+    }
+}
+
+/// Everything that is the same for all commands: settings, help, and checks on what was typed and piped in.
+priv fn prepare(move args: Arguments, format: skills.core.Format, mut answer: skills.core.Answer) -> Call
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio, skills.core.Here, Person }
+    fails { skills.core.Problem }
+{
+    let settings = Settings.read()
+    // Nobody needs them who names the agents.
+    let is_named = [Flag.Agent, Flag.Agents, Flag.AllAgents].any({ f => args.has(f) }) && args.command != .Some(.Config)
+    if !is_named && settings.trouble is .Some(why) { answer.warn("Ignoring the settings in ${settings.path}: $why") }
+    if args.problem is .Some(p) { fail p.clone() }
+    let agents = args.agents()?
+    let library = skills.library.active()?
+    let command = args.meant()
+    let is_for_two = command == .Swift || command == .Mktg
+        || (args.command.is_none() && !args.words.is_empty() && meaning(args.words[0], library)? == .Source)
+    if args.command.is_none() && args.words.is_empty() && !Person.is_there() { command = .Help }
+    if args.has(.Json) && command.reads_json() { args.add_payload(skills.core.Payload.read(command.keys())?)? }
+    args.check()?
+    if command.info().operand is .Some(operand) && operand.is_required && args.operand().trim().is_empty() { fail command.usage(operand.asks) }
+    Call { command, args, library, settings, agents, usual_agents: if is_for_two { [.Claude, .Codex] } else { [] }, format }
+}
+
+/// What a first word stands for that is no command.
+@derive(Copy, Eq)
+priv enum Meaning { Source, Skill }
+
+priv fn meaning(word: str, library: skills.catalog.Library) -> Meaning needs { std.sys.Fs } fails { skills.core.Problem } {
+    skills.core.check_input(word, "source", .Source)?
+    if skills.source.Source.parse(word).is_some() { return .Source }
+    let catalog = skills.catalog.Catalog.load(library)?
+    if catalog.has(word) || catalog.moved_to(word).is_some() { return .Skill }
+    let hint = command_like(word)
+    if hint.is_none() { hint = skills.core.suggestion(word, [s.name.clone() for s in catalog.skills]) }
+    fail skills.core.Problem { message: "Unknown command: $word", hint: .Some(if hint is .Some(near) { "$near $SEE_HELP" } else { SEE_HELP.clone() }) }
+}
+
+/// `Did you mean: search?`
+priv fn command_like(typed: str) -> Option<str> { skills.core.suggestion(typed, [c.info().name.clone() for c in Command.values()]) }
+
+/// Runs the command. Work that takes time can be stopped with Ctrl-C, and still tidies up.
+priv fn Call.start(call: Call, mut answer: skills.core.Answer) -> Next
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Signals, skills.core.Here, skills.core.Progress, Person }
+    fails { skills.core.Problem }
+{
+    skills.install.repair()
+    if !call.command.takes_time() { return provide { skills.core.Interrupt.Never } { call.answer(mut answer)? } }
+    try {
+        provide { skills.core.Interrupt.Watched } {
+            let next = try { call.answer(mut answer)? } catch { p => {
+                answer.failed(p)
+                Next.Exit(0)
+            } }
+            if skills.core.Interrupt.signal() is .Some(number) { .Exit(128 + number) } else { next }
+        }
+    } catch { std.sys.IoError { kind, .. } => fail skills.core.problem("Could not watch for Ctrl-C: ${kind.message()}") }
+}
+
+/// The place of each command.
+priv fn Call.answer(call: Call, mut answer: skills.core.Answer) -> Next
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Progress, skills.core.Interrupt, Person }
+    fails { skills.core.Problem }
+{
+    match call.command {
+        .Browse => return call.browse()?
+        .Mcp => return .ServeAgents
+        .Swift => call.of_our_own("swift-agent-skills")?.install(mut answer)?
+        .Mktg => call.of_our_own("mktg")?.install(mut answer)?
+        .List => call.list(mut answer)?
+        .Collections => call.collections(mut answer)?
+        .Install => call.install(mut answer)?
+        .Add => call.add(mut answer)?
+        .Uninstall => call.uninstall(mut answer)?
+        .Sync => call.sync(mut answer)?
+        .Search => call.search(mut answer)?
+        .Info => call.info(mut answer)?
+        .Preview => call.preview(mut answer)?
+        .Catalog => call.add(mut answer)?
+        .Curate => call.curate(mut answer)?
+        .Vendor => call.add(mut answer)?
+        .Check => call.check(mut answer)?
+        .Doctor => call.doctor(mut answer)
+        .Validate => call.validate(mut answer)?
+        .Init => call.init(mut answer)?
+        .InitLibrary => call.init_library(mut answer)?
+        .Import => call.import(mut answer)?
+        .BuildDocs => call.build_docs(mut answer)?
+        .Config => call.configure(mut answer)?
+        .Help => call.explain(mut answer)?
+        .Describe => call.explain(mut answer)?
+        .Version => {
+            answer.say("ai-agent-skills v${skills.core.VERSION}")
+            answer.set_data(skills.core.object([("version", skills.core.text(skills.core.VERSION))]))
+        }
+    }
+    .Exit(0)
+}
+
+/// The same call for a collection of the library that comes with this program, wherever somebody is.
+priv fn Call.of_our_own(call: Call, collection: str) -> Call needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { skills.core.Problem } {
+    Call { library: skills.catalog.Library.ours()?, args: call.args.with(.Collection, collection), ..call.clone() }
+}
+
+priv fn Call.browse(call: Call) -> Next needs { std.sys.Env, Person } fails { skills.core.Problem } {
+    let hint: Option<str> = .Some("Try: npx ai-agent-skills list, search, info, or preview")
+    if !Person.is_there() { fail skills.core.Problem { message: "The interactive browser requires a TTY terminal.", hint } }
+    // Such a terminal, as the shell in Emacs, shows the codes for colors and places as text.
+    if std.sys.Env.var("TERM") == .Some("dumb") { fail skills.core.Problem { message: "This terminal cannot show the browser, because TERM is dumb.", hint } }
+    .Browse(call.clone())
+}

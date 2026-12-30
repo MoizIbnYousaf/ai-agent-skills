@@ -1,0 +1,32 @@
+namespace skills.browser.agent
+
+const HELLO: str = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}"#
+const READY: str = r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#
+const TOOLS: str = r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#
+const CALL: str = r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"snapshot","arguments":{}}}"#
+
+test "standard output has the protocol and nothing else, and the end of the input is the end" {
+    provide { std.sys.Host, std.os.Libc } {
+        let home = new_home()?
+        defer skills.core.remove_tree(home)
+        provide { std.sys.Env.Fixed(only_home(home)?), std.sys.Stdio.Capture } {
+            std.sys.Stdio.Capture.feed_text("$HELLO\n$READY\n$TOOLS\n$CALL\n")
+            assert serve_mcp() == 0
+            assert std.sys.Stdio.Capture.stderr_text()?.is_empty()
+            let said = [skills.core.parse_json(line)? for line in std.sys.Stdio.Capture.stdout_text()?.trim().lines()]
+            assert said.len() == 3
+            let (hello, tools, call) = (said[0].encode(), said[1].encode(), said[2].encode())
+            assert hello.contains("\"serverInfo\":{\"name\":\"ai-agent-skills\",\"version\":\"${skills.core.VERSION}\"}")
+            assert tools.contains(r#""name":"snapshot""#) && tools.contains(r#""name":"act""#)
+            assert call.contains(NOBODY) && call.contains(r#""isError":true"#)
+        }
+    }
+}
+
+test "what the tools promise is what the browser holds to" {
+    assert STEPS.contains("\"maxItems\":$MOST_STEPS,") && STEPS.contains("\"maxLength\":$LONGEST_VALUE}")
+    let both = catalog()?.tools()
+    assert both[0].annotations is .Some(looks) && looks.read_only_hint == .Some(true)
+    // Else clients ask the person before every arrow key.
+    assert both[1].annotations is .Some(moves) && moves.destructive_hint == .Some(false)
+}

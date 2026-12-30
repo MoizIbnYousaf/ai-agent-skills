@@ -1,0 +1,31 @@
+/// The files of the skills, as far as they were asked for.
+namespace skills.browser
+
+/// The one that every skill has.
+pub const MAIN_FILE: str = "SKILL.md"
+
+/// `folder` is empty for the files on the web. After an install a skill can have others.
+@derive(Eq, std.Hash, Show)
+pub struct FileKey { pub skill: str, pub folder: str = "", pub path: str = MAIN_FILE }
+
+pub enum SkillFile {
+    Loading
+    /// `is_installed` when it comes from a copy that is installed on this computer.
+    Ready { file: skills.source.FileText, is_installed: bool }
+    Failed { reason: str }
+}
+
+/// The names of all files of a skill.
+pub struct Listing {
+    pub names: Vec<str> = [MAIN_FILE]
+    pub status: ListingStatus = .Loading
+}
+
+@derive(Copy, Eq, Show)
+pub enum ListingStatus {
+    Loading
+    Complete
+    /// There are more than fit in the tree, or GitHub names only a part of a very large repository.
+    Partial
+    Failed
+}

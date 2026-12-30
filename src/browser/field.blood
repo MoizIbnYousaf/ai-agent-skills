@@ -1,0 +1,187 @@
+/// Text that a person types, on one row or on several. The cursor is always between two characters, and an emoji of
+/// several parts is one of them.
+namespace skills.browser
+
+pub struct Field {
+    pub text: str = ""
+    /// Where the cursor is, in bytes from the start.
+    pub caret: u64 = 0
+    /// It has several rows: `ctrl+j` starts a new line, and up and down stay in it.
+    pub is_tall: bool = false
+    /// The first column in view, or the first row of a tall one.
+    pub from: i64 = 0
+    /// The column that up and down keep to on their way over shorter rows.
+    pub column: Option<i64> = .None
+}
+
+/// A field with `text` in it, and the cursor at its end.
+pub fn field(text: str) -> Field { Field { text: text.clone(), caret: text.len() } }
+
+/// Does what `key` means in a field that is `size` large. False when it means nothing here, so that others may have it.
+pub fn Field.press(mut f: Field, key: Key, size: Rect) -> bool {
+    let is_used = if f.edit_for(key) is .Some(edit) { f.edit(edit, size.w) } else { false }
+    f.from = f.first_shown(size)
+    is_used
+}
+
+pub fn Field.paste(mut f: Field, text: str, size: Rect) {
+    let lines = skills.core.clean(text.replace("\r\n", "\n").replace("\r", "\n").replace("\t", if f.is_tall { "  " } else { " " }))
+    f.put(if f.is_tall { lines } else { lines.replace("\n", " ") })
+    f.from = f.first_shown(size)
+}
+
+/// Puts the cursor where the pointer is, counted from the corner of the field.
+pub fn Field.click(mut f: Field, x: i64, y: i64, size: Rect) {
+    let from = f.first_shown(size)
+    if f.is_tall {
+        let rows = f.rows(size.w)
+        f.caret = f.place_in(rows[within(from + y, 0, rows.len().to_i64() - 1).to_u64()], x)
+    } else {
+        f.caret = f.place_in(skills.core.Line { start: 0, end: f.text.len() }, from + x)
+    }
+    f.column = .None
+}
+
+/// What a key does to a text.
+@derive(Copy, Eq, Show)
+priv enum Edit {
+    Put { code: u32 }
+    /// The cursor goes there.
+    Go { to: Spot }
+    /// What is between the cursor and there goes away.
+    Cut { to: Spot }
+    /// Up and down, in rows.
+    Climb { by: i64 }
+}
+
+@derive(Copy, Eq, Show)
+priv enum Spot { Before, After, WordBefore, WordAfter, Start, End }
+
+priv fn Field.edit_for(f: Field, key: Key) -> Option<Edit> {
+    let is_ctrl = key.mods & terminal.MOD_CTRL != 0
+    let is_alt = key.mods & terminal.MOD_ALT != 0
+    let is_shift = key.mods & terminal.MOD_SHIFT != 0
+    let by_word = is_ctrl || is_alt
+    let is_plain = !is_ctrl && !is_alt && !is_shift
+    if key.code == terminal.KEY_LEFT { return .Some(.Go { to: if by_word { .WordBefore } else { .Before } }) }
+    if key.code == terminal.KEY_RIGHT { return .Some(.Go { to: if by_word { .WordAfter } else { .After } }) }
+    if key.code == terminal.KEY_HOME { return .Some(.Go { to: .Start }) }
+    if key.code == terminal.KEY_END { return .Some(.Go { to: .End }) }
+    if key.code == terminal.KEY_BACKSPACE { return .Some(.Cut { to: if by_word { .WordBefore } else { .Before } }) }
+    if key.code == terminal.KEY_DELETE { return .Some(.Cut { to: .After }) }
+    if f.is_tall {
+        if key.code == terminal.KEY_UP && is_plain { return .Some(.Climb { by: -1 }) }
+        if key.code == terminal.KEY_DOWN && is_plain { return .Some(.Climb { by: 1 }) }
+        let is_new_line = key.code == terminal.KEY_ENTER && !(is_plain && key.is_alone)
+        if is_new_line || (is_ctrl && key.code == 'j') { return .Some(.Put { code: '\n' }) }
+    }
+    if is_ctrl && !is_alt { return ctrl_edit(key.code) }
+    if is_alt && !is_ctrl { return alt_edit(key.code) }
+    if !by_word && is_letter(key.code) { .Some(.Put { code: key.code }) } else { .None }
+}
+
+priv fn ctrl_edit(code: u32) -> Option<Edit> {
+    match code {
+        'a' => .Some(.Go { to: .Start })
+        'e' => .Some(.Go { to: .End })
+        'd' => .Some(.Cut { to: .After })
+        'w' => .Some(.Cut { to: .WordBefore })
+        'u' => .Some(.Cut { to: .Start })
+        'k' => .Some(.Cut { to: .End })
+        _ => .None
+    }
+}
+
+priv fn alt_edit(code: u32) -> Option<Edit> {
+    match code {
+        'b' => .Some(.Go { to: .WordBefore })
+        'f' => .Some(.Go { to: .WordAfter })
+        'd' => .Some(.Cut { to: .WordAfter })
+        _ => .None
+    }
+}
+
+/// Whether a key stands for a character. The keys without one are numbered from 0xE000 on, where no character is.
+priv fn is_letter(code: u32) -> bool { (code >= 0x20 && code < 0xE000 && code != terminal.KEY_BACKSPACE) || (code >= 0xF900 && code < 0x11_0000) }
+
+/// Moving the cursor is always used up. Taking away nothing is not, and neither is climbing out.
+priv fn Field.edit(mut f: Field, edit: Edit, columns: i64) -> bool {
+    if edit is .Climb { by } { return f.climb(by, columns) }
+    f.column = .None
+    match edit {
+        .Put { code } => {
+            f.put(std.text.from_scalar(code))
+            true
+        }
+        .Go { to } => {
+            f.caret = f.spot(to)
+            true
+        }
+        .Cut { to } => f.cut(f.spot(to))
+        .Climb { .. } => false
+    }
+}
+
+priv fn Field.put(mut f: Field, more: str) {
+    f.text = "${f.text[..f.caret]}$more${f.text[f.caret..]}"
+    f.caret = character_end(f.text, f.caret + more.len())
+}
+
+priv fn Field.cut(mut f: Field, to: u64) -> bool {
+    let start = std.num.min(f.caret, to)
+    let end = std.num.max(f.caret, to)
+    f.text = "${f.text[..start]}${f.text[end..]}"
+    f.caret = character_end(f.text, start)
+    start < end
+}
+
+/// Up and down go to the same column of the next row. At the first and at the last row they leave the field.
+priv fn Field.climb(mut f: Field, by: i64, columns: i64) -> bool {
+    let rows = f.rows(columns)
+    let at = f.row_at(rows)
+    let to = at.to_i64() + by
+    if to < 0 || to >= rows.len().to_i64() { return false }
+    let column = f.column ?? wide(f.text[rows[at].start..f.caret])
+    f.caret = f.place_in(rows[to.to_u64()], column)
+    f.column = .Some(column)
+    true
+}
+
+priv fn Field.spot(f: Field, spot: Spot) -> u64 {
+    let line = f.line()
+    match spot {
+        .Before => if f.caret > 0 { std.text.prev_grapheme(f.text, f.caret) } else { 0 }
+        .After => if f.caret < f.text.len() { std.text.next_grapheme(f.text, f.caret) } else { f.caret }
+        .WordBefore => if f.caret == line.start { std.num.max(1, f.caret) - 1 } else { word_before(f.text, line.start, f.caret) }
+        .WordAfter => word_after(f.text, f.caret, line.end)
+        .Start => line.start
+        .End => line.end
+    }
+}
+
+/// The line that the cursor is on, from one line break to the next.
+priv fn Field.line(f: Field) -> skills.core.Line {
+    let start = if (try f.text[..f.caret].rfind("\n")) is .Ok(at) { at + 1 } else { 0 }
+    let end = f.text.find_from("\n", f.caret) ?? f.text.len()
+    skills.core.Line { start, end }
+}
+
+/// Marks and spaces are no words. Every letter outside ASCII is part of one.
+priv fn is_in_word(b: u8) -> bool { b >= 0x80 || b == '_' || std.text.is_ascii_alnum(b) }
+
+priv fn word_before(text: str, start: u64, from: u64) -> u64 {
+    let at = from
+    while at > start && !is_in_word(text.byte(at - 1)) { at -= 1 }
+    while at > start && is_in_word(text.byte(at - 1)) { at -= 1 }
+    at
+}
+
+priv fn word_after(text: str, from: u64, end: u64) -> u64 {
+    let at = from
+    while at < end && !is_in_word(text.byte(at)) { at += 1 }
+    while at < end && is_in_word(text.byte(at)) { at += 1 }
+    at
+}
+
+/// The end of the character that `at` is in. What is put in can join with what stands around it.
+priv fn character_end(text: str, at: u64) -> u64 { if at == 0 { 0 } else { std.text.next_grapheme(text, std.text.prev_grapheme(text, at)) } }

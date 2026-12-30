@@ -1,0 +1,92 @@
+/// The shelves and collections that a new library starts with.
+namespace skills.library
+
+pub struct Starter { pub shelves: Vec<skills.catalog.Shelf>, pub collections: Vec<skills.catalog.Collection> }
+
+/// The shelves for somebody who names none.
+priv fn usual_shelves() -> Vec<skills.catalog.Shelf> {
+    [
+        skills.catalog.Shelf { id: "frontend", title: "Frontend", description: "Interfaces, design systems, browser work, and product polish." }
+        skills.catalog.Shelf { id: "backend", title: "Backend", description: "Systems, data, security, and runtime operations." }
+        skills.catalog.Shelf { id: "mobile", title: "Mobile", description: "Native apps, React Native, device testing, and mobile delivery." }
+        skills.catalog.Shelf { id: "workflow", title: "Workflow", description: "Files, docs, planning, and release work." }
+        skills.catalog.Shelf { id: "agent-engineering", title: "Agent Engineering", description: "Prompts, tools, evaluation, orchestration, and agent runtime design." }
+    ]
+}
+
+/// Reads what somebody asked for: ids, or objects with `id`, `title`, `description` and, for a collection, `skills`. `.None`
+/// is what they did not say.
+pub fn Starter.read(work_areas: Option<std.json.Value>, collections: Option<std.json.Value>) -> Starter fails { skills.core.Problem } {
+    Starter {
+        shelves: if work_areas is .Some(asked) { read_shelves(asked)? } else { usual_shelves() }
+        collections: if collections is .Some(asked) { read_collections(asked)? } else { [] }
+    }
+}
+
+priv fn read_shelves(asked: std.json.Value) -> Vec<skills.catalog.Shelf> fails { skills.core.Problem } {
+    let items = skills.core.list_items(asked)
+    if items.is_empty() { fail skills.core.problem("init-library JSON payload requires workAreas to be a non-empty array when provided.") }
+    let out: Vec<skills.catalog.Shelf> = []
+    for item in items {
+        let id = id_of(item, "workAreas")?
+        if out.any({ s => s.id == id }) { continue }
+        let known = usual_shelves().filter { s => s.id == id }
+        let (title, description) = if known.is_empty() { (skills.catalog.title_of(id), "") } else { (known[0].title.clone(), known[0].description.clone()) }
+        out.push(skills.catalog.Shelf { title: text_or(item, "title", title), description: text_or(item, "description", description), id })
+    }
+    out
+}
+
+priv fn read_collections(asked: std.json.Value) -> Vec<skills.catalog.Collection> fails { skills.core.Problem } {
+    if !asked.is_array() { fail skills.core.problem("init-library JSON payload requires collections to be an array when provided.") }
+    let out: Vec<skills.catalog.Collection> = []
+    for item in skills.core.list_items(asked) {
+        let id = id_of(item, "collections")?
+        if out.any({ c => c.id == id }) { continue }
+        out.push(skills.catalog.Collection {
+            title: text_or(item, "title", skills.catalog.title_of(id)), description: text_or(item, "description", "")
+            skills: skills.core.tidy(skills.core.texts_at(item, "skills")), id
+        })
+    }
+    out
+}
+
+/// The id of a shelf or a collection. `key` is the list that it stands in.
+priv fn id_of(item: std.json.Value, key: str) -> str fails { skills.core.Problem } {
+    let id = match item {
+        .Str { value } => {
+            if value.trim().is_empty() { fail skills.core.problem("$key entries must not be blank.") }
+            value.trim()
+        }
+        .Object { .. } => {
+            let said = (skills.core.text_at(item, "id") ?? "").trim()
+            if said.is_empty() { fail skills.core.problem("Each $key object must include an id.") }
+            said
+        }
+        .List { .. } => fail wrong_entry(key)
+        .Number { .. } => fail wrong_entry(key)
+        .Bool { .. } => fail wrong_entry(key)
+        .Null => fail wrong_entry(key)
+    }
+    if skills.core.slug(id) != id { fail skills.core.problem("Invalid id \"$id\" in $key. Use lowercase words with hyphens.") }
+    id
+}
+
+priv fn wrong_entry(key: str) -> skills.core.Problem { skills.core.problem("$key entries must be strings or objects.") }
+
+priv fn text_or(item: std.json.Value, key: str, usual: str) -> str {
+    let said = (skills.core.text_at(item, key) ?? "").trim()
+    if said.is_empty() { usual.clone() } else { said }
+}
+
+/// Takes the skills out of the collections that the library will not have, and returns a line about each such collection.
+pub fn Starter.keep_only(mut s: Starter, names: Vec<str>) -> Vec<str> {
+    let out: Vec<str> = []
+    for i in 0..s.collections.len() {
+        let missing = [n.clone() for n in s.collections[i].skills if !names.contains(n)]
+        if missing.is_empty() { continue }
+        out.push("The collection \"${s.collections[i].id}\" starts without ${skills.core.listed(missing)}: there is no such skill in the library yet.")
+        s.collections[i].skills = [n.clone() for n in s.collections[i].skills if names.contains(n)]
+    }
+    out
+}

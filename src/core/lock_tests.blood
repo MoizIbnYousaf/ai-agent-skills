@@ -1,0 +1,18 @@
+namespace skills.core
+
+test "one command at a time changes a library" {
+    provide { std.sys.Host, Interrupt.Never } {
+        let t = temporary_folder("lock-")?
+        defer remove_tree(t)
+        let first = Lock.take(t, std.time.seconds(1))?
+        let waited = refused(t)
+        Lock.release(move first)
+        assert waited == "Another command is changing the library in $t."
+        assert refused(t) == ""
+        assert std.sys.Fs.list(t)?.is_empty()
+    }
+}
+
+priv fn refused(folder: str) -> str needs { std.sys.Env, std.sys.Fs, std.sys.Clock, Interrupt } {
+    try { Lock.release(move Lock.take(folder, std.time.millis(30))?); "" } catch { p => p.message.clone() }
+}

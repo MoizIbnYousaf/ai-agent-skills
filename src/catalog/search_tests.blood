@@ -1,0 +1,95 @@
+namespace skills.catalog
+
+/// The names that a search finds, in order.
+priv fn found(c: Catalog, query: str) -> str {
+    let hits = c.index(c.skills).find(query)
+    "${if hits.is_loose { "loose: " } else { "" }}${std.text.join([c.skills[h.at].name.clone() for h in hits.hits], " ")}"
+}
+
+/// Why a skill was found, with the word between brackets, and the marked letters of its name.
+priv fn why(c: Catalog, query: str, name: str) -> str {
+    for h in c.index(c.skills).find(query).hits {
+        if c.skills[h.at].name != name { continue }
+        let letters = std.text.join([name[s.start..s.end].clone() for s in h.letters], "+")
+        let .Some(r) = h.reason else { return letters }
+        let .Some(w) = r.word else { return "$letters ${r.text}" }
+        return "$letters ${r.text[..w.start]}[${r.text[w.start..w.end]}]${r.text[w.end..]}"
+    }
+    "not found"
+}
+
+test "a name counts more than a tag, and a tag more than a text" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert found(c, "code review") == "code-review security-code-review" && found(c, "REVIEW  code") == "code-review security-code-review"
+        assert found(c, "pdf") == "pdf pdf-forms"
+        assert found(c, "forms") == "pdf-forms pdf"
+        assert found(c, "page") == "page-builder animate remotion-video"
+        assert found(c, "spring") == "animate page-builder"
+    }
+}
+
+test "an author, a shelf, a collection and a category find their skills" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert found(c, "emil kowalski") == "animate" && why(c, "kowalski", "animate") == " by Emil [Kowalski]"
+        assert why(c, "mattpocock", "code-review") == " by [mattpocock]/skills"
+        assert why(c, "house", "animate") == " in Front of [House] / Motion"
+        assert why(c, "research", "pdf") == " in Docs and [Research]"
+        assert why(c, "business", "ui-research") == " category [business]"
+        assert found(c, "nobody pdf") == ""
+    }
+}
+
+test "a short word counts only where a word starts" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert found(c, "ui") == "ui-research page-builder" && found(c, "ead") == ""
+        assert found(c, "uild") == "page-builder animate code-review" && why(c, "uild", "page-builder") == "uild" && why(c, "uild", "animate") == " in B[uild] Apps"
+        assert why(c, "motion", "remotion-video") == "motion"
+        assert why(c, "olleague", "code-review") == " …as a c[olleague] would."
+    }
+}
+
+test "a match in a text shows the words around it" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert why(c, "arrives", "pdf") == " …a form [arrives]."
+        assert why(c, "fill", "pdf") == " [Fill] and split PDF files. Use when a form arrives."
+        assert why(c, "everybody", "pdf") == " …thing that [everybody] installs."
+        assert why(c, "pdf arrives", "pdf") == "pdf …a form [arrives]."
+    }
+}
+
+test "a name with letters left out is found when nothing else is" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert found(c, "anmte") == "loose: animate" && why(c, "anmte", "animate") == "an+m+te"
+        assert found(c, "cdrevw") == "loose: code-review security-code-review"
+        assert found(c, "pdr") == ""
+    }
+}
+
+test "accents and capitals do not hide a word, and marks stay on their letters" {
+    let c = Catalog.read(Library.bundled("/library"), "{\"skills\":[{\"name\":\"cafe\",\"description\":\"Kaffee in Übersee, größer als İstanbul.\"},{\"name\":\"tea\",\"description\":\"Tee für GROSSE Kannen und ÜBER alles.\"}]}")?
+    assert found(c, "über") == "tea cafe" && why(c, "über", "cafe") == " Kaffee in [Über]see, größer als İstanbul."
+    assert why(c, "ÜBER", "tea") == " …Kannen und [ÜBER] alles."
+}
+
+test "without words everything stays as it is" {
+    provide { std.sys.Host } {
+        let c = old_catalog()?
+        assert found(c, "  ") == names_of(c.skills)
+    }
+}
+
+test "every place of a word can be found, whatever its capitals" {
+    let p = Phrase.of("Testing, auditing, or manual TESTING")
+    assert [span.start for span in p.every("test", 0)] == [0, 29] && [span.start for span in p.every("test", 1)] == [29]
+    assert p.every("", 0).is_empty()
+}
+
+test "a mark is in a text, but it is no word of it" {
+    let p = Phrase.of("Says \"stop\", and it's so")
+    assert p.has("stop") && p.has("it") && !p.has("\"") && !p.has("it's") && p.starting("\"") == .Some(5)
+}

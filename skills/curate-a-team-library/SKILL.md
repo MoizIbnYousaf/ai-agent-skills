@@ -1,8 +1,6 @@
 ---
 name: curate-a-team-library
 description: Use when building a managed team skills library for a real stack. Map work to shelves, browse before curating, write meaningful `whyHere` notes, and create a starter pack once the first pass is solid.
-category: workflow
-version: 4.1.0
 ---
 
 # Curate A Team Library
@@ -26,7 +24,7 @@ Ask at most 3 short questions before acting:
 
 - what kinds of work the library needs to support
 - whether the first pass should stay small and opinionated or aim broader
-- whether the output should stay local or end as a shareable GitHub repo
+- whether the output should stay local or end as a GitHub repo, private or public
 
 ## Shelf System
 
@@ -61,9 +59,10 @@ If the user named multiple primary shelves, inspect each one before choosing ski
 
 Keep the first pass small: around 3 to 8 skills.
 
-- Use `add` first for bundled picks and simple GitHub imports.
-- Use `catalog` when you want an upstream entry without copying files into `skills/`.
-- Use `vendor` only for true house copies the team wants to edit or own locally.
+- `add <name>` takes a skill from the public library, and `add <owner>/<repo> --skill <name>` one from GitHub. Both keep pointing at the author's repository, so the team gets the current version. Prefer this for other people's skills.
+- `add <source> --skill <name> --copy` copies the files into `skills/`. Use it only for skills the team wants to edit or own.
+- `import <folder>` brings in a whole folder of skills you already have.
+- Add `--dry-run` to see the entry before it is saved.
 
 Every mutation must include explicit curator metadata like `--area`, `--branch`, and `--why`.
 
@@ -119,11 +118,12 @@ Before finishing:
 ```bash
 npx ai-agent-skills list --area <work-area>
 npx ai-agent-skills collections
-npx ai-agent-skills build-docs
+npx ai-agent-skills validate --sources
 ```
 
 - Run `list --area` for each primary shelf you touched.
 - If you created `starter-pack`, confirm the install command looks right.
+- `validate --sources` checks the library and confirms that every upstream skill still exists.
 - Make sure the final shelf mix still matches the user's actual stack.
 
 ## Finish

@@ -1,0 +1,182 @@
+namespace skills.cli
+
+/// What a run of the program came to.
+struct Ran { code: u8, out: str, err: str }
+
+/// Runs the program in the project of a sandbox, for a person at a terminal or for a program that sends `piped`.
+priv fn ran(s: skills.testing.Sandbox, line: str, caller: Caller, piped: str) -> Ran
+    needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { std.Malformed }
+{
+    ran_with(s, line, caller, piped, [])?
+}
+
+/// The same for a person who has these answers.
+priv fn ran_with(s: skills.testing.Sandbox, line: str, caller: Caller, piped: str, known: Vec<(str, str)>) -> Ran
+    needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { std.Malformed }
+{
+    provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), std.sys.Stdio.Capture, std.sys.Signals.Test, Person.Played(caller == .Person, answers(known)) } {
+        std.sys.Stdio.Capture.set_tty(caller == .Person)
+        std.sys.Stdio.Capture.feed_text(piped)
+        let code: u8 = match run(if line.is_empty() { [] } else { line.split(" ") }) { .Exit { code } => code, .Browse { .. } => BROWSES, .ServeAgents => SERVES }
+        Ran { code, out: std.sys.Stdio.Capture.stdout_text()?, err: std.sys.Stdio.Capture.stderr_text()? }
+    }
+}
+
+/// Somebody who has an answer for each title and cancels every other question, or nobody.
+layer Person.Played(is_there: bool, move answers: Map<str, str>): Person {
+    fn is_there() -> bool { is_there }
+    fn answer(question: Question) -> Option<str> {
+        match question {
+            .Text { title, usual } => if answers.get_cloned(title) is .Some(text) { .Some(if text.is_empty() { usual.clone() } else { text }) } else { .None }
+            .Pick { title, .. } => answers.get_cloned(title)
+            .YesNo { title, .. } => answers.get_cloned(title)
+        }
+    }
+}
+
+priv fn answers(all: Vec<(str, str)>) -> Map<str, str> {
+    let out: Map<str, str> = Map.new()
+    for (title, text) in all { out.insert(title.clone(), text.clone()) }
+    out
+}
+
+@derive(Copy, Eq)
+priv enum Caller { Person, Program }
+
+const BROWSES: u8 = 200
+const SERVES: u8 = 201
+
+priv fn person(s: skills.testing.Sandbox, line: str) -> Ran needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { std.Malformed } { ran(s, line, .Person, "")? }
+
+/// The one document that a program gets.
+priv fn document(s: skills.testing.Sandbox, line: str) -> std.json.Value needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { std.Malformed, skills.core.Problem } {
+    skills.core.parse_json(ran(s, line, .Program, "")?.out)?
+}
+
+test "a person reads text, with problems on the other stream, and a program JSON" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        assert person(s, "version")?.out == "ai-agent-skills v${skills.core.VERSION}\n"
+        assert document(s, "-v")?.encode() == "{\"command\":\"version\",\"status\":\"ok\",\"data\":{\"version\":\"${skills.core.VERSION}\"},\"errors\":[]}"
+        let wrong = person(s, "uninstall pdf --dryrun")?
+        assert wrong.code == 1 && wrong.out == "" && skills.core.clean(wrong.err).starts_with("Unknown option: --dryrun\nDid you mean: --dry-run?")
+        assert document(s, "list --collection --format json")?.encode().contains(r#""code":"INVALID_FLAGS","message":"--collection needs a value.""#)
+        assert document(s, "list --format yaml")?.encode().contains("Invalid format \\\"yaml\\\". Expected one of: text, json")
+        assert document(s, "check --agent emacs")?.encode().contains(r#""code":"UNKNOWN_AGENT","message":"Unknown agent: emacs""#)
+    }
+}
+
+test "without a word the browser opens for a person, and a program gets the help" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        for line in ["", "browse", "b --agent codex", "-p"] { assert person(s, line)?.code == BROWSES }
+        for line in ["mcp", "mcp --format json", "--format text mcp"] { assert person(s, line)?.code == SERVES }
+        let help = ran(s, "", .Program, "")?
+        assert help.code == 0 && help.out.contains("\"command\": \"help\"") && help.out.contains("AI Agent Skills")
+        let refused = ran(s, "browse", .Program, "")?
+        assert refused.code == 1 && refused.out.contains("The interactive browser requires a TTY terminal.")
+        s.env = s.env.clone().set("TERM", "dumb")?
+        let without = person(s, "browse")?
+        assert without.code == 1 && without.err.contains("This terminal cannot show the browser, because TERM is dumb.")
+    }
+}
+
+test "a first word that is no command is a skill, a source or a mistake" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        for line in ["plain-words --dry-run", "acme/skills", "./here"] {
+            let command = skills.core.text_at(document(s, line)?, "command")
+            assert command == .Some("install")
+        }
+        let typo = person(s, "serach writing")?
+        assert typo.code == 1 && skills.core.clean(typo.err).starts_with("Unknown command: serach\nDid you mean: search?")
+        assert skills.core.clean(person(s, "plain-word")?.err).contains("Did you mean: plain-words?")
+        assert skills.core.clean(person(s, "a/b?x=1")?.err).starts_with("Invalid source: embedded query parameters")
+        // What is wrong with the options is told before the word is looked up.
+        assert skills.core.clean(person(s, "serach --agent emacs")?.err).starts_with("Unknown agent: emacs\n")
+    }
+}
+
+test "an empty word is none, as when a script has nothing to give" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        for (line, asks) in [("uninstall ", "a skill name"), ("uninstall  ", "a skill name"), ("info ", "a skill name"), ("search ", "a search query")] {
+            let r = person(s, line)?
+            assert r.code == 1 && r.err.contains("Please specify $asks.") && r.err.contains("Usage: ")
+        }
+    }
+}
+
+test "every command says how it is used, and what it needs" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        for c in Command.values() {
+            let name = c.info().name
+            let asked = person(s, "$name --help")?
+            assert asked.code == 0 && asked.out.contains("npx ai-agent-skills $name") && asked.out == person(s, "help $name")?.out
+            if c.info().operand is .Some(operand) && operand.is_required {
+                let missing = person(s, name)?
+                assert missing.code == 1 && skills.core.clean(missing.err).starts_with("${operand.asks}\n") && skills.core.clean(missing.err).contains(" npx ai-agent-skills $name")
+            }
+        }
+        assert person(s, "uninstall pdf --dryrun --help")?.code == 0
+        assert skills.core.clean(person(s, "help serach")?.err).starts_with("Unknown command: serach\nDid you mean: search?")
+        assert person(s, "acme/skills --help")?.out == person(s, "help install")?.out
+    }
+}
+
+test "the description for programs is JSON in one line, however it is asked for" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let one = ran(s, "describe search", .Program, "")?.out
+        assert one.lines().len() == 1 && one.starts_with(r#"{"command":"help","status":"ok","data":{"binary":"ai-agent-skills""#)
+        for line in ["help search --json", "help search --format json", "search --help --json", "describe search --format text"] { assert person(s, line)?.out == one }
+        assert one.contains(r#""workArea":["writing","code"]"#)
+        assert document(s, "describe bogus")?.encode().starts_with(r#"{"command":"describe","status":"error""#)
+    }
+}
+
+test "JSON is read from standard input where a command takes it" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        assert ran(s, "uninstall --json", .Program, "")?.out.contains("Expected a JSON object on stdin when using --json.")
+        assert ran(s, "uninstall --json", .Program, r#"{"name":"pdf","dry_run":true}"#)?.out.contains(r#"Unknown key in the JSON payload: \"dry_run\""#)
+        assert !ran(s, "uninstall --json", .Program, r#"{"name":"pdf"}"#)?.out.contains("INVALID_JSON_INPUT")
+    }
+}
+
+test "settings are shown and changed, all of them or none" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        assert person(s, "config")?.out.contains("defaultAgent: claude\nagents:       (not set, uses defaultAgent)\nautoUpdate:   false\n")
+        assert skills.core.clean(person(s, "config --default-agent=cursor --agents claude,codex")?.out) == "Config updated: default-agent = cursor\nConfig updated: agents = claude,codex\n"
+        assert document(s, "config")?.encode().contains(r#""config":{"defaultAgent":"cursor","agents":["claude","codex"],"autoUpdate":false}"#)
+        assert skills.core.clean(person(s, "config --agents amp --default-agent constructor")?.err).starts_with("Invalid agent: constructor\nValid agents: claude, cursor")
+        assert document(s, "--format json config")?.encode().contains(r#""agents":["claude","codex"]"#)
+        assert person(s, "config --auto-update yes")?.code == 1 && person(s, "config --colour red")?.code == 1 && person(s, "config --agents")?.code == 1
+        // After a change a program gets what the file holds now, as before 6.0.
+        s.write("home/.agent-skills.json", r#"{"theme":"dark"}"#)?
+        assert document(s, "config --autoUpdate true")?.encode().contains(r#""config":{"defaultAgent":null,"autoUpdate":true,"theme":"dark"}"#)
+    }
+}
+
+test "a broken settings file is told, and stops nothing" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("home/.agent-skills.json", "{ not json")?
+        let told = person(s, "version")?
+        assert told.code == 0 && skills.core.clean(told.err).starts_with("Ignoring the settings in ${s.home}/.agent-skills.json: it is not JSON")
+        assert document(s, "version")?.encode().contains(r#""level":"warn","message":"Ignoring the settings"#)
+        // Who names the agents does not need them.
+        assert person(s, "install plain-words -n --agent codex")?.err.is_empty() && person(s, "config --agents codex")?.err.contains("Ignoring the settings")
+    }
+}

@@ -1,0 +1,244 @@
+namespace skills.browser
+
+/// The books of a shelf, from left to right.
+priv fn State.books_on(s: State, shelf: u64) -> Vec<str> {
+    let out: Vec<str> = []
+    for branch in s.library.areas[shelf].branches { for skill in branch.skills { out.push(skill.clone()) } }
+    out
+}
+
+test "enter opens the book that is on, and esc shows its shelf as a list" {
+    let s = browser([])?
+    assert s.on() == "frontend-design"
+    s.keys("enter")
+    assert s.mode == .Skill && s.on() == "frontend-design"
+    assert s.shelf == .Area { id: "web" }
+    s.keys("escape")
+    assert s.mode == .List && s.found.hits.len() == 5
+    s.keys("escape")
+    assert s.mode == .Home && s.shelf == .All && s.on() == "frontend-design"
+    assert s.effects.all({ wish => wish is .LoadFile { .. } || wish is .ListFiles { .. } })
+}
+
+test "the arrows go from book to book, over the shelves, and to the name of a shelf" {
+    let s = browser([])?
+    s.home.book = .Some("pdf")
+    s.keys("left")
+    assert s.home.stop == .Shelf { id: "docs" }
+    s.keys("left")
+    assert s.home.stop == .Shelf { id: "docs" }
+    s.keys("right")
+    assert s.home.stop == .Books && s.on() == "pdf"
+    s.keys("right right right")
+    assert s.on() == "plain-words"
+    s.keys("right right")
+    assert s.on() == "swift-tests"
+}
+
+test "up and down go to the shelf above and below, and to the sets" {
+    let s = browser([])?
+    s.keys("down")
+    assert s.skill_on() is .Some(skill) && skill.area == "docs"
+    s.keys("up")
+    assert s.skill_on() is .Some(skill) && skill.area == "web"
+    s.keys("down down down")
+    assert s.home.stop == .Sets
+    s.keys("down")
+    assert s.home.stop == .Sets
+    s.keys("up")
+    assert s.home.stop == .Books
+}
+
+test "on the name of a shelf up and down go to the next name, and enter pulls the shelf out" {
+    let s = browser([])?
+    s.home.book = .Some("pdf")
+    s.keys("left up")
+    assert s.home.stop == .Shelf { id: "web" }
+    s.keys("up")
+    assert s.home.stop == .Shelf { id: "web" }
+    s.keys("down enter")
+    assert s.home.stop == .Books && s.shelf_out() == .Some(1) && s.on() == "pdf"
+    s.keys("escape")
+    assert s.shelf_out().is_none() && s.mode == .Home && s.leaving.is_none()
+}
+
+test "home, end and the page keys go to the ends" {
+    let s = browser([])?
+    s.keys("end")
+    assert s.on() == s.books_on(0)[4]
+    s.keys("home")
+    assert s.on() == s.books_on(0)[0]
+    s.keys("pagedown")
+    let last = s.on()
+    assert s.skill_on() is .Some(skill) && skill.area == "phone"
+    s.keys("pageup")
+    assert s.skill_on() is .Some(skill) && skill.area == "web"
+    assert last == "swift-tests"
+}
+
+test "tab goes from shelf to shelf, and around" {
+    let s = browser([])?
+    s.keys("tab")
+    assert s.home.stop == .Shelf { id: "docs" } && s.on() == s.books_on(1)[0]
+    s.keys("tab tab")
+    assert s.home.stop == .Shelf { id: "web" }
+    s.keys("shift+tab")
+    assert s.home.stop == .Shelf { id: "phone" }
+}
+
+test "tab in a search clears it first" {
+    let s = browser([])?
+    s.type("react")
+    s.keys("tab")
+    assert s.search.text.is_empty() && s.home.stop is .Shelf { .. }
+}
+
+test "the sets are lit one after the other, and enter shows one as a list" {
+    let s = browser([])?
+    s.keys("down down down right")
+    assert s.set == .Some("starter") && s.found.lit.len() == 2
+    s.keys("right right left")
+    assert s.set == .Some("talks")
+    s.keys("enter")
+    assert s.mode == .List && s.set == .Some("talks") && s.found.hits.len() == 2
+}
+
+test "enter on every skill asks for a set" {
+    let s = browser([])?
+    s.keys("down down down enter")
+    assert s.asked() == ["Sets", "Every skill", "Starter", "Talks"]
+    s.keys("2")
+    assert s.mode == .Home && s.set == .Some("starter") && s.found.lit.len() == 2
+}
+
+test "dark books are passed by" {
+    let s = browser([])?
+    s.keys("down down down right up")
+    let lit: Vec<str> = [s.on()]
+    s.keys("right")
+    lit.push(s.on())
+    lit.sort()
+    assert lit == ["frontend-design", "pdf"]
+}
+
+test "a shelf that is out keeps the arrows on it" {
+    let s = browser([])?
+    s.keys("tab enter")
+    assert s.shelf_out() == .Some(1)
+    s.keys("right right right right right")
+    assert s.skill_on() is .Some(skill) && skill.area == "docs"
+    s.keys("down")
+    assert s.shelf_out() == .Some(2)
+    s.keys("up up")
+    assert s.shelf_out() == .Some(0)
+    s.keys("shift+tab")
+    assert s.shelf_out() == .Some(2)
+    s.keys("enter escape escape")
+    assert s.mode == .Home && s.shelf_out() == .Some(2)
+}
+
+test "in a low window a shelf opens as a list" {
+    let s = browser([])?
+    s.resize(100, 20)
+    s.keys("tab enter")
+    assert s.mode == .List && s.shelf == .Area { id: "docs" }
+}
+
+test "esc clears the set, then goes back to the books, and then leaves" {
+    let s = browser([])?
+    s.keys("down down down right escape")
+    assert s.set.is_none() && s.home.stop == .Books && s.leaving.is_none()
+    s.keys("tab escape")
+    assert s.home.stop == .Books && s.leaving.is_none()
+    s.keys("escape")
+    assert s.leaving == .Some(.AtOnce)
+}
+
+test "space chooses only a book that is seen to be chosen" {
+    let s = browser([])?
+    s.keys("tab space")
+    assert s.picks.skills.is_empty()
+    s.keys("down down down space")
+    assert s.picks.skills.is_empty()
+    s.keys("up space")
+    assert s.picks.skills == [s.on()]
+}
+
+test "letters begin a search, spaces and the keys of the bookcase do not" {
+    let s = browser([])?
+    s.keys("#")
+    assert s.asked()[0] == "The library in numbers"
+    s.keys("escape ?")
+    assert s.help.is_some()
+    s.keys("escape :")
+    assert s.asked()[0] == "Library"
+    s.keys("escape")
+    s.type("pd")
+    assert s.search.text == "pd" && s.on() == "pdf" && s.mode == .Home
+    s.type("f #")
+    assert s.search.text == "pdf #"
+    s.keys("escape")
+    assert s.search.text.is_empty() && s.mode == .Home
+}
+
+test "a paste begins a search, with one space for every gap" {
+    let s = browser([])?
+    s.take(.Paste { text: "  \n " })
+    assert s.search.text.is_empty()
+    s.take(.Paste { text: "  web\n\ttesting" })
+    assert s.search.text == "web testing" && s.on() == "web-testing"
+}
+
+test "in a search up and down go through the results, and enter reads one of them" {
+    let s = browser([])?
+    s.type("react")
+    assert s.found.hits.len() == 2
+    let first = s.on()
+    s.keys("down")
+    let second = s.on()
+    assert second != first
+    s.keys("down up")
+    assert s.on() == first
+    s.keys("down enter")
+    assert s.mode == .Skill && s.on() == second && s.search.text == "react"
+    s.keys("escape escape")
+    assert s.mode == .Home && s.search.text == "react"
+}
+
+test "with something chosen a word can still begin with an i" {
+    let s = browser([])?
+    s.keys("space")
+    for letter in "image".chars() {
+        s.pass(s.now + 120)
+        s.take(.Key(Key { code: letter }))
+    }
+    assert s.search.text == "image" && s.dialogs.open.is_empty()
+    s.keys("escape i")
+    assert s.asked()[0] == "Install 1 skill"
+    s.keys("escape")
+    for letter in "ink".chars() { s.take(.Key(Key { code: letter, is_alone: false })) }
+    assert s.search.text == "ink"
+}
+
+test "ctrl+l looks for the words on every shelf" {
+    let s = list_of([])?
+    s.keys("tab")
+    assert s.shelf == .Area { id: "web" }
+    s.keys("/")
+    s.type("pdf")
+    assert s.found.hits.is_empty()
+    s.keys("ctrl+l")
+    assert s.shelf == .All && s.on() == "pdf" && s.search.text == "pdf"
+}
+
+test "a small window only leaves" {
+    let s = browser([])?
+    s.resize(39, 30)
+    s.keys("enter i x ?")
+    assert s.mode == .Home && s.dialogs.open.is_empty() && s.help.is_none() && s.leaving.is_none()
+    s.take(.Mouse { x: 3, y: 3, does: .Press })
+    s.take(.Paste { text: "pdf" })
+    assert s.search.text.is_empty()
+    s.keys("q")
+    assert s.leaving == .Some(.AtOnce)
+}

@@ -1,0 +1,42 @@
+namespace skills.browser
+
+/// Six shelves on `count` lines, as the library of this program has them.
+priv fn six_shelves(count: u64) -> Vec<BookLine> { [BookLine { area: i, books: [], is_first: true, is_last: i >= count - 6 } for i in 0..count] }
+
+priv fn plan_for(window_rows: i64, lines: u64, is_wide: bool) -> HomePlan {
+    plan_home(window_rows - 1, HomeNeeds { lines: six_shelves(lines), has_sets: true, has_large_title: is_wide })
+}
+
+/// The rows of the parts with their gaps, from the top.
+priv fn rows_of_parts(p: HomePlan) -> Vec<i64> {
+    [p.top, p.brand, p.brand_gap, p.search, p.search_gap, p.books, p.books_gap, p.sets, p.sets_gap, p.preview, p.preview_gap]
+}
+
+test "every size of window has a plan that fits it" {
+    assert rows_of_parts(plan_for(12, 12, false)) == [0, 1, 0, 1, 0, 7, 0, 0, 0, 2, 0]
+    assert rows_of_parts(plan_for(16, 12, false)) == [0, 1, 0, 1, 0, 11, 0, 0, 0, 2, 0]
+    assert rows_of_parts(plan_for(20, 8, false)) == [0, 1, 1, 1, 1, 8, 1, 1, 1, 3, 1]
+    assert rows_of_parts(plan_for(24, 7, false)) == [0, 1, 1, 1, 1, 13, 0, 1, 1, 3, 1]
+    assert rows_of_parts(plan_for(30, 7, true)) == [1, 2, 1, 1, 1, 14, 2, 1, 1, 4, 1]
+    assert rows_of_parts(plan_for(40, 6, true)) == [1, 2, 1, 3, 1, 18, 2, 1, 1, 8, 1]
+    assert rows_of_parts(plan_for(45, 6, true)) == [1, 2, 1, 3, 1, 24, 1, 1, 1, 8, 1]
+    assert rows_of_parts(plan_for(55, 6, true)) == [1, 2, 1, 3, 1, 36, 1, 1, 1, 6, 1]
+}
+
+test "the books get better looks as the window grows" {
+    assert plan_for(20, 8, false).look == FLAT
+    assert plan_for(24, 7, false).look == FLAT_SHELVES
+    assert plan_for(30, 7, true).look == FLAT_LINES
+    assert plan_for(40, 6, true).look == TWO_HIGH
+    assert plan_for(45, 6, true).look == THREE_HIGH
+    assert plan_for(55, 6, true).look == FIVE_HIGH
+}
+
+test "the results of a search get the rows that are left" {
+    let needs = HomeNeeds { lines: six_shelves(6), has_sets: true, has_large_title: true, results: 30 }
+    let p = plan_home(54, needs)
+    assert p.look == THREE_HIGH
+    assert p.rows() == 54 && p.preview > 8
+    let few = plan_home(54, HomeNeeds { results: 9, ..needs })
+    assert few.preview == 11
+}

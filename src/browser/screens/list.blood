@@ -1,0 +1,113 @@
+/// The list of skills, on the terminal's own background.
+namespace skills.browser
+
+/// How much of a name has to stay beside a note, and of a reason beside a name.
+const NAME_ROOM: i64 = 16
+const REASON_ROOM: i64 = 12
+
+pub fn Canvas.list(mut c: Canvas, r: Rect, mut s: State) {
+    if s.found.rows.is_empty() {
+        c.empty_list(r.inset(1, 1), s)
+        return
+    }
+    let place = Rect { w: r.w - 1, ..r }
+    s.list.scroll.settle(r.h, s.found.rows.len().to_i64(), s.found.row(s.list.at).to_i64())
+    c.wheel(r, .List)
+    let has_authors = s.has_authors()
+    for y in 0..s.list.scroll.in_view() {
+        match s.found.rows[(s.list.scroll.at + y).to_u64()] {
+            .Gap => ()
+            .Heading { title, count, area } => c.list_heading(place.row(y), s, title, count, area)
+            .Skill { hit } => c.list_row(place.row(y), s, hit, has_authors)
+        }
+    }
+    let base = c.theme.base.clone()
+    c.bar(Rect { x: place.right(), w: 1, ..r }, s.list.scroll, .List, if s.mode == .List { base.muted } else { base.faint }, .Some(base.line))
+}
+
+/// Whether the skills have more than one author. The name of the only one says nothing.
+priv fn State.has_authors(s: State) -> bool {
+    let first = s.library.skills[s.found.hits[0].at].source_title.clone()
+    s.found.hits.any({ h => s.library.skills[h.at].source_title != first })
+}
+
+priv fn Canvas.list_heading(mut c: Canvas, r: Rect, s: State, title: str, count: u64, area: Option<str>) {
+    let base = c.theme.base.clone()
+    let style = match area { .Some(id) => with(base.hue(s.library.hue(id)), terminal.ATTR_BOLD), .None => base.accent }
+    let x = c.fitted(Rect { w: r.w - 6, ..r }, title, style)
+    x = c.text(r.after(x + 1 - r.x), "$count", base.faint)
+    c.rule(r.after(x + 1 - r.x), base.line)
+}
+
+priv fn Canvas.list_row(mut c: Canvas, r: Rect, s: State, at: u64, has_authors: bool) {
+    let hit = s.found.hits[at].clone()
+    let skill = s.library.skills[hit.at].clone()
+    let is_picked = s.picks.skills.contains(skill.name)
+    let target: Target = .Row { skill: skill.name.clone() }
+    let box: Target = .PickBox { skill: skill.name.clone() }
+    let is_over = c.over == .Some(target.clone()) || c.over == .Some(box.clone())
+    let is_on = at == s.list.at
+    let state: RowState = if is_on && s.mode != .Search { .On } else if is_on || is_over { .Pale } else { .Plain }
+    let styles = c.theme.row_styles(c.theme.base, s.library.hue(skill.area), state)
+    c.fill(r, styles.surface)
+    c.hit(r, target)
+    // The box takes the place of the edge, so that no name moves.
+    if is_over || !s.picks.skills.is_empty() {
+        let _ = c.text(r, if is_picked { "◼" } else { "◻" }, styles.mark)
+        c.hit(Rect { w: 2, ..r }, box)
+    } else {
+        let _ = c.text(r, if is_on { "█" } else { "▌" }, styles.mark)
+    }
+    let mark = if skill.is_installed() { " ✓" } else { "" }
+    let inner = Rect { w: r.w - 3, ..r.after(2) }
+    let room = inner.w - wide(mark)
+    let columns = note_columns(room, wide(skill.name), hit.reason, if has_authors { wide(skill.source_title) } else { 0 })
+    let x = c.found_name(Rect { w: if columns > 0 { room - columns - 2 } else { room }, ..inner }, skill.name, hit.letters, styles)
+    let _ = c.text(r.after(x - r.x), mark, styles.ok)
+    let end = inner.after(inner.w - columns)
+    match hit.reason {
+        .Some(reason) => c.reason(end, reason, styles, if state == .Plain { c.theme.base.faint } else { styles.note })
+        .None => { let _ = c.text(end, skill.source_title, if state == .Plain { c.theme.base.faint } else { styles.note }) }
+    }
+}
+
+/// The columns for the note, and 0 when it does not show. The reason for a match is worth a cut in a long name. An
+/// author is shown whole or not at all.
+priv fn note_columns(room: i64, name: i64, reason: Option<skills.catalog.Reason>, author: i64) -> i64 {
+    let whole = match reason { .Some(r) => wide(r.text), .None => author }
+    let columns = std.num.min(whole, std.num.max(if reason.is_some() { REASON_ROOM } else { 0 }, room - name - 2))
+    let has_room = room - columns - 2 >= std.num.min(NAME_ROOM, name)
+    if has_room && (reason.is_some() || columns == whole) { std.num.max(0, columns) } else { 0 }
+}
+
+/// What stands before the word goes first when there is no room: the word itself is the reason.
+priv fn Canvas.reason(mut c: Canvas, r: Rect, reason: skills.catalog.Reason, styles: RowStyles, note: terminal.Style) {
+    let .Some(word) = reason.word else {
+        let _ = c.fitted(r, reason.text, note)
+        return
+    }
+    let is_cut = wide(reason.text) > r.w && wide(reason.text[..word.end]) >= r.w
+    let start = if is_cut { word.start } else { 0 }
+    let lead = if is_cut { "…" } else { "" }
+    let shown = fit("$lead${reason.text[start..]}", r.w)
+    let marks = skills.catalog.Phrase.of(shown).every(reason.text[word.start..word.end], std.num.min(word.start - start + lead.len(), shown.len()))
+    let _ = c.lit(r, shown, marks, note, styles.found)
+}
+
+/// Why there is nothing, and what helps.
+priv fn Canvas.empty_list(mut c: Canvas, r: Rect, s: State) {
+    let base = c.theme.base.clone()
+    if s.library.skills.is_empty() {
+        let _ = c.fitted(r.row(0), "This library is empty.", base.strong)
+        if s.library.can_edit { let _ = c.button(r.row(1), fit("Press : to add your first skill.", r.w), base.muted, .Button { action: .LibraryMenu }) }
+        return
+    }
+    if s.narrowing() is .Some(narrowing) && narrowing.hidden > 0 {
+        let _ = c.fitted(r.row(0), "Nothing in ${narrowing.name} matches.", base.strong)
+        let _ = c.button(r.row(1), fit("Search all: ${narrowing.hidden} found  ^l", r.w), base.accent, .Button { action: .SearchAll })
+        let _ = c.fitted(r.row(2), "Press esc to go back.", base.muted)
+        return
+    }
+    let _ = c.fitted(r.row(0), "Nothing matches.", base.strong)
+    let _ = c.fitted(r.row(1), "Press esc to go back.", base.muted)
+}

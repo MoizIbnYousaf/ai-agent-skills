@@ -1,0 +1,64 @@
+/// Which skills a curator should look at, and why.
+namespace skills.catalog
+
+@derive(Copy, Eq, Show)
+pub enum ReviewReason { ListedTrust, NoTags, NoLabels, NoCollection, NeverCurated, StaleCuration, VagueBranch, NeedsCuration }
+
+pub fn ReviewReason.text(r: ReviewReason) -> str {
+    match r {
+        .ListedTrust => "listed trust"
+        .NoTags => "missing tags"
+        .NoLabels => "missing labels"
+        .NoCollection => "not in any collection"
+        .NeverCurated => "never curated"
+        .StaleCuration => "stale curation"
+        .VagueBranch => "suspicious branch"
+        .NeedsCuration => "needs curation"
+    }
+}
+
+pub struct Review { pub skill: Skill, pub reasons: Vec<ReviewReason> }
+
+/// The label of a skill that `import` could not place well.
+pub const NEEDS_CURATION: str = "needs-curation"
+
+const DAYS_UNTIL_STALE: i64 = 180
+
+/// The skills with the most reasons first. `today` is a day such as `2026-12-29`.
+pub fn Catalog.review_queue(c: Catalog, today: str) -> Vec<Review> {
+    let last_fresh = days_before(today, DAYS_UNTIL_STALE)
+    let out: Vec<Review> = []
+    for s in c.skills {
+        let reasons = c.reasons_to_review(s, last_fresh)
+        if !reasons.is_empty() { out.push(Review { skill: s.clone(), reasons }) }
+    }
+    out.sort_by { a, b => if a.reasons.len() != b.reasons.len() { b.reasons.len().cmp(a.reasons.len()) } else { skills.core.collate(a.skill.name, b.skill.name) } }
+    out
+}
+
+priv fn Catalog.reasons_to_review(c: Catalog, s: Skill, last_fresh: str) -> Vec<ReviewReason> {
+    let out: Vec<ReviewReason> = []
+    if s.trust == .Listed { out.push(.ListedTrust) }
+    if s.tags.is_empty() { out.push(.NoTags) }
+    if s.labels.is_empty() { out.push(.NoLabels) }
+    if c.collections_with(s.name).is_empty() { out.push(.NoCollection) }
+    if s.last_curated.is_empty() { out.push(.NeverCurated) } else if is_day(s.last_curated) && s.last_curated[..10] <= last_fresh[..] { out.push(.StaleCuration) }
+    if is_vague(s) { out.push(.VagueBranch) }
+    if s.labels.contains(NEEDS_CURATION) { out.push(.NeedsCuration) }
+    out
+}
+
+/// Whether `text` begins with a day such as `2026-12-29`.
+priv fn is_day(text: str) -> bool { text.len() >= 10 && text.is_char_boundary(10) && (try std.time.parse_date(text[..10])) is .Ok(_) }
+
+priv fn days_before(day: str, days: i64) -> str {
+    try { std.time.format_date(std.time.add_days(std.time.parse_date(day)?, 0 - days)) } catch { std.Malformed { .. } => day.clone() }
+}
+
+const VAGUE: [str; 6] = ["general", "misc", "other", "default", "todo", "test"]
+
+/// A branch that says nothing: a word for everything, or the shelf or the skill once more.
+priv fn is_vague(s: Skill) -> bool {
+    let branch = std.text.lower(s.branch.trim())
+    !branch.is_empty() && (skills.core.is_one_of(branch, VAGUE) || branch == std.text.lower(s.shelf) || branch == std.text.lower(s.name))
+}

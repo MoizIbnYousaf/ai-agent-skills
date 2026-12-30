@@ -1,8 +1,6 @@
 ---
 name: install-from-remote-library
 description: Use when installing skills from a shared ai-agent-skills library repo. Inspect with `--list` first, prefer `--collection`, and preview with `--dry-run` before installing.
-category: workflow
-version: 4.1.0
 ---
 
 # Install From Remote Library
@@ -54,8 +52,8 @@ npx ai-agent-skills install <owner>/<repo> --collection starter-pack -p
 
 - If the library has a curated collection that already matches the user's stack, use it.
 - If the remote library is empty or the list output is unclear, stop and report that instead of guessing.
-- If the install path throws an `ERROR` / `HINT`, surface that verbatim and follow the hint before retrying.
-- If the user is exploring a large library, keep them in browse mode first rather than installing immediately.
+- If the install fails, show the user the message and its hint, and follow the hint before you try again. With `--format json` they are in `errors`.
+- If the user is still exploring a large library, go through the list with them first and install nothing yet.
 
 ## Done
 

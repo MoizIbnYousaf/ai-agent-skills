@@ -1,0 +1,82 @@
+namespace skills.browser
+
+test "scrolling stays between the ends" {
+    let s = Scroll {}
+    s.fit(10, 35)
+    s.by(-3)
+    assert s.at == 0
+    s.by(100)
+    assert s.at == 25
+    s.fit(10, 20)
+    assert s.at == 10
+    s.fit(30, 20)
+    assert s.at == 0 && s.last() == 0
+}
+
+test "the chosen row comes into view with two rows around it" {
+    let s = Scroll { rows: 10, total: 40 }
+    s.show(7)
+    assert s.at == 0
+    s.show(8)
+    assert s.at == 1
+    s.show(39)
+    assert s.at == 30
+    s.show(31)
+    assert s.at == 29
+    s.show(0)
+    assert s.at == 0
+}
+
+test "a list that opens for the first time begins at its top when the chosen row fits" {
+    let s = Scroll {}
+    s.fit(0, 40)
+    s.show(6)
+    s.settle(18, 40, 6)
+    assert s.at == 0
+}
+
+test "a place of one or two rows still shows the chosen one" {
+    for rows in 1i64..=2 {
+        let s = Scroll { rows, total: 9 }
+        for row in 0i64..9 {
+            s.show(row)
+            assert row >= s.at && row < s.at + rows
+        }
+    }
+}
+
+test "the position says 1 to 99 between the top and the end" {
+    let s = Scroll { rows: 10, total: 1010 }
+    assert s.words() == ""
+    s.go(1)
+    assert s.words() == "1%"
+    s.go(500)
+    assert s.words() == "50%"
+    s.go(999)
+    assert s.words() == "99%"
+    s.go(1000)
+    assert s.words() == "End"
+    assert Scroll { rows: 10, total: 4 }.words() == ""
+}
+
+test "the thumb is as long as the part in view, and lies at the ends at the ends" {
+    let s = Scroll { rows: 10, total: 40 }
+    assert s.thumb() == .Some(Thumb { at: 0, rows: 3 })
+    s.go(30)
+    assert s.thumb() == .Some(Thumb { at: 7, rows: 3 })
+    assert Scroll { rows: 10, total: 10 }.thumb().is_none()
+    assert Scroll { rows: 3, total: 1000 }.thumb() == .Some(Thumb { at: 0, rows: 1 })
+}
+
+test "a press on the thumb keeps its place, and one beside it brings the thumb there" {
+    let s = Scroll { rows: 10, total: 40 }
+    let grab = s.grab(2)
+    assert grab == 2
+    s.drag(2, grab)
+    assert s.at == 0
+    s.drag(9, grab)
+    assert s.at == 30
+    assert s.grab(1) == 1
+    s.drag(1, s.grab(1))
+    assert s.at == 0
+}

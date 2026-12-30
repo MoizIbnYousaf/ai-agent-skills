@@ -1,0 +1,25 @@
+namespace skills.catalog
+
+/// The reasons to look at one skill, when `fields` say everything about it.
+priv fn reasons(fields: str) -> str fails { skills.core.Problem } {
+    let c = Catalog.read(Library.bundled("/library"), "{\"skills\":[{\"name\":\"x\",$fields}],\"collections\":[{\"id\":\"s\",\"skills\":[\"x\"]}]}")?
+    let queue = c.review_queue("2026-12-29")
+    if queue.is_empty() { "" } else { std.text.join([r.text() for r in queue[0].reasons], ", ") }
+}
+
+test "every reason to look at a skill" {
+    let good = "\"trust\":\"reviewed\",\"tags\":[\"t\"],\"labels\":[\"l\"],\"workArea\":\"docs\""
+    assert reasons("$good,\"lastCurated\":\"2026-12-01T00:00:00Z\",\"branch\":\"Forms\"")? == ""
+    assert reasons("$good,\"lastCurated\":\"2026-07-02\"")? == "stale curation" && reasons("$good,\"lastCurated\":\"2026-07-03\"")? == ""
+    assert reasons("$good,\"lastCurated\":\"some day\"")? == ""
+    for branch in ["Misc", " other ", "DOCS", "x"] { assert reasons("$good,\"branch\":\"$branch\"")? == "never curated, suspicious branch" }
+    assert reasons("\"labels\":[\"needs-curation\"]")? == "listed trust, missing tags, never curated, needs curation"
+}
+
+test "the skills with the most reasons come first" {
+    provide { std.sys.Host } {
+        let queue = example(false)?.review_queue("2026-12-29")
+        assert names_of([r.skill.clone() for r in queue]) == "log-reader api-review plain-words release-notes"
+        assert std.text.join([r.text() for r in queue[0].reasons], ", ") == "listed trust, missing labels, never curated"
+    }
+}

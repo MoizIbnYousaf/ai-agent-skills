@@ -1,0 +1,225 @@
+namespace skills.browser
+
+const FEW: [str; 5] = ["SKILL.md", "docs/deep/end.md", "docs/one.md", "docs/two.md", "run.py"]
+
+/// frontend-design, open, with the names of its files and the text of SKILL.md.
+priv fn reading(names: Vec<str>) -> State fails { skills.core.Problem } {
+    let s = list_of([])?
+    s.keys("enter")
+    s.hear(.FilesListed { skill: "frontend-design", folder: "", listing: Listing { names: names.clone(), status: .Complete } })
+    s.loaded(MAIN_FILE, long_text())
+    s
+}
+
+priv fn few() -> Vec<str> { [name.clone() for name in FEW] }
+
+priv fn long_text() -> str { "A line of the skill.\n\n".repeat(80) }
+
+priv fn State.loaded(mut s: State, path: str, text: str) {
+    s.hear(.FileLoaded { key: FileKey { skill: s.on(), path: path.clone() }, file: .Ready { file: skills.source.FileText { text: text.clone(), is_markdown: true, is_cut: false, is_suspicious: false }, is_installed: false } })
+    let _ = s.frame()
+}
+
+test "opening a skill asks for its text and the names of its files at once" {
+    let s = browser([])?
+    s.effects = []
+    s.keys("enter")
+    assert s.effects == [.LoadFile { key: FileKey { skill: "frontend-design" } }, .ListFiles { skill: "frontend-design", folder: "" }]
+    s.effects = []
+    s.keys("escape enter")
+    assert s.effects.is_empty()
+}
+
+test "the keys of the page scroll it, and the list beside it stays" {
+    let s = reading(few())?
+    s.keys("j down")
+    assert s.page.scroll.at == 2 && s.list.at == 0
+    s.keys("k")
+    assert s.page.scroll.at == 1
+    s.keys("pagedown")
+    let page = s.page.scroll.at
+    assert page > 10
+    s.keys("G")
+    assert s.page.scroll.at == s.page.scroll.last() && s.page.scroll.at > page
+    s.keys("pageup ctrl+u g")
+    assert s.page.scroll.at == 0
+    s.keys("ctrl+d end home")
+    assert s.page.scroll.at == 0
+}
+
+test "tab goes over the links and the files, and back to the text" {
+    let s = reading(few())?
+    s.resize(180, 40)
+    let links = s.window.links.len()
+    assert links > 1
+    s.keys("tab")
+    assert s.page.reader.focus == .Link { at: 0 }
+    for _ in 0..links { s.keys("tab") }
+    assert s.page.reader.focus == .Files
+    s.keys("tab")
+    assert s.page.reader.focus == .Text
+    s.keys("shift+tab")
+    assert s.page.reader.focus == .Files
+    s.keys("shift+tab")
+    assert s.page.reader.focus == .Link { at: links - 1 }
+    s.keys("escape")
+    assert s.page.reader.focus == .Text && s.mode == .Skill
+}
+
+test "tab does not stop at the links in the text" {
+    let s = reading(few())?
+    let before = s.window.links.len()
+    s.loaded("SKILL.md", "See [one](docs/one.md) and [two](docs/two.md).")
+    s.keys("end")
+    assert s.window.hits.any({ hit => hit.target == .File { path: "docs/one.md" } })
+    assert s.window.links.len() == before
+}
+
+test "where the files take the place of the text, tab leads out of them both ways" {
+    let s = reading(few())?
+    s.keys("f tab")
+    assert s.page.reader.focus == .Text
+    s.keys("shift+tab shift+tab")
+    assert s.page.reader.focus == .Text
+}
+
+test "enter on a link reads the similar skill, and esc comes back with the same list" {
+    let s = reading([])?
+    s.set_filter(Filter { set: .Some("starter") })
+    let _ = s.choose_skill("frontend-design")
+    let _ = s.frame()
+    s.keys("tab enter")
+    let there = s.on()
+    assert there != "frontend-design" && s.mode == .Skill && s.set.is_none()
+    s.keys("escape")
+    assert s.on() == "frontend-design" && s.set == .Some("starter") && s.mode == .Skill
+    s.keys("escape")
+    assert s.mode == .List
+}
+
+test "a skill that was opened in another way has no way back to the one before" {
+    let s = reading([])?
+    s.follow_link("pdf")
+    let _ = s.frame()
+    s.keys("tab")
+    assert s.click(.Title)
+    let _ = s.choose_skill("pdf")
+    s.mode = .Skill
+    s.keys("escape")
+    assert s.mode == .List && s.on() == "pdf"
+}
+
+test "a set on the page is shown as a list" {
+    let s = reading([])?
+    let _ = s.click(.SetLink { id: "starter" })
+    assert s.mode == .List && s.set == .Some("starter") && s.shelf == .All && s.found.hits.len() == 2
+}
+
+test "f goes into the files and out of them, and a file opens at its top" {
+    let s = reading(few())?
+    s.keys("j j j f")
+    assert s.page.reader.focus == .Files
+    s.keys("f")
+    assert s.page.reader.focus == .Text
+    s.keys("f end")
+    s.effects = []
+    s.keys("enter")
+    assert s.page.reader.path == "run.py" && s.page.scroll.at == 0 && s.page.reader.focus == .Text
+    assert s.effects == [.LoadFile { key: FileKey { skill: "frontend-design", path: "run.py" } }]
+    s.keys("escape")
+    assert s.page.reader.path == MAIN_FILE && s.page.scroll.at == 3 && s.mode == .Skill
+    s.keys("escape")
+    assert s.mode == .List
+}
+
+test "the arrows open and close the folders of the tree" {
+    let s = reading(few())?
+    s.keys("f")
+    let all = s.files_in_tree().len()
+    let folder = s.files_in_tree().find_index({ row => row.is_folder && row.depth == 0 }) ?? 0
+    for _ in 0..folder { s.keys("down") }
+    s.keys("left")
+    assert s.files_in_tree().len() < all
+    s.keys("right")
+    assert s.files_in_tree().len() == all
+    s.keys("right right")
+    assert s.page.reader.file_row > folder
+    s.keys("left left left")
+    assert s.page.reader.file_row == folder
+    s.keys("space")
+    assert s.files_in_tree().len() < all
+    s.keys("home end pageup pagedown")
+    assert s.page.reader.file_row == s.files_in_tree().len() - 1
+}
+
+test "a click on a folder opens or closes it, and the arrows go on from there" {
+    let s = reading(few())?
+    s.resize(200, 50)
+    s.keys("f end")
+    let all = s.files_in_tree().len()
+    assert s.click(.Folder { path: "docs" })
+    assert s.files_in_tree().len() < all && s.files_in_tree()[s.page.reader.file_row].path == "docs"
+    s.keys("enter")
+    assert s.files_in_tree().len() == all
+    s.keys("f")
+    assert s.click(.Folder { path: "docs" }) && s.page.reader.focus == .Text
+}
+
+test "the folders of a skill with many files are closed at first" {
+    let many = ["part/file-$i.md" for i in 0..30]
+    let s = reading(many)?
+    assert s.files_in_tree().len() < 5
+}
+
+test "letters stay shortcuts in the tree" {
+    let s = reading(few())?
+    s.keys("f i")
+    assert s.asked()[0] == "Install frontend-design"
+}
+
+test "enter installs from the text, and only i does while a link is on" {
+    let s = reading([])?
+    s.keys("enter")
+    assert s.asked()[0] == "Install frontend-design"
+    s.keys("escape tab i")
+    assert s.asked()[0] == "Install frontend-design"
+}
+
+test "m shows less and more about every skill" {
+    let s = reading([])?
+    assert !s.window.is_folded
+    s.keys("tab m")
+    assert s.window.is_folded && s.page.reader.focus == .Text
+    s.keys("escape j enter")
+    assert s.window.is_folded
+    s.keys("m")
+    assert !s.window.is_folded
+}
+
+test "m leaves the keys to the files" {
+    let s = reading(few())?
+    s.keys("f m")
+    assert s.window.is_folded && s.page.reader.focus == .Files
+    s.keys("m")
+    assert !s.window.is_folded && s.page.reader.focus == .Files
+}
+
+test "a file that failed is loaded again with r, in the list too" {
+    let s = list_of([])?
+    s.pass(s.now + 500)
+    s.hear(.FileLoaded { key: FileKey { skill: s.on() }, file: .Failed { reason: "GitHub answered 404." } })
+    s.keys("r")
+    s.effects = []
+    s.pass(s.now + 500)
+    s.keys("enter")
+    assert s.page.files.lookup(FileKey { skill: s.on() }) is .Some(.Loading)
+}
+
+test "ctrl+l in an open skill keeps it open" {
+    let s = list_of([])?
+    s.set_filter(Filter { query: "react", shelf: .Area { id: "web" } })
+    s.keys("down enter")
+    let on = s.on()
+    s.keys("ctrl+l")
+    assert s.mode == .Skill && s.on() == on && s.shelf == .All
+}

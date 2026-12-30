@@ -1,0 +1,35 @@
+namespace skills.catalog
+
+/// A folder on GitHub, as entries write it: `owner/repo/folder`, or `https://github.com/owner/repo/tree/branch/folder`.
+@derive(Eq, Show)
+pub struct Address {
+    /// `owner/repo`.
+    pub repository: str
+    /// A branch or a tag. "" is the one that the repository shows first.
+    pub ref: str = ""
+    pub folder: str = ""
+}
+
+const GITHUB: str = "https://github.com/"
+
+pub fn Address.read(text: str) -> Option<Address> {
+    let is_page = text.starts_with(GITHUB)
+    if !is_page && (text.contains(":") || text.starts_with(".") || text.starts_with("/")) { return .None }
+    let parts: Vec<str> = [p.clone() for p in (if is_page { text[GITHUB.len()..].clone() } else { text.trim() }).split("/") if !p.is_empty()]
+    if parts.len() < 2 || parts.contains("..") { return .None }
+    let repository = "${parts[0]}/${parts[1].strip_suffix(".git") ?? parts[1].clone()}"
+    if !is_page || parts.len() < 4 || parts[2] != "tree" { return .Some(Address { repository, folder: std.text.join(parts[2..].to_vec(), "/") }) }
+    .Some(Address { repository, ref: if parts[3] == "HEAD" { "" } else { parts[3].clone() }, folder: std.text.join(parts[4..].to_vec(), "/") })
+}
+
+/// Whether both are the same folder, whatever their branches. GitHub does not tell capitals apart in the name of a repository.
+pub fn Address.is_same_folder(a: Address, b: Address) -> bool { std.text.eq_ignore_ascii_case(a.repository, b.repository) && a.folder == b.folder }
+
+/// The last part of its folder, which is the name of the skill in it, or the repository when it has no folder.
+pub fn Address.name(a: Address) -> str { std.path.file_name(if a.folder.is_empty() { a.repository } else { a.folder }) ?? "" }
+
+/// The page of the folder. Without a branch it is on the one that the repository shows first.
+pub fn Address.page(a: Address) -> str { std.path.join("$GITHUB${a.repository}/tree/${if a.ref.is_empty() { "HEAD" } else { a.ref }}", a.folder) }
+
+/// What to give to `install`.
+pub fn Address.written(a: Address) -> str { if a.ref.is_empty() { std.path.join(a.repository, a.folder) } else { a.page() } }

@@ -1,0 +1,82 @@
+/// The form for one entry of a library.
+namespace skills.browser
+
+pub struct Form {
+    pub purpose: Purpose
+    pub fields: Vec<FormField>
+    pub buttons: Vec<FormButton>
+    /// What has the keys: a field, or after the last field a button.
+    pub at: u64 = 0
+    pub scroll: Scroll = Scroll {}
+}
+
+@derive(Eq, Show)
+pub enum Purpose {
+    Edit { skill: str }
+    /// From the collection that comes with this program. The form also asks for the name.
+    AddFromCollection
+    AddFound { repository: str, skill: str }
+}
+
+/// Everything that a library says about a skill, in the order of the form.
+@derive(Copy, Eq, Show, std.Variants)
+pub enum Fact { Name, Shelf, Group, Why, Description, Tags, Labels, Trust, Featured, Notes }
+
+pub struct FormField {
+    pub fact: Fact
+    pub answer: Answer
+    /// What it was when the form opened. Only what differs is saved.
+    pub before: str = ""
+    /// Why it cannot be saved like this.
+    pub error: str = ""
+}
+
+pub enum Answer {
+    Text(Field)
+    /// Chosen from a list that opens over the form.
+    Select { options: Vec<FormOption>, at: Option<u64>, list: Option<OpenList> }
+    /// Chosen from a few that stand beside each other.
+    OneOf { options: Vec<FormOption>, at: u64 }
+    Switch { is_on: bool }
+}
+
+pub struct FormOption { pub value: str, pub label: str, pub note: str = "" }
+
+/// The list of a select while it is open. `at` is the row that Enter takes.
+pub struct OpenList { pub at: u64 = 0, pub scroll: Scroll = Scroll {}, pub typed: Typed = Typed {} }
+
+/// Goes to one of `count` rows, and has it in view.
+pub fn OpenList.go(mut l: OpenList, at: u64, count: u64) {
+    l.at = at
+    l.scroll.choose(at, count)
+}
+
+@derive(Copy, Eq, Show)
+pub enum FormButton { Save, Add, RemoveFromLibrary }
+
+/// The answer as `skills.json` has it.
+pub fn Answer.text(a: Answer) -> str {
+    match a {
+        .Text(field) => field.text.clone()
+        .Select { options, at, .. } => match at { .Some(i) => options[i].value.clone(), .None => "" }
+        .OneOf { options, at } => options[at].value.clone()
+        .Switch { is_on } => if is_on { "yes" } else { "no" }
+    }
+}
+
+pub fn Form.is_changed(f: Form) -> bool { f.fields.any({ field => field.answer.text() != field.before }) }
+
+/// The field that has the keys. `.None` on a button.
+pub fn Form.field_on(f: Form) -> Option<view FormField> { f.fields.get_view(f.at) }
+
+pub fn Form.button_on(f: Form) -> Option<FormButton> { if f.at < f.fields.len() { .None } else { f.buttons.get_cloned(f.at - f.fields.len()) } }
+
+/// Why this answer cannot be saved. Empty when it can.
+pub fn FormField.trouble(f: FormField) -> str {
+    let text = f.answer.text().trim().clone()
+    match f.fact {
+        .Name | .Group | .Description => if text.is_empty() { "Required" } else { "" }
+        .Why => if std.text.char_count(text) < skills.catalog.SHORTEST_WHY { "Write at least ${skills.catalog.SHORTEST_WHY} characters." } else { "" }
+        .Shelf | .Tags | .Labels | .Trust | .Featured | .Notes => ""
+    }
+}
