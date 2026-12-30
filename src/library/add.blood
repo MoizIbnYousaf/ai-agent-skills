@@ -56,13 +56,14 @@ pub fn Addition.from(opened: skills.source.Opened, found: skills.source.FoundSki
     if skills.core.is_same_place(found.path, l.root) || skills.core.is_below(l.root, found.path) {
         fail skills.core.problem("The library is inside \"${found.name}\", so it cannot hold that skill.")
     }
-    if folder_in(l, found.path) is .Some(folder) {
+    let copy = "skills/${found.name}"
+    if folder_in(l, found.path) is .Some(folder) && (!wants_copy || folder == copy) {
         if wants_copy { fail skills.core.problem("\"${found.name}\" is in this library already, in $folder. Add it without a copy.") }
         return Addition { entry: authored(skills.catalog.Skill.kept_copy(found.name, front, own_source(l), "", folder)), way: .InPlace, from }
     }
     let known: Option<skills.source.Source> = if whole.place is .Folder { .. } { skills.source.cloned_from(opened.root) } else { .Some(whole) }
     let origin = came_from(known, found.folder, l)
-    Addition { entry: skills.catalog.Skill.kept_copy(found.name, front, origin.source, origin.page, "skills/${found.name}"), way: .Copy(found.path.clone()), from }
+    Addition { entry: skills.catalog.Skill.kept_copy(found.name, front, origin.source, origin.page, copy), way: .Copy(found.path.clone()), from }
 }
 
 /// An entry is an address on GitHub, and that does not say where the name of a branch ends and the folder begins.

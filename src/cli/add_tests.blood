@@ -88,6 +88,9 @@ test "add copies a skill of a folder, and leaves one of the library where it is"
         s.write("project/mine/skills/two/SKILL.md", "---\nname: two\ndescription: Use when one or two is needed.\n---\n")?
         assert read_out(here, "add ../repo/skills/two $PLACE")? == "Folder skills/two/ already exists\n"
         assert read_out(here, "add ./skills/two $PLACE --copy")?.starts_with("\"two\" is in this library already, in skills/two. ")
+        s.write("project/mine/drafts/three/SKILL.md", "---\nname: three\ndescription: Use when one or two is needed.\n---\n")?
+        assert read_out(here, "vendor ./drafts/three $PLACE")? == "Vendored three as a house copy\nWriting / Notes\n"
+        assert entry(here, "three")?.path == "skills/three" && s.names("project/mine/drafts")? == "three three/SKILL.md"
         assert read_out(here, "add ./skills/two $PLACE")? == "Added two to the workspace library\nWriting / Notes · skills/two\n"
         assert entry(here, "two")?.origin == .Authored && read_out(here, "validate")?.contains("Library is valid")
         s.write("project/repo/skills/short/SKILL.md", "---\nname: short\ndescription: Git test\n---\n")?
