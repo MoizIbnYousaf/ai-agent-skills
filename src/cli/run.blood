@@ -76,17 +76,19 @@ priv fn prepare(move args: Arguments, format: skills.core.Format, mut answer: sk
     fails { skills.core.Problem }
 {
     let settings = Settings.read()
-    if settings.trouble is .Some(why) { answer.warn("Ignoring the settings in ${settings.path}: $why") }
+    // Nobody needs them who names the agents.
+    let is_named = [Flag.Agent, Flag.Agents, Flag.AllAgents].any({ f => args.has(f) }) && args.command != .Some(.Config)
+    if !is_named && settings.trouble is .Some(why) { answer.warn("Ignoring the settings in ${settings.path}: $why") }
+    if args.problem is .Some(p) { fail p.clone() }
+    let agents = args.agents()?
     let library = skills.library.active()?
     let command = args.meant()
     let is_for_two = command == .Swift || command == .Mktg
         || (args.command.is_none() && !args.words.is_empty() && meaning(args.words[0], library)? == .Source)
     if args.command.is_none() && args.words.is_empty() && !Person.is_there() { command = .Help }
-    if args.problem is .Some(p) { fail p.clone() }
-    let agents = args.agents()?
     if args.has(.Json) && command.reads_json() { args.add_payload(skills.core.Payload.read(command.keys())?)? }
     args.check()?
-    if command.info().operand is .Some(operand) && operand.is_required && args.words.is_empty() { fail command.usage(operand.asks) }
+    if command.info().operand is .Some(operand) && operand.is_required && args.operand().is_empty() { fail command.usage(operand.asks) }
     Call { command, args, library, settings, agents, usual_agents: if is_for_two { [.Claude, .Codex] } else { [] }, format }
 }
 

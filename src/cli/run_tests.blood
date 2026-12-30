@@ -92,6 +92,8 @@ test "a first word that is no command is a skill, a source or a mistake" {
         assert typo.code == 1 && skills.core.clean(typo.err).starts_with("Unknown command: serach\nDid you mean: search?")
         assert skills.core.clean(person(s, "plain-word")?.err).contains("Did you mean: plain-words?")
         assert skills.core.clean(person(s, "a/b?x=1")?.err).starts_with("Invalid source: embedded query parameters")
+        // What is wrong with the options is told before the word is looked up.
+        assert skills.core.clean(person(s, "serach --agent emacs")?.err).starts_with("Unknown agent: emacs\n")
     }
 }
 
@@ -146,7 +148,9 @@ test "settings are shown and changed, all of them or none" {
         assert skills.core.clean(person(s, "config --agents amp --default-agent constructor")?.err).starts_with("Invalid agent: constructor\nValid agents: claude, cursor")
         assert document(s, "--format json config")?.encode().contains(r#""agents":["claude","codex"]"#)
         assert person(s, "config --auto-update yes")?.code == 1 && person(s, "config --colour red")?.code == 1 && person(s, "config --agents")?.code == 1
-        assert document(s, "config --autoUpdate true")?.encode().contains(r#""key":"auto-update","value":"true""#)
+        // After a change a program gets what the file holds now, as before 6.0.
+        s.write("home/.agent-skills.json", r#"{"theme":"dark"}"#)?
+        assert document(s, "config --autoUpdate true")?.encode().contains(r#""config":{"defaultAgent":null,"autoUpdate":true,"theme":"dark"}"#)
     }
 }
 
@@ -158,5 +162,7 @@ test "a broken settings file is told, and stops nothing" {
         let told = person(s, "version")?
         assert told.code == 0 && skills.core.clean(told.err).starts_with("Ignoring the settings in ${s.home}/.agent-skills.json: it is not JSON")
         assert document(s, "version")?.encode().contains(r#""level":"warn","message":"Ignoring the settings"#)
+        // Who names the agents does not need them.
+        assert person(s, "install plain-words -n --agent codex")?.err.is_empty() && person(s, "config --agents codex")?.err.contains("Ignoring the settings")
     }
 }

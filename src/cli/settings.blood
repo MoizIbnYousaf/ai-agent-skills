@@ -37,13 +37,18 @@ pub fn Settings.chosen(s: Settings) -> Vec<skills.install.Agent> {
     match s.default_agent { .Some(agent) => [agent], .None => [] }
 }
 
-/// Saves the settings. Keys that this version does not know stay, and what nobody chose is not written.
-pub fn Settings.save(s: Settings) needs { std.sys.Fs, std.sys.Process } fails { skills.core.Problem } {
-    let next = s.saved.clone()
+/// What the file is to say: the usual settings, what it said before with the keys that this version does not know, and
+/// what was chosen since.
+pub fn Settings.to_keep(s: Settings) -> std.json.Value {
+    let next = skills.core.object([("defaultAgent", .Null), ("autoUpdate", skills.core.flag(false))])
+    for key in skills.core.keys_of(s.saved) { if s.saved.get_view(key) is .Some(value) { next = skills.core.with(move next, key, value.to_owned()) } }
     if s.default_agent is .Some(agent) { next = skills.core.with(move next, "defaultAgent", skills.core.text(agent.name())) }
     if !s.agents.is_empty() { next = skills.core.with(move next, "agents", skills.core.texts([a.name() for a in s.agents])) }
-    next = skills.core.with(move next, "autoUpdate", skills.core.flag(s.auto_update))
-    try { skills.core.save(s.path, skills.core.pretty(next))? } catch { p => fail skills.core.problem("Failed to save config: ${p.message}") }
+    skills.core.with(move next, "autoUpdate", skills.core.flag(s.auto_update))
+}
+
+pub fn Settings.save(s: Settings) needs { std.sys.Fs, std.sys.Process } fails { skills.core.Problem } {
+    try { skills.core.save(s.path, skills.core.pretty(s.to_keep()))? } catch { p => fail skills.core.problem("Failed to save config: ${p.message}") }
 }
 
 /// The settings as programs see them.

@@ -20,6 +20,7 @@ pub fn Call.configure(call: Call, mut answer: skills.core.Answer) needs { std.sy
         changes.push(("auto-update", "${next.auto_update}"))
     }
     let data: Vec<(str, std.json.Value)> = []
+    let config = next.json()
     if changes.is_empty() { show(next, mut answer) } else {
         next.save()?
         for (key, value) in changes { answer.success("Config updated: $key = $value") }
@@ -27,9 +28,10 @@ pub fn Call.configure(call: Call, mut answer: skills.core.Answer) needs { std.sy
         let (key, value) = changes[changes.len() - 1].clone()
         data.push(("key", skills.core.text(key)))
         data.push(("value", skills.core.text(value)))
+        config = next.to_keep()
     }
     data.push(("path", skills.core.text(next.path)))
-    data.push(("config", next.json()))
+    data.push(("config", config))
     answer.set_data(skills.core.object(data))
 }
 

@@ -16,7 +16,8 @@ test "settings are read, checked and saved with everything that this version doe
     provide { std.sys.Host } {
         let (s, saved) = reread(r#"{"agents":["codex","emacs","codex"],"theme":{"dark":true},"defaultAgent":"cursor"}"#)?
         assert s.chosen() == [.Codex] && s.default_agent == .Some(.Cursor) && s.trouble.is_none()
-        assert saved == "{\n  \"agents\": [\n    \"codex\"\n  ],\n  \"theme\": {\n    \"dark\": true\n  },\n  \"defaultAgent\": \"cursor\",\n  \"autoUpdate\": false\n}"
+        assert saved == "{\n  \"defaultAgent\": \"cursor\",\n  \"autoUpdate\": false,\n  \"agents\": [\n    \"codex\"\n  ],\n  \"theme\": {\n    \"dark\": true\n  }\n}"
+        assert reread("{}")?.1 == "{\n  \"defaultAgent\": null,\n  \"autoUpdate\": false\n}"
         assert reread(r#"{"defaultAgent":"cursor"}"#)?.0.chosen() == [.Cursor]
         assert reread(r#"{"agents":"cursor"}"#)?.0.chosen() == [.Cursor]
         assert reread(r#"{"defaultAgent":"constructor","agents":5}"#)?.0.chosen().is_empty()
