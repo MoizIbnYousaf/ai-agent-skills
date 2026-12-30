@@ -39,7 +39,7 @@ pub fn State.end_step(mut s: State, id: u64, how: StepEnd) {
         // It can have finished just before it was canceled.
         .Worked | .Found { .. } => job.steps[at].outcome = .Worked
         // What the stopped program said last is no reason.
-        .Failed { reason } => if !job.is_canceled { job.steps[at].outcome = .Failed { reason: plain_reason(reason) } }
+        .Failed { reason } => if !job.is_canceled { job.steps[at].outcome = .Failed { reason: plain_reason(without_name(reason, job.steps[at].skill)) } }
         .Stopped => job.is_canceled = true
     }
     if !job.is_canceled && job.next_step().is_some() {
@@ -52,6 +52,12 @@ pub fn State.end_step(mut s: State, id: u64, how: StepEnd) {
     s.finish(job, found)
     if !(job.task is .ReadRepository { .. }) { s.effects.push(.ReadLibrary { if_changed: false }) }
     s.run_first()
+}
+
+/// A command says which skill it means. Here the line has its name already.
+priv fn without_name(reason: str, skill: str) -> view str {
+    let name = "$skill: "
+    if reason.starts_with(name) { reason[name.len()..reason.len()] } else { reason }
 }
 
 /// Stops the job that runs, or else the comparison. The jobs that wait go on.
@@ -72,14 +78,4 @@ pub fn State.try_again(mut s: State) {
     s.dialogs.chosen_in = job.dialogs.clone()
     s.start_job(job.task, job.steps)
     s.dialogs.chosen_in = []
-}
-
-/// The offer to try again is over when it is on the screen no longer. Else a later `r` would do something forgotten.
-pub fn State.forget_retry(mut s: State) {
-    let is_offered = s.jobs.notice is .Some(notice) && notice.offer == .Some(.Retry)
-    if !is_offered && !s.dialogs.open.any(asks_to_retry) && !s.dialogs.waiting.any({ all => all.any(asks_to_retry) }) { s.jobs.retry = .None }
-}
-
-priv fn asks_to_retry(dialog: Dialog) -> bool {
-    if dialog.body is .Menu(m) { m.rows().any({ row => row.choice == .TryAgain }) } else { false }
 }

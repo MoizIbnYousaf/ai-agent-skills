@@ -44,11 +44,11 @@ priv enum Need {
     Narrowed, Sets, Set
     /// The skill that is on, or any.
     Installed, AnyInstalled, AnyInstalledAndBrowsing, Changes
-    Undo, Retry, Running
+    Undo, Retry, RetryAlone, RetryBesideFile, Running
     Editable, EditableAndBrowsing, EditableSkill
 }
 
-const SHORTCUTS: [Shortcut; 80] = [
+const SHORTCUTS: [Shortcut; 81] = [
     Shortcut { does: .Open, on: HOME, keys: "enter", help: "Open the book or set, or pull out the shelf", hint: .Is { word: "open" } },
     Shortcut { does: .Left, on: HOME, keys: "left", help: "The book before, then its shelf", hint: .Is { word: "books" }, pair: .Some((.Right, "right")), when: .Browsing },
     Shortcut { does: .Right, on: HOME, keys: "right", help: "The next book", when: .Browsing },
@@ -92,7 +92,9 @@ const SHORTCUTS: [Shortcut; 80] = [
     Shortcut { does: .Uninstall, on: LIST | SKILL, keys: "x", help: "Remove the installed copy", hint: .IfOurs { word: "remove" }, when: .Installed },
     Shortcut { does: .Undo, on: LIST | SKILL, keys: "z ctrl+z", help: "Put back the copy that was removed", hint: .Is { word: "undo" }, when: .Undo },
     Shortcut { does: .Undo, on: HOME | SEARCH, keys: "ctrl+z", help: "Put back the copy that was removed", hint: .Is { word: "undo" }, when: .Undo },
-    Shortcut { does: .Retry, on: LIST | SKILL, keys: "r ctrl+r", help: "Try again what failed", hint: .Is { word: "try again" }, when: .Retry },
+    Shortcut { does: .Retry, on: LIST | SKILL, keys: "r ctrl+r", help: "Try again what failed", hint: .Is { word: "try again" }, when: .RetryAlone },
+    // Beside a file that did not load, "try again r" on the page means the file.
+    Shortcut { does: .Retry, on: LIST | SKILL, keys: "ctrl+r", help: "Try again what failed", when: .RetryBesideFile },
     Shortcut { does: .Retry, on: HOME | SEARCH, keys: "ctrl+r", help: "Try again what failed", hint: .Is { word: "try again" }, when: .Retry },
     Shortcut { does: .CancelJob, on: EVERY, keys: "ctrl+x", help: "Cancel what is running", when: .Running },
     Shortcut { does: .OpenSource, on: LIST | SKILL, keys: "o", help: "Open the source in your web browser", hint: .Is { word: "source" }, when: .Source },
@@ -230,8 +232,8 @@ priv fn State.meets(s: State, need: Need) -> bool {
         .PicksToInstall => !s.picks.skills.is_empty() && !s.is_searching()
         .OnLink => s.page.reader.focus != .Text && s.meets(.Skill)
         .Files => s.file_names().len() > 1
-        // What failed last is what the footer talks about, so that goes first.
-        .FileFailed => !s.meets(.Retry) && s.shown_file() is .Some(.Failed { .. })
+        // While the footer offers to try a job again, that goes first.
+        .FileFailed => s.shown_file() is .Some(.Failed { .. }) && !(s.jobs.notice is .Some(notice) && notice.offer == .Some(.Retry))
         .Source => s.skill_on() is .Some(skill) && !skill.source_url.is_empty()
         .Narrowed => s.narrowing().is_some()
         .Sets => !s.library.sets.is_empty()
@@ -242,6 +244,8 @@ priv fn State.meets(s: State, need: Need) -> bool {
         .Changes => !s.changed_copies().is_empty()
         .Undo => s.jobs.undo.is_some()
         .Retry => s.jobs.retry.is_some()
+        .RetryAlone => s.meets(.Retry) && !s.meets(.FileFailed)
+        .RetryBesideFile => s.meets(.Retry) && s.meets(.FileFailed)
         .Running => s.can_cancel()
         .Editable => s.library.can_edit
         .EditableAndBrowsing => s.library.can_edit && !s.is_searching()

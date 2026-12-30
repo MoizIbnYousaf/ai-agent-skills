@@ -37,6 +37,8 @@ priv fn visit(call: skills.cli.Call, mut answer: skills.core.Answer) -> u8
     skills.browser.agent.Door.close(move door)
     let code = match closed {
         .Left { finish } => {
+            // What failed until now was on the screen.
+            s.jobs.finished = s.jobs.finished.filter({ notice => notice.tone == .Good })
             let ended = if finish { finish_jobs(mut s, mut o) } else { 0 }
             tell(s, mut answer)
             ended

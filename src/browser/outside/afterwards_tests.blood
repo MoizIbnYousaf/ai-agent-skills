@@ -1,0 +1,49 @@
+namespace skills.browser.outside
+
+/// What stays in the terminal after somebody asked for `skill` for this project and for every project, and left at once.
+priv fn left_with(s: skills.testing.Sandbox, skill: str) -> (u8, u64, Vec<skills.browser.Notice>)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio, std.sys.Clock, std.sys.Signals, skills.core.Here } fails { skills.core.Problem, std.sys.IoError }
+{
+    let library = library_in(s)
+    let program = stand_in()?
+    let browser = skills.browser.opened(read_library(library)?, skills.browser.Start { folders: folders_of_places()? })
+    browser.take(.Resize { columns: 100, rows: 30 })
+    for place in [skills.browser.Place.In(.Global), .In(.Project)] {
+        let step = skills.browser.Step { skill: skill.clone(), place: .Some(place), command: ["install", skill.clone()] }
+        browser.start_job(.Install { wanted: .One { skill: skill.clone() }, places: [place] }, [step])
+    }
+    let o = Outside.new(program, library)
+    let code = finish_jobs(mut browser, mut o)
+    Outside.close(move o)
+    (code, browser.jobs.queue.len(), browser.jobs.finished.clone())
+}
+
+test "what was asked for before leaving is done, one after the other, and told" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            let (code, waiting, told) = left_with(s, "log-reader")?
+            assert code == 0 && waiting == 0
+            assert [notice.text.clone() for notice in told] == ["Installed log-reader for every project", "Installed log-reader for this project"]
+            assert s.read("own.log")?.lines().len() == 2
+        }
+    }
+}
+
+test "a failure after leaving is told, and the rest is still done" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("fails-install", "It is private.")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            let (_, waiting, told) = left_with(s, "log-reader")?
+            assert waiting == 0 && told.len() == 2 && told.all({ notice => notice.tone == .Bad && notice.text.ends_with("It is private.") })
+            let answer = skills.core.Answer.new()
+            let browser = skills.browser.opened(skills.browser.Library {}, skills.browser.Start {})
+            browser.jobs.finished = told
+            tell(browser, mut answer)
+            assert answer.exit_code() == 1
+        }
+    }
+}

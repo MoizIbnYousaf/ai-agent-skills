@@ -5,8 +5,6 @@ namespace skills.browser.outside
 priv fn finish_jobs(mut s: skills.browser.State, mut o: Outside) -> u8
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio, std.sys.Clock, std.sys.Signals, skills.core.Here }
 {
-    // What failed before was on the screen.
-    s.jobs.finished = s.jobs.finished.filter({ notice => notice.tone == .Good })
     let told: u64 = 0
     while s.jobs.running() is .Some(job) {
         if job.id != told {

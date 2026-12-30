@@ -91,7 +91,6 @@ priv fn State.is_moving(s: State) -> bool { s.moves.is_moving() || s.jobs.runnin
 priv fn State.settle(mut s: State, before: Option<Shown>) {
     if s.leaving.is_some() { return }
     s.show_waiting()
-    s.forget_retry()
     s.settle_reader()
     s.want_files()
     if before is .Some(shown) { s.move_from(shown) }

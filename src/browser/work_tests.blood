@@ -87,9 +87,14 @@ test "a failure is a dialog, and trying again runs the same" {
     assert s.commands() == ["install frontend-design --global"]
 }
 
-test "a failure that was closed is forgotten, and r loads the file of another skill" {
+test "a failure that was closed can be tried again, but r belongs to a file that did not load" {
     let s = list_of([])?
     s.keys("i 1")
+    s.answer_job(.Failed { reason: "no" })
+    s.keys("escape")
+    s.effects = []
+    s.keys("r")
+    assert s.commands() == ["install frontend-design --global"]
     s.answer_job(.Failed { reason: "no" })
     s.keys("escape j enter")
     let on = s.on()
@@ -97,16 +102,29 @@ test "a failure that was closed is forgotten, and r loads the file of another sk
     s.effects = []
     s.keys("r")
     assert s.commands().is_empty() && s.page.files.lookup(FileKey { skill: on }) is .Some(.Loading)
+    s.keys("ctrl+r")
+    assert s.commands() == ["install frontend-design --global"]
 }
 
-test "a failure during a search or a dialog is a line in the footer, with an offer that ends with it" {
+test "r beside a file that did not load does what the footer offers, as long as it does" {
+    let s = list_of([])?
+    s.hear(.FileLoaded { key: FileKey { skill: "frontend-design" }, file: .Failed { reason: "GitHub did not answer." } })
+    s.keys("i 1 ctrl+x")
+    s.answer_job(.Stopped)
+    s.effects = []
+    assert s.key_for(.Retry) == "r"
+    s.keys("r")
+    assert s.commands() == ["install frontend-design --global"]
+}
+
+test "a failure during a search or a dialog is a line in the footer, with an offer that outlives it" {
     let s = list_of([])?
     s.keys("i 1 /")
     s.answer_job(.Failed { reason: "connect ECONNREFUSED 1.2.3.4" })
     assert s.dialogs.open.is_empty() && s.said() == "Its source could not be reached. Check your internet connection."
     assert s.jobs.retry.is_some() && s.jobs.notice is .Some(notice) && notice.offer == .Some(.Retry)
     s.pass(s.now + 6000)
-    assert s.jobs.notice.is_none() && s.jobs.retry.is_none()
+    assert s.jobs.notice.is_none() && s.jobs.retry.is_some()
 }
 
 test "the skills of a repository do not interrupt a search" {
@@ -237,6 +255,29 @@ test "leaving when it is done goes through every step, and keeps what failed" {
     assert s.jobs.queue.is_empty()
     let lines = [notice.text.clone() for notice in s.jobs.finished]
     assert lines == ["Updated pdf for every project", "Updating pdf: 1 updated, 1 failed: pdf for this project. The disk is full."]
+}
+
+test "an update of every copy is told with one line for each place" {
+    let s = list_of([copy_of("pdf", EVERYWHERE), copy_of("pdf", HERE)])?
+    let _ = s.choose_skill("pdf")
+    s.keys("u")
+    s.answer_job(.Worked)
+    s.answer_job(.Worked)
+    assert [notice.text.clone() for notice in s.jobs.finished] == ["Updated pdf for every project", "Updated pdf for this project"]
+}
+
+test "what this program says itself is told in the words of the browser, without the name again" {
+    let s = list_of([])?
+    for (said, told) in [
+        ("frontend-design: Repository not found: acme/skills. It may be private or the URL may be wrong.", "Its repository does not exist, or it is private.")
+        ("frontend-design: Could not reach acme/skills. Check the address and your internet connection.", "Its source could not be reached. Check your internet connection.")
+        ("frontend-design: The folder is a link.", "The folder is a link.")
+    ] {
+        s.keys("i 1")
+        s.answer_job(.Failed { reason: said.clone() })
+        assert s.dialogs.open[0].note == told
+        s.keys("escape")
+    }
 }
 
 test "a line in the footer goes after six seconds" {

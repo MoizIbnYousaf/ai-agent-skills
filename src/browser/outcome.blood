@@ -10,7 +10,7 @@ pub fn State.finish(mut s: State, job: Job, found: Vec<FoundSkill>) {
         s.tell_success(job, found)
         return
     }
-    if !worked.is_empty() { s.jobs.finished.push(Notice { tone: .Good, text: job.log_line(worked) }) }
+    if !worked.is_empty() { s.log(job, worked) }
     let again = job.what_is_left()
     if failed.is_empty() {
         s.offer(.Bad, if job.steps.len() == 1 { "Canceled: ${job.label(s.library)}." } else { "${job.how_far(worked)}Not done: ${again.names()}." }, .Some(.Retry))
@@ -49,7 +49,7 @@ priv fn State.tell_success(mut s: State, job: Job, found: Vec<FoundSkill>) {
         return
     }
     let done = job.done_words(s.library)
-    s.jobs.finished.push(Notice { tone: .Good, text: if job.steps.len() == 1 { done.clone() } else { job.log_line(job.steps) } })
+    if job.steps.len() == 1 { s.jobs.finished.push(Notice { tone: .Good, text: done.clone() }) } else { s.log(job, job.steps) }
     if job.task is .Remove { .. } { s.offer(.Good, "$done.", .Some(.Undo)) } else { s.say(.Good, done) }
 }
 
@@ -120,8 +120,13 @@ priv fn Job.done_words(j: Job, library: Library) -> str {
     }
 }
 
-/// The same with every name, for the lines that stay in the terminal.
-priv fn Job.log_line(j: Job, steps: Vec<Step>) -> str {
-    let place = if j.task is .Install { places, .. } { " ${words_of(places)}" } else { "" }
-    "${if j.task is .Update { .. } { "Updated" } else { "Installed" }} ${j.names_of(steps)}$place"
+/// The same with every name, for the lines that stay in the terminal: one for each place.
+priv fn State.log(mut s: State, job: Job, steps: Vec<Step>) {
+    let places: Vec<Option<Place>> = []
+    for step in steps { if !places.contains(step.place) { places.push(step.place) } }
+    for place in places {
+        let names = std.text.join([step.skill.clone() for step in steps if step.place == place], ", ")
+        let where_to = if place is .Some(p) { " ${p.words()}" } else if job.task is .Install { places: all, .. } { " ${words_of(all)}" } else { "" }
+        s.jobs.finished.push(Notice { tone: .Good, text: "${if job.task is .Update { .. } { "Updated" } else { "Installed" }} $names$where_to" })
+    }
 }
