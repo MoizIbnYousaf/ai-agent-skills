@@ -93,9 +93,8 @@ priv fn Canvas.reason(mut c: Canvas, r: Rect, reason: skills.catalog.Reason, sty
     let start = if is_cut { word.start } else { 0 }
     let lead = if is_cut { "…" } else { "" }
     let shown = fit("$lead${reason.text[start..]}", r.w)
-    let from = word.start - start + lead.len()
-    let to = std.num.min(word.end - start + lead.len(), shown.len())
-    let _ = c.lit(r, shown, if to > from { [skills.catalog.Span { start: from, end: to }] } else { [] }, note, styles.found)
+    let marks = skills.catalog.Phrase.of(shown).every(reason.text[word.start..word.end], std.num.min(word.start - start + lead.len(), shown.len()))
+    let _ = c.lit(r, shown, marks, note, styles.found)
 }
 
 /// Why there is nothing, and what helps.

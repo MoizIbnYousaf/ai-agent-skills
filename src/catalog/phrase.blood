@@ -40,6 +40,18 @@ pub fn Phrase.starting(p: Phrase, word: str) -> Option<u64> { p.next_start(word,
 /// Where `word` is, also in the middle of a word.
 pub fn Phrase.inside(p: Phrase, word: str) -> Option<u64> { (try p.small.find(word)).ok() }
 
+/// Every place of `word` from `from` on.
+pub fn Phrase.every(p: Phrase, word: str, from: u64) -> Vec<Span> {
+    let out: Vec<Span> = []
+    let small = std.text.lower(word)
+    let at = from
+    while !small.is_empty() && (try p.small.find_from(small, at)) is .Ok(start) {
+        at = start + small.len()
+        out.push(Span { start, end: at })
+    }
+    out
+}
+
 priv fn Phrase.next_start(p: Phrase, word: str, first: u64) -> Option<u64> {
     let from = first
     while (try p.small.find_from(word, from)) is .Ok(at) {

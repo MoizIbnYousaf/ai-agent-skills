@@ -124,12 +124,12 @@ priv fn pages() -> Vec<Scene> {
     ]
 }
 
-/// The clock of 5.2.0 stood still in `idle`, so the waits here are shorter by it.
+/// The clock of 5.2.0 stood still in `idle` and at the end of a scene, so the waits here are shorter.
 priv fn footers() -> Vec<Scene> {
     let slow = Opened { commands: .Waits }
     [
-        scene("footer-busy", "list, press i enter, idle, wait 3970", slow)
-        scene("footer-queue", "list, press i enter, idle, press down i enter, idle, wait 3740", slow)
+        scene("footer-busy", "list, press i enter, idle, wait 3510", slow)
+        scene("footer-queue", "list, press i enter, idle, press down i enter, idle, wait 3280", slow)
         scene("footer-several", "list, press space shift+down shift+down i enter, idle, answer, idle, wait 1000", slow)
         scene("footer-canceling", "list, press i enter, idle, press ctrl+x", slow)
         scene("footer-done", "list, press i enter, idle", Opened {})
@@ -157,7 +157,7 @@ priv fn dialogs() -> Vec<Scene> {
         scene("dialog-skill-menu", "list, press .", Opened { is_workspace: true, ..with_copies })
         scene("dialog-more", "list, click ⋯ More", plain)
         scene("dialog-more-home", "click ⋯ More", plain)
-        scene("dialog-leave", "list, press i enter, idle, wait 250, press q", Opened { commands: .Waits })
+        scene("dialog-leave", "list, press i enter, idle, wait 170, press q", Opened { commands: .Waits })
         scene("dialog-failed", "list, press i enter, idle", failing)
         scene("dialog-failed-many", "list, press space shift+down i enter, idle", failing)
         scene("dialog-command", "list, press y, idle", Opened { can_copy: false })

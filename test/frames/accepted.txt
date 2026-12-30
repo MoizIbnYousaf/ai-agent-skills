@@ -9,24 +9,143 @@
 * text 0: "* 3 installed · 225 skills" is "* 225 skills · 3 installed"
 * text 1: "* 3 installed · 225 skills" is "* 225 skills · 3 installed"
 * look #a1a4b2 on default is #7fe36a on default (1 from *
-* look #595c6a on default is #227a00 on default (1 from *
+* look #707280 on default is #2c7a1e on default (1 from *
+* look default on default dim is default on default (1 from *
+home-out-search.40x12.* text 0: "* Install animate *5" is "* Install animate *s"
+help-list*.120x40.* text 1: "*nstalled · 225 skills" is "* skills · 3 installed"
+help-list*.160x24.* text 0: "* kills" is "* alled"
+help-list*.80x24.* text 0: "*s" is "*d"
 
 # One skill is "1 skill", and not "1 skills".
 home-one-skill.* text * 1 skills" is * 1 skill"
 
 # The skill that is open keeps the strong color of its row in the list. In 5.2.0 it looked like one under the pointer.
 skill* look * on #272b43* is * on #364064*
-footer-copied* look * on #272b43* is * on #364064*
+skill* look * on #e6ebf7* is * on #c5d2f3*
+skill* look default on default bold is default on default bold inverse (15 from *
+skill* look default on default dim is default on default inverse (9 from *
+help-skill.* look * on #272b43* is * on #364064*
+help-skill.* look * on #e6ebf7* is * on #c5d2f3*
+help-skill.* look default on default bold is default on default bold inverse (15 from *
+help-skill.* look default on default dim is default on default inverse (9 from *
 
-# Every text is easy to read on what is behind it.
-* look #b2b5c3 on #424e75 is #bfc2d0 on #424e75 *
-* look #b2b5c3 on #6a445b is #bfc2d0 on #6a445b *
+# Every text is easy to read on what is behind it: notes on a chosen row, and the cover of a skill.
+*.dark look #b2b5c3 on #424e75 is #bfc2d0 on #424e75 *
+*.dark look #b2b5c3 on #6a445b is #bfc2d0 on #6a445b *
+*.dark look #b2b5c3 on #534775 is #bdc0ce on #534775 *
+*.light look #5f657d on #c5d2f3 is #545a71 on #c5d2f3 *
+*.light look #616473 on #b3c3ea is #4d5061 on #b3c3ea *
+*.light look #616473 on #e2b5c8 is #4b4e5f on #e2b5c8 *
+*.light look #616473 on #cab8e9 is #4b4e5f on #cab8e9 *
+*.light look #e2e9fb on #2f62e0 is #e6ecfc on #2f62e0 *
+*.light look #2c7a1e on #c5d2f3 is #2e642c on #c5d2f3 *
+*.light look #696c7e on #e6ebf7 is #65687a on #e6ebf7 *
+*.light look #6b6174 on #eec6d6 is #5b5568 on #eec6d6 *
+*.light look #6b6b7e on #ede7f7 is #67677a on #ede7f7 *
+*.light look #65627c on #d9caf2 is #595770 on #d9caf2 *
 
-# A line no longer begins with the comma of the line before it, so the text under it moves.
-* text *│    Make interfaces that people remember │" is *│    Make interfaces that people          │"
-* text *│    , with care for each detail and      │" is *│    remember, with care for each detail  │"
-* text "                                        Make interfaces that people remember │" is "                                        Make interfaces that people          │"
-* text "                                        , with care for each detail and      │" is "                                        remember, with care for each detail  │"
+# A line no longer begins with the comma of the line before it.
+*.80x24.* text *    Make interfaces that people remember │" is *    Make interfaces that people          │"
+*.80x24.* text *    , with care for each detail and      │" is *    remember, with care for each detail  │"
+# The page is one line longer by that where it is this narrow, so that what follows stands one line lower.
+skill-down.80x24.* text *
+skill-suspicious-end.80x24.* text * ┃" is * │"
+skill-down.80x24.dark look #7aa2ff on #2a2a3a underline is *
+skill-down.80x24.light look #2f62e0 on #ececee underline is *
+skill-down.80x24.no-color look default on default underline is *
 
-# The results of a search have a bar and scroll with the wheel. In 5.2.0 the wheel went through the choice.
-home-*search* text *" is "* ┃"
+# A long line of code breaks between two words, and no longer inside one.
+skill-*.120x40.* text *// a line of code th *" is *// a line of code *"
+skill-*.120x40.* text * at goes on for longer than most windows are wide, to be wrappe *" is * that goes on for longer than most windows are wide, to be *"
+skill-*.120x40.* text *    d  *" is *    wrapped  *"
+skill-*.200x55.* text *for longer than most win *" is *for longer than most *"
+skill-*.200x55.* text * dows are wide, to be wrapped *" is * windows are wide, to be wrapped *"
+
+# A quote is quieter than the text around it, also in color.
+skill-*.dark look #dfe3f0 on #2a2a3a is #a5a8b6 on #2a2a3a (50 *
+skill-*.light look #33364a on #ececee is #676978 on #ececee (50 *
+
+# A list that is longer than its room has a bar, and the wheel turns what is under the pointer: the results of a search on
+# the bookcase, the files of a skill, and the answers of a select.
+home-*search* text *" is *┃"
+skill-files.40x12.* text *" is *┃"
+dialog-edit-select.40x12.* text *│" is *┃ * │*"
+
+# The mark and the name of a file that has the keys are one block. The spaces in it swapped two equal colors before.
+skill-files.* look space on #dfe3f0 inverse is space on #dfe3f0 *
+skill-files.* look space on #33364a inverse is space on #33364a *
+
+# The caption ends before the button beside it.
+home-changed.120x40.* text *verified · feat ○ choose" is *verified · fe…  ○ choose"
+
+# The name of a chosen book is cut where it does not fit. It was left out.
+home-search.40x12.* text *
+home-picked.40x12.* text 3: *
+
+# On the bookcase `U` is a letter to search for. The footer said that it updates, and it did not. The words are a button.
+home-changed.* text *U update all*" is * update all*"
+home-changed.200x55.* look *
+
+# A text in the footer has all the room up to what follows it.
+*.40x12.* text 11: "✓ *…  *" is "✓ *…  *"
+*.40x12.* text 11: "! *…  *" is "! *…  *"
+*.40x12.* text 11: "* Install*…*" is "* Install*…*"
+*.40x12.* text 11: "✓ *…" is "✓ *…"
+footer-canceling.40x12.* look *
+
+# An empty library uses the whole width for what helps, without the edges of a page that is not there.
+list-empty.* text *╎" is ""
+list-empty.80x24.* text *skil…*" is *skill."
+list-empty.* look space on * is space on default *
+
+# While a shelf or the sets have the keys there is no book to choose.
+home-shelf-chosen.* text *   space choose* is *
+home-shelf-chosen.* look *
+home-sets-chosen.* text *   space choose* is *
+home-sets-chosen.* look *
+
+# The files of a skill are asked for as soon as it opens, so the footer offers them while the book still grows.
+grow-*.* text *? keys   q quit" is *f files*? keys   q quit"
+
+# A book that is put back sinks in the time that all other movements take, and has less to go at this moment.
+pull-060.* text *
+
+# What is under the pointer is bold and underlined in every menu, as it is everywhere else.
+dialog-install-hover.* look *
+
+# Windsurf and Qwen Code are agents too now, so the list is two rows longer.
+dialog-agents.* *
+
+# A note that is cut uses the whole of its last line.
+dialog-numbers-*.40x12.* text *80…*" is *80 revi…*"
+
+# A column stays free between a label and its number.
+dialog-library.40x12.* text *
+
+# In a form the answers have the color of all text, and not the one that the terminal has for text outside of it.
+dialog-*.* look default on #* is #dfe3f0 on #*
+dialog-*.* look default on #* is #33364a on #*
+
+# A field without the keys shows its start, and a sign where it goes on. It showed its end, without a sign.
+dialog-edit*.80x24.* text *
+dialog-edit.40x24.* text *
+
+# At 40 columns the buttons and the answers of a form stay inside its panel.
+dialog-edit*.40x* text *Remove from the library* is *Remove from the library *│"
+dialog-edit*.40x12.* look space on *
+dialog-edit.40x24.* look space on *
+dialog-edit-trust.40x12.* text *○ listed  ○ reviewed  ◉ verified *
+
+# Esc in the skills of a repository leads back to the question for the repository.
+dialog-source-skills.* text *esc cancel*" is *esc back*"
+
+# The rows of the help are chosen with the keys, and Enter does what the row says.
+help-list-end.* look *
+# `end` closed the help where all of it was in view.
+help-list-end.200x55.* text *
+
+# A row of the help that does not fit ends with a sign.
+help-*.40x12.* text *" is *…*"
+
+# Behind the help the files of a skill look as they do without it. Without colors they were dim.
+help-skill.200x55.no-color look default on default dim is default on default *
