@@ -35,4 +35,5 @@ test "the help of a command shows how it is typed, its options and examples" {
         assert !help.contains("--agents") && !help.contains("--all-agents") && !help.contains("--unverify")
     }
     assert skills.core.unstyled(Command.List.help()).contains("One of development, document,")
+    assert skills.core.unstyled(Command.Install.help()).contains("The branch or tag to take.") // git takes no commit there
 }

@@ -19,7 +19,7 @@
 npx ai-agent-skills
 ```
 
-That opens the library in your terminal as a bookcase, with a shelf for each kind of work and a book for each skill. Type to light up the books that match, pull out a shelf to read the spines, open a skill to read its files, and install one or several without leaving. It all works with the keyboard and with the mouse. Press `?` to see every key.
+That opens the library in your terminal as a bookcase, with a shelf for each kind of work and a book for each skill. Type to light up the books that match, pull out a shelf to read the spines, open a skill to read its files, and install one or several without leaving. It all works with the keyboard and with the mouse, and it is on your screen [in a blink](#how-fast-it-is). Press `?` to see every key.
 
 <p align="center">
   <picture>
@@ -37,7 +37,7 @@ That opens the library in your terminal as a bookcase, with a shelf for each kin
 - `curl`, with which the browser shows you a skill before you install it. macOS, Windows and most of Linux have it
 - on Windows also Microsoft's [Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) for x64, which many computers already have
 
-On any other system use `npx ai-agent-skills@5`, which needs Node 22.
+On any other system use `npx ai-agent-skills@5`, which needs Node 22. After `npm install --global ai-agent-skills` you can leave out `npx`.
 
 ## Install a skill
 
@@ -186,6 +186,23 @@ The agent sees your screen as text, and can search, open skills and read them in
 | `init`, `config` | Start a new skill, and choose your default agents |
 
 `npx ai-agent-skills help` shows every option.
+
+## How fast it is
+
+Version 6 is a new program, written in [Blood](https://github.com/anomalyco/blood). Node only starts it.
+
+| | 5.2.0 | 6.0.0 |
+| --- | --- | --- |
+| `--version` | 51 ms | 28 ms |
+| `search pdf` | 56 ms | 32 ms |
+| `list` | 60 ms | 34 ms |
+| The bookcase is on the screen | 87 ms | 40 ms |
+| Memory while you browse | 86 MB | 10 MB |
+| Size of the npm package | 0.5 MB | 5.9 MB |
+
+Nearly all that is left is Node: started without it, the program lists the library in 6 ms and draws the bookcase in 15 ms. `npx` adds about 170 ms of its own to both versions. The package is larger because it holds a finished program for each system. The size here is without the one for Windows.
+
+<sub>Medians of 15 runs of the installed command on an Apple M6 with macOS 27.2 and Node 24.22, while the computer was busy with other work. The terminal had 120 columns and 40 rows.</sub>
 
 ## Where the skills come from
 

@@ -93,7 +93,7 @@ pub fn Flag.info(f: Flag) -> FlagInfo {
         .All => FlagInfo { name: "--all", about: "All of them: both scopes, or every skill." }
         .List => FlagInfo { name: "--list", about: "Show the skills and change nothing.", keys: ["list"] }
         .Skill => FlagInfo { name: "--skill", input: .Name, takes: .Names("name"), about: "Only this skill of the source. Can be given several times.", keys: ["skill", "name"] }
-        .Ref => FlagInfo { name: "--ref", input: .Name, takes: .Text("ref"), about: "The branch, tag or commit to take.", keys: ["ref"] }
+        .Ref => FlagInfo { name: "--ref", input: .Name, takes: .Text("ref"), about: "The branch or tag to take.", keys: ["ref"] }
         .Copy => FlagInfo { name: "--copy", about: "Keep the files in the library instead of a pointer to their source.", keys: ["copy"] }
         .Force => FlagInfo { name: "--force", short: .Some("-f"), about: "Also when the folder was not installed by this program." }
         .Yes => FlagInfo { name: "--yes", short: .Some("-y"), about: "Do not ask.", keys: ["yes"] }
