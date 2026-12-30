@@ -8,19 +8,19 @@ priv struct CameFrom { source: str, page: str }
 /// The origin of the skill in `folder` of `source`. A library is made to be published, so a folder on this computer is never
 /// named: without a source that others can reach, the skill is one of the library's own.
 priv fn came_from(source: Option<skills.source.Source>, folder: str, l: skills.catalog.Library) -> CameFrom {
-    let .Some(s) = source else { return CameFrom { source: slug_of(l), page: "" } }
-    if !s.is_public() { return CameFrom { source: slug_of(l), page: "" } }
+    let .Some(s) = source else { return CameFrom { source: own_source(l), page: "" } }
+    if !s.is_public() { return CameFrom { source: own_source(l), page: "" } }
     match s.repository() {
         .Some(repository) => {
             let at = skills.catalog.Address { repository, ref: (s.ref ?? "").clone(), folder: std.path.join(s.folder, folder) }
             CameFrom { source: at.repository.clone(), page: at.page() }
         }
-        .None => CameFrom { source: s.address() ?? slug_of(l), page: "" }
+        .None => CameFrom { source: s.address() ?? own_source(l), page: "" }
     }
 }
 
-/// The short name of a library, for the entries of its own skills.
-pub fn slug_of(l: skills.catalog.Library) -> str {
+/// What the entries of the library's own skills say: its short name.
+pub fn own_source(l: skills.catalog.Library) -> str {
     match l.kind {
         .Bundled => skills.catalog.OWN_REPOSITORY.clone()
         .Own { name, slug } => {

@@ -15,7 +15,7 @@ pub struct InstalledCopy {
 pub fn InstalledCopy.is_ours(c: InstalledCopy) -> bool { c.record.is_some() }
 
 /// A folder that an agent reads.
-struct Place { target: Target, folder: str }
+priv struct Place { target: Target, folder: str }
 
 /// The folders of `targets`, each one once: two agents can share one, and one can be a link to another.
 priv fn places(targets: Vec<Target>) -> Vec<Place> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {

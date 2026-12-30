@@ -78,25 +78,9 @@ priv fn NewLibrary.write_files(n: NewLibrary, starter: Starter) -> Vec<str>
 
 priv fn NewLibrary.first_catalog(n: NewLibrary, starter: Starter) -> std.json.Value needs { std.sys.Clock } {
     skills.core.object([
-        ("version", skills.core.text(skills.core.VERSION)), ("updated", skills.core.text("${skills.catalog.today()}T00:00:00Z")), ("total", skills.core.number(0))
-        ("workAreas", shelves_json(starter.shelves)), ("collections", collections_json(starter.collections)), ("skills", skills.core.list([]))
+        ("version", skills.core.text(skills.core.VERSION)), ("updated", skills.core.text(skills.catalog.moment(skills.catalog.today()))), ("total", skills.core.number(0))
+        ("workAreas", skills.core.list([s.entry() for s in starter.shelves])), ("collections", skills.core.list([c.entry() for c in starter.collections])), ("skills", skills.core.list([]))
         ("libraryName", skills.core.text(n.name)), ("librarySlug", skills.core.text(n.slug))
-    ])
-}
-
-priv fn shelves_json(shelves: Vec<skills.catalog.Shelf>) -> std.json.Value {
-    skills.core.list([
-        skills.core.object([("id", skills.core.text(a.id)), ("title", skills.core.text(a.title)), ("description", skills.core.text(a.description))])
-        for a in shelves
-    ])
-}
-
-priv fn collections_json(collections: Vec<skills.catalog.Collection>) -> std.json.Value {
-    skills.core.list([
-        skills.core.object([
-            ("id", skills.core.text(c.id)), ("title", skills.core.text(c.title)), ("description", skills.core.text(c.description)), ("skills", skills.core.texts(c.skills))
-        ])
-        for c in collections
     ])
 }
 

@@ -48,7 +48,7 @@ priv fn plan(c: skills.catalog.Catalog, contents: Contents, by_words: bool) -> I
             else { "" }
         if !taken.is_empty() { out.known.push(LeftOut { name: skill.name.clone(), folder: skill.folder.clone(), reason: taken }); continue }
         let place = place_for(skill, contents.skills, c, by_words)
-        let entry = if out.is_in_place { own_entry(skill, place, slug_of(c.library)) } else { copied_entry(skill, place, came_from(source, skill.folder, c.library)) }
+        let entry = if out.is_in_place { own_entry(skill, place, own_source(c.library)) } else { copied_entry(skill, place, came_from(source, skill.folder, c.library)) }
         out.skills.push(Imported { entry, folder: skill.folder.clone(), is_sure: place.is_sure })
     }
     out

@@ -10,7 +10,7 @@ pub struct Libraries {
 }
 
 pub fn Libraries.load(active: skills.catalog.Library) -> Libraries needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { skills.core.Problem } {
-    Libraries { bundled: skills.catalog.Catalog.load(skills.catalog.Library.bundled(skills.core.package_root()?))?, active: active.clone() }
+    Libraries { bundled: skills.catalog.Catalog.load(skills.catalog.Library.ours()?)?, active: active.clone() }
 }
 
 /// The library of somebody's own that a copy came from. It may have moved to another folder since.

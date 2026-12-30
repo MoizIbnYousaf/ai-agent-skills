@@ -58,7 +58,7 @@ pub fn Addition.from(opened: skills.source.Opened, found: skills.source.FoundSki
     }
     if folder_in(l, found.path) is .Some(folder) {
         if wants_copy { fail skills.core.problem("\"${found.name}\" is in this library already, in $folder. Add it without a copy.") }
-        return Addition { entry: authored(skills.catalog.Skill.kept_copy(found.name, front, slug_of(l), "", folder)), way: .InPlace, from }
+        return Addition { entry: authored(skills.catalog.Skill.kept_copy(found.name, front, own_source(l), "", folder)), way: .InPlace, from }
     }
     let known: Option<skills.source.Source> = if whole.place is .Folder { .. } { skills.source.cloned_from(opened.root) } else { .Some(whole) }
     let origin = came_from(known, found.folder, l)

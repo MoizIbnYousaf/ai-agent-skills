@@ -89,4 +89,3 @@ priv fn table(head: Vec<str>, rows: Vec<Vec<str>>) -> str {
 priv fn row(cells: Vec<str>) -> str { "| ${std.text.join(cells, " | ")} |" }
 priv fn cell(text: str) -> str { text.replace("|", "\\|").replace("\n", " ") }
 priv fn code_list(names: Vec<str>) -> str { std.text.join(["`$name`" for name in names], ", ") }
-

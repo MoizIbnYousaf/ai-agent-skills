@@ -14,6 +14,9 @@ const SETTINGS: str = ".ai-agent-skills/config.json"
 
 pub fn Library.bundled(root: str) -> Library { Library { root: root.clone(), kind: .Bundled } }
 
+/// The one that comes with this program.
+pub fn Library.ours() -> Library needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { skills.core.Problem } { Library.bundled(skills.core.package_root()?) }
+
 /// The library that somebody made in exactly this folder, or `.None`.
 pub fn Library.own(root: str) -> Option<Library> needs { std.sys.Fs } {
     if !skills.core.is_file("$root/skills.json") || !skills.core.is_file("$root/$SETTINGS") { return .None }

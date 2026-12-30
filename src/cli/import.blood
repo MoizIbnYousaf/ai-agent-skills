@@ -41,14 +41,14 @@ priv fn tell_import(done: skills.library.Import, mut answer: skills.core.Answer)
 const FEW: u64 = 10
 
 priv fn first_few(names: Vec<str>) -> str {
-    let shown = std.text.join(names[..std.num.min(FEW, names.len())].to_vec(), ", ")
+    let shown = std.text.join(skills.core.first(names, FEW), ", ")
     if names.len() > FEW { "$shown, and ${names.len() - FEW} more" } else { shown }
 }
 
 priv fn tell_left_out(title: str, all: Vec<skills.library.LeftOut>, mut answer: skills.core.Answer) {
     if all.is_empty() { return }
     answer.say("\n${skills.core.bold(title)}")
-    for l in all[..std.num.min(FEW, all.len())] { answer.say("  ${skills.core.yellow(if l.name.is_empty() { l.folder } else { l.name })} ${skills.core.dim("- ${l.reason}")}") }
+    for l in skills.core.first(all, FEW) { answer.say("  ${skills.core.yellow(if l.name.is_empty() { l.folder } else { l.name })} ${skills.core.dim("- ${l.reason}")}") }
     if all.len() > FEW { answer.say(skills.core.dim("  ...and ${all.len() - FEW} more")) }
 }
 
@@ -57,7 +57,7 @@ priv fn shelves_of(done: skills.library.Import) -> Vec<str> { skills.core.tidy([
 
 priv fn next_steps(shelves: Vec<str>, waiting: Vec<str>) -> str {
     let lines: Vec<str> = ["\n${skills.core.bold("Next steps")}"]
-    for shelf in shelves[..std.num.min(4, shelves.len())] { lines.push("  npx ai-agent-skills list --area $shelf") }
+    for shelf in skills.core.first(shelves, 4) { lines.push("  npx ai-agent-skills list --area $shelf") }
     lines.push("  npx ai-agent-skills browse")
     if !waiting.is_empty() { lines.push("  npx ai-agent-skills curate ${waiting[0]} --area <shelf> --branch \"<branch>\" --why \"<why it belongs>\"") }
     std.text.join(lines, "\n")

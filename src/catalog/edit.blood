@@ -10,15 +10,18 @@ pub fn Library.hold<T>(l: Library, work: () -> T fails E) -> T needs { std.sys.E
     work()?
 }
 
-const PATIENCE: std.time.Duration = std.time.Duration { ns: 30_000_000_000 }
+const PATIENCE: std.time.Duration = std.time.seconds(30)
 
 /// Today, as catalogs write it.
 pub fn today() -> str needs { std.sys.Clock } { skills.core.iso(std.sys.Clock.wall())[..10].clone() }
 
+/// The day as the moment that catalogs want in some places.
+pub fn moment(day: str) -> str { "${day}T00:00:00Z" }
+
 /// The catalog with a new skill at its end and in these collections. `skill` says what it is and where it comes from,
 /// `said` what the curator thinks of it.
 pub fn Catalog.with_skill(c: Catalog, skill: Skill, said: Said, collections: Vec<str>, today: str) -> Catalog fails { skills.core.Problem } {
-    if c.has(skill.name) { fail skills.core.problem("Skill \"${skill.name}\" already exists in the catalog") }
+    c.check_new(skill.name)?
     let ids = c.collections_to_join(collections)?
     let missing = c.unplaced(said)
     if !missing.is_empty() { fail skills.core.problem(std.text.join([text.clone() for (_, text) in missing], "; ")) }
@@ -33,8 +36,8 @@ pub fn Catalog.with_skill(c: Catalog, skill: Skill, said: Said, collections: Vec
 pub fn Catalog.with_skills(c: Catalog, new: Vec<Skill>, today: str) -> Catalog fails { skills.core.Problem } {
     let entries = skills.core.items_at(c.value, "skills")
     for s in new {
-        if c.has(s.name) { fail skills.core.problem("Skill \"${s.name}\" already exists in the catalog") }
-        entries.push(Skill { added: today.clone(), last_curated: "${today}T00:00:00Z", ..s.clone() }.entry())
+        c.check_new(s.name)?
+        entries.push(Skill { added: today.clone(), last_curated: moment(today), ..s.clone() }.entry())
     }
     c.edited(entries, skills.core.list(skills.core.items_at(c.value, "collections")), today)?
 }
@@ -59,6 +62,8 @@ pub fn Catalog.without_skill(c: Catalog, name: str, today: str) -> Catalog fails
     c.edited(entries, c.sets_with(name, [], [k.id.clone() for k in c.collections]), today)?
 }
 
+priv fn Catalog.check_new(c: Catalog, name: str) fails { skills.core.Problem } { if c.has(name) { fail skills.core.problem("Skill \"$name\" already exists in the catalog") } }
+
 priv fn Catalog.place_of(c: Catalog, name: str) -> u64 fails { skills.core.Problem } {
     let .Some(at) = c.skills.find_index({ s => s.name == name }) else {
         fail skills.core.Problem { message: "Skill \"$name\" not found in catalog", hint: skills.core.suggestion(name, [s.name.clone() for s in c.skills]) }
@@ -68,7 +73,7 @@ priv fn Catalog.place_of(c: Catalog, name: str) -> u64 fails { skills.core.Probl
 
 /// A mistake that was there before stops nobody: only what the change itself would break is refused.
 priv fn Catalog.edited(c: Catalog, entries: Vec<std.json.Value>, move sets: std.json.Value, today: str) -> Catalog fails { skills.core.Problem } {
-    let value = skills.core.with(c.value.clone(), "updated", skills.core.text("${today}T00:00:00Z"))
+    let value = skills.core.with(c.value.clone(), "updated", skills.core.text(moment(today)))
     value = skills.core.with(value, "total", skills.core.number(entries.len()))
     value = skills.core.with(value, "collections", sets)
     value = skills.core.with(value, "skills", skills.core.list(entries))
@@ -84,7 +89,7 @@ priv fn Catalog.sets_with(c: Catalog, name: str, join: Vec<str>, leave: Vec<str>
     let sets = skills.core.items_at(c.value, "collections")
     for id in join {
         if c.collections.any({ k => k.id == id }) { continue }
-        sets.push(skills.core.object([("id", skills.core.text(id)), ("title", skills.core.text(title_of(id))), ("description", skills.core.text("")), ("skills", skills.core.list([]))]))
+        sets.push(Collection { id: id.clone(), title: title_of(id), description: "", skills: [] }.entry())
     }
     for i in 0..sets.len() {
         let id = word(sets[i], "id")

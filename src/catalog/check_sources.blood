@@ -63,10 +63,11 @@ priv fn where_it_went(name: str, offered: Vec<str>) -> str {
     for folder in offered { if (std.path.file_name(folder) ?? "") == name { return "It is in $folder now." } }
     let names = [std.path.file_name(folder) ?? folder.clone() for folder in offered if !folder.is_empty()]
     if names.is_empty() { return "The repository has no skills any more." }
-    let first = skills.core.did_you_mean(name, names)
-    for n in names { if !first.contains(n) { first.push(n.clone()) } }
-    let shown = std.text.join(first[..std.num.min(MOST_NAMES, first.len())].to_vec(), ", ")
-    "The repository now has: $shown${if first.len() > MOST_NAMES { ", and ${first.len() - MOST_NAMES} more" } else { "" }}."
+    // Those with a name like it come first.
+    let all = skills.core.did_you_mean(name, names)
+    for n in names { if !all.contains(n) { all.push(n.clone()) } }
+    let shown = std.text.join(skills.core.first(all, MOST_NAMES), ", ")
+    "The repository now has: $shown${if all.len() > MOST_NAMES { ", and ${all.len() - MOST_NAMES} more" } else { "" }}."
 }
 
 /// `Checked 193 skills in 27 repositories. 1 problem. 2 repositories gave no answer.`

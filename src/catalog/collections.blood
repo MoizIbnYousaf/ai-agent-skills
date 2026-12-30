@@ -14,9 +14,15 @@ priv fn read_collection(value: std.json.Value) -> Collection {
     Collection { id: word(value, "id"), title: title_in(value), description: word(value, "description"), skills: skills.core.texts_at(value, "skills") }
 }
 
+/// The collection as `skills.json` has it.
+pub fn Collection.entry(c: Collection) -> std.json.Value {
+    skills.core.object([
+        ("id", skills.core.text(c.id)), ("title", skills.core.text(c.title)), ("description", skills.core.text(c.description)), ("skills", skills.core.texts(c.skills))
+    ])
+}
 
 /// Where to start in it.
-pub fn Collection.first(c: Collection) -> Vec<str> { [name.clone() for name in c.skills[..std.num.min(3, c.skills.len())]] }
+pub fn Collection.first(c: Collection) -> Vec<str> { skills.core.first(c.skills, 3) }
 
 /// Its skills, in its own order. Names that the catalog does not have are left out.
 pub fn Catalog.skills_in(c: Catalog, collection: Collection) -> Vec<Skill> {

@@ -19,6 +19,11 @@ pub struct Catalog {
 @derive(Eq, Show)
 pub struct Shelf { pub id: str, pub title: str, pub description: str }
 
+/// The shelf as `skills.json` has it.
+pub fn Shelf.entry(s: Shelf) -> std.json.Value {
+    skills.core.object([("id", skills.core.text(s.id)), ("title", skills.core.text(s.title)), ("description", skills.core.text(s.description))])
+}
+
 pub fn Catalog.load(library: Library) -> Catalog needs { std.sys.Fs } fails { skills.core.Problem } {
     try { Catalog.read(library, skills.core.read_text(library.skills_json())?)? } catch { p => fail skills.core.Problem {
         message: "Failed to load skills.json: ${p.message}", hint: .Some("Fix ${library.skills_json()}, or restore it from Git.")

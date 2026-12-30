@@ -31,11 +31,11 @@ pub fn Call.search(call: Call, mut answer: skills.core.Answer) needs { std.sys.E
 priv fn names_like(query: str, all: Vec<skills.catalog.Skill>, found: skills.catalog.Found) -> Vec<str> {
     let near = skills.core.did_you_mean(query, [s.name.clone() for s in all])
     if !near.is_empty() || !found.is_loose { return near }
-    [all[h.at].name.clone() for h in found.hits[..std.num.min(3, found.hits.len())]]
+    [all[h.at].name.clone() for h in skills.core.first(found.hits, 3)]
 }
 
 pub fn Stock.tell_hit(s: Stock, skill: skills.catalog.Skill, mut answer: skills.core.Answer) {
-    let tags = std.text.join(skill.tags[..std.num.min(3, skill.tags.len())].to_vec(), ", ")
+    let tags = std.text.join(skills.core.first(skill.tags, 3), ", ")
     let badges = spaced([
         skills.core.dim("[${s.place(skill)}]"), s.installed_badge(skill.name)
         if tags.is_empty() { "" } else { skills.core.magenta("[${skills.core.clean_line(tags)}]") }, s.collections_badge(skill.name)

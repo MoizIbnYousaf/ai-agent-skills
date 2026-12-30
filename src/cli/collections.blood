@@ -29,13 +29,13 @@ pub fn Stock.collection_record(s: Stock, k: skills.catalog.Collection) -> std.js
     skills.core.object([
         ("id", skills.core.text(k.id)), ("title", skills.core.text(k.title)), ("description", safe_text(k.description))
         ("skillCount", skills.core.number(names.len())), ("installedCount", skills.core.number(s.installed_in(names)))
-        ("startHere", skills.core.texts(names[..std.num.min(3, names.len())].to_vec())), ("skills", skills.core.texts(names))
+        ("startHere", skills.core.texts(skills.core.first(names, 3))), ("skills", skills.core.texts(names))
     ])
 }
 
 pub fn Stock.tell_set(s: Stock, k: skills.catalog.Collection, mut answer: skills.core.Answer) {
     let names = s.names_in(k)
-    let sample = std.text.join(names[..std.num.min(SAMPLE, names.len())].to_vec(), ", ")
+    let sample = std.text.join(skills.core.first(names, SAMPLE), ", ")
     answer.say("${skills.core.bold(skills.core.clean_line(k.title))} ${skills.core.dim("[${k.id}]")}\n  ${safe_line(k.description)}")
     answer.say("  Start here: $sample${if names.len() > SAMPLE { ", ..." } else { "" }}")
     answer.say(skills.core.dim("  ${skills.core.count(names.len(), "skill")} · ${s.installed_in(names)} installed · npx ai-agent-skills install --collection ${k.id} -p\n"))

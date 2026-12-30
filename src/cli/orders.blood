@@ -24,7 +24,7 @@ pub fn Call.orders(call: Call, mut answer: skills.core.Answer) -> Vec<Order>
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, skills.core.Here, skills.core.Interrupt, skills.source.Downloads, Person } fails { skills.core.Problem }
 {
     let (names, sources) = call.names_and_sources()?
-    let bundled = skills.catalog.Catalog.load(skills.catalog.Library.bundled(skills.core.package_root()?))?
+    let bundled = skills.catalog.Catalog.load(skills.catalog.Library.ours()?)?
     let out: Vec<Order> = []
     if !names.is_empty() { call.order_skills(names, bundled, mut out, mut answer)? }
     if names.is_empty() && sources.is_empty() { call.order_collection(bundled, mut out, mut answer)? }

@@ -9,7 +9,7 @@ pub fn did_you_mean(typed: str, names: Vec<str>) -> Vec<str> {
     let near: Vec<(u64, str)> = []
     for name in names { if how_far(word, plain_name(name)) is .Some(far) { near.push((far, name.clone())) } }
     near.sort_by { a, b => a.0.cmp(b.0) }
-    [name.clone() for (_, name) in near[..std.num.min(MOST_SUGGESTIONS, near.len())]]
+    [name.clone() for (_, name) in first(near, MOST_SUGGESTIONS)]
 }
 
 /// `Did you mean: pdf, pdf-tools?`, or `.None` when nothing is near.

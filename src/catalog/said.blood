@@ -53,7 +53,7 @@ priv fn curated(c: Catalog, skill: Skill, said: Said, today: str) -> Skill fails
         s.trust = .Verified
     }
     if s.is_verified() && s.last_verified.is_empty() { s.last_verified = today.clone() }
-    s.last_curated = "${today}T00:00:00Z"
+    s.last_curated = moment(today)
     s
 }
 

@@ -46,7 +46,7 @@ pub fn Catalog.similar(c: Catalog, skill: Skill, most: u64) -> Vec<Skill> {
     let near = [s.clone() for s in c.skills if s.name != skill.name && (s.shelf == skill.shelf || companions.contains(s.name))]
     let ranked = [(closeness(s, skill, companions), s.clone()) for s in c.by_curation(near)]
     ranked.sort_by { a, b => b.0.cmp(a.0) }
-    [s.clone() for (_, s) in ranked[..std.num.min(most, ranked.len())]]
+    [s.clone() for (_, s) in skills.core.first(ranked, most)]
 }
 
 priv fn closeness(s: Skill, to: Skill, companions: Vec<str>) -> u64 {

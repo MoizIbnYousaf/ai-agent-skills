@@ -169,7 +169,7 @@ priv fn Call.answer(call: Call, mut answer: skills.core.Answer) -> Next
 
 /// The same call for a collection of the library that comes with this program, wherever somebody is.
 priv fn Call.of_our_own(call: Call, collection: str) -> Call needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { skills.core.Problem } {
-    Call { library: skills.catalog.Library.bundled(skills.core.package_root()?), args: call.args.with(.Collection, collection), ..call.clone() }
+    Call { library: skills.catalog.Library.ours()?, args: call.args.with(.Collection, collection), ..call.clone() }
 }
 
 priv fn Call.browse(call: Call) -> Next needs { std.sys.Env, Person } fails { skills.core.Problem } {

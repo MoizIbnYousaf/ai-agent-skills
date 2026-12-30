@@ -12,5 +12,5 @@ pub fn active() -> skills.catalog.Library needs { std.sys.Env, std.sys.Fs, std.s
         if above == at { break }
         continue(above)
     }
-    skills.catalog.Library.bundled(skills.core.package_root()?)
+    skills.catalog.Library.ours()?
 }
