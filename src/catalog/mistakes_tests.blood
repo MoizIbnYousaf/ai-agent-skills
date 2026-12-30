@@ -36,7 +36,10 @@ test "each mistake of an entry is said once" {
 }
 
 test "what a curator should look at is a warning" {
-    assert wrong_with(good_but("description", "\"A summary of user stories.\""))?.warnings == ["x: description reads like a summary, not a trigger condition. Consider starting with \"Use when...\" or similar action-oriented language."]
+    let summary = good_but("description", "\"A summary of user stories.\"")
+    // The words of another author stay as they are.
+    for mode in ["snapshot", "adapted", "mirror", "live"] { assert wrong_with(summary.replace("\"live\"", "\"$mode\""))?.warnings.is_empty() }
+    assert wrong_with(summary.replace("\"live\"", "\"authored\""))?.warnings == ["x: description reads like a summary, not a trigger condition. Consider starting with \"Use when...\" or similar action-oriented language."]
     assert wrong_with(good_but("trust", "\"verified\""))?.warnings == ["Verified skill x has no lastVerified date"]
     let upstream = "{$GOOD,\"tier\":\"upstream\",\"sourceUrl\":\"https://github.com/o/r\"}".replace("Twenty letters are enough for this.", "Short.").replace("Use when x.", "A summary.")
     let f = wrong_with(upstream)?
