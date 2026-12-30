@@ -42,18 +42,23 @@ const ATTRIBUTES: [(terminal.Attr, str); 6] = [
     (terminal.ATTR_REVERSE, "inverse"), (terminal.ATTR_STRIKE, "strikethrough"),
 ]
 
-/// `#7aa2ff on default bold`. For a space only what can be seen of it.
+/// `#7aa2ff on default bold to https://example.com`. For a space only what can be seen of it.
 priv fn Look.words(l: Look, is_space: bool) -> str {
     let marks: Vec<str> = []
     for (is_on, name) in [(l.bold, "bold"), (l.dim, "dim"), (l.italic, "italic"), (l.underline, "underline"), (l.inverse, "inverse"), (l.strikethrough, "strikethrough")] {
         if is_on { marks.push(name.clone()) }
     }
-    look_words(l.fg ?? "default", l.bg ?? "default", marks, is_space)
+    "${look_words(l.fg ?? "default", l.bg ?? "default", marks, is_space)}${link_words(l.link)}"
 }
 
-priv fn style_words(s: terminal.Style, is_space: bool) -> str {
-    look_words(color_name(s.fg), color_name(s.bg), [name.clone() for (attr, name) in ATTRIBUTES if terminal.attr_has(s.attr, attr)], is_space)
+priv fn cell_words(g: terminal.Grid, x: u64, y: u64, is_space: bool) -> str {
+    let s = terminal.cell_style(g, x, y)
+    let marks = [name.clone() for (attr, name) in ATTRIBUTES if terminal.attr_has(s.attr, attr)]
+    let slot = terminal.cell_link(terminal.cell(g, x, y).a)
+    "${look_words(color_name(s.fg), color_name(s.bg), marks, is_space)}${link_words(if slot == 0 { .None } else { .Some(g.links[slot - 1].clone()) })}"
 }
+
+priv fn link_words(url: Option<str>) -> str { match url { .Some(address) => " to $address", .None => "" } }
 
 priv fn look_words(fg: str, bg: str, marks: Vec<str>, is_space: bool) -> str {
     let seen = if is_space { marks.filter({ m => m != "bold" && m != "dim" && m != "italic" }) } else { marks.clone() }
@@ -108,7 +113,7 @@ priv fn Picture.changed_looks(p: Picture, g: terminal.Grid) -> Vec<str> {
                 if old[x] != shown { continue }
                 let is_space = shown == " "
                 let before = p.styles[run[2]].words(is_space)
-                let after = style_words(terminal.cell_style(g, x, y), is_space)
+                let after = cell_words(g, x, y, is_space)
                 if before == after { continue }
                 let change = "look $before is $after"
                 let (count, first) = counts.get_cloned(change) ?? (0, "$x,$y")

@@ -50,9 +50,9 @@ help-skill.* look default on default dim is default on default inverse (9 from *
 # The page is one line longer by that where it is this narrow, so that what follows stands one line lower.
 skill-down.80x24.* text *
 skill-suspicious-end.80x24.* text * ┃" is * │"
-skill-down.80x24.dark look #7aa2ff on #2a2a3a underline is *
-skill-down.80x24.light look #2f62e0 on #ececee underline is *
-skill-down.80x24.no-color look default on default underline is *
+skill-down.80x24.dark look #7aa2ff on #2a2a3a underline to * is *
+skill-down.80x24.light look #2f62e0 on #ececee underline to * is *
+skill-down.80x24.no-color look default on default underline to * is *
 
 # A long line of code breaks between two words, and no longer inside one.
 skill-*.120x40.* text *// a line of code th *" is *// a line of code *"
@@ -90,7 +90,6 @@ home-changed.200x55.* look *
 *.40x12.* text 11: "✓ *…  *" is "✓ *…  *"
 *.40x12.* text 11: "! *…  *" is "! *…  *"
 *.40x12.* text 11: "* Install*…*" is "* Install*…*"
-*.40x12.* text 11: "✓ *…" is "✓ *…"
 footer-canceling.40x12.* look *
 
 # An empty library uses the whole width for what helps, without the edges of a page that is not there.
