@@ -30,8 +30,6 @@ pub fn Asking.rows(a: Asking) -> u64 {
     }
 }
 
-// Keys
-
 pub fn Asking.press(mut a: Asking, key: Key, columns: i64) {
     if key.code == terminal.KEY_ESCAPE || (key.code == 'c' && key.mods & terminal.MOD_CTRL != 0) {
         a.is_over = true
@@ -61,17 +59,18 @@ priv fn Asking.end(mut a: Asking, answer: str) {
 /// Up and down go around the ends. A letter goes to the next choice that starts with it.
 priv fn moved(at: u64, choices: Vec<skills.cli.Choice>, key: Key) -> u64 {
     let n = choices.len()
-    if key.code == terminal.KEY_DOWN { return (at + 1) % n }
-    if key.code == terminal.KEY_UP { return (at + n - 1) % n }
+    if key.code == terminal.KEY_DOWN { return wrapped(at, 1, n) }
+    if key.code == terminal.KEY_UP { return wrapped(at, -1, n) }
     if key.code == terminal.KEY_HOME { return 0 }
     if key.code == terminal.KEY_END { return n - 1 }
     if !is_letter(key.code) { return at }
     let letter = std.text.from_scalar(key.code).lower()
-    for i in 1..n { if choices[(at + i) % n].title.lower().starts_with(letter) { return (at + i) % n } }
+    for i in 1..n {
+        let next = (at + i) % n
+        if choices[next].title.lower().starts_with(letter) { return next }
+    }
     at
 }
-
-// Drawing
 
 /// The room for what somebody types, after the mark and the title.
 priv fn text_place(title: str, columns: i64) -> Rect { Rect { w: columns, h: 1 }.after(wide(title) + 3) }

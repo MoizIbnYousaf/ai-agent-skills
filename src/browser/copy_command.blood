@@ -1,0 +1,14 @@
+/// Copying the command that installs a skill, for somebody else or for another computer.
+namespace skills.browser
+
+/// The command that installs a skill where this browser would.
+pub fn Start.install_command(s: Start, skill: str) -> str {
+    let place = if s.agent is .Some(agent) { " --agent ${agent.name()}" } else if s.scope == .Project { " -p" } else { "" }
+    "${skills.catalog.install_command(skill)}$place"
+}
+
+/// A terminal does not say whether it has copied something, so the command is shown too.
+pub fn command_dialog(command: str) -> Dialog {
+    let note = "$command\n\nMost terminals have copied it by now. If yours did not, select it with the mouse while you hold shift, or option in Terminal.app and iTerm2."
+    Dialog { title: "The install command", note, body: .Menu(menu([MenuRow { label: "Close" }])) }
+}

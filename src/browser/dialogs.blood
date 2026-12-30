@@ -65,8 +65,6 @@ pub fn State.leave_dialogs(mut s: State) {
 /// A click beside the dialog closes it, unless that would lose what it holds.
 pub fn State.click_outside(mut s: State) { if s.dialog() is .Some(dialog) && !dialog.body.is_changed() { s.leave_dialogs() } }
 
-// What is on the screen, by its kind
-
 /// The menu on the screen, or an empty one when another kind of dialog is.
 pub fn State.menu_on(s: State) -> Menu { if s.dialog() is .Some(dialog) && dialog.body is .Menu(m) { m.clone() } else { menu([]) } }
 

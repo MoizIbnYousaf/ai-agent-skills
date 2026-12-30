@@ -118,8 +118,6 @@ priv fn place_named(name: str) -> Option<skills.browser.Place> {
     .None
 }
 
-// Files on this computer
-
 /// Where the files of a skill are that is not on this computer.
 priv fn source_of(library: skills.browser.Library, name: str) -> Option<skills.source.Source> {
     let .Some(catalog) = library.catalog else { return .None }

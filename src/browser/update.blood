@@ -67,7 +67,7 @@ pub fn State.pass(mut s: State, now: u64) {
     let is_first = s.now == 0
     s.now = now
     if is_first { s.open_bookcase() }
-    if s.is_moving() { s.is_stale = true }
+    if s.moves.is_moving() || s.has_spinner() { s.is_stale = true }
     s.end_moves()
     if s.jobs.notice is .Some(notice) && notice.until <= now {
         s.jobs.notice = .None
@@ -83,7 +83,7 @@ pub fn State.pass(mut s: State, now: u64) {
 pub fn State.wakes_at(s: State) -> Option<u64> {
     let times: Vec<u64> = []
     if s.moves.is_moving() { times.push(s.now + FRAME) }
-    if s.jobs.running().is_some() || s.comparison.running.is_some() { times.push(s.now + SPINNER_STEP) }
+    if s.has_spinner() { times.push(s.now + SPINNER_STEP) }
     if s.jobs.notice is .Some(notice) { times.push(notice.until) }
     for time in [s.page.load_at, s.comparison.due_at, s.window.look_again_at] { if time is .Some(at) { times.push(at) } }
     if times.is_empty() { return .None }
@@ -91,7 +91,7 @@ pub fn State.wakes_at(s: State) -> Option<u64> {
     .Some(times[0])
 }
 
-priv fn State.is_moving(s: State) -> bool { s.moves.is_moving() || s.jobs.running().is_some() || s.comparison.running.is_some() }
+priv fn State.has_spinner(s: State) -> bool { s.jobs.running().is_some() || s.comparison.running.is_some() }
 
 /// What follows from where the browser is now, whatever brought it there.
 priv fn State.settle(mut s: State, before: Option<Shown>) {
@@ -100,10 +100,4 @@ priv fn State.settle(mut s: State, before: Option<Shown>) {
     s.settle_reader()
     s.want_files()
     if before is .Some(shown) { s.move_from(shown) }
-}
-
-/// A terminal does not say whether it has copied something, so the command is shown too.
-pub fn command_dialog(command: str) -> Dialog {
-    let note = "$command\n\nMost terminals have copied it by now. If yours did not, select it with the mouse while you hold shift, or option in Terminal.app and iTerm2."
-    Dialog { title: "The install command", note, body: .Menu(menu([MenuRow { label: "Close" }])) }
 }

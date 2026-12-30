@@ -61,12 +61,6 @@ pub fn State.act_on(mut s: State, action: Action, skill: str) {
 /// How much one key changes the width of the list.
 const WIDTH_STEP: i64 = 4
 
-/// The command that installs a skill where this browser would.
-pub fn Start.install_command(s: Start, skill: str) -> str {
-    let place = if s.agent is .Some(agent) { " --agent ${agent.name()}" } else if s.scope == .Project { " -p" } else { "" }
-    "${skills.catalog.install_command(skill)}$place"
-}
-
 /// The same search on every shelf. An open skill stays open.
 priv fn State.search_all(mut s: State, skill: str) {
     s.set_filter(Filter { query: s.search.text.clone() })
@@ -82,8 +76,6 @@ priv fn State.go_to_shelf(mut s: State, step: i64) {
     s.clear_search()
     s.move_shelf(step)
 }
-
-// Moving in what has the arrows: the bookcase, the list, or the page of the open skill.
 
 /// From the first row of the list it goes on to the search box.
 priv fn State.move_up(mut s: State) {

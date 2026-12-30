@@ -3,8 +3,8 @@ namespace skills.browser
 /// The title of the library that comes with this program.
 const OWN_TITLE: str = "AI Agent Skills"
 
-/// The library as the browser shows it. `copies` are the skills on this computer, `can_edit` says whether this program may
-/// write to its `skills.json`, and `today` is a day such as `2026-12-29`. The stamp is left to whoever read the file.
+/// The library as the browser shows it, without its stamp. `today` is a day such as `2026-12-29`.
+///
 /// Nobody can open or install an entry without a name, so it is left out. `validate` tells of it.
 pub fn library_of(whole: skills.catalog.Catalog, copies: Vec<InstalledCopy>, can_edit: bool, today: str) -> Library needs { std.sys.Fs } {
     let catalog = skills.catalog.Catalog { skills: [s.clone() for s in whole.skills if !s.name.is_empty()], ..whole.clone() }
@@ -26,7 +26,7 @@ pub fn library_of(whole: skills.catalog.Catalog, copies: Vec<InstalledCopy>, can
 priv fn title_of(library: skills.catalog.Library) -> str {
     match library.kind {
         .Bundled => OWN_TITLE.clone()
-        .Own { name, .. } => if name.is_empty() { (std.path.file_name(library.root) ?? "") } else { skills.core.clean_line(name) }
+        .Own { name, .. } => if name.is_empty() { std.path.file_name(library.root) ?? "" } else { skills.core.clean_line(name) }
     }
 }
 

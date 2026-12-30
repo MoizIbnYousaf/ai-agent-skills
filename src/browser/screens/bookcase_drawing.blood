@@ -40,7 +40,7 @@ pub fn Canvas.bookcase(mut c: Canvas, r: Rect, s: State, case: Case) -> DrawnCas
             let top = c.standing_book(standing, s, case, line.area, book)
             drawn.books.insert(book.skill, standing.of(book))
             let pose = case.poses.get_view(book.skill) ?? continue
-            if pose.is_over || (pose.is_on && !s.is_shelf_chosen()) { tags.push(NameTag { place: book, area: line.area, top, at: standing.clone() }) }
+            if pose.is_over || (pose.is_on && !(s.home.stop is .Shelf { .. })) { tags.push(NameTag { place: book, area: line.area, top, at: standing.clone() }) }
         }
         y += case.look.rows
         has_room = standing.has_board
@@ -70,8 +70,6 @@ priv fn Case.scroll(case: Case, s: State, rows: i64) -> Scroll {
 priv fn Case.has_chosen(case: Case, s: State, line: BookLine) -> bool {
     if s.home.stop is .Shelf { id } { s.library.areas[line.area].id == id } else { line.books.any({ book => case.poses[book.skill].is_on }) }
 }
-
-pub fn State.is_shelf_chosen(s: State) -> bool { if s.home.stop is .Shelf { .. } { true } else { false } }
 
 priv fn Standing.of(at: Standing, book: StandingBook) -> Rect { Rect { x: at.r.x + book.x, w: book.w, ..at.r } }
 
