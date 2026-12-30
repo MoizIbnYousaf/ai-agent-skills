@@ -20,6 +20,8 @@ pub fn State.adopt(mut s: State, library: Library) {
     // A list that moved under the chosen skill moves the choice with it.
     if on is .Some(name) && s.choose_skill(name) { s.page.scroll = page } else { s.choose(at) }
     if s.mode == .Skill && s.skill_on().is_none() { s.mode = .List }
+    // The page beside the list is on the screen already, and would be empty while it waits.
+    s.page.load_at = .Some(s.now)
 }
 
 /// Goes to the skill that was added just now, unless the person does something else already.

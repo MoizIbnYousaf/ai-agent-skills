@@ -22,6 +22,16 @@ test "an open skill keeps its place on the page, and its files are read again" {
     assert s.effects.contains(.LoadFile { key: FileKey { skill: on, folder } })
 }
 
+test "the page beside the list has the new text at once after a job" {
+    let s = list_of([])?
+    let on = s.on()
+    s.effects = []
+    let folder = "/home/ada/$on"
+    let copy = InstalledCopy { folder: folder.clone(), ..copy_of(on, EVERYWHERE) }
+    s.hear(.LibraryRead(library_with(ten_names(), [copy])?))
+    assert s.effects == [.LoadFile { key: FileKey { skill: on, folder } }]
+}
+
 test "a shelf, a set and a skill that are gone make way" {
     let s = list_of([])?
     s.set_filter(Filter { shelf: .Area { id: "phone" } })
