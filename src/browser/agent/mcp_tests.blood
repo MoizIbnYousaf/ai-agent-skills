@@ -16,7 +16,7 @@ test "standard output has the protocol and nothing else, and the end of the inpu
             let said = [skills.core.parse_json(line)? for line in std.sys.Stdio.Capture.stdout_text()?.trim().lines()]
             assert said.len() == 3
             let (hello, tools, call) = (said[0].encode(), said[1].encode(), said[2].encode())
-            assert hello.contains(r#""serverInfo":{"name":"ai-agent-skills","version":"6.0.0"}"#)
+            assert hello.contains("\"serverInfo\":{\"name\":\"ai-agent-skills\",\"version\":\"${skills.core.VERSION}\"}")
             assert tools.contains(r#""name":"snapshot""#) && tools.contains(r#""name":"act""#)
             assert call.contains(NOBODY) && call.contains(r#""isError":true"#)
         }

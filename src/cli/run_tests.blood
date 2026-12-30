@@ -58,7 +58,7 @@ test "a person reads text, with problems on the other stream, and a program JSON
         let s = skills.testing.Sandbox.make()?
         defer s.remove()
         assert person(s, "version")?.out == "ai-agent-skills v${skills.core.VERSION}\n"
-        assert document(s, "-v")?.encode() == r#"{"command":"version","status":"ok","data":{"version":"6.0.0"},"errors":[]}"#
+        assert document(s, "-v")?.encode() == "{\"command\":\"version\",\"status\":\"ok\",\"data\":{\"version\":\"${skills.core.VERSION}\"},\"errors\":[]}"
         let wrong = person(s, "uninstall pdf --dryrun")?
         assert wrong.code == 1 && wrong.out == "" && skills.core.clean(wrong.err).starts_with("Unknown option: --dryrun\nDid you mean: --dry-run?")
         assert document(s, "list --collection --format json")?.encode().contains(r#""code":"INVALID_FLAGS","message":"--collection needs a value.""#)

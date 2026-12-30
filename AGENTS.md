@@ -63,11 +63,11 @@ One namespace for each folder in `src/`, named `skills.<folder>`. A folder uses 
 - A test sits beside its file as `<file>_tests.blood`. It uses `test/fixtures/`, never the real catalog, the real home folder or the network. A fixed bug gets a test.
 - Change the catalog with the program (`blood run -- add`, `blood run -- curate`). It also rebuilds the tables in `README.md` and `WORK_AREAS.md`; do not edit those by hand.
 - Keep every credit: the author, the source and the license of a skill, the thanks in `README.md` and `CHANGELOG.md`, and `THIRD_PARTY_LICENSES.md`. New third-party code in the program needs a line there.
-- The version stands in `package.json`, `package.blood` and `skills.json`. `validate` compares them.
+- The version stands in `package.json`, `package.blood`, `skills.json` and `src/core/version.blood`. `validate` compares the first three, `npm test` the last.
 
 ## Releasing
 
-1. Put the new version in `package.json`, `package.blood` and `skills.json`, and the version with its date in `CHANGELOG.md`. The workflow refuses a tag that does not agree with all four.
+1. Put the new version in `package.json`, `package.blood`, `skills.json` and `src/core/version.blood`, and the version with its date in `CHANGELOG.md`. The workflow refuses a tag that does not agree with all of them.
 2. Push the tag, such as `v6.0.0`. `release.yml` builds the five programs, packs them into one npm package, tries that package on macOS, Linux and Windows, and leaves a draft release on GitHub with the package, one archive for each system and their checksums.
 3. Read the draft and publish it, then approve the job `npm`. Nothing reaches npm before that. A version with a `-` in it, such as `6.1.0-beta.1`, gets the tag `next`, so nobody receives it without asking.
 
