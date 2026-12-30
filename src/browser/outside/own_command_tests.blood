@@ -1,0 +1,67 @@
+namespace skills.browser.outside
+
+priv fn run_to_its_end(program: str, words: str) -> Said needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here } fails { skills.core.Problem } {
+    let c = Command.start(program, words.split(" "))?
+    c.wait()
+    Command.finish(move c)
+}
+
+priv fn Command.wait(mut c: Command) needs { std.sys.Clock } { while !c.poll() { std.sys.Clock.sleep(std.time.millis(5)) } }
+
+priv fn wait_for_a_download(s: skills.testing.Sandbox) needs { std.sys.Fs, std.sys.Clock } {
+    while !(s.names("tmp") ?? "").contains("half-a-download") { std.sys.Clock.sleep(std.time.millis(5)) }
+}
+
+test "a command answers in JSON, and its downloads are gone afterwards" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("says-install", "{\"data\":1}")?
+        s.write("says-check", "{\"data\":1}\n{\"data\":2}\nnothing\n")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            let said = run_to_its_end(stand_in()?, "install pdf --global")?
+            assert said.is_ok && said.documents.len() == 1 && said.trouble == ""
+            assert s.read("own.log")? == "install pdf --global --format json\n"
+            assert s.read("own-downloads")?.starts_with("${s.root}/tmp/.ai-skills-browser-")
+            assert s.names("tmp")? == ""
+            assert run_to_its_end(stand_in()?, "check")?.documents.len() == 2
+        }
+    }
+}
+
+test "why a command failed is in its answer, or else in what it wrote" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("fails-install", "a warning\n")?
+        s.write("says-install", r#"{"errors":[{"message":"Nobody knows pdf."},{"message":"Later."}]}"#)?
+        s.write("fails-sync", " No such luck \n")?
+        s.write("fails-check", "")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            assert run_to_its_end(stand_in()?, "install pdf")?.trouble == "Nobody knows pdf."
+            assert run_to_its_end(stand_in()?, "sync pdf")?.trouble == "No such luck"
+            assert run_to_its_end(stand_in()?, "check")?.trouble == "The command did not finish."
+            assert (try run_to_its_end("${s.root}/nothing", "check")) is .Err(p) && p.message.contains("could not be started")
+            assert s.names("tmp")? == ""
+        }
+    }
+}
+
+test "a command that is stopped is asked to end, and nothing of it stays" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("keep-back", "")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            let c = Command.start(stand_in()?, ["install", "pdf"])?
+            wait_for_a_download(s)
+            let was_running = !c.poll()
+            c.stop()
+            c.stop()
+            c.wait()
+            let said = Command.finish(move c)
+            assert was_running && said.was_stopped && !said.is_ok
+            assert s.read("own.log")?.ends_with("stopped\n") && s.names("tmp")? == ""
+        }
+    }
+}

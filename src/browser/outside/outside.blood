@@ -1,0 +1,173 @@
+/// Does what the browser asks for: commands of this program, files, the library, and the browser of the system.
+namespace skills.browser.outside
+
+/// Close it with `close`, which stops what still runs.
+pub linear struct Outside {
+    /// The file of this program, to run its commands.
+    priv program: str
+    priv library: skills.catalog.Library
+    priv running: Vec<Running>
+    priv web: Web
+    /// Open while a command runs. Nobody else stops that when a signal ends this program.
+    priv signals: Option<std.sys.SignalWatcher>
+}
+
+priv linear struct Running { command: Command, purpose: Purpose }
+
+@derive(Copy, Eq)
+priv enum Purpose { Step { job: u64 }, ReadRepository { job: u64 }, Compare }
+
+pub fn Outside.new(program: str, library: skills.catalog.Library) -> Outside {
+    Outside { program: program.clone(), library: library.clone(), running: Vec.new_linear(), web: Web.new(), signals: .None }
+}
+
+/// Whether to ask `poll` again soon.
+pub fn Outside.is_busy(o: Outside) -> bool { !o.running.is_empty() || o.web.is_busy() }
+
+/// Does `effect`, and answers when the answer is there at once. `s` is only looked at.
+pub fn Outside.do(mut o: Outside, effect: skills.browser.Effect, s: skills.browser.State) -> Option<skills.browser.Reply>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Signals, skills.core.Here }
+{
+    match effect {
+        .RunStep { job, command } => o.run(command, if command.contains("--list") { .ReadRepository { job } } else { .Step { job } })
+        .StopStep { job } => o.stop([.ReadRepository { job }, .Step { job }])
+        .Compare => o.run(["check"], .Compare)
+        .StopComparing => o.stop([.Compare])
+        .LoadFile { key } => if key.folder.is_empty() { o.web.load(source_of(s.library, key.skill), key) } else { .Some(.FileLoaded { key: key.clone(), file: read_file(s.library, key) }) }
+        .ListFiles { skill, folder } => if folder.is_empty() { o.web.list(source_of(s.library, skill), skill) } else { .Some(.FilesListed { skill: skill.clone(), folder: folder.clone(), listing: read_names(folder) }) }
+        .ReadLibrary { if_changed } => read_again(o.library, if if_changed { s.library.stamp.clone() } else { "" })
+        .OpenUrl { url } => if skills.core.open_url(url) { .None } else { .Some(.OpenFailed { url: url.clone() }) }
+        // These are for the terminal.
+        .CopyText { .. } | .Suspend | .Leave { .. } => .None
+    }
+}
+
+priv fn Outside.run(mut o: Outside, words: Vec<str>, purpose: Purpose) -> Option<skills.browser.Reply>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Signals }
+{
+    if o.signals.is_none() { o.watch_with((try std.sys.Signals.open([.Int, .Term, .Hup, .Quit])).ok()) }
+    try { o.running.push_linear(Running { command: Command.start(o.program, words)?, purpose }) } catch { p => return .Some(purpose.failed(p.message)) }
+    .None
+}
+
+priv fn Purpose.failed(p: Purpose, reason: str) -> skills.browser.Reply {
+    match p {
+        .Step { job } | .ReadRepository { job } => .StepEnded { job, how: .Failed { reason: reason.clone() } }
+        .Compare => .CompareFailed { reason: reason.clone() }
+    }
+}
+
+priv fn Outside.stop(mut o: Outside, purposes: Vec<Purpose>) -> Option<skills.browser.Reply> needs { std.sys.Clock, std.sys.Process } {
+    for i in 0..o.running.len() { if purposes.contains(o.running[i].purpose) { o.running[i].command.stop() } }
+    .None
+}
+
+/// What has ended or come since the last time.
+pub fn Outside.poll(mut o: Outside) -> Vec<skills.browser.Reply> needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here } {
+    let replies = o.web.poll()
+    let all = std.mem.replace(mut o.running, Vec.new_linear())
+    std.Vec.drain_with(move all) { move r => if r.command.poll() { replies.push(Running.ended(move r)) } else { o.running.push_linear(move r) } }
+    replies
+}
+
+priv fn Running.ended(move r: Running) -> skills.browser.Reply needs { std.sys.Env, std.sys.Fs, std.sys.Process, skills.core.Here } {
+    let Running { command, purpose } = move r
+    let said = Command.finish(move command)
+    if !said.is_ok && !said.was_stopped { return purpose.failed(said.trouble) }
+    match purpose {
+        .Step { job } => .StepEnded { job, how: if said.was_stopped { .Stopped } else { .Worked } }
+        .ReadRepository { job } => .StepEnded { job, how: if said.was_stopped { .Stopped } else { found_in(said.documents) } }
+        .Compare => if said.was_stopped { .CompareStopped } else { .Compared { copies: comparison_in(said.documents) } }
+    }
+}
+
+priv fn found_in(documents: Vec<std.json.Value>) -> skills.browser.StepEnd {
+    let found = skills_in(documents)
+    if found.is_empty() { .Failed { reason: "No skills found in that repository." } } else { .Found { skills: found } }
+}
+
+/// A record for each skill, below `data.skill`.
+priv fn skills_in(documents: Vec<std.json.Value>) -> Vec<skills.browser.FoundSkill> {
+    let out: Vec<skills.browser.FoundSkill> = []
+    for document in documents {
+        if document.get_view("data") is .Some(data) && data.get_view("skill") is .Some(skill) && skills.core.text_at(skill, "name") is .Some(name) {
+            out.push(skills.browser.FoundSkill { name, description: skills.core.clean_line(skills.core.text_at(skill, "description") ?? "") })
+        }
+    }
+    out
+}
+
+priv fn comparison_in(documents: Vec<std.json.Value>) -> Vec<skills.browser.Compared> {
+    let out: Vec<skills.browser.Compared> = []
+    for document in documents {
+        if document.get_view("data") is .Some(data) { for result in skills.core.items_at(data, "results") { if compared(result) is .Some(copy) { out.push(copy.clone()) } } }
+    }
+    out
+}
+
+priv fn compared(result: std.json.Value) -> Option<skills.browser.Compared> {
+    let place = place_named(skills.core.text_at(result, "scope") ?? "")?
+    let status: skills.browser.CopyStatus = match skills.core.text_at(result, "status") ?? "" {
+        "ok" => .Same
+        "warning" => .Differs
+        _ => if skills.core.text_at(result, "sourceType").is_none() { .NotOurs } else { .Unknown { reason: skills.core.text_at(result, "detail") ?? "" } }
+    }
+    .Some(skills.browser.Compared { skill: skills.core.text_at(result, "name")?, place, status })
+}
+
+priv fn place_named(name: str) -> Option<skills.browser.Place> {
+    for scope in [skills.install.Scope.Global, .Project] { if scope.name() == name { return .Some(.In { scope }) } }
+    for agent in skills.install.Agent.values() { if agent.name() == name { return .Some(.For { agent }) } }
+    .None
+}
+
+// Files on this computer
+
+/// Where the files of a skill are that is not on this computer.
+priv fn source_of(library: skills.browser.Library, name: str) -> Option<skills.source.Source> {
+    let .Some(catalog) = library.catalog else { return .None }
+    let .Some(skill) = catalog.find(name) else { return .None }
+    skills.source.Source.parse(if skill.install_source.is_empty() { skill.source } else { skill.install_source })
+}
+
+priv fn read_file(library: skills.browser.Library, key: skills.browser.FileKey) -> skills.browser.SkillFile needs { std.sys.Fs } {
+    let is_installed = library.skill(key.skill) is .Some(skill) && skill.is_folder_installed
+    match try skills.source.FileText.read(key.folder, key.path) {
+        .Ok(file) => .Ready { file, is_installed }
+        .Err(p) => .Failed { reason: p.message.clone() }
+    }
+}
+
+priv fn read_names(folder: str) -> skills.browser.Listing needs { std.sys.Fs } {
+    provide { skills.core.Interrupt.Never } {
+        match try skills.source.FileNames.read(folder) { .Ok(found) => listing_of(found), .Err(_) => skills.browser.Listing { status: .Failed } }
+    }
+}
+
+// The end
+
+/// The number of the signal that wants to end this program, if one came while a command ran.
+pub fn Outside.signal(mut o: Outside) -> Option<u8> needs { std.sys.Signals } {
+    let .Some(watcher) = o.signals else { return .None }
+    let came: Option<std.sys.Signal> = std.sys.Signals.try_recv(watcher) ?? .None
+    if came is .Some(signal) { return .Some(signal.number().to_u8()) }
+    // With nothing left to stop, the terminal looks after signals again.
+    if o.running.is_empty() { o.watch_with(.None) }
+    .None
+}
+
+priv fn Outside.watch_with(mut o: Outside, move next: Option<std.sys.SignalWatcher>) needs { std.sys.Signals } {
+    if move std.mem.replace(mut o.signals, move next) is .Some(old) { std.sys.Signals.close(move old) ?? () }
+}
+
+/// Stops what still runs, and waits until it has tidied up.
+pub fn Outside.close(move o: Outside) needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Signals, skills.core.Here } {
+    let Outside { running, web, signals, .. } = move o
+    Web.close(move web)
+    std.Vec.drain_with(move running) { move r => {
+        r.command.stop()
+        while !r.command.poll() { std.sys.Clock.sleep(std.time.millis(10)) }
+        let _ = Running.ended(move r)
+    } }
+    if move signals is .Some(open) { std.sys.Signals.close(move open) ?? () }
+}

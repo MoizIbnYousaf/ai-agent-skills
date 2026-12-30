@@ -55,11 +55,15 @@ pub fn Job.cancel(move j: Job) needs { std.sys.Process } {
     std.sys.IoChild.abort(move child)
 }
 
-/// Asks a job to end, so that it can tidy up, and kills it when it has not after `grace`. Windows has no such request:
-/// there it is killed.
+/// Asks a job to end, so that it can tidy up, and goes on. Windows has no such request.
+pub fn Job.ask_to_end(j: Job) needs { std.sys.Process } {
+    if std.os.target() != .Windows { std.sys.Process.kill(j.child.pid().to_u64(), std.sys.Signal.Term.number()) ?? () }
+}
+
+/// Asks a job to end, and kills it when it has not after `grace`.
 pub fn Job.stop(move j: Job, grace: std.time.Duration) needs { std.sys.Process, std.sys.Clock } {
     let end = std.sys.Clock.now() + grace.ns.to_u64()
-    if std.os.target() != .Windows { std.sys.Process.kill(j.child.pid().to_u64(), std.sys.Signal.Term.number()) ?? () }
+    j.ask_to_end()
     while std.sys.Clock.now() < end && !j.wait(std.time.millis(20)) {}
     Job.cancel(move j)
 }

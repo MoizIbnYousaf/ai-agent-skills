@@ -134,7 +134,7 @@ priv fn Desk.answer(mut d: Desk, wish: skills.browser.Effect) -> Option<skills.b
             .Some(.FilesListed { skill: skill.clone(), folder: folder.clone(), listing: skills.browser.Listing { names, status } })
         }
         .CopyText { text } => .Some(.Copied { text: text.clone(), is_certain: d.opened.can_copy })
-        .ReadLibrary { .. } | .OpenUrl { .. } | .Leave { .. } => .None
+        .ReadLibrary { .. } | .OpenUrl { .. } | .Suspend | .Leave { .. } => .None
     }
 }
 
@@ -147,5 +147,5 @@ priv fn found_skills() -> Vec<skills.browser.FoundSkill> {
 
 priv fn compared_copies() -> Vec<skills.browser.Compared> {
     let statuses: [(str, skills.browser.CopyStatus); 3] = [("frontend-design", .Differs), ("webapp-testing", .Same), ("shadcn", .NotOurs)]
-    [skills.browser.Compared { skill: skill.clone(), place: .In { scope: .Global }, folder: folder_of(skill), status: status.clone() } for (skill, status) in statuses]
+    [skills.browser.Compared { skill: skill.clone(), place: .In { scope: .Global }, status: status.clone() } for (skill, status) in statuses]
 }

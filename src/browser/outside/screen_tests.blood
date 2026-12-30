@@ -1,0 +1,63 @@
+namespace skills.browser.outside
+
+/// A screen that is not on any terminal, and what it makes of `bytes`.
+priv fn heard(bytes: str) -> skills.browser.State {
+    let shelf = skills.browser.Area { id: "docs", title: "Docs", branches: [skills.browser.Branch { id: "", title: "", skills: ["pdf"] }] }
+    let library = skills.browser.Library { skills: [skills.browser.Skill { name: "pdf", area: "docs", is_featured: true }], areas: [shelf] }
+    let s = skills.browser.opened(library, skills.browser.Start {})
+    s.pass(1_000)
+    s.take(.Resize { columns: 100, rows: 30 })
+    let screen = blank()
+    screen.out.keys_from_start()
+    screen.hear(mut s, bytes)
+    s
+}
+
+priv fn blank() -> Screen {
+    Screen { out: terminal.Screen.from_caps(terminal.caps_from_term_env(terminal.Env {}), .Dark, 100, 30), theme: skills.browser.theme(.None, true), has_color: true, waits_until: 5 }
+}
+
+test "keys, letters and pastes arrive in their order" {
+    assert heard("pdf").search.text == "pdf"
+    assert heard("pdf\x7f\x1b[Hx").search.text == "xpd"
+    assert heard("a\x1b[200~b\r\nc\x1b[201~d").search.text == "ab cd"
+    // The end of a key that was held is no key.
+    assert heard("p\x1b[112;1:3u").search.text == "p"
+    assert heard("\x1b[112;1:1u\x1b[112;1:2u").search.text == "pp"
+}
+
+test "only a key that comes alone answers a question" {
+    assert heard("\ri").dialogs.open.len() == 1
+    let s = heard("\ri1")
+    assert s.dialogs.open.len() == 1 && s.jobs.queue.is_empty()
+}
+
+test "each part of the mouse means one thing" {
+    for (kind, button, does) in [
+        (terminal.MOUSE_PRESS, 0u8, skills.browser.MouseDoes.Press), (terminal.MOUSE_PRESS, 2, .PressRight), (terminal.MOUSE_DRAG, 0, .Drag)
+        (terminal.MOUSE_RELEASE, 0, .Release), (terminal.MOUSE_MOVE, 0, .Move), (terminal.MOUSE_SCROLL_UP, 0, .WheelUp), (terminal.MOUSE_SCROLL_DOWN, 0, .WheelDown)
+    ] { assert mouse(kind, button) == .Some(does) }
+    for (kind, button) in [(terminal.MOUSE_PRESS, 1u8), (terminal.MOUSE_DRAG, 2), (terminal.MOUSE_SCROLL_LEFT, 0), (terminal.MOUSE_LEAVE, 0)] { assert mouse(kind, button).is_none() }
+}
+
+test "the window of the terminal says when it is in front again" {
+    assert heard("\x1b[I").window.look_again_at.is_some()
+    assert heard("\x1b[I\x1b[O").window.look_again_at.is_none()
+}
+
+test "the first picture waits for the background of the terminal, but not long" {
+    let s = skills.browser.opened(skills.browser.Library {}, skills.browser.Start {})
+    let screen = blank()
+    let plain = screen.theme.board
+    screen.out.keys_from_start()
+    screen.hear(mut s, "\x1b]11;rgb:ffff/ffff/ffff\x07")
+    assert screen.waits_until == 0 && screen.theme.board != plain
+    let other = blank()
+    other.out.keys_from_start()
+    other.hear(mut s, "\x1b[?62;22c")
+    assert other.waits_until == 0 && other.theme.board == plain
+}
+
+test "the earliest of all reasons to wake up counts, and 0 is none" {
+    assert sooner(0, 0) == 0 && sooner(0, 5) == 5 && sooner(7, 5) == 5 && sooner(5, 7) == 5
+}

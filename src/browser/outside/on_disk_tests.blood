@@ -1,0 +1,66 @@
+namespace skills.browser.outside
+
+priv fn told(copies: Vec<skills.browser.InstalledCopy>) -> str {
+    let lines = ["${c.place.words()}: ${c.short_folder}${if c.is_ours { "" } else { " (not ours)" }} <- ${std.text.join(c.source, " ")}" for c in copies]
+    std.text.join(lines, "\n")
+}
+
+test "every copy says where it is, and which words bring it back" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        put(s, "home/.claude/skills/plain-words", r#"{"sourceType":"catalog"}"#)?
+        put(s, "project/.agents/skills/pdf", r#"{"sourceType":"github","repo":"acme/skills","subpath":"skills/pdf","ref":"next"}"#)?
+        put(s, "home/.codex/skills/slides", r#"{"sourceType":"git","url":"https://example.com/team/skills.git"}"#)?
+        put(s, "project/.cursor/skills/mine", r#"{"sourceType":"local","path":"/work/mine"}"#)?
+        put(s, "home/.gemini/skills/other", "")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            let copies = copies_here(skills.catalog.Catalog.load(library_in(s))?)?
+            assert told(copies) == """
+                for every project: ~/.claude/skills/plain-words <- plain-words
+                for this project: .agents/skills/pdf <- acme/skills --skill pdf --ref next
+                for Cursor: .cursor/skills/mine <- /work/mine
+                for Codex: ~/.codex/skills/slides <- https://example.com/team/skills.git --skill slides
+                for Gemini CLI: ~/.gemini/skills/other (not ours) <- other
+                """.trim()
+        }
+    }
+}
+
+test "a copy from another library is not brought back from the one that is open" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        for name in ["one", "two"] {
+            s.write("$name/.ai-agent-skills/config.json", r#"{"mode":"workspace","librarySlug":"team"}"#)?
+            s.write("$name/skills.json", s.read("library/skills.json")?)?
+            s.write("$name/skills/release-notes/SKILL.md", s.read("library/skills/release-notes/SKILL.md")?)?
+        }
+        put(s, "home/.claude/skills/release-notes", r#"{"sourceType":"catalog","libraryMode":"workspace","libraryRoot":"ROOT/one"}"#.replace("ROOT", s.root))?
+        put(s, "home/.claude/skills/log-reader", r#"{"sourceType":"catalog","libraryMode":"workspace","libraryRoot":"ROOT/one"}"#.replace("ROOT", s.root))?
+        put(s, "home/.codex/skills/release-notes", r#"{"sourceType":"catalog","libraryMode":"bundled"}"#)?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            let (Some(one), Some(two)) = (skills.catalog.Library.own("${s.root}/one"), skills.catalog.Library.own("${s.root}/two")) else { assert false; return }
+            assert [std.text.join(c.source, " ") for c in copies_here(skills.catalog.Catalog.load(one)?)?] == ["log-reader", "release-notes", "${s.library}/skills/release-notes"]
+            assert [std.text.join(c.source, " ") for c in copies_here(skills.catalog.Catalog.load(two)?)?] == ["beta/tools --skill log-reader", "${s.root}/one/skills/release-notes", "${s.library}/skills/release-notes"]
+        }
+    }
+}
+
+test "the library is read again when it or an installed skill changed" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            let browser = skills.browser.opened(read_library(library_in(s))?, skills.browser.Start { folders: folders_of_places()? })
+            assert browser.library.skills.len() == 4 && !browser.library.can_edit && browser.start.folder(.For { agent: .Codex }) == "~/.codex/skills"
+            assert read_again(library_in(s), browser.library.stamp).is_none()
+            put(s, "project/.codex/skills/pdf", "")?
+            assert read_again(library_in(s), browser.library.stamp).is_none()
+            put(s, "home/.codex/skills/log-reader", "")?
+            assert read_again(library_in(s), browser.library.stamp) is .Some(.LibraryRead(now)) && now.skill("log-reader") is .Some(skill) && skill.copies.len() == 1
+            s.write("library/skills.json", "{ \"skills\": [")?
+            assert read_again(library_in(s), browser.library.stamp) is .Some(.LibraryFailed { reason }) && !reason.is_empty()
+        }
+    }
+}

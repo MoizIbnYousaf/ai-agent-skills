@@ -84,7 +84,7 @@ pub struct Comparing { pub started_at: u64, pub skills: u64, pub is_canceled: bo
 
 /// One copy. A skill can be the same in one place and differ in another.
 @derive(Eq, Show)
-pub struct Compared { pub skill: str, pub place: Place, pub folder: str, pub status: CopyStatus }
+pub struct Compared { pub skill: str, pub place: Place, pub status: CopyStatus }
 
 @derive(Eq, Show)
 pub enum CopyStatus {

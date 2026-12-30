@@ -33,6 +33,8 @@ pub enum Effect {
     ReadLibrary { if_changed: bool }
     OpenUrl { url: str }
     CopyText { text: str }
+    /// Stop until the shell brings this program back.
+    Suspend
     /// Close the screen. With `finish` what runs and waits is finished first, in the terminal.
     Leave { finish: bool }
 }

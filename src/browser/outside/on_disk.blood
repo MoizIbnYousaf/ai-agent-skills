@@ -1,0 +1,33 @@
+/// The library and the installed skills, read from the disk.
+namespace skills.browser.outside
+
+pub fn read_library(library: skills.catalog.Library) -> skills.browser.Library
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here } fails { skills.core.Problem }
+{
+    // Taken first, so that what changes in the meantime is noticed the next time.
+    let stamp = stamp_of(library)?
+    let catalog = skills.catalog.Catalog.load(library)?
+    let can_edit = (try skills.library.check_editable(library, "curate")).is_ok()
+    skills.browser.Library { stamp, ..skills.browser.library_of(catalog, copies_here(catalog)?, can_edit, skills.catalog.today()) }
+}
+
+/// `known` is the stamp of the library on the screen. The same one means that there is nothing to read.
+pub fn read_again(library: skills.catalog.Library, known: str) -> Option<skills.browser.Reply>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here }
+{
+    try {
+        if stamp_of(library)? == known { return .None }
+        .Some(.LibraryRead(read_library(library)?))
+    } catch { p => .Some(.LibraryFailed { reason: p.message }) }
+}
+
+/// Changes with `skills.json`, and when a skill is installed or removed anywhere.
+priv fn stamp_of(library: skills.catalog.Library) -> str needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+    let times: Vec<str> = [changed_at(library.skills_json())]
+    for target in skills.install.every_target() { for folder in target.folders()? { times.push(changed_at(folder)) } }
+    std.text.join(times, " ")
+}
+
+priv fn changed_at(path: str) -> str needs { std.sys.Fs } {
+    if (try std.sys.Fs.stat(path)) is .Ok(found) { "${found.modified.ns}" } else { "-" }
+}

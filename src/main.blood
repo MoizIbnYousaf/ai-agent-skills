@@ -1,19 +1,11 @@
 namespace skills
 
 pub fn main() -> u8 {
-    provide { std.sys.Host, std.os.Libc, std.os.ExitCleanup, terminal.HostSys, skills.core.Here.Process, skills.browser.AtTerminal } {
+    provide { std.sys.Host, std.os.Libc, std.os.ExitCleanup, terminal.HostSys, terminal.TermWakeCtlSys, skills.core.Here.Process, skills.browser.AtTerminal } {
         match skills.cli.run(std.os.args()) {
             .Exit { code } => code
-            .Browse { .. } => later("browse")
+            .Browse { call } => skills.browser.outside.browse(call)
             .ServeAgents => skills.browser.agent.serve_mcp()
         }
     }
-}
-
-/// The browser is still to be written.
-priv fn later(name: str) -> u8 needs { std.sys.Env, std.sys.Stdio } {
-    let answer = skills.core.Answer.new()
-    answer.failed(skills.core.problem("`$name` is not here yet."))
-    answer.print(name, .Text)
-    1
 }

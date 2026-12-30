@@ -1,6 +1,6 @@
 namespace skills.browser
 
-priv fn compared(skill: str, place: Place, move status: CopyStatus) -> Compared { Compared { skill: skill.clone(), place, folder: "", status } }
+priv fn compared(skill: str, place: Place, move status: CopyStatus) -> Compared { Compared { skill: skill.clone(), place, status } }
 
 /// A list with pdf in two places and slides in one, on the shelf with what is installed, compared.
 priv fn compared_list(move copies: Vec<Compared>) -> State fails { skills.core.Problem } {

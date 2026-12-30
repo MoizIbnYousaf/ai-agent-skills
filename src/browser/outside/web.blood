@@ -1,0 +1,102 @@
+/// The files of skills that are not on this computer, and the names of those files. Both come from GitHub.
+namespace skills.browser.outside
+
+pub linear struct Web {
+    priv coming: Vec<Download>
+    /// What GitHub said about each repository. One answer has the names of all its files, so it is asked for once.
+    priv repositories: Map<str, str>
+    /// Skills that wait for such an answer.
+    priv waiting: Vec<NamesWanted>
+}
+
+priv linear struct Download { fetch: skills.source.Fetch, what: Wanted }
+
+@derive(Eq, Show)
+priv enum Wanted { File { key: skills.browser.FileKey }, Repository { url: str } }
+
+priv struct NamesWanted { skill: str, source: skills.source.Source, url: str }
+
+pub fn Web.new() -> Web { Web { coming: Vec.new_linear(), repositories: Map.new(), waiting: [] } }
+
+pub fn Web.is_busy(w: Web) -> bool { !w.coming.is_empty() }
+
+/// Asks for a file. An answer now means that there is nothing to wait for.
+pub fn Web.load(mut w: Web, source: Option<skills.source.Source>, key: skills.browser.FileKey) -> Option<skills.browser.Reply>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let url: Option<str> = if source is .Some(place) { place.file_url(key.path) } else { .None }
+    let .Some(address) = url else { return .Some(loaded(key, .Failed { reason: "This skill has no ${key.path} on GitHub." })) }
+    try { w.ask(address, skills.source.FILE_LIMIT, .File { key: key.clone() })? } catch { p => return .Some(loaded(key, .Failed { reason: p.message })) }
+    .None
+}
+
+/// Asks for the names of its files. Those of a skill that is not on GitHub are not known.
+pub fn Web.list(mut w: Web, source: Option<skills.source.Source>, skill: str) -> Option<skills.browser.Reply>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let .Some(place) = source else { return .Some(listed(skill, skills.browser.Listing { status: .Complete })) }
+    let .Some(url) = place.list_url() else { return .Some(listed(skill, skills.browser.Listing { status: .Complete })) }
+    if w.repositories.get_view(url) is .Some(answer) { return .Some(listed(skill, names_in(place, .Ok(answer.to_owned())))) }
+    if !w.waiting.any({ other => other.url == url }) {
+        try { w.ask(url, skills.source.LIST_LIMIT, .Repository { url: url.clone() })? } catch { skills.core.Problem { .. } => return .Some(listed(skill, skills.browser.Listing { status: .Failed })) }
+    }
+    w.waiting.push(NamesWanted { skill: skill.clone(), source: place.clone(), url })
+    .None
+}
+
+priv fn Web.ask(mut w: Web, url: str, limit: u64, what: Wanted) needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { skills.core.Problem } {
+    w.coming.push_linear(Download { fetch: skills.source.Fetch.start(url, limit)?, what: what.clone() })
+}
+
+/// What has come since the last time.
+pub fn Web.poll(mut w: Web) -> Vec<skills.browser.Reply> needs { std.sys.Process } {
+    let replies: Vec<skills.browser.Reply> = []
+    let all = std.mem.replace(mut w.coming, Vec.new_linear())
+    std.Vec.drain_with(move all) { move d => if d.fetch.poll() { w.arrived(move d, mut replies) } else { w.coming.push_linear(move d) } }
+    replies
+}
+
+priv fn Web.arrived(mut w: Web, move d: Download, mut replies: Vec<skills.browser.Reply>) needs { std.sys.Process } {
+    let Download { fetch, what } = move d
+    let answer: Result<str, skills.core.Problem> = try skills.source.Fetch.finish(move fetch)
+    match what {
+        .File { key } => replies.push(loaded(key, file_in(answer, key.path)))
+        .Repository { url } => {
+            for wanted in w.waiting { if wanted.url == url { replies.push(listed(wanted.skill, names_in(wanted.source, answer))) } }
+            w.waiting = w.waiting.filter({ wanted => wanted.url != url })
+            if answer is .Ok(text) { w.repositories.insert(url.clone(), text.clone()) }
+        }
+    }
+}
+
+priv fn file_in(answer: Result<str, skills.core.Problem>, name: str) -> skills.browser.SkillFile {
+    match answer {
+        .Ok(text) => match try skills.source.FileText.of(text, name) {
+            .Ok(file) => .Ready { file, is_installed: false }
+            .Err(p) => .Failed { reason: p.message.clone() }
+        }
+        .Err(p) => .Failed { reason: p.message.clone() }
+    }
+}
+
+priv fn names_in(source: skills.source.Source, answer: Result<str, skills.core.Problem>) -> skills.browser.Listing {
+    let .Ok(text) = answer else { return skills.browser.Listing { status: .Failed } }
+    match try skills.source.FileNames.in_answer(source, text) { .Ok(found) => listing_of(found), .Err(_) => skills.browser.Listing { status: .Failed } }
+}
+
+pub fn listing_of(found: skills.source.FileNames) -> skills.browser.Listing {
+    skills.browser.Listing { names: found.names.clone(), status: if found.is_partial { .Partial } else { .Complete } }
+}
+
+/// Nobody is there any more to read what still comes.
+pub fn Web.close(move w: Web) needs { std.sys.Process } {
+    let Web { coming, .. } = move w
+    std.Vec.drain_with(move coming) { move d => {
+        let Download { fetch, .. } = move d
+        skills.source.Fetch.cancel(move fetch)
+    } }
+}
+
+priv fn loaded(key: skills.browser.FileKey, file: skills.browser.SkillFile) -> skills.browser.Reply { .FileLoaded { key: key.clone(), file: file.clone() } }
+
+priv fn listed(skill: str, listing: skills.browser.Listing) -> skills.browser.Reply { .FilesListed { skill: skill.clone(), folder: "", listing: listing.clone() } }

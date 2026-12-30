@@ -39,6 +39,9 @@ priv fn State.press_outside(mut s: State, key: Key) {
         s.act(action)
     } else if begins_search {
         s.search_for(std.text.from_scalar(key.code))
+    } else if key.is("ctrl+z") {
+        // With nothing to put back it means what it means in every program.
+        s.effects.push(.Suspend)
     }
 }
 
