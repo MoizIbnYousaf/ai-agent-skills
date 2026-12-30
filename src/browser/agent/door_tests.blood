@@ -123,6 +123,23 @@ test "a caller has to be this person" {
     }
 }
 
+test "with a home folder of any length `mcp` finds the browser" {
+    provide { std.sys.Host, std.os.Libc } {
+        let home = new_home()?
+        defer skills.core.remove_tree(home)
+        for length in 70u64..90 {
+            let long = "$home/${"h".repeat(length - home.len())}"
+            std.sys.Fs.create_dir(long)?
+            provide { std.sys.Env.Fixed(only_home(long)?) } {
+                let door = Door.open()?
+                let is_found = sockets_in(folder() ?? "").any({ socket => socket.pid == std.sys.Process.pid().to_u64() })
+                Door.close(move door)
+                assert is_found
+            }
+        }
+    }
+}
+
 priv fn why_closed(env: std.sys.EnvMap) -> str needs { std.sys.Fs, std.sys.Unix, std.sys.Net, std.sys.Process } {
     provide { std.sys.Env.Fixed(env.clone()) } {
         match move (try Door.open()) { .Ok(door) => { Door.close(move door); "open" }, .Err(p) => p.message }
@@ -135,9 +152,6 @@ test "a browser that cannot listen says so before it opens" {
         defer skills.core.remove_tree(home)
         let socket = ".agent-skills/${std.sys.Process.pid()}.sock"
         assert why_closed(only_home("$home/none")?) == "Agents cannot reach this browser: $home/none/$socket: No such file or directory"
-        let long = "$home/${"h".repeat(120)}"
-        std.sys.Fs.create_dir(long)?
-        assert why_closed(only_home(long)?) == "Agents cannot reach this browser: $long/$socket: File name too long"
         std.sys.Fs.write("$home/.agent-skills", [])?
         assert why_closed(only_home(home)?) == "Agents cannot reach this browser: $home/$socket: Not a directory"
         assert why_closed(std.sys.EnvMap.from([])?) == "Agents cannot reach this browser: Your home folder is not known. Set HOME to it."
