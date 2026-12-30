@@ -25,7 +25,7 @@ pub fn Call.validate(call: Call, mut answer: skills.core.Answer)
         .Skill { folder } => {
             if call.args.has(.Sources) { fail skills.core.Problem { code: .InvalidFlags, message: "--sources checks a library, and $folder is none." } }
             let check = skills.catalog.check_skill(folder, { text => skills.source.front_of(text) })?
-            tell_findings("Skill", check.folder, check.findings, about_skill(check), mut answer)
+            tell_findings("Skill", folder, check.findings, about_skill(check), mut answer)
             answer.set_data(findings_json(folder, skills.core.text(check.folder), summary_json(check.summary), check.findings))
         }
     }

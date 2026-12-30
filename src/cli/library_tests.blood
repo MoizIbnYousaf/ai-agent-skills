@@ -73,7 +73,7 @@ test "init-library takes the skills of the current folder along" {
         assert data_of(s, "init-library mine --import --dry-run")?.contains(r#""import":{"rootDir":"~/project","discovered":1,"skipped":1,"failed":0}"#)
         let data = data_of(s, "init-library mine --import --auto-classify")?
         assert data.starts_with(r#"{"libraryName":"mine","librarySlug":"mine","targetDir":"~/project/mine","files":"#) && data.contains(r#""workAreas":["#)
-        assert data.contains(r#""rootDir":"~/project","discoveredCount":2,"importedCount":1,"copiedCount":1,"inPlaceCount":0,"autoClassifiedCount":1"#)
+        assert data.contains(r#""command":"import","rootDir":"~/project","discoveredCount":2,"importedCount":1,"copiedCount":1,"inPlaceCount":0,"autoClassifiedCount":1"#)
         assert s.names("project/mine/skills")? == ".gitkeep expo-app expo-app/SKILL.md"
         let again = read_out(standing_in(s, "project/mine"), "import ..")?
         assert again.starts_with("Imported 0 of 2 skills as copies in skills/, from ~/project\n\nSkipped Invalid Names\n  Odd_One - Invalid skill name")

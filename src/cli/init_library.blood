@@ -22,7 +22,7 @@ pub fn Call.init_library(call: Call, mut answer: skills.core.Answer)
             answer.say("")
             let done = skills.library.import(library, found, call.args.has(.AutoClassify))?
             tell_import(done, mut answer)
-            for (key, value) in import_json(done) { if key != "command" { data.push((key.clone(), value.clone())) } }
+            for field in import_json(done) { data.push(field.clone()) }
         }
     }
     answer.say(first_steps(new, starter))

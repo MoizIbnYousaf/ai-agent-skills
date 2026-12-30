@@ -200,6 +200,7 @@ test "validate checks a folder, a file in it, a name, or the library around" {
         let folder = "${s.library}/skills/release-notes"
         let whole = document(s, "validate $folder/SKILL.md")?.get("data")?.clone()
         assert skills.core.keys_of(whole) == ["target", "ok", "skillDir", "summary", "errors", "warnings"] && skills.core.text_at(whole, "skillDir") == .Some(folder.clone())
+        assert read_by_person(s, "validate $folder/SKILL.md")?.starts_with("\nValidate Skill\n$folder/SKILL.md\n")
         assert read_by_person(s, "validate release-notes")?.starts_with("\nValidate Skill\n$folder\n\n  PASS Skill is valid\n\n  Name: release-notes\n")
         let missing = person(s, "validate nowhere")?
         assert missing.code == 1 && missing.err == "" && skills.core.clean(missing.out) == "\nValidate Skill\n${s.project}/nowhere\n\n  ERROR No SKILL.md found\n\n"

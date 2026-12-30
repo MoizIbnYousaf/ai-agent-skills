@@ -38,7 +38,7 @@ const CHANGES: str = """
 const LIBRARY: str = "libraryName, librarySlug, targetDir, files: {config, readme, skillsJson, workAreas}, workAreas: [string]"
 
 const IMPORTED: str = """
-    dryRun: boolean?, rootDir, discoveredCount: integer, importedCount: integer, copiedCount: integer, inPlaceCount: integer,
+    dryRun: boolean?, command, rootDir, discoveredCount: integer, importedCount: integer, copiedCount: integer, inPlaceCount: integer,
     autoClassifiedCount: integer, fallbackWorkflowCount: integer, needsCurationCount: integer, skippedCount: integer,
     skippedInvalidNameCount: integer, skippedDuplicateCount: integer, failedCount: integer, distribution: object,
     imported: [{name, path, workArea, copied: boolean, autoClassified: boolean, needsCuration: boolean}],
