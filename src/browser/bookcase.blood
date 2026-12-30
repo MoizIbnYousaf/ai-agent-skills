@@ -36,8 +36,8 @@ pub fn Library.books(l: Library) -> Vec<Book> {
 /// The room for the names of the shelves and their counts, left of the books.
 pub fn Library.label_columns(l: Library, columns: i64) -> i64 {
     let longest: i64 = 0
-    for area in l.areas { if area.count() > 0 { longest = most(longest, wide("${area.title} ${area.count()}")) } }
-    least(longest + 2, if columns < 60 { 14 } else { 24 })
+    for area in l.areas { if area.count() > 0 { longest = std.num.max(longest, wide("${area.title} ${area.count()}")) } }
+    std.num.min(longest + 2, if columns < 60 { 14 } else { 24 })
 }
 
 pub fn Area.count(a: Area) -> u64 {
@@ -51,14 +51,14 @@ pub fn Library.lines(l: Library, columns: i64) -> Vec<BookLine> {
     let books = l.books()
     let thickness = THICKEST
     for area in l.areas {
-        let count = most(1, area.count().to_i64())
-        thickness = least(thickness, (columns - area.branches.len().to_i64() + 1) / count)
+        let count = std.num.max(1, area.count().to_i64())
+        thickness = std.num.min(thickness, (columns - area.branches.len().to_i64() + 1) / count)
     }
     let out: Vec<BookLine> = []
     for area in 0..l.areas.len() {
         let own = books.filter({ b => b.area == area })
         if own.is_empty() { continue }
-        for line in lines_of(area, own, l.areas[area].branches.len().to_i64(), columns, most(1, thickness)) { out.push(line.clone()) }
+        for line in lines_of(area, own, l.areas[area].branches.len().to_i64(), columns, std.num.max(1, thickness)) { out.push(line.clone()) }
     }
     out
 }
@@ -84,7 +84,7 @@ priv fn lines_of(area: u64, books: Vec<Book>, branches: i64, columns: i64, thick
             x = 0
         }
         let last = lines.len() - 1
-        lines[last].push(StandingBook { skill: books[i].skill, branch: books[i].branch, x, w: least(thickness, columns) })
+        lines[last].push(StandingBook { skill: books[i].skill, branch: books[i].branch, x, w: std.num.min(thickness, columns) })
         x += thickness
     }
     [BookLine { area, books: lines[i].clone(), is_first: i == 0, is_last: i + 1 == lines.len() } for i in 0..lines.len()]
@@ -96,7 +96,7 @@ priv fn spread(mut books: Vec<StandingBook>, branches: Vec<Branch>, columns: i64
     for book in books { widths[book.branch] += TITLED }
     let total: i64 = 0
     for i in 0..branches.len() {
-        if widths[i] > 0 { widths[i] = most(widths[i] + 1, wide(branches[i].title) + 2) }
+        if widths[i] > 0 { widths[i] = std.num.max(widths[i] + 1, wide(branches[i].title) + 2) }
         total += widths[i]
     }
     if total > columns { return }

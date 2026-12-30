@@ -18,15 +18,18 @@ pub struct Thumb { pub at: i64, pub rows: i64 }
 const CONTEXT: i64 = 2
 
 /// The furthest that it can scroll. At 0 everything is in view.
-pub fn Scroll.last(s: Scroll) -> i64 { most(0, s.total - s.rows) }
+pub fn Scroll.last(s: Scroll) -> i64 { std.num.max(0, s.total - s.rows) }
+
+/// How many rows are in view.
+pub fn Scroll.in_view(s: Scroll) -> i64 { std.num.min(s.rows, s.total - s.at) }
 
 pub fn Scroll.go(mut s: Scroll, to: i64) { s.at = within(to, 0, s.last()) }
 pub fn Scroll.by(mut s: Scroll, step: i64) { s.go(s.at + step) }
 
 /// Takes in how much there is now, and how much of it fits.
 pub fn Scroll.fit(mut s: Scroll, rows: i64, total: i64) {
-    s.rows = most(0, rows)
-    s.total = most(0, total)
+    s.rows = std.num.max(0, rows)
+    s.total = std.num.max(0, total)
     s.go(s.at)
 }
 
@@ -34,8 +37,8 @@ pub fn Scroll.fit(mut s: Scroll, rows: i64, total: i64) {
 /// yet, and stays at its top until it has one.
 pub fn Scroll.show(mut s: Scroll, row: i64) {
     if s.rows == 0 { return }
-    let around = most(0, least(CONTEXT, (s.rows - 1) / 2))
-    s.go(most(row - s.rows + 1 + around, least(s.at, row - around)))
+    let around = std.num.max(0, std.num.min(CONTEXT, (s.rows - 1) / 2))
+    s.go(std.num.max(row - s.rows + 1 + around, std.num.min(s.at, row - around)))
 }
 
 /// Has the chosen row in view, among as many as there are now.
@@ -52,7 +55,7 @@ pub fn Scroll.settle(mut s: Scroll, rows: i64, total: i64, row: i64) {
 }
 
 /// Moves just enough to have all of the `count` rows from `row` on in view.
-pub fn Scroll.show_all(mut s: Scroll, row: i64, count: i64) { s.go(most(row + count - s.rows, least(s.at, row))) }
+pub fn Scroll.show_all(mut s: Scroll, row: i64, count: i64) { s.go(std.num.max(row + count - s.rows, std.num.min(s.at, row))) }
 
 /// How far it is, for a person. Nothing at the top.
 pub fn Scroll.words(s: Scroll) -> str {
@@ -66,7 +69,7 @@ pub fn rounded(a: i64, b: i64) -> i64 { (2 * a + b) / (2 * b) }
 
 pub fn Scroll.thumb(s: Scroll) -> Option<Thumb> {
     if s.rows < 1 || s.last() == 0 { return .None }
-    let rows = most(1, rounded(s.rows * s.rows, s.total))
+    let rows = std.num.max(1, rounded(s.rows * s.rows, s.total))
     .Some(Thumb { at: rounded((s.rows - rows) * s.at, s.last()), rows })
 }
 
@@ -80,5 +83,5 @@ pub fn Scroll.grab(s: Scroll, row: i64) -> i64 {
 /// Follows the pointer to `row` of the bar, held at `grab`.
 pub fn Scroll.drag(mut s: Scroll, row: i64, grab: i64) {
     let .Some(thumb) = s.thumb() else { return }
-    s.go(rounded(most(0, row - grab) * s.last(), most(1, s.rows - thumb.rows)))
+    s.go(rounded(std.num.max(0, row - grab) * s.last(), std.num.max(1, s.rows - thumb.rows)))
 }

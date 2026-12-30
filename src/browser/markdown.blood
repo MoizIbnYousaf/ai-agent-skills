@@ -33,9 +33,9 @@ priv fn code_lines(text: str, columns: i64, style: terminal.Style) -> Vec<Vec<Pi
     let out: Vec<Vec<Piece>> = []
     for line in skills.core.clean(text.replace("\t", "  ")).split("\n") {
         let words = line.trim_start()
-        let indent = least((line.len() - words.len()).to_i64(), columns / 4)
-        let lead = " ".repeat(most(0, indent).to_u64())
-        let rows = skills.core.wrap(words, most(1, columns - indent).to_u64())
+        let indent = std.num.min((line.len() - words.len()).to_i64(), columns / 4)
+        let lead = " ".repeat(std.num.max(0, indent).to_u64())
+        let rows = skills.core.wrap(words, std.num.max(1, columns - indent).to_u64())
         if rows.is_empty() { out.push([]) }
         for row in rows { out.push([piece("$lead$row", style)]) }
     }
@@ -55,7 +55,7 @@ priv struct Writer {
 priv fn Writer.room(w: Writer) -> i64 {
     let used: i64 = 0
     for inset in w.insets { used += wide(inset.rest) }
-    most(LEAST_TEXT, w.paper.columns - used)
+    std.num.max(LEAST_TEXT, w.paper.columns - used)
 }
 
 /// In a quote, what has no look of its own is quieter.

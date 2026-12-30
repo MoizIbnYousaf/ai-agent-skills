@@ -9,14 +9,14 @@ const STACK_BELOW: i64 = 70
 
 priv fn Table.width_of(t: Table, column: u64) -> i64 {
     let widest: i64 = 1
-    for row in t.rows { if row.get_view(column) is .Some(cell) { widest = most(widest, cell.width()) } }
+    for row in t.rows { if row.get_view(column) is .Some(cell) { widest = std.num.max(widest, cell.width()) } }
     widest
 }
 
 /// The widest character of a column, which is the least that it needs.
 priv fn Table.least_of(t: Table, column: u64) -> i64 {
     let widest: i64 = 1
-    for row in t.rows { if row.get_view(column) is .Some(cell) { widest = most(widest, widest_character(cell.text)) } }
+    for row in t.rows { if row.get_view(column) is .Some(cell) { widest = std.num.max(widest, widest_character(cell.text)) } }
     widest
 }
 
@@ -25,7 +25,7 @@ priv fn widest_character(text: str) -> i64 {
     let at: u64 = 0
     while at < text.len() {
         let end = std.text.next_grapheme(text, at)
-        widest = most(widest, wide(text[at..end]))
+        widest = std.num.max(widest, wide(text[at..end]))
         at = end
     }
     widest
@@ -82,7 +82,7 @@ priv fn Table.widths(t: Table, room: i64) -> Widths {
     Widths { columns, pad }
 }
 
-priv fn capped(wants: Vec<i64>, needs: Vec<i64>, limit: i64) -> Vec<i64> { [most(needs[i], least(wants[i], limit)) for i in 0..wants.len()] }
+priv fn capped(wants: Vec<i64>, needs: Vec<i64>, limit: i64) -> Vec<i64> { [std.num.max(needs[i], std.num.min(wants[i], limit)) for i in 0..wants.len()] }
 
 priv fn sum(numbers: Vec<i64>) -> i64 {
     let all: i64 = 0
@@ -92,7 +92,7 @@ priv fn sum(numbers: Vec<i64>) -> i64 {
 
 priv fn largest(numbers: Vec<i64>) -> i64 {
     let found: i64 = 0
-    for n in numbers { found = most(found, n) }
+    for n in numbers { found = std.num.max(found, n) }
     found
 }
 
@@ -120,7 +120,7 @@ priv fn Widths.row(w: Widths, cells: Vec<Vec<Vec<Piece>>>, y: u64, colors: Roles
     let pad = " ".repeat(w.pad.to_u64())
     for c in 0..cells.len() {
         let line = cells[c].get_cloned(y) ?? []
-        let free = " ".repeat(most(0, w.columns[c] - width_of(line)).to_u64())
+        let free = " ".repeat(std.num.max(0, w.columns[c] - width_of(line)).to_u64())
         out.push(piece(pad, colors.text))
         for p in line { out.push(p.clone()) }
         out.push(piece("$free$pad", colors.text))

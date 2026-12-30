@@ -21,7 +21,7 @@ pub fn Canvas.page(mut c: Canvas, r: Rect, mut s: State) {
     let cover = Rect { h: cover_rows(r), ..r }
     let body = r.below(cover.h)
     let text = body.inset(0, 2).below(if r.h >= AIRY_PAGE { 1 } else { 0 })
-    text.w = least(MEASURE, text.w)
+    text.w = std.num.min(MEASURE, text.w)
     let is_low = r.h < FOLD_BELOW
     s.window.is_folded = s.page.is_folded ?? is_low
 
@@ -35,7 +35,7 @@ pub fn Canvas.page(mut c: Canvas, r: Rect, mut s: State) {
     let bar = r.right() - 1
     if has_files_beside {
         bar -= FILES_COLUMNS + 3
-        text.w = least(text.w, r.w - FILES_COLUMNS - 7)
+        text.w = std.num.min(text.w, r.w - FILES_COLUMNS - 7)
         c.files(Rect { x: bar + 3, w: FILES_COLUMNS - 1, ..text }, mut s)
     }
     let look = PageLook {
@@ -54,7 +54,7 @@ pub fn Canvas.page(mut c: Canvas, r: Rect, mut s: State) {
     c.wheel(turns, .Page)
     c.hit(turns, .Page)
     let chosen: Option<PageLink> = if is_open && s.page.reader.focus is .Link { at: link } { s.window.links.get_cloned(link) } else { .None }
-    for y in 0..least(text.h, lines.len().to_i64() - s.page.scroll.at) {
+    for y in 0..s.page.scroll.in_view() {
         let row = s.page.scroll.at + y
         let line = lines[row.to_u64()].clone()
         if chosen is .Some(link) { for p in mut line { if link.is_at(row, p) { p.style = c.theme.raised.pill_on } } }

@@ -25,7 +25,7 @@ pub fn piece(text: str, style: terminal.Style) -> Piece { Piece { text: text.clo
 pub fn wide(s: str) -> i64 { skills.core.width(s).to_i64() }
 
 /// `s` in at most `columns`, with `…` where it was cut.
-pub fn fit(s: str, columns: i64) -> str { skills.core.cut(s, most(0, columns).to_u64()) }
+pub fn fit(s: str, columns: i64) -> str { skills.core.cut(s, std.num.max(0, columns).to_u64()) }
 
 pub fn width_of(pieces: Vec<Piece>) -> i64 {
     let sum: i64 = 0
@@ -54,7 +54,7 @@ pub fn Canvas.slid(mut c: Canvas, r: Rect, s: str, by: i64, style: terminal.Styl
     terminal.push_clip(mut c.grid, clip)
     let end = terminal.put_str_signed(mut c.grid, r.x - by, r.y, s, style)
     terminal.pop_clip(mut c.grid)
-    least(end, r.right())
+    std.num.min(end, r.right())
 }
 
 /// The same, with `…` where it does not fit.
@@ -130,8 +130,8 @@ pub fn fit_pieces(pieces: Vec<Piece>, columns: i64) -> Vec<Piece> {
 
 /// Writes `s` on the rows of `r`, broken between its words. The last row ends in `…` when there is more.
 pub fn Canvas.paragraph(mut c: Canvas, r: Rect, s: str, style: terminal.Style) {
-    let lines = skills.core.wrapped(s, most(1, r.w).to_u64())
-    for y in 0..least(r.h, lines.len().to_i64()) {
+    let lines = skills.core.wrapped(s, std.num.max(1, r.w).to_u64())
+    for y in 0..std.num.min(r.h, lines.len().to_i64()) {
         let line = lines[y.to_u64()]
         let is_cut = y == r.h - 1 && lines.len().to_i64() > r.h
         let _ = c.fitted(r.row(y), if is_cut { s[line.start..] } else { s[line.start..line.end] }, style)

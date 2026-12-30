@@ -15,14 +15,14 @@ const METER_NUMBER: i64 = 6
 /// when only a few letters would be left of the notes.
 pub fn label_room(labels: Vec<str>, notes: Vec<str>, columns: i64) -> i64 {
     let (widest_label, widest_note) = (widest(labels), widest(notes))
-    let shared = most(columns / 2, columns - widest_note - MENU_FRAME)
-    let is_tight = columns - shared - MENU_FRAME < least(LEAST_MENU_NOTE, widest_note)
-    least(widest_label, if is_tight { columns - 4 } else { shared })
+    let shared = std.num.max(columns / 2, columns - widest_note - MENU_FRAME)
+    let is_tight = columns - shared - MENU_FRAME < std.num.min(LEAST_MENU_NOTE, widest_note)
+    std.num.min(widest_label, if is_tight { columns - 4 } else { shared })
 }
 
 priv fn widest(texts: Vec<str>) -> i64 {
     let out: i64 = 0
-    for text in texts { out = most(out, wide(text)) }
+    for text in texts { out = std.num.max(out, wide(text)) }
     out
 }
 
@@ -49,7 +49,7 @@ pub fn Canvas.menu(mut c: Canvas, r: Rect, mut menu: Menu) {
     menu.scroll.settle(r.h, rows.len().to_i64(), menu.at.to_i64())
     c.wheel(r, .Dialog)
     let labels = label_room([row.label.clone() for row in rows], [row.note.clone() for row in rows], r.w)
-    for y in 0..least(r.h, menu.scroll.total - menu.scroll.at) {
+    for y in 0..menu.scroll.in_view() {
         let at = (menu.scroll.at + y).to_u64()
         c.menu_row(Rect { x: r.x - 1, w: r.w + 1, ..r.row(y) }, rows[at], at, labels, at == menu.at)
     }
@@ -69,9 +69,9 @@ priv fn Canvas.menu_row(mut c: Canvas, r: Rect, row: MenuRow, at: u64, labels: i
         c.right(Rect { w: 4, ..note }, row.note, styles.note)
         // Only as wide as the bar itself: under each other, the rest of them would be noise.
         let cells = share * (note.w - METER_NUMBER).to_f64()
-        let columns = most(1, std.f64.ceil(cells).to_i64())
+        let columns = std.num.max(1, std.f64.ceil(cells).to_i64())
         c.meter(Rect { w: columns, ..note.after(METER_NUMBER) }, cells / columns.to_f64(), styles.mark, styles.note)
-    } else if note.w >= least(LEAST_MENU_NOTE, wide(row.note)) {
+    } else if note.w >= std.num.min(LEAST_MENU_NOTE, wide(row.note)) {
         let _ = c.fitted(note, row.note, styles.note)
     }
 }
@@ -80,7 +80,7 @@ pub fn Canvas.boxes(mut c: Canvas, r: Rect, mut boxes: Boxes) {
     boxes.scroll.settle(r.h, boxes.rows.len().to_i64(), boxes.at.to_i64())
     c.wheel(r, .Dialog)
     let labels = label_room([row.label.clone() for row in boxes.rows], [row.folder.clone() for row in boxes.rows], r.w)
-    for y in 0..least(r.h, boxes.scroll.total - boxes.scroll.at) {
+    for y in 0..boxes.scroll.in_view() {
         let at = (boxes.scroll.at + y).to_u64()
         let row = boxes.rows[at].clone()
         let is_on = at == boxes.at

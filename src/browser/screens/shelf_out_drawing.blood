@@ -40,7 +40,7 @@ pub fn Canvas.shelf_out(mut c: Canvas, r: Rect, s: State, area: u64, poses: Vec<
         let now = between(was, Rect { x: books.x + book.x, y: 0, w: book.w, h: eighths / 8 }, out)
         let h = within(now.h, 1, box.h - 1)
         let look: BookLook = if pose.is_on { .Chosen } else if pose.is_over { .UnderPointer } else if pose.is_lit { .Lit } else { .Unlit }
-        c.titled_book(Rect { x: now.x, y: box.bottom() - 1 - h, w: most(1, now.w), h }, s, TitledBook {
+        c.titled_book(Rect { x: now.x, y: box.bottom() - 1 - h, w: std.num.max(1, now.w), h }, s, TitledBook {
             style: c.theme.title(area, book.branch, look)
             is_wide: pose.is_on || pose.is_over || rise > STILL_UP
             edge: if is_out { eighths % 8 } else { 0 }

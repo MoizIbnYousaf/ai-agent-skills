@@ -19,7 +19,7 @@ pub fn flow(pieces: Vec<Piece>, columns: i64, gap: Piece) -> Vec<Vec<Piece>> {
 }
 
 /// A text in lines of at most `columns`.
-pub fn text_lines(text: str, columns: i64, style: terminal.Style) -> Vec<Vec<Piece>> { [[piece(line, style)] for line in skills.core.wrap(text, most(1, columns).to_u64())] }
+pub fn text_lines(text: str, columns: i64, style: terminal.Style) -> Vec<Vec<Piece>> { [[piece(line, style)] for line in skills.core.wrap(text, std.num.max(1, columns).to_u64())] }
 
 /// The same lines, each with `start` before it.
 pub fn after_each(start: Piece, lines: Vec<Vec<Piece>>) -> Vec<Vec<Piece>> { after_first(start, start, lines) }

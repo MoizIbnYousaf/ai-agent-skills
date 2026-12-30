@@ -26,7 +26,7 @@ priv fn fitting(labels: Vec<str>, at: u64, columns: i64) -> Fitting {
     let count = labels.len()
     let cells: i64 = 0
     for label in labels { cells += wide(label) }
-    let between = most(0, count.to_i64() - 1)
+    let between = std.num.max(0, count.to_i64() - 1)
     let gap: i64 = if cells + between > columns { 0 } else { 1 }
     let room = if cells > columns { columns - MORE } else { columns }
     let first: u64 = 0

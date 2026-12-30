@@ -16,9 +16,9 @@ pub fn Canvas.results(mut c: Canvas, r: Rect, mut s: State) {
     s.home.results.settle(r.h, s.found.hits.len().to_i64(), s.list.at.to_i64())
     c.wheel(r, .Results)
     let names: i64 = 0
-    for hit in s.found.hits { names = most(names, least(MOST_NAME, wide(s.library.skills[hit.at].name))) }
+    for hit in s.found.hits { names = std.num.max(names, std.num.min(MOST_NAME, wide(s.library.skills[hit.at].name))) }
     let scroll = s.home.results
-    for y in 0..least(r.h, scroll.total - scroll.at) {
+    for y in 0..scroll.in_view() {
         let at = (scroll.at + y).to_u64()
         c.result(r.row(y), s, at, names)
     }

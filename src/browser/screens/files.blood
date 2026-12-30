@@ -20,10 +20,9 @@ pub fn Canvas.files(mut c: Canvas, r: Rect, mut s: State) {
     s.page.reader.tree.settle(tree.h, rows.len().to_i64(), at.to_i64())
     c.wheel(tree, .Files)
     let has_keys = s.page.reader.focus == .Files && s.dialogs.open.is_empty() && s.help.is_none()
-    let from = s.page.reader.tree.at
-    for y in 0..least(tree.h, rows.len().to_i64() - from) {
-        let row = rows[(from + y).to_u64()].clone()
-        c.file_row(tree.row(y), row, has_keys && from + y == at.to_i64(), row.path == s.page.reader.path)
+    for y in 0..s.page.reader.tree.in_view() {
+        let row = (s.page.reader.tree.at + y).to_u64()
+        c.file_row(tree.row(y), rows[row], has_keys && row == at, rows[row].path == s.page.reader.path)
     }
     c.bar(Rect { x: r.right(), w: 1, ..tree }, s.page.reader.tree, .Files, raised.muted, .None)
 }

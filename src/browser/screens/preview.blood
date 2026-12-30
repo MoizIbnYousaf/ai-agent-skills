@@ -81,7 +81,7 @@ priv fn Canvas.caption(mut c: Canvas, r: Rect, about: Caption, end: i64) {
     let has_last = !about.last.is_empty() && inner.h >= LAST_LINE_FROM
     let text = inner.below(1).above(if has_last { 1 } else { 0 })
     c.paragraph(text, about.text, raised.text)
-    if has_last { let _ = c.fitted_pieces(Rect { w: least(inner.right(), end - 1) - inner.x, ..inner.row(inner.h - 1) }, about.last) }
+    if has_last { let _ = c.fitted_pieces(Rect { w: std.num.min(inner.right(), end - 1) - inner.x, ..inner.row(inner.h - 1) }, about.last) }
 }
 
 /// Puts the skill among those that are installed together. Returns the column where it begins.

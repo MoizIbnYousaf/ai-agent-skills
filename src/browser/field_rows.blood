@@ -14,7 +14,7 @@ pub fn Field.rows(f: Field, columns: i64) -> Vec<skills.core.Line> {
         if f.text.byte(at) == '\n' {
             out.push(skills.core.Line { start, end: at })
             start = end
-        } else if !is_space && at > start && wide(f.text[start..end]) > most(1, columns) {
+        } else if !is_space && at > start && wide(f.text[start..end]) > std.num.max(1, columns) {
             let to = if gap > start { gap } else { at }
             out.push(skills.core.Line { start, end: to })
             start = to
@@ -51,7 +51,7 @@ pub fn Field.place_in(f: Field, row: skills.core.Line, column: i64) -> u64 {
 pub fn Field.first_shown(f: Field, size: Rect) -> i64 {
     let rows = f.rows(size.w)
     let (cursor, room, total) = if f.is_tall { (f.row_at(rows).to_i64(), size.h, rows.len().to_i64()) } else { (wide(f.text[..f.caret]), size.w, wide(f.text) + 1) }
-    within(within(f.from, cursor - room + 1, cursor), 0, most(0, total - room))
+    within(within(f.from, cursor - room + 1, cursor), 0, std.num.max(0, total - room))
 }
 
 /// How a field looks. `hint` stands in it while it is empty.
@@ -76,12 +76,12 @@ priv fn Canvas.low_field(mut c: Canvas, r: Rect, f: Field, look: FieldLook) {
 priv fn Canvas.tall_field(mut c: Canvas, r: Rect, f: Field, look: FieldLook) {
     let rows = f.rows(r.w)
     let from = if look.has_keys { f.first_shown(r) } else { 0 }
-    for y in 0..least(r.h, rows.len().to_i64() - from) {
+    for y in 0..std.num.min(r.h, rows.len().to_i64() - from) {
         let row = rows[(from + y).to_u64()]
         let goes_on = !look.has_keys && y == r.h - 1 && rows.len().to_i64() > r.h
         let _ = if goes_on { c.fitted(r.row(y), f.text[row.start..], look.text) } else { c.text(r.row(y), f.text[row.start..row.end], look.text) }
     }
     if !look.has_keys { return }
     let at = f.row_at(rows)
-    c.cursor(r.x + least(wide(f.text[rows[at].start..f.caret]), r.w - 1), r.y + at.to_i64() - from)
+    c.cursor(r.x + std.num.min(wide(f.text[rows[at].start..f.caret]), r.w - 1), r.y + at.to_i64() - from)
 }

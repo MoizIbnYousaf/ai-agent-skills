@@ -25,7 +25,7 @@ pub fn Passage.join(mut p: Passage, other: Passage) {
 /// The columns that its longest line takes.
 pub fn Passage.width(p: Passage) -> i64 {
     let widest: i64 = 0
-    for line in p.text.split("\n") { widest = most(widest, wide(line)) }
+    for line in p.text.split("\n") { widest = std.num.max(widest, wide(line)) }
     widest
 }
 
@@ -34,7 +34,7 @@ pub fn Passage.lines(p: Passage, columns: i64) -> Vec<Vec<Piece>> {
     let out: Vec<Vec<Piece>> = []
     // The lines and the parts both go from the start to the end, so each part is looked at where it is and not in every line.
     let first: u64 = 0
-    for line in skills.core.wrapped(p.text, most(1, columns).to_u64()) {
+    for line in skills.core.wrapped(p.text, std.num.max(1, columns).to_u64()) {
         while first + 1 < p.parts.len() && p.parts[first + 1].start <= line.start { first += 1 }
         let pieces: Vec<Piece> = []
         for i in first..p.parts.len() {

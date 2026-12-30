@@ -33,7 +33,7 @@ priv fn file_heading(path: str, is_copy: bool, look: PageLook) -> Vec<Piece> {
     let name = fit(path, room - 2)
     let note = if is_copy && room - wide(name) > COPY_NOTE_FROM { "your copy " } else { "" }
     let out: Vec<Piece> = [piece("$name ", look.colors.accent), piece(note, look.colors.muted)]
-    out.push(piece("─".repeat(most(0, room - width_of(out)).to_u64()), look.colors.line))
+    out.push(piece("─".repeat(std.num.max(0, room - width_of(out)).to_u64()), look.colors.line))
     out.append_move(more)
     out
 }

@@ -14,7 +14,7 @@ pub fn Canvas.list(mut c: Canvas, r: Rect, mut s: State) {
     s.list.scroll.settle(r.h, s.found.rows.len().to_i64(), s.found.row(s.list.at).to_i64())
     c.wheel(r, .List)
     let has_authors = s.has_authors()
-    for y in 0..least(r.h, s.found.rows.len().to_i64() - s.list.scroll.at) {
+    for y in 0..s.list.scroll.in_view() {
         match s.found.rows[(s.list.scroll.at + y).to_u64()] {
             .Gap => ()
             .Heading { title, count, area } => c.list_heading(place.row(y), s, title, count, area)
@@ -75,9 +75,9 @@ priv fn Canvas.list_row(mut c: Canvas, r: Rect, s: State, at: u64, has_authors: 
 /// author is shown whole or not at all.
 priv fn note_columns(room: i64, name: i64, reason: Option<skills.catalog.Reason>, author: i64) -> i64 {
     let whole = match reason { .Some(r) => wide(r.text), .None => author }
-    let columns = least(whole, most(if reason.is_some() { REASON_ROOM } else { 0 }, room - name - 2))
-    let has_room = room - columns - 2 >= least(NAME_ROOM, name)
-    if has_room && (reason.is_some() || columns == whole) { most(0, columns) } else { 0 }
+    let columns = std.num.min(whole, std.num.max(if reason.is_some() { REASON_ROOM } else { 0 }, room - name - 2))
+    let has_room = room - columns - 2 >= std.num.min(NAME_ROOM, name)
+    if has_room && (reason.is_some() || columns == whole) { std.num.max(0, columns) } else { 0 }
 }
 
 /// What stands before the word goes first when there is no room: the word itself is the reason.

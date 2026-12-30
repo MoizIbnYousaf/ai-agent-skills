@@ -34,7 +34,7 @@ priv fn Canvas.set_button(mut c: Canvas, r: Rect, s: State) -> i64 {
 priv fn Canvas.search_end(mut c: Canvas, r: Rect, s: State) -> i64 {
     if s.search.text.is_empty() { return 0 }
     let raised = c.theme.raised.clone()
-    let room = r.w - 3 - least(wide(s.search.text) + 2, r.w / 2)
+    let room = r.w - 3 - std.num.min(wide(s.search.text) + 2, r.w / 2)
     let end: Vec<Piece> = []
     for (place, all) in s.ways_out() {
         if wide(place) + wide(all) > room { continue }

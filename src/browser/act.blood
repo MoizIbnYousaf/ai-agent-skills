@@ -96,7 +96,7 @@ priv fn State.move_page(mut s: State, step: i64) {
     if s.is_on_shelves() {
         s.turn_page(step)
     } else {
-        s.move_by(step * (if s.mode == .Home { most(1, s.home.results.rows) } else { s.page_step() }))
+        s.move_by(step * (if s.mode == .Home { std.num.max(1, s.home.results.rows) } else { s.page_step() }))
     }
 }
 

@@ -34,7 +34,7 @@ pub fn HomePlan.rows(p: HomePlan) -> i64 {
 }
 
 pub fn plan_home(rows: i64, needs: HomeNeeds) -> HomePlan {
-    let p = HomePlan { books: least(FLAT.rows_of(needs.lines), most(3, rows - 4)) }
+    let p = HomePlan { books: std.num.min(FLAT.rows_of(needs.lines), std.num.max(3, rows - 4)) }
     p.take(HomePlan { search_gap: 1, ..p }, rows)
     p.take(HomePlan { preview: 3, ..p }, rows)
     p.look_better(FLAT_SHELVES, needs, rows)
@@ -55,7 +55,7 @@ pub fn plan_home(rows: i64, needs: HomeNeeds) -> HomePlan {
     p.take(HomePlan { preview: 8, ..p }, rows)
     p.take(HomePlan { books_gap: 2, ..p }, rows)
     let wanted = needs.results + PREVIEW_EDGE
-    if wanted > p.preview { p.preview = least(wanted, p.preview + rows - p.rows()) }
+    if wanted > p.preview { p.preview = std.num.min(wanted, p.preview + rows - p.rows()) }
     p
 }
 

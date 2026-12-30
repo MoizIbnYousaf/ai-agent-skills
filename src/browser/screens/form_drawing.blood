@@ -119,15 +119,15 @@ priv fn Canvas.open_list(mut c: Canvas, r: Rect, mut form: Form, plan: FormPlan)
     let y = plan.places[part].y - form.scroll.at + (if plan.is_wide { 0 } else { 1 })
     let place = r.above(1).below(y).after(if plan.is_wide { LABEL_COLUMNS } else { 1 })
     let raised = c.theme.raised.clone()
-    let rows = least(least(options.len().to_i64() + 1, LIST_ROWS), place.h)
-    c.fill(Rect { h: least(rows + 1, place.h), ..place }, raised.surface)
+    let rows = std.num.min(std.num.min(options.len().to_i64() + 1, LIST_ROWS), place.h)
+    c.fill(Rect { h: std.num.min(rows + 1, place.h), ..place }, raised.surface)
     let _ = c.text(place.row(0), "${fit(name_of(options, at), place.w - 2)} ▴", c.theme.overlay.button_on)
     c.hit(place.row(0), .FormPart { at: part })
     let area = Rect { h: rows - 1, ..place.below(1) }
     let list = open.clone()
     list.scroll.settle(area.h, options.len().to_i64(), list.at.to_i64())
     c.wheel(area, .Select)
-    for y in 0..least(area.h, list.scroll.total - list.scroll.at) {
+    for y in 0..list.scroll.in_view() {
         let option = (list.scroll.at + y).to_u64()
         let is_chosen = at == .Some(option)
         let style = if option == list.at { c.theme.overlay.button_on } else if is_chosen { raised.strong } else { raised.text }

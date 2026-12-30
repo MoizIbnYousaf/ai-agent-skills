@@ -34,9 +34,10 @@ pub fn State.panes(s: State) -> Panes {
     let search = r.row(header.bottom() + gap)
     let shelves = r.row(search.bottom() + gap)
     let above = shelves.bottom() + (if r.h >= 16 { 1 } else { 0 })
-    let main = Rect { y: above, h: most(0, r.h - above - (if r.h >= 28 { 2 } else { 1 })), ..r }
+    let main = Rect { y: above, h: std.num.max(0, r.h - above - (if r.h >= 28 { 2 } else { 1 })), ..r }
     let has_two = r.w >= TWO_FROM
-    let columns = if has_two { within(s.list.columns ?? least(MOST_LIST, r.w * 2 / 5), if s.list.columns.is_some() { LEAST_BY_HAND } else { LEAST_LIST }, widest_list(r.w)) } else { r.w }
+    let columns = r.w
+    if has_two { columns = if s.list.columns is .Some(chosen) { within(chosen, LEAST_BY_HAND, widest_list(r.w)) } else { within(r.w * 2 / 5, LEAST_LIST, MOST_LIST) } }
     Panes { header, search, shelves, main, footer: r.row(r.h - 1), list: Rect { w: columns, ..main }, page: if has_two { main.after(columns + PANE_GAP) } else { main }, has_two }
 }
 
@@ -54,5 +55,5 @@ pub fn cover_rows(page: Rect) -> i64 { if page.h >= 18 { 4 } else { 2 } }
 /// How far the page keys go in the list and on a page.
 pub fn State.page_step(s: State) -> i64 {
     let main = s.panes().main
-    most(1, main.h - cover_rows(main) - 1)
+    std.num.max(1, main.h - cover_rows(main) - 1)
 }

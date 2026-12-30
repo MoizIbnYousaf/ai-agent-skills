@@ -17,7 +17,7 @@ priv fn name_spots(names: Vec<str>, rows: u64, columns: i64) -> Vec<NameSpot> {
     while first < names.len() {
         let column = names[first..std.num.min(names.len(), first + rows)].to_vec()
         let widest = MORE_COLUMNS
-        for name in column { widest = most(widest, wide(name) + 1) }
+        for name in column { widest = std.num.max(widest, wide(name) + 1) }
         if x + widest > columns { break }
         for row in 0..column.len() { spots.push(NameSpot { x, row: row.to_i64() }) }
         x += widest + NAMES_GAP

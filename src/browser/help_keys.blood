@@ -5,7 +5,7 @@ namespace skills.browser
 pub fn State.press_in_help(mut s: State, key: Key) {
     let .Some(help) = s.help.clone() else { return }
     let count = help.rows.len()
-    let page = most(1, help.scroll.rows)
+    let page = std.num.max(1, help.scroll.rows)
     // Before a row is on, the first page can be seen already.
     let step: Option<i64> = if key.goes("pagedown") { .Some(if help.at.is_some() { page } else { 2 * page - CONTEXT }) } else if key.goes("pageup") { .Some(-page) } else { list_step(key, count) }
     if step is .Some(by) {
@@ -24,7 +24,7 @@ priv fn State.go_in_help(mut s: State, at: u64) {
     let .Some(help) = s.help.clone() else { return }
     help.at = .Some(at)
     // The rows can stand in two columns.
-    help.scroll.show(at.to_i64() % most(1, help.scroll.total))
+    help.scroll.show(at.to_i64() % std.num.max(1, help.scroll.total))
     s.help = .Some(help)
 }
 

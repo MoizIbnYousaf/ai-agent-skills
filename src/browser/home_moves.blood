@@ -99,7 +99,7 @@ priv fn State.nearest(s: State, line: BookLine, to: StandingBook) -> Option<u64>
 /// Between the middles of two books, in half columns.
 priv fn StandingBook.distance(a: StandingBook, b: StandingBook) -> i64 {
     let step = 2 * a.x + a.w - 2 * b.x - b.w
-    most(step, -step)
+    std.num.max(step, -step)
 }
 
 /// The shelves that have books.
@@ -152,7 +152,7 @@ pub fn State.turn_page(mut s: State, step: i64) {
     let lines = s.lines()
     let .Some(on) = s.book_on() else { return }
     let row = (lines.find_index({ l => l.books.any({ b => b.skill == on }) }) ?? 0).to_i64()
-    let size: i64 = if s.shelf_out().is_some() { 1 } else { most(1, s.window.lines_in_view.to_i64()) }
+    let size: i64 = if s.shelf_out().is_some() { 1 } else { std.num.max(1, s.window.lines_in_view.to_i64()) }
     let to = within(row + step * size, 0, lines.len().to_i64() - 1)
     if to == row {
         s.go_to_end(step > 0)

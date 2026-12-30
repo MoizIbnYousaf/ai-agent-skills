@@ -18,7 +18,7 @@ pub fn Canvas.opening(mut c: Canvas, s: State) {
     let .Some(skill) = s.skill_on() else { return }
     let page = s.panes().page
     let r = between(way.place, page, way.open.at(s.now))
-    let cover = Rect { h: least(r.h, cover_rows(page)), ..r }
+    let cover = Rect { h: std.num.min(r.h, cover_rows(page)), ..r }
     c.fill(r, c.theme.raised.surface)
     if r.w < LEAST_COVER { c.fill(cover, c.theme.cover(s.library.hue(skill.area), true).title) } else { c.cover(cover, s, skill, CoverLook { is_open: true }) }
 }

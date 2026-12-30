@@ -11,8 +11,8 @@ pub const PANEL_FRAME: i64 = 5
 /// `Outside`. Returns the place for the content and, a free row below it, the hints.
 pub fn Canvas.panel(mut c: Canvas, columns: i64, rows: i64, title: str) -> Rect {
     let all = c.size()
-    let w = least(columns, all.w - 2)
-    let h = least(rows, all.h)
+    let w = std.num.min(columns, all.w - 2)
+    let h = std.num.min(rows, all.h)
     let r = Rect { x: (all.w - w) / 2, y: (all.h - h) / 2, w, h }
     let colors = c.theme.overlay.clone()
     c.hit(all, .Outside)
@@ -24,7 +24,7 @@ pub fn Canvas.panel(mut c: Canvas, columns: i64, rows: i64, title: str) -> Rect 
     } else {
         let _ = c.frame(r, title, colors.accent)
     }
-    Rect { x: r.x + PANEL_SIDE, y: r.y + 2, w: most(0, w - 2 * PANEL_SIDE), h: most(0, h - 3) }
+    Rect { x: r.x + PANEL_SIDE, y: r.y + 2, w: std.num.max(0, w - 2 * PANEL_SIDE), h: std.num.max(0, h - 3) }
 }
 
 /// A raised box over the width of `r`. With three rows its edges are half a row high, where the colors allow it.
@@ -58,7 +58,7 @@ pub fn hint(key: str, label: str, target: Target) -> Hint {
 
 /// The columns that they take beside each other.
 pub fn width_of_hints(hints: Vec<Hint>) -> i64 {
-    let sum = most(0, hints.len().to_i64() - 1) * wide(HINT_GAP)
+    let sum = std.num.max(0, hints.len().to_i64() - 1) * wide(HINT_GAP)
     for h in hints { sum += width_of(h.pieces(plain_with(terminal.ATTR_NONE), plain_with(terminal.ATTR_NONE))) }
     sum
 }

@@ -78,4 +78,4 @@ const FORM_COLUMNS: i64 = 84
 const FORM_SIDES: i64 = 6
 
 /// The columns of a form in this window.
-pub fn Window.form_columns(w: Window) -> i64 { least(FORM_COLUMNS, w.columns - 2) - FORM_SIDES }
+pub fn Window.form_columns(w: Window) -> i64 { std.num.min(FORM_COLUMNS, w.columns - 2) - FORM_SIDES }

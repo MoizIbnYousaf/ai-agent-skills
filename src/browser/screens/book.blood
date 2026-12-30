@@ -22,7 +22,7 @@ priv enum Spine { Full, Low, High }
 
 priv fn Spine.text(s: Spine, columns: i64) -> str {
     let (solid, edge) = match s { .Full => ("█", "▌"), .Low => ("▄", "▖"), .High => ("▀", "▘") }
-    "${solid.repeat(most(0, columns - 1).to_u64())}$edge"
+    "${solid.repeat(std.num.max(0, columns - 1).to_u64())}$edge"
 }
 
 /// The bar on the board under an installed book.
@@ -41,7 +41,7 @@ pub fn Canvas.book(mut c: Canvas, at: Standing, place: StandingBook, skill: Skil
     let full = at.look.height(skill.trust).to_f64()
     let half_rows = (at.look.sunk() + (full - at.look.sunk()) * pose.stand) * arrived
     let lift = if at.has_room { at.look.lift } else { 0 }
-    let eighths = most(0, whole(half_rows * 4.0 + pose.rise * lift.to_f64()))
+    let eighths = std.num.max(0, whole(half_rows * 4.0 + pose.rise * lift.to_f64()))
     let style = on(c.spine_style(place, hue, pose), inside)
     let is_flat = at.look.rows == 1
     if pose.is_on || pose.is_over || pose.rise > STILL_UP {

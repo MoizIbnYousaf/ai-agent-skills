@@ -11,15 +11,15 @@ pub fn Canvas.help(mut c: Canvas, mut s: State) {
     let keys: i64 = 0
     let words: i64 = 0
     for row in help.rows {
-        keys = most(keys, wide(row.keys))
-        words = most(words, wide(row.does))
+        keys = std.num.max(keys, wide(row.keys))
+        words = std.num.max(words, wide(row.does))
     }
     let cell = keys + KEY_GAP + words
-    let space = most(1, all.h - PANEL_FRAME)
+    let space = std.num.max(1, all.h - PANEL_FRAME)
     let count = help.rows.len().to_i64()
     let across: i64 = if count > space && 2 * cell + HELP_GAP + 2 * PANEL_SIDE <= all.w { 2 } else { 1 }
     let total = (count + across - 1) / across
-    let down = least(space, total)
+    let down = std.num.min(space, total)
     let r = c.panel(cell * across + (across - 1) * HELP_GAP + 2 * PANEL_SIDE, down + PANEL_FRAME, "Keys and mouse")
     // A click beside a row closes it.
     c.hit(all, .Outside)
@@ -28,7 +28,7 @@ pub fn Canvas.help(mut c: Canvas, mut s: State) {
     for i in 0..count {
         let y = i % total - help.scroll.at
         if y < 0 || y >= down { continue }
-        let place = Rect { w: least(cell, r.w), ..r.row(y).after(i / total * (cell + HELP_GAP)) }
+        let place = Rect { w: std.num.min(cell, r.w), ..r.row(y).after(i / total * (cell + HELP_GAP)) }
         c.help_row(place, help.rows[i.to_u64()], i.to_u64(), keys, help.at == .Some(i.to_u64()))
     }
     let hints: Vec<Hint> = []
