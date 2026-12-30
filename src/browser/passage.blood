@@ -6,12 +6,6 @@ pub struct Passage { pub text: str = "", priv parts: Vec<Part> = [] }
 /// From `start` on, in bytes, the text looks and works like this.
 priv struct Part { start: u64, style: terminal.Style, target: Option<Target>, url: str }
 
-pub fn passage(text: str, style: terminal.Style) -> Passage {
-    let p = Passage {}
-    p.add(piece(text, style))
-    p
-}
-
 /// Adds words. Several spaces are one, and none at the start of a line. A line break stays.
 pub fn Passage.add(mut p: Passage, words: Piece) {
     p.parts.push(Part { start: p.text.len(), style: words.style, target: words.target.clone(), url: words.url.clone() })

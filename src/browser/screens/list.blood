@@ -39,9 +39,6 @@ priv fn Canvas.list_heading(mut c: Canvas, r: Rect, s: State, title: str, count:
     c.rule(r.after(x + 1 - r.x), base.line)
 }
 
-/// At the right of a row: who made the skill or, in a search that its name does not answer, what does.
-struct RowNote { text: str, word: Option<skills.catalog.Span> = .None }
-
 priv fn Canvas.list_row(mut c: Canvas, r: Rect, s: State, at: u64, has_authors: bool) {
     let hit = s.found.hits[at].clone()
     let skill = s.library.skills[hit.at].clone()
