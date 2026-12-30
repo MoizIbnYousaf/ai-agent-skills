@@ -35,6 +35,15 @@ test "enter without a chosen row closes nothing by accident, and the end is reac
     assert s.help is .Some(help) && help.at == .Some(0)
 }
 
+test "the first page down shows the second page" {
+    let s = list_of([])?
+    s.take(.Resize { columns: 80, rows: 14 })
+    s.keys("?")
+    let _ = s.frame()
+    s.keys("pagedown")
+    assert s.help is .Some(help) && help.scroll.rows > 0 && help.scroll.at == help.scroll.rows
+}
+
 test "a row of the list of keys can be clicked, and a click beside it closes" {
     let s = list_of([])?
     s.keys("?")
