@@ -43,9 +43,10 @@ priv fn places_in(c: Catalog) -> Map<str, u64> {
 pub fn Catalog.similar(c: Catalog, skill: Skill, most: u64) -> Vec<Skill> {
     let companions: Vec<str> = []
     for k in c.collections_with(skill.name) { for name in k.skills { companions.push(name.clone()) } }
-    let near = [(closeness(s, skill, companions), s.clone()) for s in c.by_curation(c.skills) if s.name != skill.name && (s.shelf == skill.shelf || companions.contains(s.name))]
-    near.sort_by { a, b => b.0.cmp(a.0) }
-    [s.clone() for (_, s) in near[..std.num.min(most, near.len())]]
+    let near = [s.clone() for s in c.skills if s.name != skill.name && (s.shelf == skill.shelf || companions.contains(s.name))]
+    let ranked = [(closeness(s, skill, companions), s.clone()) for s in c.by_curation(near)]
+    ranked.sort_by { a, b => b.0.cmp(a.0) }
+    [s.clone() for (_, s) in ranked[..std.num.min(most, ranked.len())]]
 }
 
 priv fn closeness(s: Skill, to: Skill, companions: Vec<str>) -> u64 {

@@ -145,22 +145,18 @@ pub fn clean_line(s: str) -> str { std.text.join([w.clone() for w in clean(s).re
 /// The order of `localeCompare`, in which the documents and lists of 5.x are sorted: marks, digits, then letters without
 /// regard to accents and capitals. These decide only between words that are otherwise the same.
 pub fn collate(a: str, b: str) -> Ordering {
-    let (x, y) = (letters(a), letters(b))
-    let n = std.num.min(x.len(), y.len())
-    for i in 0..n {
-        let order = x[i].rank.cmp(y[i].rank)
-        if order != .Equal { return order }
+    let (x, y) = (a.chars(), b.chars())
+    let accents = Ordering.Equal
+    let capitals = Ordering.Equal
+    loop {
+        let (left, right) = (x.next(), y.next())
+        let .Some(l) = left else { return if right.is_some() { .Less } else if accents != .Equal { accents } else { capitals } }
+        let .Some(r) = right else { return .Greater }
+        let (p, q) = (letter(l), letter(r))
+        if p.rank != q.rank { return p.rank.cmp(q.rank) }
+        if accents == .Equal { accents = p.accent.cmp(q.accent) }
+        if capitals == .Equal { capitals = p.capital.cmp(q.capital) }
     }
-    if x.len() != y.len() { return x.len().cmp(y.len()) }
-    for i in 0..n {
-        let order = x[i].accent.cmp(y[i].accent)
-        if order != .Equal { return order }
-    }
-    for i in 0..n {
-        let order = x[i].capital.cmp(y[i].capital)
-        if order != .Equal { return order }
-    }
-    .Equal
 }
 
 @derive(Copy)
@@ -170,8 +166,6 @@ const MARKS_IN_ORDER: str = " _-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$0123456789"
 
 /// The letters U+00C0 to U+017F without their accents.
 const BARE_LETTERS: str = "AAAAAAACEEEEIIIIDNOOOOO*OUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuytyAaAaAaCcCcCcCcDdDdEeEeEeEeEeGgGgGgGgHhHhIiIiIiIiIiIiJjKkkLlLlLlLlLlNnNnNnnNnOoOoOoOoRrRrRrSsSsSsSsTtTtTtUuUuUuUuUuUuWwYyYZzZzZzs"
-
-priv fn letters(s: str) -> Vec<Letter> { [letter(c) for c in s.chars()] }
 
 priv fn letter(c: u32) -> Letter {
     let bare = bare_letter(c)

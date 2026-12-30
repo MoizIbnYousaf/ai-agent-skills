@@ -27,14 +27,11 @@ priv fn name_spots(names: Vec<str>, rows: u64, columns: i64) -> Vec<NameSpot> {
 }
 
 pub fn Canvas.featured_names(mut c: Canvas, at: Standing, s: State, case: Case, line: BookLine) {
-    let names: Vec<str> = []
-    for branch in s.library.areas[line.area].branches {
-        for name in branch.skills {
-            let .Some(skill) = s.library.at(name) else { continue }
-            if case.poses[skill].is_lit && s.library.skills[skill].is_featured { names.push(name.clone()) }
-        }
-    }
     if line.books.is_empty() { return }
+    let featured: Set<str> = Set.new()
+    for i in 0..case.poses.len() { if case.poses[i].is_lit && s.library.skills[i].is_featured { featured.insert(s.library.skills[i].name.clone()) } }
+    let names: Vec<str> = []
+    for branch in s.library.areas[line.area].branches { for name in branch.skills { if featured.contains(name) { names.push(name.clone()) } } }
     let last = line.books[line.books.len() - 1]
     let rows = if at.look.rows > 2 { at.look.rows - 1 } else { at.look.rows }
     let r = at.r.after(last.x + last.w + NAMES_GAP).below(at.look.rows - rows)
