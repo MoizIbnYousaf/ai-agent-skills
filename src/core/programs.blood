@@ -69,7 +69,7 @@ pub fn open_url(url: str) -> bool needs { std.sys.Process } {
 }
 
 /// Starts `command` on its own: it stays when this program ends, and shows nothing here.
-pub fn leave(command: std.sys.Command) -> bool needs { std.sys.Process } {
+priv fn leave(command: std.sys.Command) -> bool needs { std.sys.Process } {
     let alone = std.sys.SpawnOptions { stdin: .Null, stdout: .Null, stderr: .Null, own_group: true, reset_sigpipe: true, detached: true }
     let child = try { std.sys.spawn_io(command, alone)? } catch { std.sys.IoError { .. } => return false }
     match std.sys.IoChild.detach(move child) {

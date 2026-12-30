@@ -18,7 +18,7 @@ pub fn is_git_address(address: str) -> bool {
 }
 
 /// Whether git allows the name for a branch or a tag.
-pub fn is_ref(name: str) -> bool {
+priv fn is_ref(name: str) -> bool {
     !name.is_empty() && !name.starts_with("-") && !name.starts_with("/") && !name.ends_with("/") && !name.contains("..") && !skills.core.has_control(name) && !has_any(name, " ~^:?*[\\")
 }
 
@@ -62,7 +62,7 @@ priv fn has_odd_port(host: str) -> bool {
 }
 
 /// `text` with every address in it made safe to show. Git repeats in its messages what it was given.
-pub fn without_passwords(text: str) -> str {
+priv fn without_passwords(text: str) -> str {
     let lines: Vec<str> = []
     for line in text.split("\n") { lines.push(std.text.join([without_password(word) for word in line.split(" ")], " ")) }
     std.text.join(lines, "\n")

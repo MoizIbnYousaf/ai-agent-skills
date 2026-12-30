@@ -20,7 +20,7 @@ priv fn came_from(source: Option<skills.source.Source>, folder: str, l: skills.c
 }
 
 /// What the entries of the library's own skills say: its short name.
-pub fn own_source(l: skills.catalog.Library) -> str {
+priv fn own_source(l: skills.catalog.Library) -> str {
     match l.kind {
         .Bundled => skills.catalog.OWN_REPOSITORY.clone()
         .Own { name, slug } => {

@@ -34,7 +34,7 @@ priv fn tell_nothing(s: Stock, mut answer: skills.core.Answer) {
 }
 
 /// `all` are the skills that were found, and `shown` those on this page.
-pub fn Stock.tell_shelves(s: Stock, all: Vec<skills.catalog.Skill>, shown: Vec<skills.catalog.Skill>, mut answer: skills.core.Answer) {
+priv fn Stock.tell_shelves(s: Stock, all: Vec<skills.catalog.Skill>, shown: Vec<skills.catalog.Skill>, mut answer: skills.core.Answer) {
     let full = s.catalog.on_shelves(all).filter { f => !f.skills.is_empty() }
     let kept = kept_in(all)
     answer.say("\n${skills.core.bold("Curated Library")}")
@@ -54,7 +54,7 @@ pub fn Stock.tell_shelves(s: Stock, all: Vec<skills.catalog.Skill>, shown: Vec<s
     }
 }
 
-pub fn Stock.tell_collection(s: Stock, k: skills.catalog.Collection, all: Vec<skills.catalog.Skill>, shown: Vec<skills.catalog.Skill>, mut answer: skills.core.Answer) {
+priv fn Stock.tell_collection(s: Stock, k: skills.catalog.Collection, all: Vec<skills.catalog.Skill>, shown: Vec<skills.catalog.Skill>, mut answer: skills.core.Answer) {
     let shelves: Set<str> = Set.new()
     let sources: Set<str> = Set.new()
     for skill in all {

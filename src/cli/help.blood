@@ -12,7 +12,7 @@ priv fn Group.title(g: Group) -> str {
 }
 
 /// The overview. `library` is the root of the library that the user is in, when it is one of their own.
-pub fn overview(library: Option<str>) -> str {
+priv fn overview(library: Option<str>) -> str {
     let out: Vec<str> = ["", skills.core.bold("AI Agent Skills"), "The package manager for agent skills"]
     if library is .Some(root) { out.push(skills.core.dim("Using workspace library at $root")) }
     section(mut out, "Usage")

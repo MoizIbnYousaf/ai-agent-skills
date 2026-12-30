@@ -18,7 +18,7 @@ pub fn Call.install(call: Call, mut answer: skills.core.Answer)
 
 /// Where an installation goes: as `Call.targets`, with both scopes for `--all`, and with the agents that the short forms
 /// are for.
-pub fn Call.destinations(call: Call) -> Vec<skills.install.Target> {
+priv fn Call.destinations(call: Call) -> Vec<skills.install.Target> {
     if call.agents.is_none() && call.args.has(.All) { return [.Scope(.Global), .Scope(.Project)] }
     let is_open = call.agents.is_none() && call.args.scope().is_none() && call.settings.chosen().is_empty()
     if is_open && !call.usual_agents.is_empty() { [.Agent(a) for a in call.usual_agents] } else { call.targets() }

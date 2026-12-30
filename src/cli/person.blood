@@ -25,18 +25,18 @@ pub layer Person.Away: Person {
 }
 
 /// Asks for a line of text. Nothing typed stands for `usual`.
-pub fn ask(title: str, usual: str) -> str needs { Person } fails { skills.core.Problem } {
+priv fn ask(title: str, usual: str) -> str needs { Person } fails { skills.core.Problem } {
     let .Some(text) = Person.answer(.Text { title: title.clone(), usual: usual.clone() }) else { fail canceled() }
     text.trim()
 }
 
 /// Asks for the id of one of `choices`.
-pub fn pick(title: str, choices: Vec<Choice>, usual: str) -> str needs { Person } fails { skills.core.Problem } {
+priv fn pick(title: str, choices: Vec<Choice>, usual: str) -> str needs { Person } fails { skills.core.Problem } {
     let .Some(id) = Person.answer(.Pick { title: title.clone(), choices: choices.clone(), usual: usual.clone() }) else { fail canceled() }
     id
 }
 
 /// Asks for a yes. When nobody is there to ask, that is the answer. Canceled is a no.
-pub fn confirm(title: str, usual: bool) -> bool needs { Person } { !Person.is_there() || Person.answer(.YesNo { title: title.clone(), usual }) == .Some("y") }
+priv fn confirm(title: str, usual: bool) -> bool needs { Person } { !Person.is_there() || Person.answer(.YesNo { title: title.clone(), usual }) == .Some("y") }
 
 priv fn canceled() -> skills.core.Problem { skills.core.problem("Canceled. Nothing was changed.") }

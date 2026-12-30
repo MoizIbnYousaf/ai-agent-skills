@@ -43,7 +43,7 @@ priv fn only(all: std.json.Value, fields: Vec<str>) -> std.json.Value {
     skills.core.with(move out, "skill", skills.core.picked(skill.clone(), own))
 }
 
-pub fn Stock.details(s: Stock, skill: skills.catalog.Skill) -> std.json.Value {
+priv fn Stock.details(s: Stock, skill: skills.catalog.Skill) -> std.json.Value {
     let about = s.record(skill)
     let values: Vec<std.json.Value> = [
         text_if_any(skill.source_url), skills.core.text(skill.sync.name()), text_if_any(skill.author), text_if_any(skill.license)
@@ -58,7 +58,7 @@ pub fn Stock.details(s: Stock, skill: skills.catalog.Skill) -> std.json.Value {
     ])
 }
 
-pub fn Stock.neighbours(s: Stock, skill: skills.catalog.Skill) -> Vec<str> { [n.name.clone() for n in s.catalog.similar(skill, MOST_NEIGHBOURS)] }
+priv fn Stock.neighbours(s: Stock, skill: skills.catalog.Skill) -> Vec<str> { [n.name.clone() for n in s.catalog.similar(skill, MOST_NEIGHBOURS)] }
 
 priv fn install_commands(skill: skills.catalog.Skill) -> Vec<str> {
     let install = skills.catalog.install_command(skill.name)
@@ -67,7 +67,7 @@ priv fn install_commands(skill: skills.catalog.Skill) -> Vec<str> {
     out
 }
 
-pub fn Stock.tell_details(s: Stock, skill: skills.catalog.Skill, mut answer: skills.core.Answer) {
+priv fn Stock.tell_details(s: Stock, skill: skills.catalog.Skill, mut answer: skills.core.Answer) {
     let marks = spaced([
         skills.core.bold(skill.name), if skill.featured { skills.core.yellow("(featured)") } else { "" }
         if skill.is_verified() { skills.core.green("(verified)") } else { "" }

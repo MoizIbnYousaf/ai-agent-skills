@@ -47,7 +47,7 @@ priv fn Order.tell_source(o: Order, address: str, targets: u64, places: str, mut
     for item in o.items { answer.say("  ${skills.core.green(skills.core.clean_line(item.name))} ${skills.core.dim("(${skills.core.clean_line(item.origin)})")}") }
 }
 
-pub fn Order.record_plan(o: Order, folders: Vec<str>, mut answer: skills.core.Answer) {
+priv fn Order.record_plan(o: Order, folders: Vec<str>, mut answer: skills.core.Answer) {
     answer.record("plan", [("requested", skills.core.number(o.requested)), ("resolved", skills.core.number(o.items.len())), ("targets", skills.core.texts(folders))])
     for item in o.items {
         answer.record("install", [("skill", skills.core.object([

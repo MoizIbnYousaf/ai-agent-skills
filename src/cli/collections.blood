@@ -20,11 +20,11 @@ pub fn Call.collections(call: Call, mut answer: skills.core.Answer) needs { std.
 }
 
 /// A name that the catalog does not have counts for nothing: such a skill cannot be installed.
-pub fn Stock.names_in(s: Stock, k: skills.catalog.Collection) -> Vec<str> { [skill.name.clone() for skill in s.catalog.skills_in(k)] }
+priv fn Stock.names_in(s: Stock, k: skills.catalog.Collection) -> Vec<str> { [skill.name.clone() for skill in s.catalog.skills_in(k)] }
 
-pub fn Stock.installed_in(s: Stock, names: Vec<str>) -> u64 { names.filter({ n => s.installed.text(n).is_some() }).len() }
+priv fn Stock.installed_in(s: Stock, names: Vec<str>) -> u64 { names.filter({ n => s.installed.text(n).is_some() }).len() }
 
-pub fn Stock.collection_record(s: Stock, k: skills.catalog.Collection) -> std.json.Value {
+priv fn Stock.collection_record(s: Stock, k: skills.catalog.Collection) -> std.json.Value {
     let names = s.names_in(k)
     skills.core.object([
         ("id", skills.core.text(k.id)), ("title", skills.core.text(k.title)), ("description", safe_text(k.description))
@@ -33,7 +33,7 @@ pub fn Stock.collection_record(s: Stock, k: skills.catalog.Collection) -> std.js
     ])
 }
 
-pub fn Stock.tell_set(s: Stock, k: skills.catalog.Collection, mut answer: skills.core.Answer) {
+priv fn Stock.tell_set(s: Stock, k: skills.catalog.Collection, mut answer: skills.core.Answer) {
     let names = s.names_in(k)
     let sample = std.text.join(skills.core.first(names, SAMPLE), ", ")
     answer.say("${skills.core.bold(skills.core.clean_line(k.title))} ${skills.core.dim("[${k.id}]")}\n  ${safe_line(k.description)}")

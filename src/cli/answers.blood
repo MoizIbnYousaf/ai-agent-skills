@@ -5,7 +5,7 @@ const MESSAGES: str = "messages: [{level: log|success|info|warn|error, message}]
 
 /// What every answer is, and every line of it when a command answers with records. Any of them can have messages in its
 /// data, such as a warning about the settings.
-pub const ENVELOPE: str = "command, status: ok|error, data: {$MESSAGES}, errors: [{code, message, hint?}]"
+const ENVELOPE: str = "command, status: ok|error, data: {$MESSAGES}, errors: [{code, message, hint?}]"
 const DRY_RUN: str = "command, dryRun: boolean, actions: [{type, target?, detail?}]"
 
 /// What happened to each copy.

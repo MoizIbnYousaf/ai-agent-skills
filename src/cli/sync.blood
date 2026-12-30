@@ -41,7 +41,7 @@ pub fn Call.installed_here(call: Call) -> Vec<skills.install.InstalledCopy> need
 }
 
 /// ` in codex, cursor`, when somebody named them.
-pub fn Call.place_named(call: Call) -> str { if call.has_targets() { " in ${std.text.join([t.name() for t in call.targets()], ", ")}" } else { "" } }
+priv fn Call.place_named(call: Call) -> str { if call.has_targets() { " in ${std.text.join([t.name() for t in call.targets()], ", ")}" } else { "" } }
 
 priv fn names_of_copies(copies: Vec<skills.install.InstalledCopy>) -> Vec<str> { skills.core.tidy([skills.core.clean_line(c.name) for c in copies]) }
 
@@ -70,7 +70,7 @@ priv fn Call.nothing_to_sync(call: Call, name: str, place: str) -> skills.core.P
     if elsewhere.is_empty() { skills.core.Problem { hint: .Some("Use 'install' to add it first."), ..p } } else { p }
 }
 
-pub fn Call.sync_one(call: Call, c: skills.install.InstalledCopy, libraries: skills.install.Libraries, mut answer: skills.core.Answer) -> skills.install.Outcome
+priv fn Call.sync_one(call: Call, c: skills.install.InstalledCopy, libraries: skills.install.Libraries, mut answer: skills.core.Answer) -> skills.install.Outcome
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
 {
     let done = if call.args.has(.DryRun) { c.planned_sync(libraries) } else { c.sync(libraries)? }

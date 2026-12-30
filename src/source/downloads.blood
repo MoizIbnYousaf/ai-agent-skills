@@ -7,7 +7,7 @@ pub service Downloads {
 }
 
 /// A repository in the folder `path`. `source` is what was asked for, with its branch as the repository calls it.
-pub struct Download { pub source: Source, pub path: str }
+priv struct Download { pub source: Source, pub path: str }
 
 pub layer Downloads.Git: Downloads
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt, skills.core.Progress }

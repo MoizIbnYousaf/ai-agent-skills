@@ -45,7 +45,7 @@ pub fn Target.skills(t: Target) -> Vec<str> needs { std.sys.Env, std.sys.Fs, ski
 }
 
 /// The folders in `folder` that hold a `SKILL.md`, by name. A link to one counts. A folder that is not there holds none.
-pub fn skills_in(folder: str) -> Vec<str> needs { std.sys.Fs } {
+priv fn skills_in(folder: str) -> Vec<str> needs { std.sys.Fs } {
     let names = [e.name.clone() for e in skills.core.entries_in(folder) if !e.name.starts_with(".") && skills.core.is_file("$folder/${e.name}/SKILL.md")]
     names.sort_by({ a, b => skills.core.collate(a, b) })
     names

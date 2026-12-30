@@ -27,7 +27,7 @@ priv enum Shown {
     Entry { skill: skills.catalog.Skill }
 }
 
-pub fn Call.look_up(call: Call, name: str) -> Shown needs { std.sys.Fs } fails { skills.core.Problem } {
+priv fn Call.look_up(call: Call, name: str) -> Shown needs { std.sys.Fs } fails { skills.core.Problem } {
     let catalog = skills.catalog.Catalog.load(call.library)?
     let folder = match catalog.find(name) {
         .Some(skill) => match catalog.files(skill)? {
@@ -61,7 +61,7 @@ pub fn Shown.json(s: Shown, name: str) -> std.json.Value {
     }
 }
 
-pub fn Shown.tell(s: Shown, name: str, mut answer: skills.core.Answer) {
+priv fn Shown.tell(s: Shown, name: str, mut answer: skills.core.Answer) {
     answer.say("\n${skills.core.bold("Preview:")} $name\n")
     match s {
         .File { text, .. } => {

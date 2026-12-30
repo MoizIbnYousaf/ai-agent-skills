@@ -73,7 +73,7 @@ priv fn known_names(done: skills.library.Import) -> Vec<skills.library.LeftOut> 
 }
 
 /// What an import came to. Several counts follow from the lists, and programs read them all.
-pub fn import_json(done: skills.library.Import) -> Vec<(str, std.json.Value)> {
+priv fn import_json(done: skills.library.Import) -> Vec<(str, std.json.Value)> {
     let copies = if done.is_in_place { 0 } else { done.skills.len() }
     let waiting = done.skills.filter({ s => !s.is_sure }).len()
     let (bad_names, known) = (done.contents.bad_names.clone(), known_names(done))

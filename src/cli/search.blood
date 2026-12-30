@@ -34,7 +34,7 @@ priv fn names_like(query: str, all: Vec<skills.catalog.Skill>, found: skills.cat
     [all[h.at].name.clone() for h in skills.core.first(found.hits, 3)]
 }
 
-pub fn Stock.tell_hit(s: Stock, skill: skills.catalog.Skill, mut answer: skills.core.Answer) {
+priv fn Stock.tell_hit(s: Stock, skill: skills.catalog.Skill, mut answer: skills.core.Answer) {
     let tags = std.text.join(skills.core.first(skill.tags, 3), ", ")
     let badges = spaced([
         skills.core.dim("[${s.place(skill)}]"), s.installed_badge(skill.name)

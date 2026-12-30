@@ -40,7 +40,7 @@ priv fn Section.place(s: Section, readme: str) -> Option<Span> {
 }
 
 /// The sections that a README has no place for.
-pub fn missing_sections(readme: str) -> Vec<Section> { Section.all().filter { s => s.place(readme).is_none() } }
+priv fn missing_sections(readme: str) -> Vec<Section> { Section.all().filter { s => s.place(readme).is_none() } }
 
 /// `readme` with a place at its end for every section that it has none for.
 pub fn with_all_sections(readme: str) -> str {

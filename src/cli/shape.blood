@@ -3,7 +3,7 @@ namespace skills.cli
 
 /// The schema of an object with `fields`, such as `name, limit: integer?, tags: [string], trust: listed|verified`.
 /// A field without a type is a text, and `?` stands after what can be null. `any` can be everything, and `{…}` is an object inside.
-pub fn schema_of(fields: str) -> std.json.Value {
+priv fn schema_of(fields: str) -> std.json.Value {
     let r = Reader { text: "$fields}" }
     r.object()
 }

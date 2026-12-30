@@ -33,7 +33,7 @@ pub fn Call.validate(call: Call, mut answer: skills.core.Answer)
 
 /// Without a path it is the library around the current folder. A name that is no path is a skill of the library, or an
 /// installed one.
-pub fn Call.checked(call: Call) -> Checked needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+priv fn Call.checked(call: Call) -> Checked needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
     let typed = call.args.operand()
     let folder = skills.core.absolute(if typed.is_empty() { "." } else { typed })?
     if typed.is_empty() {
@@ -48,7 +48,7 @@ pub fn Call.checked(call: Call) -> Checked needs { std.sys.Env, std.sys.Fs, skil
     }
 }
 
-pub fn Call.folder_of(call: Call, name: str) -> Option<str> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+priv fn Call.folder_of(call: Call, name: str) -> Option<str> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
     if (try skills.core.check_skill_name(name)).is_err() { return .None }
     let catalog = skills.catalog.Catalog.load(call.library)?
     if catalog.find(name) is .Some(skill) && catalog.files(skill)? is .Kept { folder } { return .Some(folder) }

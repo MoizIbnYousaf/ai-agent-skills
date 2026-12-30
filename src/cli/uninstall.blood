@@ -51,7 +51,7 @@ priv fn tell(lines: Vec<str>, mut answer: skills.core.Answer) { for line in line
 pub fn Call.has_targets(call: Call) -> bool { call.agents.is_some() || call.args.scope().is_some() }
 
 /// The copies called `name`. With `--all`, one of the two scopes is enough.
-pub fn Call.installed_as(call: Call, name: str, mut answer: skills.core.Answer) -> Vec<skills.install.InstalledCopy> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
+priv fn Call.installed_as(call: Call, name: str, mut answer: skills.core.Answer) -> Vec<skills.install.InstalledCopy> needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
     let is_all = call.args.has(.All) && !call.has_targets()
     let targets: Vec<skills.install.Target> = if is_all { [.Scope(.Global), .Scope(.Project)] } else { call.targets() }
     let out: Vec<skills.install.InstalledCopy> = []
@@ -63,7 +63,7 @@ pub fn Call.installed_as(call: Call, name: str, mut answer: skills.core.Answer) 
 }
 
 /// Every copy from a repository, wherever it is when no place is named.
-pub fn Call.installed_from(call: Call, source: skills.source.Source, mut answer: skills.core.Answer) -> Vec<skills.install.InstalledCopy>
+priv fn Call.installed_from(call: Call, source: skills.source.Source, mut answer: skills.core.Answer) -> Vec<skills.install.InstalledCopy>
     needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem }
 {
     let all = skills.install.copies(if call.has_targets() { call.targets() } else { skills.install.every_target() })?
@@ -86,7 +86,7 @@ priv fn not_installed(name: str, place: str, elsewhere: Vec<str>) -> skills.core
 }
 
 /// Asks before everything from a repository goes. Without a person it takes `--yes`.
-pub fn Call.may_uninstall(call: Call, from: Vec<str>, going: Vec<skills.install.InstalledCopy>) -> bool needs { Person, skills.core.Progress } fails { skills.core.Problem } {
+priv fn Call.may_uninstall(call: Call, from: Vec<str>, going: Vec<skills.install.InstalledCopy>) -> bool needs { Person, skills.core.Progress } fails { skills.core.Problem } {
     if call.args.has(.Yes) { return true }
     let places = std.text.join(["  ${skills.core.clean_line(c.name)} (${c.target.name()})" for c in going], "\n")
     let everything = "everything from ${std.text.join(from, ", ")}"

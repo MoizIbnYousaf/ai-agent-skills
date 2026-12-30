@@ -2,7 +2,7 @@
 namespace skills.cli
 
 /// Describes `commands`, and what they share. `shelves` are those of the library that is open.
-pub fn description(commands: Vec<Command>, shelves: Vec<str>) -> std.json.Value {
+priv fn description(commands: Vec<Command>, shelves: Vec<str>) -> std.json.Value {
     skills.core.object([
         ("binary", skills.core.text("ai-agent-skills")), ("version", skills.core.text(skills.core.VERSION))
         ("defaults", skills.core.object([("interactiveOutput", skills.core.text("text")), ("nonTtyOutput", skills.core.text("json"))]))

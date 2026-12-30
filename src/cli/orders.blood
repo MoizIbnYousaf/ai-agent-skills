@@ -33,7 +33,7 @@ pub fn Call.orders(call: Call, mut answer: skills.core.Answer) -> Vec<Order>
 }
 
 /// The words, each one once. Refuses options that say nothing about them.
-pub fn Call.names_and_sources(call: Call) -> (Vec<str>, Vec<str>) fails { skills.core.Problem } {
+priv fn Call.names_and_sources(call: Call) -> (Vec<str>, Vec<str>) fails { skills.core.Problem } {
     let names: Vec<str> = []
     let sources: Vec<str> = []
     for word in skills.core.tidy(call.args.words) {
@@ -66,7 +66,7 @@ pub fn Call.names_and_sources(call: Call) -> (Vec<str>, Vec<str>) fails { skills
     (names, sources)
 }
 
-pub fn Call.order_skills(call: Call, names: Vec<str>, bundled: skills.catalog.Catalog, mut out: Vec<Order>, mut answer: skills.core.Answer)
+priv fn Call.order_skills(call: Call, names: Vec<str>, bundled: skills.catalog.Catalog, mut out: Vec<Order>, mut answer: skills.core.Answer)
     needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem }
 {
     let from = skills.install.Supplier { catalog: skills.catalog.Catalog.load(call.library)? }
@@ -74,7 +74,7 @@ pub fn Call.order_skills(call: Call, names: Vec<str>, bundled: skills.catalog.Ca
     out.push(Order { title: std.text.join(names, ", "), kind: .Skills, items: from.items(names, !call.args.has(.NoDeps), bundled)?, requested: names.len() })
 }
 
-pub fn Call.order_collection(call: Call, bundled: skills.catalog.Catalog, mut out: Vec<Order>, mut answer: skills.core.Answer)
+priv fn Call.order_collection(call: Call, bundled: skills.catalog.Catalog, mut out: Vec<Order>, mut answer: skills.core.Answer)
     needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem }
 {
     if call.args.has(.List) { return call.list(mut answer)? }
@@ -91,7 +91,7 @@ pub fn Call.order_collection(call: Call, bundled: skills.catalog.Catalog, mut ou
     out.push(Order { title: "${skills.core.clean_line(found.collection.title)} [${found.collection.id}]", kind: .Collection, items, requested: names.len() })
 }
 
-pub fn Call.order_source(call: Call, typed: str, bundled: skills.catalog.Catalog, mut out: Vec<Order>, mut answer: skills.core.Answer)
+priv fn Call.order_source(call: Call, typed: str, bundled: skills.catalog.Catalog, mut out: Vec<Order>, mut answer: skills.core.Answer)
     needs { std.sys.Env, std.sys.Fs, skills.core.Here, skills.core.Interrupt, skills.source.Downloads, Person } fails { skills.core.Problem }
 {
     let opened = call.open(typed, bundled)?

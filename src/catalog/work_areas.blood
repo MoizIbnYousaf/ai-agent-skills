@@ -22,4 +22,4 @@ priv fn Catalog.shelf_part(c: Catalog, shelf: Shelf) -> str {
 priv fn credits(all: Vec<Skill>) -> Vec<str> { skills.core.tidy([if s.author.is_empty() { s.source.clone() } else { s.author.clone() } for s in all]) }
 
 /// Whether this program wrote the file. One that somebody else wrote stays until they ask for the documents.
-pub fn is_generated(work_areas: str) -> bool { work_areas.contains(FIXED_LINE) }
+priv fn is_generated(work_areas: str) -> bool { work_areas.contains(FIXED_LINE) }
