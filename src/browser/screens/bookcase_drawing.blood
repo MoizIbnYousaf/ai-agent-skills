@@ -93,7 +93,7 @@ priv fn Canvas.shelf_label(mut c: Canvas, r: Rect, s: State, case: Case, area: u
     let count = s.count_on(area)
     let style = if lit == 0 { base.faint } else { with(base.hue(area), terminal.ATTR_BOLD) }
     if s.home.stop == (.Shelf { id: s.library.areas[area].id.clone() }) { style = with(style, terminal.ATTR_REVERSE) }
-    if c.over == .Some(.ShelfName { area: s.library.areas[area].id.clone() }) { style = under_pointer(style) }
+    if c.over == .Some(.ShelfName { area: s.library.areas[area].id.clone() }) { style = underlined(style) }
     let room = Rect { w: r.w - 2, ..r }
     let title = s.library.areas[area].title.clone()
     if r.h == 1 {
