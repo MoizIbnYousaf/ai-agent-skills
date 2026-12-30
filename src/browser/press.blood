@@ -25,16 +25,19 @@ pub fn State.press(mut s: State, key: Key) {
     }
 }
 
-/// Without a dialog. The search box takes what it can use, and leaves the rest.
+/// Without a dialog. The search box and the tree of files take what they can use, and leave the rest.
 priv fn State.press_outside(mut s: State, key: Key) {
     if key.is("ctrl+c") {
         s.quit()
         return
     }
     if s.has_search_box() && s.edit_search(key) { return }
-    if s.action_for(key) is .Some(action) {
+    if s.mode == .Skill && s.page.reader.focus == .Files && s.press_in_files(key) { return }
+    let begins_search = s.mode == .Home && key.is_typed() && !key.is("space") && s.search.text.is_empty()
+    // Letters that come together are a text, also where one of them would do something.
+    if s.action_for(key) is .Some(action) && (key.is_alone || !begins_search) {
         s.act(action)
-    } else if s.mode == .Home && key.is_typed() && s.search.text.is_empty() {
+    } else if begins_search {
         s.search_for(std.text.from_scalar(key.code))
     }
 }
@@ -56,7 +59,7 @@ priv fn State.change_search(mut s: State, field: Field) {
 }
 
 /// Begins a search on the bookcase. Spaces alone do not.
-priv fn State.search_for(mut s: State, text: str) {
+pub fn State.search_for(mut s: State, text: str) {
     let words = skills.core.clean_line(text)
     if words.is_empty() { return }
     s.set_filter(Filter { query: if text.ends_with(" ") || text.ends_with("\n") { "$words " } else { words }, ..s.filter() })

@@ -1,0 +1,46 @@
+namespace skills.browser
+
+test "every other key closes the list of keys, and does nothing else" {
+    let s = list_of([])?
+    for key in ["escape", "q", "x", "?"] {
+        s.keys("?")
+        assert s.help.is_some()
+        s.keys(key)
+        assert s.help.is_none() && s.dialogs.open.is_empty() && s.leaving.is_none()
+    }
+    s.keys("? ctrl+c")
+    assert s.leaving == .Some(.AtOnce)
+}
+
+test "the arrows choose a row, and enter does it" {
+    let s = list_of([])?
+    s.keys("?")
+    let rows = if s.help is .Some(help) { help.rows.clone() } else { [] }
+    let search = rows.find_index({ row => row.does == "Search" }) ?? 0
+    for _ in 0..=search { s.keys("down") }
+    assert s.help is .Some(help) && help.at == .Some(search)
+    s.keys("enter")
+    assert s.help.is_none() && s.mode == .Search
+}
+
+test "enter without a chosen row closes nothing by accident, and the end is reached" {
+    let s = list_of([])?
+    s.take(.Resize { columns: 80, rows: 14 })
+    let _ = s.frame()
+    s.keys("? end")
+    assert s.help is .Some(help) && help.at == .Some(help.rows.len() - 1) && help.scroll.at > 0
+    s.keys("enter")
+    assert s.help.is_some()
+    s.keys("home pagedown pageup")
+    assert s.help is .Some(help) && help.at == .Some(0)
+}
+
+test "a row of the list of keys can be clicked, and a click beside it closes" {
+    let s = list_of([])?
+    s.keys("?")
+    assert s.click(.HelpRow { at: 0 }) || s.click(.HelpRow { at: 1 })
+    assert s.help.is_none()
+    s.keys("?")
+    s.take(.Mouse { x: 0, y: 0, does: .Press })
+    assert s.help.is_none()
+}

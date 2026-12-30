@@ -2,7 +2,7 @@
 namespace skills.browser
 
 /// The same key or click counts as the one that opened a dialog until it has paused for this long.
-const ECHO: u64 = 350
+pub const ECHO: u64 = 350
 
 /// Shows a dialog on top of the one that led to it.
 pub fn State.show(mut s: State, dialog: Dialog) {

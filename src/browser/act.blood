@@ -62,7 +62,7 @@ pub fn State.act_on(mut s: State, action: Action, skill: str) {
 const WIDTH_STEP: i64 = 4
 
 /// The command that installs a skill where this browser would.
-priv fn Start.install_command(s: Start, skill: str) -> str {
+pub fn Start.install_command(s: Start, skill: str) -> str {
     let place = if s.agent is .Some(agent) { " --agent ${agent.name()}" } else if s.scope == .Project { " -p" } else { "" }
     "${skills.catalog.install_command(skill)}$place"
 }

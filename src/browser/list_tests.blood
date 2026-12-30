@@ -1,0 +1,182 @@
+namespace skills.browser
+
+test "up and down go through the list, and from its first row up goes to the search box" {
+    let s = list_of([])?
+    let first = s.on()
+    s.keys("j down")
+    assert s.list.at == 2
+    s.keys("k up")
+    assert s.on() == first && s.mode == .List
+    s.keys("up")
+    assert s.mode == .Search
+    s.keys("down")
+    assert s.mode == .List && s.on() == first
+}
+
+test "the list ends where it ends" {
+    let s = list_of([])?
+    s.keys("G")
+    assert s.list.at == 9
+    s.keys("down end")
+    assert s.list.at == 9
+    s.keys("g")
+    assert s.list.at == 0
+    s.keys("pagedown")
+    assert s.list.at == 9
+    s.keys("home pagedown ctrl+u")
+    assert s.list.at == 0
+    s.keys("ctrl+d")
+    assert s.list.at == 9
+}
+
+test "enter, right and l read the skill, and esc, left, h and b come back" {
+    let s = list_of([])?
+    for keys in ["enter escape", "right left", "l h", "enter b"] {
+        let way = keys.split(" ")
+        s.keys(way[0])
+        assert s.mode == .Skill
+        s.keys(way[1])
+        assert s.mode == .List
+    }
+}
+
+test "tab, the brackets and shift with tab go from shelf to shelf, and around" {
+    let s = list_of([copy_of("pdf", EVERYWHERE)])?
+    s.keys("tab ]")
+    assert s.shelf == .Area { id: "docs" }
+    s.keys("[ [ [")
+    assert s.shelf == .Installed && s.found.hits.len() == 1
+    s.keys("tab")
+    assert s.shelf == .All
+    s.keys("shift+tab")
+    assert s.shelf == .Installed
+}
+
+test "the list is narrower and wider by hand, and the page keeps its room" {
+    let s = list_of([])?
+    let width = s.panes().list.w
+    s.keys("<")
+    assert s.panes().list.w == width - 4
+    s.keys("> >")
+    assert s.panes().list.w == width + 4
+    for _ in 0..20 { s.keys("<") }
+    assert s.panes().list.w == 24
+    for _ in 0..30 { s.keys(">") }
+    assert s.panes().page.w >= 38
+}
+
+test "in the search box the arrows leave, enter reads, and esc clears and goes back" {
+    let s = list_of([])?
+    s.keys("/")
+    assert s.mode == .Search
+    s.type("test")
+    assert s.search.text == "test" && s.found.hits.len() > 1
+    s.keys("escape")
+    assert s.search.text.is_empty() && s.mode == .Search
+    s.keys("escape")
+    assert s.mode == .List
+    s.keys("/")
+    s.type("swift")
+    s.keys("enter")
+    assert s.mode == .Skill && s.on() == "swift-tests"
+    s.keys("/")
+    assert s.mode == .Search && s.search.text == "swift"
+}
+
+test "the search box edits its text before a key does anything else" {
+    let s = list_of([])?
+    s.keys("/")
+    s.type("pdf")
+    s.keys("ctrl+a ctrl+d")
+    assert s.search.text == "df"
+    s.keys("ctrl+e ctrl+u")
+    assert s.search.text.is_empty()
+    s.keys("ctrl+d")
+    assert s.mode == .Search && s.list.at == 9
+    s.type("q")
+    assert s.search.text == "q" && s.leaving.is_none()
+}
+
+test "esc in the list clears the choice first, and the search stays for the bookcase" {
+    let s = list_of([])?
+    s.keys("/")
+    s.type("react")
+    s.keys("down space escape")
+    assert s.picks.skills.is_empty() && s.mode == .List
+    s.keys("escape")
+    assert s.mode == .Home && s.search.text == "react"
+    s.keys("escape")
+    assert s.mode == .Home && s.search.text.is_empty()
+}
+
+test "sets are asked for with f and ctrl+s, and the dialog starts at the one that is on" {
+    let s = list_of([])?
+    s.keys("f down down enter")
+    assert s.set == .Some("talks") && s.mode == .List && s.dialogs.open.is_empty()
+    s.keys("ctrl+s")
+    assert s.menu_on().at == 2
+    s.keys("home enter")
+    assert s.set.is_none()
+}
+
+test "the source opens, and the command to install is copied" {
+    let s = list_of([])?
+    s.effects = []
+    s.keys("o")
+    assert s.effects == [.OpenUrl { url: "https://github.com/acme/skills/tree/main/skills/frontend-design" }]
+    s.effects = []
+    s.keys("y")
+    assert s.effects == [.CopyText { text: "npx ai-agent-skills install frontend-design" }]
+    s.hear(.OpenFailed { url: "https://github.com/acme/skills" })
+    assert s.said() == "No program opened https://github.com/acme/skills"
+}
+
+test "the copied command goes where the browser installs" {
+    assert Start { scope: .Project }.install_command("pdf") == "npx ai-agent-skills install pdf -p"
+    assert Start { agent: .Some(.Codex) }.install_command("pdf") == "npx ai-agent-skills install pdf --agent codex"
+}
+
+test "a command that is not copied for certain is shown" {
+    let s = list_of([])?
+    s.hear(.Copied { text: "npx x", is_certain: true })
+    assert s.said() == "Copied: npx x" && s.dialogs.open.is_empty()
+    s.hear(.Copied { text: "npx x", is_certain: false })
+    assert s.asked() == ["The install command", "Close"]
+    assert s.dialogs.open[0].note.starts_with("npx x\n\nMost terminals have copied it by now.")
+}
+
+test "v gives the mouse to the terminal until the next key, which does nothing else" {
+    let s = list_of([])?
+    s.keys("v")
+    assert s.pointer.selects_text
+    assert !s.click(.Title) || s.mode == .List
+    s.keys("q")
+    assert !s.pointer.selects_text && s.leaving.is_none()
+    s.keys("q")
+    assert s.leaving == .Some(.AtOnce)
+}
+
+test "the file of a skill is asked for when the list rests on it" {
+    let s = list_of([])?
+    s.pass(s.now + 1000)
+    s.effects = []
+    s.take(.Key(Key { code: 'j' }))
+    s.pass(s.now + 50)
+    s.take(.Key(Key { code: 'j' }))
+    s.pass(s.now + 199)
+    assert s.effects.is_empty()
+    let .Some(due) = s.wakes_at() else { return }
+    s.pass(due)
+    assert s.effects == [.LoadFile { key: FileKey { skill: s.on() } }]
+}
+
+test "a window that is made wider shows the file of the skill that is on" {
+    let s = list_of([])?
+    s.take(.Resize { columns: 60, rows: 30 })
+    s.keys("j")
+    s.pass(s.now + 1000)
+    s.effects = []
+    s.take(.Resize { columns: 120, rows: 30 })
+    s.pass(s.now + 1000)
+    assert s.effects == [.LoadFile { key: FileKey { skill: s.on() } }]
+}

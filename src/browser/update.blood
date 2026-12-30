@@ -98,7 +98,7 @@ priv fn State.settle(mut s: State, before: Option<Shown>) {
 }
 
 /// The text field of a terminal clipboard says nothing back, so the command is shown too.
-priv fn command_dialog(command: str) -> Dialog {
+pub fn command_dialog(command: str) -> Dialog {
     let note = "$command\n\nMost terminals have copied it by now. If yours did not, select it with the mouse while you hold shift, or option in Terminal.app and iTerm2."
     Dialog { title: "The install command", note, body: .Menu(menu([MenuRow { label: "Close" }])) }
 }

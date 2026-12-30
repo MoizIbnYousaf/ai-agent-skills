@@ -152,9 +152,11 @@ pub fn State.push_button(mut s: State, button: FormButton) {
     }
 }
 
-/// A click on a part of the form: it gets the keys, and does what Enter does there.
+/// A click on a part of the form: it gets the keys, and does what Enter does there. An open list closes again.
 pub fn State.click_part(mut s: State, at: u64, x: i64, y: i64) {
+    let has_list = s.form_on() is .Some(before) && before.at == at && before.field_on() is .Some(old) && old.answer is .Select { list: .Some(_), .. }
     s.go_to_part(at)
+    if has_list { return }
     let .Some(form) = s.form_on() else { return }
     let .Some(field) = form.field_on() else {
         if form.button_on() is .Some(button) { s.push_button(button) }

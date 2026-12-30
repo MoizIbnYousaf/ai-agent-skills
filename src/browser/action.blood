@@ -49,11 +49,11 @@ pub fn Action.looks(a: Action) -> bool {
     }
 }
 
-/// Whether it only moves to another place on the screen, where the pointer and the wheel do the same.
+/// Whether it only moves to a place nearby, where the pointer and the wheel do the same.
 pub fn Action.moves(a: Action) -> bool {
     match a {
-        .Left | .Right | .Up | .Down | .PageUp | .PageDown | .First | .Last | .ToList | .PickUp | .PickDown => true
-        .Open | .Back | .Quit | .Search | .SearchAll | .NextShelf | .PreviousShelf | .ShowSets | .ShowInstalled | .Numbers
+        .Left | .Right | .Up | .Down | .PageUp | .PageDown | .ToList | .PickUp | .PickDown => true
+        .First | .Last | .Open | .Back | .Quit | .Search | .SearchAll | .NextShelf | .PreviousShelf | .ShowSets | .ShowInstalled | .Numbers
         | .Help | .Menu | .More | .Files | .NextLink | .PreviousLink | .OpenLink | .Reload | .ToggleAbout | .Narrower | .Wider
         | .SelectText | .Pick | .PickAll | .Install | .InstallOne | .InstallSet | .Update | .UpdateAll | .Uninstall | .Undo
         | .Retry | .CancelJob | .OpenSource | .CopyCommand | .Edit | .LibraryMenu => false

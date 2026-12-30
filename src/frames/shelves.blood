@@ -3,6 +3,23 @@ namespace skills.frames
 
 const INSTALLED: [str; 3] = ["frontend-design", "webapp-testing", "shadcn"]
 
+/// Where skills go on the computer of the scenes.
+const FOLDERS: [(skills.install.Agent, str); 15] = [
+    (.Claude, "~/.claude/skills"), (.Cursor, ".cursor/skills"), (.Codex, "~/.codex/skills"), (.Amp, "~/.amp/skills"), (.Vscode, ".github/skills"),
+    (.Copilot, ".github/skills"), (.Gemini, "~/.gemini/skills"), (.Goose, "~/.config/goose/skills"), (.Opencode, "~/.config/opencode/skill"),
+    (.Letta, "~/.letta/skills"), (.Kilocode, "~/.kilocode/skills"), (.Rovo, "~/.rovo/skills"), (.Windsurf, ".windsurf/skills"),
+    (.Qwen, "~/.qwen/skills"), (.Project, ".skills"),
+]
+
+priv fn folders_of_places() -> Vec<skills.browser.PlaceFolder> {
+    let out: Vec<skills.browser.PlaceFolder> = [
+        skills.browser.PlaceFolder { place: .In { scope: .Global }, folder: "~/.claude/skills" }
+        skills.browser.PlaceFolder { place: .In { scope: .Project }, folder: ".agents/skills" }
+    ]
+    for (agent, folder) in FOLDERS { out.push(skills.browser.PlaceFolder { place: .For { agent }, folder: folder.clone() }) }
+    out
+}
+
 priv fn folder_of(skill: str) -> str { "~/.claude/skills/$skill" }
 
 priv fn copies_of(opened: Opened) -> Vec<skills.browser.InstalledCopy> {

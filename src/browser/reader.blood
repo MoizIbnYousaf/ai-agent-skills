@@ -1,8 +1,9 @@
 /// Inside the open skill: its links, its files, and the way back through the skills that links led to.
 namespace skills.browser
 
-/// Where the reader is belongs to one skill, and starts anew with the next.
+/// Where the reader is belongs to one skill, and starts anew with the next. In the list the way that links led is over.
 pub fn State.settle_reader(mut s: State) {
+    if s.mode != .Skill { s.page.trail = [] }
     let name = if s.mode == .Skill && s.skill_on() is .Some(skill) { skill.name.clone() } else { "" }
     if s.page.reader.skill != name { s.page.reader = Reader { skill: name, closed: s.closed_at_first() } }
 }
@@ -56,10 +57,10 @@ pub fn State.toggle_files(mut s: State) {
 }
 
 /// The keys of the tree. False for the others, which stay shortcuts.
-priv fn State.press_in_files(mut s: State, key: Key) -> bool {
+pub fn State.press_in_files(mut s: State, key: Key) -> bool {
     let rows = s.files_in_tree()
     let at = s.page.reader.file_row
-    let .Some(row) = rows.get_cloned(at) else { return false }
+    let .Some(row) = rows.get_view(at) else { return false }
     if key.is("enter") || key.is("space") {
         if key.is_alone { s.open_file_row() }
         return true

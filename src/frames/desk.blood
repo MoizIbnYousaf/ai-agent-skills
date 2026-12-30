@@ -19,7 +19,7 @@ const KEY_TAKES: u64 = 1000
 const IDLE: u64 = 230
 
 priv fn sit_down(library: skills.browser.Library, opened: Opened, theme: skills.browser.Theme, columns: u64, rows: u64) -> Desk {
-    let state = skills.browser.opened(library.clone(), skills.browser.Start { may_move: opened.may_move })
+    let state = skills.browser.opened(library.clone(), skills.browser.Start { may_move: opened.may_move, folders: folders_of_places() })
     let d = Desk { state, theme: theme.clone(), grid: terminal.new_grid(columns, rows), opened, now: START, waiting: [] }
     d.state.pass(d.now)
     d.take(.Resize { columns: columns.to_i64(), rows: rows.to_i64() })

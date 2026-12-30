@@ -3,7 +3,7 @@ namespace skills.browser
 priv fn canvas(columns: u64, rows: u64) -> Canvas { Canvas { grid: terminal.new_grid(columns, rows), theme: theme(.None, false) } }
 
 /// What stands on row `y`, without the spaces at its end.
-priv fn row_of(g: terminal.Grid, y: u64) -> str {
+pub fn row_of(g: terminal.Grid, y: u64) -> str {
     let out = ""
     for x in 0..g.cols { out.push(terminal.cell_text(g, x, y)) }
     out.trim_end()

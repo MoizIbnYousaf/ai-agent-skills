@@ -6,10 +6,27 @@ pub fn press_of(key: Key) -> Option<Press> {
 }
 
 pub fn State.press_in_dialog(mut s: State, key: Key) {
+    if s.typed_on_bookcase(key) is .Some(word) {
+        s.dialogs.open = []
+        s.search_for(word)
+        return
+    }
     if press_of(key) is .Some(press) && (s.is_echo(press) || (press == .Enter && key.is_held && !s.is_writing())) { return }
     s.dialogs.last_press = press_of(key)
     s.use_in_dialog(key)
 }
+
+/// On the bookcase a letter that opens a dialog can also be the first one of a word to search for. Then the next one comes
+/// at once.
+priv fn State.typed_on_bookcase(s: State, key: Key) -> Option<str> {
+    if s.mode != .Home || s.dialogs.open.len() != 1 || !is_alphabetic(key.code) || key.mods != 0 || s.now >= s.dialogs.open[0].pressed_at + ECHO { return .None }
+    match s.dialogs.open[0].opened_by {
+        .Some(.Letter { code }) => if code == key.code || !is_alphabetic(code) { .None } else { .Some("${std.text.from_scalar(code)}${std.text.from_scalar(key.code)}") }
+        .Some(.Enter) | .Some(.Click) | .None => .None
+    }
+}
+
+priv fn is_alphabetic(code: u32) -> bool { std.text.Char.check(code) is .Some(letter) && std.text.is_alphabetic(letter) }
 
 pub fn State.use_in_dialog(mut s: State, key: Key) {
     if key.is("ctrl+c") {

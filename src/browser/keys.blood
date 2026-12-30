@@ -11,7 +11,7 @@ const EVERY: u8 = HOME | SEARCH | LIST | SKILL
 
 priv fn Mode.bit(m: Mode) -> u8 { match m { .Home => HOME, .Search => SEARCH, .List => LIST, .Skill => SKILL } }
 
-priv struct Shortcut {
+pub struct Shortcut {
     does: Action
     on: u8
     /// Names with spaces between them. The footer shows the first one.
@@ -132,7 +132,7 @@ const SHORTCUTS: [Shortcut; 80] = [
     Shortcut { does: .Quit, on: HOME | SEARCH, keys: "ctrl+c", help: "Quit", hint: .Quit },
 ]
 
-priv fn State.shortcuts(s: State) -> Vec<Shortcut> { [row.clone() for row in SHORTCUTS if s.has(row)] }
+pub fn State.shortcuts(s: State) -> Vec<Shortcut> { [row.clone() for row in SHORTCUTS if s.has(row)] }
 
 priv fn State.has(s: State, row: Shortcut) -> bool {
     row.on & s.mode.bit() != 0 && s.meets(row.when)

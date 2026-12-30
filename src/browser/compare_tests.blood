@@ -1,0 +1,106 @@
+namespace skills.browser
+
+priv fn compared(skill: str, place: Place, move status: CopyStatus) -> Compared { Compared { skill: skill.clone(), place, folder: "", status } }
+
+/// A list with pdf in two places and slides in one, on the shelf with what is installed, compared.
+priv fn compared_list(move copies: Vec<Compared>) -> State fails { skills.core.Problem } {
+    let s = list_of([copy_of("pdf", EVERYWHERE), copy_of("pdf", HERE), copy_of("slides", EVERYWHERE)])?
+    s.keys("=")
+    s.hear(.Compared { copies })
+    let _ = s.frame()
+    s
+}
+
+test "= shows what is installed and compares it, and again when it is there already" {
+    let s = list_of([copy_of("pdf", EVERYWHERE)])?
+    s.effects = []
+    s.keys("=")
+    assert s.shelf == .Installed && s.found.hits.len() == 1 && s.effects.contains(.Compare)
+    s.hear(.Compared { copies: [compared("pdf", EVERYWHERE, .Same)] })
+    assert s.said() == "Nothing differs from its source."
+    s.effects = []
+    s.keys("tab =")
+    assert !s.effects.contains(.Compare)
+    s.keys("=")
+    assert s.effects.contains(.Compare)
+}
+
+test "with nothing installed there is nothing to compare" {
+    let s = list_of([])?
+    s.act(.ShowInstalled)
+    assert s.said() == "Nothing from this library is installed yet." && s.shelf == .All
+}
+
+test "resting on the installed skills compares by itself, once" {
+    let s = list_of([copy_of("pdf", EVERYWHERE)])?
+    s.effects = []
+    s.take(.Key(key_named("shift+tab") ?? Key { code: 0 }))
+    s.pass(s.now + 299)
+    assert !s.effects.contains(.Compare)
+    s.pass(s.now + 1)
+    assert s.effects.contains(.Compare)
+}
+
+test "a comparison that was stopped does not start again by itself" {
+    let s = list_of([copy_of("pdf", EVERYWHERE)])?
+    s.keys("=")
+    s.effects = []
+    s.keys("ctrl+x")
+    assert s.effects.contains(.StopComparing)
+    s.hear(.CompareStopped)
+    assert s.said() == "Stopped comparing. Press = to start again."
+    s.effects = []
+    s.keys("tab shift+tab j")
+    s.pass(s.now + 2000)
+    assert !s.effects.contains(.Compare)
+    s.keys("=")
+    assert s.effects.contains(.Compare)
+}
+
+test "a comparison that cannot start ends, and can be started again" {
+    let s = list_of([copy_of("pdf", EVERYWHERE)])?
+    s.keys("=")
+    s.hear(.CompareFailed { reason: "ENOSPC" })
+    assert s.comparison.running.is_none() && s.said() == "The disk is full."
+    s.effects = []
+    s.keys("=")
+    assert s.effects.contains(.Compare)
+}
+
+test "what differs is counted by skill, and updated by copy" {
+    let s = compared_list([compared("pdf", EVERYWHERE, .Differs), compared("pdf", HERE, .Differs), compared("slides", EVERYWHERE, .Same)])?
+    assert s.said() == "1 skill differs from the source."
+    s.effects = []
+    s.keys("U")
+    assert s.commands() == ["sync pdf --global"]
+    s.answer_job(.Worked)
+    s.answer_job(.Failed { reason: "no" })
+    assert s.changed_copies() == [compared("pdf", HERE, .Differs)]
+    assert s.dialogs.open[0].note == "1 updated, 1 failed: pdf for this project. no"
+    s.effects = []
+    s.keys("enter")
+    assert s.commands() == ["sync pdf --project"]
+}
+
+test "skills of other libraries are left out" {
+    let s = compared_list([compared("my-own", EVERYWHERE, .Differs), compared("pdf", EVERYWHERE, .Same)])?
+    assert s.said() == "Nothing differs from its source." && s.changed_copies().is_empty()
+    s.effects = []
+    s.act(.UpdateAll)
+    assert s.commands().is_empty() && s.said() == "Nothing differs from its source."
+}
+
+test "what could not be compared is said, and why when it was everything" {
+    let s = compared_list([compared("pdf", EVERYWHERE, .Unknown { reason: "Could not resolve host" }), compared("slides", EVERYWHERE, .Differs)])?
+    assert s.said() == "1 skill differs from the source. 1 skill could not be compared."
+    s.hear(.Compared { copies: [compared("pdf", EVERYWHERE, .Unknown { reason: "Could not resolve host" })] })
+    assert s.said() == "Could not compare. Its source could not be reached. Check your internet connection."
+}
+
+test "removing one copy keeps what was found about the other" {
+    let s = compared_list([compared("pdf", EVERYWHERE, .Same), compared("pdf", HERE, .Differs)])?
+    let _ = s.choose_skill("pdf")
+    s.keys("x 2")
+    s.answer_job(.Worked)
+    assert s.changed_copies() == [compared("pdf", HERE, .Differs)]
+}
