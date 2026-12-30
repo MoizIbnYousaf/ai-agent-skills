@@ -105,27 +105,28 @@ priv fn branch_for(name: str, shelf_title: str, all: Vec<Importable>) -> str {
 /// Why the skill is there, from what it says about itself. A curator can say it better.
 priv fn reason_for(skill: Importable, shelf_title: str, is_sure: bool) -> str {
     let purpose = purpose_of(skill.description)
-    if is_sure { "Keeps ${skill.name} in the ${std.text.lower(shelf_title)} shelf because it helps with $purpose." }
-    else { "Imported into the library because it helps with $purpose; shelf placement still needs review." }
+    let because = if purpose.is_empty() { "" } else { " because it helps with $purpose" }
+    if is_sure { "Keeps ${skill.name} in the ${std.text.lower(shelf_title)} shelf$because." }
+    else { "Imported into the library$because; shelf placement still needs review." }
 }
 
 /// The most columns of a description that a reason repeats.
 const LONGEST_PURPOSE: u64 = 160
 
-/// `Use this skill when testing forms. It ...` becomes `testing forms`.
+/// `Use this skill when testing forms. It ...` becomes `testing forms`, and a description without words "".
 priv fn purpose_of(description: str) -> str {
     let line = skills.core.clean_line(description)
     let first = line[..line.find(". ") ?? line.len()].clone().trim_matches(".?!")
     for start in ["use this skill when ", "use this when ", "use when ", "use this skill for ", "use for "] {
         if std.text.lower(first).starts_with(start) { first = first[start.len()..].trim(); break }
     }
-    skills.core.cut(in_a_sentence(first), LONGEST_PURPOSE)
+    if first.is_empty() { "" } else { skills.core.cut(in_a_sentence(first), LONGEST_PURPOSE) }
 }
 
-/// With a small letter at the start, unless the word is one such as `PDF`.
+/// With a small letter at the start, unless the first word is a name such as `PDF` or `SwiftUI`.
 priv fn in_a_sentence(text: str) -> str {
     let end = std.text.next_grapheme(text, 0)
-    let (first, rest) = (text[..end].clone(), text[end..].clone())
-    let is_name = !rest.is_empty() && std.text.is_ascii_upper(rest.byte(0))
-    if is_name { text.clone() } else { "${std.text.lower(first)}$rest" }
+    let rest_of_word = text[end..(text.find_from(" ", end) ?? text.len())].clone()
+    let is_name = std.text.lower(rest_of_word) != rest_of_word
+    if is_name { text.clone() } else { "${std.text.lower(text[..end])}${text[end..]}" }
 }

@@ -38,4 +38,6 @@ test "the reason repeats what a skill is for, in one sentence" {
     let why = reason_for(about("forms", "Use this skill when testing\n  forms. It has a long story.", "")?, "App Store", true)
     assert why == "Keeps forms in the app store shelf because it helps with testing forms."
     assert reason_for(about("pdf", "PDF tools!", "")?, "X", false) == "Imported into the library because it helps with PDF tools; shelf placement still needs review."
+    for (text, purpose) in [("SwiftUI screens", "SwiftUI screens"), ("Übersicht für alle", "übersicht für alle"), ("A PDF", "a PDF"), ("...", ""), ("Use when ?", "")] { assert purpose_of(text) == purpose }
+    assert reason_for(about("dots", "...", "")?, "X", false) == "Imported into the library; shelf placement still needs review."
 }
