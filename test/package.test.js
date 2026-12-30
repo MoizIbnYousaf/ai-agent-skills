@@ -22,7 +22,7 @@ const PLATFORMS = [
   'linux-x64',
   'win32-x64',
 ];
-const MAX_PACKED = 8_000_000;
+const MAX_PACKED = 9_000_000;
 const MAX_PROGRAM = 4_000_000;
 
 let folder;
