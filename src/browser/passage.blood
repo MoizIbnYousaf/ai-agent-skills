@@ -31,14 +31,18 @@ pub fn Passage.width(p: Passage) -> i64 {
 
 /// The lines of at most `columns`. They break only where the text has a space, also where its look changes.
 pub fn Passage.lines(p: Passage, columns: i64) -> Vec<Vec<Piece>> {
-    [p.pieces(line) for line in skills.core.wrapped(p.text, most(1, columns).to_u64())]
-}
-
-priv fn Passage.pieces(p: Passage, line: skills.core.Line) -> Vec<Piece> {
-    let out: Vec<Piece> = []
-    for i in 0..p.parts.len() {
-        let found = p.part_in(i, line.start, line.end)
-        if !found.text.is_empty() { out.push(found) }
+    let out: Vec<Vec<Piece>> = []
+    // The lines and the parts both go from the start to the end, so each part is looked at where it is and not in every line.
+    let first: u64 = 0
+    for line in skills.core.wrapped(p.text, most(1, columns).to_u64()) {
+        while first + 1 < p.parts.len() && p.parts[first + 1].start <= line.start { first += 1 }
+        let pieces: Vec<Piece> = []
+        for i in first..p.parts.len() {
+            if p.parts[i].start >= line.end { break }
+            let found = p.part_in(i, line.start, line.end)
+            if !found.text.is_empty() { pieces.push(found) }
+        }
+        out.push(pieces)
     }
     out
 }
