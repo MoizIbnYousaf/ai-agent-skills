@@ -58,6 +58,8 @@ test "signs that mean something elsewhere stay as they are, and one thing is not
     assert c.readme(Section.Shelves.empty()).contains("| A | 1 | Costs $$& and $$1 and $$' |")
     assert c.readme(Section.Stats.empty()).contains("<sub>1 skill · 1 shelf · 0 collections</sub>")
     assert c.work_areas().contains("\n1 skill. Costs $$&") && c.work_areas().contains("| b | `x` | o/r |")
+    // The blank at the end is what 5.x wrote: without it every such library would be called out of date.
+    assert Catalog.read(team("T"), "{\"workAreas\":[{\"id\":\"a\",\"title\":\"A\"}]}")?.work_areas().contains("\n0 skills. \n")
 }
 
 test "a README without marks is left alone, and one with some of them gets those" {
