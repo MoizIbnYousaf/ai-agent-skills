@@ -11,9 +11,10 @@ pub fn author_command(s: Skill) -> Option<str> {
     .Some(install_command(s.install_source))
 }
 
-/// `value` as one word of a shell.
+/// `value` as one word of a shell. What steers a terminal is left out: when it is pasted, it could end the word.
 pub fn quoted(value: str) -> str {
-    let is_plain = !value.is_empty()
-    for b in std.bytes.of_str(value) { if !std.text.is_ascii_alnum(b) && !"._:/=@-".contains(std.text.from_scalar(b.to_u32())) { is_plain = false } }
-    if is_plain { value.clone() } else { "'${value.replace("'", "'\\''")}'" }
+    let word = skills.core.clean(value)
+    let is_plain = !word.is_empty()
+    for b in std.bytes.of_str(word) { if !std.text.is_ascii_alnum(b) && !"._:/=@-".contains(std.text.from_scalar(b.to_u32())) { is_plain = false } }
+    if is_plain { word } else { "'${word.replace("'", "'\\''")}'" }
 }

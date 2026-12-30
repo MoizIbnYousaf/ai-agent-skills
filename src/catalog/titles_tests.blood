@@ -27,6 +27,7 @@ test "the words of the types are the ones in the file" {
 test "a command can be pasted into a shell" {
     assert install_command("pdf") == "npx ai-agent-skills install pdf"
     assert quoted("it's here") == "'it'\\''s here'" && quoted("a/b@c=1:2.3_4-") == "a/b@c=1:2.3_4-" && quoted("") == "''" && quoted("$$(rm)") == "'$$(rm)'"
+    assert quoted("x\x1b[201~\nls") == "'x\nls'" && quoted("\x1b[2J") == "''"
     let s = Skill { name: "x", tier: .Upstream, source: "a/b", source_url: "https://github.com/a/b", install_source: "a/b/x" }
     assert author_command(s) == .Some("npx ai-agent-skills install a/b/x")
     assert author_command(Skill { source: OWN_REPOSITORY, ..s.clone() }).is_none() && author_command(Skill { source_url: "", ..s.clone() }).is_none()
