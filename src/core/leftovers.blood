@@ -1,12 +1,13 @@
 /// What a run that was killed leaves beside its files and skills.
 namespace skills.core
 
-/// Repairs what a killed run left in `folder`: a skill that had stepped aside comes back when nothing took its place, and
-/// other halves are removed. What a program that still runs is working on is left alone.
+/// Repairs what a killed run left in `folder`: a copy that was not finished is removed, and a skill that had stepped aside
+/// comes back when nothing took its place. When something did, it stays: it can be somebody's own copy of the skill. What
+/// a program that still runs is working on is left alone.
 pub fn tidy_up(folder: str) needs { std.sys.Fs, std.sys.Process } {
     for half in dead_halves(folder) {
         let place = std.path.join(folder, half.name)
-        if half.is_old && entry_at(place).is_none() { std.sys.Fs.rename(half.path, place) ?? () } else { remove_tree(half.path) }
+        if !half.is_old { remove_tree(half.path) } else if entry_at(place).is_none() { std.sys.Fs.rename(half.path, place) ?? () }
     }
 }
 

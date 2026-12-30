@@ -23,10 +23,12 @@ pub fn belongs(entry: Entry, reader: CopyFor) -> bool {
     }
 }
 
-/// Copies the skill in `from` to the new folder `to` and returns the links it left out, as links can lead anywhere.
+/// Copies the skill in `from` to the new folder `to` and returns the links it left out, as links can lead anywhere. Without
+/// its SKILL.md it would be no skill.
 priv fn copy_skill(from: str, to: str, reader: CopyFor, installed: str) -> Vec<str>
     needs { std.sys.Fs, Interrupt } fails { Problem, std.sys.IoError }
 {
+    if entry_at(std.path.join(from, "SKILL.md")) == .Some(.Symlink) { fail problem("Its SKILL.md is a link, and links are not copied.") }
     let entries = walk(from, { e => belongs(e, reader) && !is_a_copy(std.path.join(from, e.path), e, installed) })?
     let left = SKILL_LIMIT
     for e in entries {
@@ -102,8 +104,8 @@ priv fn swap_in(copy: str, target: str) needs { std.sys.Fs } fails { std.sys.IoE
     let aside = copy.replace(".new-", ".old-")
     std.sys.Fs.rename(target, aside)?
     let moved = try std.sys.Fs.rename(copy, target)
-    if moved.is_err() && entry_at(target).is_none() { std.sys.Fs.rename(aside, target)? }
-    remove_tree(aside)
+    if moved.is_ok() { return std.sys.Fs.rename(aside, copy) ?? () }
+    if entry_at(target).is_none() { std.sys.Fs.rename(aside, target)? } else { remove_tree(aside) }
     moved?
 }
 

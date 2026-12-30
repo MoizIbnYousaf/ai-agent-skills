@@ -6,13 +6,13 @@ test "what a killed run left is repaired, and a running one is left alone" {
         defer remove_tree(t)
         // No process has this number: it is above what the systems give out.
         put_file("$t/.pdf.old-99999999/SKILL.md", "came back")?
-        put_file("$t/.docx.old-99999999/SKILL.md", "old")?
+        put_file("$t/.docx.old-99999999/SKILL.md", "somebody's own copy")?
         put_file("$t/docx/SKILL.md", "new")?
         put_file("$t/.half.new-99999999/SKILL.md", "half")?
         put_file("$t/.busy.new-1/SKILL.md", "somebody works on it")?
         put_file("$t/.my.new-ideas/SKILL.md", "not ours")?
         tidy_up(t)
-        assert names(t)? == ".busy.new-1 .busy.new-1/SKILL.md .my.new-ideas .my.new-ideas/SKILL.md docx docx/SKILL.md pdf pdf/SKILL.md"
+        assert names(t)? == ".busy.new-1 .busy.new-1/SKILL.md .docx.old-99999999 .docx.old-99999999/SKILL.md .my.new-ideas .my.new-ideas/SKILL.md docx docx/SKILL.md pdf pdf/SKILL.md"
         assert read_text("$t/pdf/SKILL.md")? == "came back"
     }
 }

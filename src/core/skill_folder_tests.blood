@@ -37,6 +37,18 @@ test "a script can still be run after it was copied" {
     }
 }
 
+test "a skill whose SKILL.md is a link is refused, as it would arrive without one" {
+    provide { std.sys.Host, Interrupt.Never } {
+        let t = temporary_folder("skill-")?
+        defer remove_tree(t)
+        put_file("$t/shared.md", "x")?
+        std.sys.Fs.make_dir_all("$t/src")?
+        std.sys.Fs.symlink("../shared.md", "$t/src/SKILL.md")?
+        assert (try replace_skill("$t/src", "$t/skills/pdf", .Agent, { _ => () })) is .Err(p) && p.message == "Its SKILL.md is a link, and links are not copied."
+        assert names("$t/skills")? == ""
+    }
+}
+
 test "when the last step fails, the old skill is still there" {
     provide { std.sys.Host, Interrupt.Never } {
         let t = temporary_folder("skill-")?
