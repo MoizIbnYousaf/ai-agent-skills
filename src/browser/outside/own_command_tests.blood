@@ -68,3 +68,22 @@ test "a command that is stopped is asked to end, and nothing of it stays" {
         }
     }
 }
+
+test "a command that was done when it was stopped has worked" {
+    skills.testing.not_on_windows("Nothing there can ask a program to end.")
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.write("keep-back", "")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()) } {
+            for (says, has_worked) in [(r#"{"status":"ok"}"#, true), (r#"{"status":"error","errors":[{"message":"Stopped."}]}"#, false)] {
+                s.write("says-install", says)?
+                let c = Command.start(stand_in()?, ["install", "pdf"])?
+                wait_for_a_download(s)
+                c.stop()
+                c.wait()
+                assert Command.finish(move c).is_ok == has_worked
+            }
+        }
+    }
+}

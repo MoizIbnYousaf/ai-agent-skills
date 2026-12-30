@@ -72,7 +72,7 @@ priv fn Running.ended(move r: Running) -> skills.browser.Reply needs { std.sys.E
     let said = Command.finish(move command)
     if !said.is_ok && !said.was_stopped { return purpose.failed(said.trouble) }
     match purpose {
-        .Step { job } => .StepEnded { job, how: if said.was_stopped { .Stopped } else { .Worked } }
+        .Step { job } => .StepEnded { job, how: if said.is_ok { .Worked } else { .Stopped } }
         .ReadRepository { job } => .StepEnded { job, how: if said.was_stopped { .Stopped } else { found_in(said.documents) } }
         .Compare => if said.was_stopped { .CompareStopped } else { .Compared { copies: comparison_in(said.documents) } }
     }

@@ -55,8 +55,9 @@ pub fn Command.finish(move c: Command) -> Said needs { std.sys.Env, std.sys.Fs, 
     skills.core.remove_tree(downloads)
     if !has_ended { skills.install.repair() }
     let documents = documents_in(ended.out)
-    let trouble = if ended.ok { "" } else { trouble_of(documents, ended.err) }
-    Said { is_ok: ended.ok, was_stopped, documents, trouble }
+    // A signal decides the exit code, also when it came after the work was done.
+    let is_ok = ended.ok || (was_stopped && documents.any({ document => skills.core.text_at(document, "status") == .Some("ok") }))
+    Said { is_ok, was_stopped, documents, trouble: if is_ok { "" } else { trouble_of(documents, ended.err) } }
 }
 
 /// One document, or one on each line.
