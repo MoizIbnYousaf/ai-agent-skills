@@ -108,7 +108,7 @@ pub fn Command.info(c: Command) -> CommandInfo {
             operand: .Some(Operand { name: "query", count: .Phrase, is_required: true, input: .Text, asks: "Please specify a search query." })
             flags: flags([.Area, .Category, .Tags, .Collection], [PAGE[..]])
             forms: ["search <query>"]
-            examples: ["search code review", "search testing --area mobile"]
+            examples: ["search code review", "search testing --area workflow"]
         }
         .Info => about_one_skill("info", ["show"], "Show everything about a skill: why it is here, where it comes from, how to install it.")
         .Preview => about_one_skill("preview", [], "Read a skill before you install it.")
