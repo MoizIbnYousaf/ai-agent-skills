@@ -90,6 +90,6 @@ pub fn Catalog.files(c: Catalog, skill: Skill) -> Files needs { std.sys.Fs } fai
 /// The skill with this name. When there is none, the problem says where it went or what was meant.
 pub fn Catalog.wanted(c: Catalog, name: str) -> Skill fails { skills.core.Problem } {
     if c.find(name) is .Some(found) { return found }
-    if c.moved_to(name) is .Some(to) { fail moved_problem(name, to) }
+    if c.moved_to(name) is .Some(to) { fail to.problem(name) }
     fail skills.core.Problem { code: .Skill, message: "Skill \"$name\" not found.", hint: skills.core.suggestion(name, [s.name.clone() for s in c.skills]) }
 }

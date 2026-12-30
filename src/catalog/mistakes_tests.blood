@@ -46,7 +46,7 @@ test "what a curator should look at is a warning" {
 test "collections, shelves, moves and the number of skills are checked too" {
     assert wrong_with("{$GOOD}", ",\"collections\":[{\"id\":\"s\",\"title\":\"S\",\"skills\":[\"x\",\"ghost\"]},{\"id\":\"s\",\"title\":\"S\"},{\"id\":\"Bad Id\",\"skills\":[]}]")?.errors
         == ["Duplicate collection: s", "Collection missing id or title", "Invalid id \"Bad Id\" in collections. Use lowercase words with hyphens.", "Collection \"s\" references unknown skill \"ghost\""]
-    assert wrong_with("{$GOOD}", ",\"moved\":[{\"from\":\"o/r/old\",\"to\":\"x\"},{\"from\":\"o/r/older\",\"to\":\"y\"}]")?.errors == ["\"moved\" leads from \"o/r/older\" to \"y\", which is not in the catalog"]
+    assert wrong_with("{$GOOD}", ",\"moved\":[{\"from\":\"o/r/old\",\"to\":\"x\"},{\"from\":\"o/r/older\",\"to\":\"y\"},{\"from\":\"o/r/gone\",\"to\":\"a/b/gone\"}]")?.errors == ["\"moved\" leads from \"o/r/older\" to \"y\", which is neither in the catalog nor an address"]
     assert wrong_with("{$GOOD},{$GOOD}")?.errors == ["Duplicate skill name: x", "skills.json \"total\" is 1 but actual count is 2"]
     assert Catalog.read(Library.bundled("/library"), "{\"workAreas\":[{\"id\":\"a\",\"title\":\"A\"},{\"id\":\"a\",\"title\":\"A\"}]}")?.mistakes().errors == ["skills.json has no list of skills", "Duplicate shelf: a", "skills.json \"total\" is missing; the actual count is 0"]
 }

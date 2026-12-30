@@ -15,7 +15,7 @@ pub fn Call.info(call: Call, mut answer: skills.core.Answer) needs { std.sys.Env
     let stock = call.stock()?
     let name = call.args.operand()
     let skill = stock.catalog.wanted(name) catch { p => {
-        let near: Vec<str> = if stock.catalog.moved_to(name) is .Some(to) { [to] } else { skills.core.did_you_mean(name, [s.name.clone() for s in stock.catalog.skills]) }
+        let near: Vec<str> = if stock.catalog.moved_to(name) is .Some(to) { [to.source()] } else { skills.core.did_you_mean(name, [s.name.clone() for s in stock.catalog.skills]) }
         answer.set_data(skills.core.object([("name", skills.core.text(name)), ("suggestions", skills.core.texts(near))]))
         fail p
     } }

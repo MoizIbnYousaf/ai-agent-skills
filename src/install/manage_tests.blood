@@ -90,6 +90,52 @@ test "what became part of another skill, or was never ours, is kept" {
     }
 }
 
+test "of a skill that left, our copy is kept as it is, and one from its author or from a tag follows its source" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let author = s.publish_skills_that_left()?
+        let (at_author, at_tag) = ("npx ai-agent-skills install acme/skills/skills/poems", "npx ai-agent-skills install https://github.com/MoizIbnYousaf/Ai-Agent-Skills/tree/v6.0.0/skills/tidy")
+        let ours = r#"{"source":"catalog","libraryMode":"bundled"}"#
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never, skills.core.Progress.Silent } {
+            for (name, record, note) in [
+                ("poems", ours.clone(), "poems left this library. Get it with `$at_author`."), ("tidy", ours, "tidy left this library. Get it with `$at_tag`.")
+                ("tidy", r#"{"source":"github","repo":"MoizIbnYousaf/Ai-Agent-Skills","subpath":"skills/tidy"}"#, "tidy left this library. Get it with `$at_tag`.")
+                ("verses", r#"{"source":"github","repo":"acme/skills","subpath":"skills/verses"}"#, "verses is now part of poems. Get it with `$at_author`.")
+            ] {
+                s.write("home/.claude/skills/$name/SKILL.md", "old")?
+                s.write("home/.claude/skills/$name/.skill-meta.json", record)?
+                provide { skills.source.Downloads.Git } {
+                    let l = Libraries.load(skills.library.active()?)?
+                    assert copy_of(name)?.sync(l)?.status is .LeftAlone { why } && why == note
+                    assert copy_of(name)?.planned_sync(l).status is .LeftAlone { why } && why == note
+                    assert copy_of(name)?.compare(l)? == .Unknown(note.clone()) && s.read("home/.claude/skills/$name/SKILL.md")? == "old"
+                }
+            }
+            for (name, record) in [
+                ("poems", r#"{"source":"github","repo":"acme/skills","subpath":"skills/poems"}"#)
+                ("tidy", r#"{"source":"github","repo":"MoizIbnYousaf/Ai-Agent-Skills","ref":"v6.0.0","subpath":"skills/tidy"}"#)
+                ("tidy", r#"{"source":"git","url":"git@github.com:MoizIbnYousaf/Ai-Agent-Skills.git","ref":"v6.0.0","subpath":"skills/tidy"}"#)
+            ] {
+                s.write("home/.claude/skills/$name/.skill-meta.json", record)?
+                let l = Libraries.load(skills.library.active()?)?
+                assert copy_of(name)?.moved_to(l)?.is_none()
+            }
+            s.write("home/.claude/skills/tidy/.skill-meta.json", r#"{"source":"github","repo":"MoizIbnYousaf/Ai-Agent-Skills","ref":"v6.0.0","subpath":"skills/tidy"}"#)?
+            s.write("upstream/acme/skills/skills/poems/SKILL.md", "---\nname: poems\n---\nNew.")?
+            s.commit(author)?
+            provide { skills.source.Downloads.Git } {
+                let l = Libraries.load(skills.library.active()?)?
+                for name in ["poems", "tidy"] {
+                    assert copy_of(name)?.compare(l)? == .Different && copy_of(name)?.sync(l)?.status is .Updated
+                    assert copy_of(name)?.compare(l)? == .Same
+                }
+                assert s.read("home/.claude/skills/poems/SKILL.md")?.ends_with("New.")
+            }
+        }
+    }
+}
+
 test "only what is ours is deleted, and of a link only the link" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?

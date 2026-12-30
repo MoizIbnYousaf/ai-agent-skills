@@ -73,6 +73,9 @@ priv fn Call.new_of_ours(call: Call) -> skills.library.Addition
 }
 
 priv fn one_of_ours(all: skills.catalog.Catalog, name: str) -> skills.catalog.Skill fails { skills.core.Problem } {
-    if all.has(name) || all.moved_to(name).is_some() { return all.wanted(name)? }
+    if all.has(name) { return all.wanted(name)? }
+    if all.moved_to(name) is .Some(to) {
+        fail skills.core.Problem { hint: .Some("Add it with `npx ai-agent-skills add ${skills.catalog.quoted(to.source())}`."), ..to.problem(name) }
+    }
     fail skills.core.Problem { message: "Bundled skill \"$name\" not found.", hint: skills.core.suggestion(name, [s.name.clone() for s in all.skills]) }
 }

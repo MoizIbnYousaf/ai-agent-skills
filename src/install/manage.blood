@@ -11,7 +11,7 @@ pub fn InstalledCopy.compare(c: InstalledCopy, l: Libraries) -> Comparison
 {
     if !c.is_ours() { return .Unknown("not installed by ai-agent-skills") }
     try {
-        if c.moved_to(l)? is .Some(to) { return .Unknown(moved_note(c.name, to)) }
+        if c.moved_to(l)? is .Some(to) { return .Unknown(to.note(c.name)) }
         if skills.core.is_same_skill(c.supply(l)?.path, c.path)? { .Same } else { .Different }
     } catch { p => {
         if p.code == .Interrupted { fail p }
@@ -21,15 +21,15 @@ pub fn InstalledCopy.compare(c: InstalledCopy, l: Libraries) -> Comparison
 
 /// What `sync` would do, without a download: whether the source has something new is not known then.
 pub fn InstalledCopy.planned_sync(c: InstalledCopy, l: Libraries) -> Outcome {
-    try { if c.moved_to(l)? is .Some(to) { c.outcome(.LeftAlone(moved_note(c.name, to))) } else { c.outcome(.Planned) } } catch { p => c.outcome(.Failed(p)) }
+    try { if c.moved_to(l)? is .Some(to) { c.outcome(.LeftAlone(to.note(c.name))) } else { c.outcome(.Planned) } } catch { p => c.outcome(.Failed(p)) }
 }
 
-/// Replaces the copy with what its source has now. What is not ours stays, and so does a skill that is part of another one.
+/// Replaces the copy with what its source has now. What is not ours stays, and so does a skill that went elsewhere.
 pub fn InstalledCopy.sync(c: InstalledCopy, l: Libraries) -> Outcome
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
 {
     try {
-        if c.moved_to(l)? is .Some(to) { return c.outcome(.LeftAlone(moved_note(c.name, to))) }
+        if c.moved_to(l)? is .Some(to) { return c.outcome(.LeftAlone(to.note(c.name))) }
         c.supply(l)?.place_at(c.path, c.target, false)?
     } catch { p => failed(c.name, c.target, c.path, p)? }
 }
@@ -54,6 +54,3 @@ pub fn reason_to_keep(c: InstalledCopy, force: bool) -> Option<skills.core.Probl
 }
 
 pub fn InstalledCopy.outcome(c: InstalledCopy, status: Status) -> Outcome { Outcome { name: c.name.clone(), target: c.target, path: c.path.clone(), status: status.clone() } }
-
-/// `animate is now part of emil-design-eng. Get it with ...`
-priv fn moved_note(name: str, to: str) -> str { "${skills.catalog.moved_text(name, to)} Get it with `${skills.catalog.install_command(to)}`." }

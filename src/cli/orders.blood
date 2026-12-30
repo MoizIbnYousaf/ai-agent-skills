@@ -111,7 +111,7 @@ priv fn Call.order_source(call: Call, typed: str, bundled: skills.catalog.Catalo
     if opened.skills.is_empty() { fail skills.core.problem("No skills found in source") }
     let chosen = try { opened.choose(wanted)? } catch { p => {
         if opened.source.skill is .Some(name) { wanted.push(name.clone()) }
-        for name in wanted { if bundled.moved_in(opened.source.on_github() ?? "", name) is .Some(to) { fail skills.catalog.moved_problem(name, to) } }
+        for name in wanted { if bundled.moved_in(opened.source.on_github() ?? "", name) is .Some(to) { fail to.problem(name) } }
         fail p
     } }
     if call.args.has(.List) { return call.list_source(typed, opened, chosen, mut answer)? }
@@ -119,7 +119,7 @@ priv fn Call.order_source(call: Call, typed: str, bundled: skills.catalog.Catalo
     out.push(Order { title: opened.source.label()?, kind, items: skills.install.items_of_source(opened, chosen)?, requested: chosen.len() })
 }
 
-/// Opens a source as it was typed, with `--ref`. Its skill can be a part of another one now.
+/// Opens a source as it was typed, with `--ref`. Its skill can be elsewhere now.
 pub fn Call.open(call: Call, typed: str, bundled: skills.catalog.Catalog) -> skills.source.Opened
     needs { std.sys.Env, std.sys.Fs, skills.core.Here, skills.core.Interrupt, skills.source.Downloads } fails { skills.core.Problem }
 {
@@ -127,7 +127,7 @@ pub fn Call.open(call: Call, typed: str, bundled: skills.catalog.Catalog) -> ski
     if call.args.text(.Ref) is .Some(ref) { source = source.at(.Some(ref), source.folder)? }
     try { skills.source.open(source, [])? } catch { p => {
         if bundled.moved_from(typed) is .Some(to) && p.code == .Source {
-            fail skills.catalog.moved_problem(std.path.file_name(source.folder) ?? typed, to)
+            fail to.problem(std.path.file_name(source.folder) ?? typed)
         }
         let can_look = p.code == .Source && p.hint.is_none() && !(source.place is .Folder { .. }) && !call.args.has(.List) && !call.args.has(.DryRun)
         fail if can_look { skills.core.Problem { hint: .Some("Retry with --dry-run or --list to inspect the source first."), ..p } } else { p }

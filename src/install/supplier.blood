@@ -8,7 +8,7 @@ pub struct Supplier {
     pub source: Option<skills.source.Source> = .None
 }
 
-/// The skills with these names, each one after what it needs. `bundled` knows the skills that are part of another one now.
+/// The skills with these names, each one after what it needs. `bundled` knows the skills that went elsewhere.
 pub fn Supplier.items(s: Supplier, names: Vec<str>, with_needs: bool, bundled: skills.catalog.Catalog) -> Vec<Item>
     needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem }
 {
@@ -16,12 +16,17 @@ pub fn Supplier.items(s: Supplier, names: Vec<str>, with_needs: bool, bundled: s
     for skill in s.in_order(names, with_needs)? {
         let is_dependency = !names.contains(skill.name)
         let item = s.item(skill)?
-        if item.files is .Author { .. } && bundled.moved_from(skill.install_source) is .Some(to) {
-            let whole = Supplier { catalog: bundled.clone() }.item(bundled.wanted(to)?)?
-            add(mut out, Item { is_dependency, instead_of: [skill.name.clone()], ..whole })
-        } else {
-            add(mut out, Item { is_dependency, ..item })
+        let moved: Option<skills.catalog.NewPlace> = if item.files is .Author { .. } { bundled.moved_from(skill.install_source) } else { .None }
+        match moved {
+            .None => ()
+            .Some(.Skill { name }) => item = Item { instead_of: [skill.name.clone()], ..Supplier { catalog: bundled.clone() }.item(bundled.wanted(name)?)? }
+            .Some(.Away { at, part_of }) => {
+                let name = (part_of ?? skill.name).clone()
+                let instead_of: Vec<str> = if part_of.is_some() { [skill.name.clone()] } else { [] }
+                item = Item { instead_of, ..s.item(skills.catalog.Skill { name, install_source: at.written(), ..skill.clone() })? }
+            }
         }
+        add(mut out, Item { is_dependency, ..item })
     }
     out
 }
