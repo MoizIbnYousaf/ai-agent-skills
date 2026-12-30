@@ -1,4 +1,4 @@
-/// The names of the keys, as the table of keys, an agent and a scene write them.
+/// The names of the keys, as the table of keys and an agent write them.
 namespace skills.browser
 
 const NAMED_KEYS: [(str, u32); 14] = [

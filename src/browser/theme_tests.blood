@@ -1,6 +1,6 @@
 namespace skills.browser
 
-/// Dracula, Nord, Solarized light, white, Latte, grey, black, Solarized dark, and the two of the old frames.
+/// Dracula, Nord, Solarized light, white, Latte, grey, black, Solarized dark, Mocha and One Light.
 const BACKGROUNDS: [u32; 10] = [0x282a36, 0x2e3440, 0xfdf6e3, 0xffffff, 0xeff1f5, 0x808080, 0x000000, 0x002b36, 0x1e1e2e, 0xfafafa]
 
 priv fn texts_of(roles: Roles, on: str) -> Vec<(str, terminal.Style)> {
@@ -51,7 +51,7 @@ test "every text can be read on its surface, whatever the background is" {
     assert hard.is_empty()
 }
 
-test "the colors of the old frames stay" {
+test "the colors of 5.2.0 stay where they were readable" {
     let t = theme(.Some(hex(0x1e1e2e)), true)
     assert t.base.muted.fg == shown(hex(0xa1a4b2))
     assert t.raised.muted == terminal.style_fg_bg(shown(hex(0xa5a8b6)), shown(hex(0x2a2a3a)))

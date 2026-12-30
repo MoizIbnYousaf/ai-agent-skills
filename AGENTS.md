@@ -42,7 +42,6 @@ One namespace for each folder in `src/`, named `skills.<folder>`. A folder uses 
 | `src/library/` | Which library is active, and making and editing people's own libraries |
 | `src/cli/` | The table of commands, arguments, settings, help and schema, questions, and one file for each command |
 | `src/browser/` | The terminal browser: state, keys, jobs, dialogs, screens, Markdown, colors, and what an agent may do there |
-| `src/frames/` | Compares the browser with recorded screens of 5.2.0. `test/frames/accepted.txt` says which differences are meant |
 | `bin/cli.js` | The launcher that npm installs. It finds the program for this computer and starts it. It has to work on Node 20 |
 | `scripts/build.sh` | Builds the program for every system |
 | `skills.json` | The catalog |
