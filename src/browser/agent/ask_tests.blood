@@ -43,6 +43,18 @@ test "the browser that was opened last is asked, and only that one" {
     }
 }
 
+test "a browser of somebody else is not asked" {
+    provide { std.sys.Host, std.os.Libc } {
+        let home = new_home()?
+        defer skills.core.remove_tree(home)
+        provide { std.sys.Env.Fixed(only_home(home)?) } {
+            let theirs = listener_of(home, 1)
+            provide { NobodyKnown } { assert ask(LOOKING, SHORT) == not_done(NOBODY) }
+            hang_up(move theirs)
+        }
+    }
+}
+
 test "a browser that was killed is forgotten, and one that takes no more callers is not" {
     provide { std.sys.Host, std.os.Libc } {
         let home = new_home()?

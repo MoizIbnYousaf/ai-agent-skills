@@ -17,6 +17,12 @@ const LONGEST_ANSWER: u64 = 4 * 1024 * 1024
 
 priv fn after(limit: std.time.Duration) -> u64 { std.perf.now_ns() + limit.ns.to_u64() }
 
+/// Whether the program at the other end is this person's own. Both sides ask that: somebody else who could write into the
+/// folder of sockets would otherwise tell the agent what to do.
+priv fn is_ours(fd: std.os.Fd) -> bool needs { std.sys.Unix } {
+    try { std.os.current_euid() == .Some(std.sys.Unix.peer(fd)?.uid()) } catch { std.sys.IoError { .. } => false }
+}
+
 /// Waits until something can be read from `fd` or written to it. False when it is `until` first.
 priv fn is_ready(fd: std.os.Fd, to: std.sys.InterestFlag, until: u64) -> bool needs { std.sys.Poll } fails { std.sys.IoError } {
     let poller = std.sys.Poll.open()?

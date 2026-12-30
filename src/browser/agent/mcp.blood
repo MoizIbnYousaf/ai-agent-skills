@@ -2,7 +2,7 @@
 namespace skills.browser.agent
 
 /// Runs until its client closes standard input, and returns the exit code. Nothing but the protocol goes to standard output.
-pub fn serve_mcp() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Process, std.os.Libc } {
+pub fn serve_mcp() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Unix, std.sys.Net, std.sys.Poll, std.sys.Process, std.os.Libc } {
     try {
         let config = mcp.Session.Config { instructions: .Some(INSTRUCTIONS.clone()), ..mcp.Session.Config.new("ai-agent-skills", skills.core.VERSION.clone()) }
         let session = mcp.Session.new(move config, catalog()?)?

@@ -81,11 +81,7 @@ priv fn Door.keep(mut d: Door, move c: Caller) needs { std.sys.Net } {
 priv fn Door.next_caller(d: Door, now: u64) -> Option<Caller> needs { std.sys.Unix, std.sys.Net } {
     let .Some(l) = d.listener else { return .None }
     let fd = try { std.sys.Unix.accept(l.fd)? } catch { std.sys.IoError { .. } => return .None }
-    let is_welcome = try {
-        std.sys.Net.set_nonblocking(fd, true)?
-        std.os.current_euid() == .Some(std.sys.Unix.peer(fd)?.uid())
-    } catch { std.sys.IoError { .. } => false }
-    if !is_welcome { hang_up(move fd); return .None }
+    if (try std.sys.Net.set_nonblocking(fd, true)).is_err() || !is_ours(fd) { hang_up(move fd); return .None }
     .Some(Caller { fd, got: std.bytes.Bytes.new(), until: now + TIME_TO_ASK.ns.to_u64() })
 }
 
