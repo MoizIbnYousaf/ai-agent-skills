@@ -17,7 +17,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15, windows-latest]
+        os:
+          - ubuntu-24.04
+          - macos-15
+          - windows-latest
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
@@ -30,10 +33,13 @@ jobs:
         with:
           node-version: 24
       - run: blood check
+      # Many of these tests put scripts in place of git, curl and other programs, which Windows does not start. There,
+      # test/program.test.js has to show that the program works.
       - run: blood test
+        if: runner.os != 'Windows'
       - run: scripts/build.sh
       - run: scripts/build.sh --stand-in
-      - run: node --test test/launcher.test.js test/package.test.js
+      - run: npm test
       - run: node bin/cli.js validate --format text
       - run: blood lint
 
@@ -42,5 +48,5 @@ jobs:
         if: runner.os == 'Linux'
         with:
           node-version: 20
-      - run: node --test test/launcher.test.js test/package.test.js
+      - run: npm test
         if: runner.os == 'Linux'

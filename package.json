@@ -21,7 +21,7 @@
   "preferUnplugged": true,
   "scripts": {
     "build": "scripts/build.sh",
-    "test": "node --test test/launcher.test.js test/package.test.js",
+    "test": "node --test test/launcher.test.js test/package.test.js test/program.test.js",
     "prepublishOnly": "echo 'A checkout does not hold the programs for every system. Publish the tarball of the release.' && exit 1"
   },
   "repository": {

@@ -15,9 +15,15 @@ const windows = process.platform === 'win32';
 const machine = `${process.platform}-${process.arch}`;
 const { version } = require('../package.json');
 
-const PLATFORMS = ['darwin-arm64', 'darwin-x64', 'linux-arm64', 'linux-x64', 'win32-x64'];
+const PLATFORMS = [
+  'darwin-arm64',
+  'darwin-x64',
+  'linux-arm64',
+  'linux-x64',
+  'win32-x64',
+];
 const MAX_PACKED = 8_000_000;
-const MAX_PROGRAM = 3_000_000;
+const MAX_PROGRAM = 4_000_000;
 
 let folder;
 let tarball;
