@@ -79,7 +79,7 @@ priv fn Canvas.tall_field(mut c: Canvas, r: Rect, f: Field, look: FieldLook) {
     for y in 0..std.num.min(r.h, rows.len().to_i64() - from) {
         let row = rows[(from + y).to_u64()]
         let goes_on = !look.has_keys && y == r.h - 1 && rows.len().to_i64() > r.h
-        let _ = if goes_on { c.fitted(r.row(y), f.text[row.start..], look.text) } else { c.text(r.row(y), f.text[row.start..row.end], look.text) }
+        let _ = if goes_on { c.fitted(r.row(y), f.text.replace("\n", " ")[row.start..], look.text) } else { c.text(r.row(y), f.text[row.start..row.end], look.text) }
     }
     if !look.has_keys { return }
     let at = f.row_at(rows)

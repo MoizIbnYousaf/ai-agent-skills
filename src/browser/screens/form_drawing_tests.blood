@@ -81,6 +81,13 @@ test "a row of an answer that ends with a space is not cut" {
     assert screen_of(c) == ["one two", "three", "four fiv…"]
 }
 
+test "the last row in view keeps the lines of an answer apart" {
+    let text = Field { is_tall: true, ..field("one\ntwo\nsix") }
+    let c = canvas(10, 2)
+    c.field(Rect { w: 9, h: 2 }, text, FieldLook { text: c.theme.base.text, hint_style: c.theme.base.muted, has_keys: false })
+    assert screen_of(c) == ["one", "two six"]
+}
+
 test "the choices stand closer where they do not fit" {
     let form = small_form()
     form.fields[3].answer = .OneOf { options: [option("listed", ""), option("reviewed", ""), option("verified", "")], at: 2 }
