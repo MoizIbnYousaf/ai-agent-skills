@@ -77,6 +77,9 @@ test "without a known background the terminal's own colors are used, and lines a
     assert t.base.line != t.base.muted
     assert t.base.hue(9) == t.base.hue(0)
     assert t.edge.is_none()
+    // The edge of the chosen row has its color, and what the glyph leaves free is as light as the rest of the row.
+    let mark = t.row(2, true).mark
+    assert mark.bg == t.base.hue(2).fg && mark.fg == .Default && terminal.attr_has(mark.attr, terminal.ATTR_REVERSE)
     for (_, style) in all_texts(t) { assert style.bg == .Default }
 }
 

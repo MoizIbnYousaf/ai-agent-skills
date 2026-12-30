@@ -44,7 +44,8 @@ pub fn Theme.row(t: Theme, hue: u64, is_on: bool) -> RowStyles {
         .Named { .. } => {
             if is_on {
                 let on = plain_with(SWAPPED)
-                return RowStyles { surface: on, text: with(on, BOLD), note: on, mark: on, ok: on, found: under_pointer(on) }
+                let mark = terminal.style_full(.Default, t.base.hue(hue).fg, SWAPPED)
+                return RowStyles { surface: on, text: with(on, BOLD), note: on, mark, ok: on, found: under_pointer(on) }
             }
             RowStyles { surface: t.base.surface, text: t.base.strong, note: t.base.muted, mark: t.base.hue(hue), ok: t.base.ok, found: t.base.found }
         }
