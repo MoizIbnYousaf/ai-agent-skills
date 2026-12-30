@@ -5,7 +5,9 @@ const OWN_TITLE: str = "AI Agent Skills"
 
 /// The library as the browser shows it. `copies` are the skills on this computer, `can_edit` says whether this program may
 /// write to its `skills.json`, and `today` is a day such as `2026-12-29`. The stamp is left to whoever read the file.
-pub fn library_of(catalog: skills.catalog.Catalog, copies: Vec<InstalledCopy>, can_edit: bool, today: str) -> Library needs { std.sys.Fs } {
+/// Nobody can open or install an entry without a name, so it is left out. `validate` tells of it.
+pub fn library_of(whole: skills.catalog.Catalog, copies: Vec<InstalledCopy>, can_edit: bool, today: str) -> Library needs { std.sys.Fs } {
+    let catalog = skills.catalog.Catalog { skills: [s.clone() for s in whole.skills if !s.name.is_empty()], ..whole.clone() }
     let ranked = catalog.by_curation(catalog.skills)
     Library {
         title: title_of(catalog.library)

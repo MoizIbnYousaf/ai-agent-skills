@@ -43,6 +43,15 @@ test "without a folder in the library, the files are those of an installed copy"
     }
 }
 
+test "an entry without a name is left out" {
+    provide { std.sys.Host } {
+        let kept = skills.catalog.Library { root: "/library/ours", kind: .Own { name: "", slug: "" } }
+        let text = r#"{"skills": [null, 7, "text", {"description": "no name"}, {"name": "pdf"}]}"#
+        let l = library_of(skills.catalog.Catalog.read(kept, text)?, [], true, "2026-12-29")
+        assert [s.name.clone() for s in l.skills] == ["pdf"] && [r.skill.clone() for r in l.reviews] == ["pdf"]
+    }
+}
+
 test "the library that comes with this program has its own title" {
     provide { std.sys.Host } {
         let l = library_of(skills.catalog.Catalog.read(skills.catalog.Library.bundled("/library"), "{}")?, [], false, "2026-12-29")
