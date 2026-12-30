@@ -14,9 +14,12 @@ pub fn entry_at(path: str) -> Option<std.sys.FileKind> needs { std.sys.Fs } {
     try { .Some(std.sys.Fs.lstat(path)?.kind) } catch { std.sys.IoError { .. } => .None }
 }
 
+/// More than a skill may have, so that a check can read a SKILL.md that is too large, and say so.
+const TEXT_LIMIT: u64 = 512 * 1024 * 1024
+
 /// A pipe or a device would never end, so only an ordinary file is read.
 pub fn read_text(path: str) -> str needs { std.sys.Fs } fails { Problem } {
-    try { std.sys.Fs.read_regular_bounded(path, SKILL_LIMIT)?.to_str()? } catch {
+    try { std.sys.Fs.read_regular_bounded(path, TEXT_LIMIT)?.to_str()? } catch {
         std.Malformed { .. } => fail problem("Could not read $path: it is not text")
         std.sys.IoError { kind: .Invalid, .. } => fail problem("Could not read $path: it is not an ordinary file, or too large")
         std.sys.IoError { kind, .. } => fail file_problem("read", path, kind)

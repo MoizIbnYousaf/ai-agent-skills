@@ -27,6 +27,15 @@ test "a pipe or a device is not read, as it would never end" {
     }
 }
 
+test "a text can be larger than a skill, for the check that says so" {
+    provide { std.sys.Host } {
+        let t = temporary_folder("files-")?
+        defer remove_tree(t)
+        grow("$t/SKILL.md", SKILL_LIMIT + 1)?
+        assert read_text("$t/SKILL.md")?.len() == SKILL_LIMIT + 1
+    }
+}
+
 test "a file that cannot be looked at is not a missing one" {
     provide { std.sys.Host } {
         let t = temporary_folder("files-")?
