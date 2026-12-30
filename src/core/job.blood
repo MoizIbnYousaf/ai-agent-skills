@@ -16,17 +16,22 @@ pub fn Job.start(program: str, args: Vec<str>, env: Option<Vec<str>>, apart: boo
 }
 
 /// Takes what the job has written, without waiting. True once it has ended.
-pub fn Job.poll(mut j: Job) -> bool { j.wait(std.time.nanos(0)) }
+pub fn Job.poll(mut j: Job) -> bool needs { std.sys.Process } { j.wait(std.time.nanos(0)) }
 
-/// The same, waiting for its end at most `limit`.
-pub fn Job.wait(mut j: Job, limit: std.time.Duration) -> bool {
+/// The most that a job may write. A server can make git repeat what it says without end, and all of it is kept here.
+const OUTPUT_LIMIT: u64 = 64 * 1024 * 1024
+
+/// The same, waiting for its end at most `limit`. A job that writes too much is killed.
+pub fn Job.wait(mut j: Job, limit: std.time.Duration) -> bool needs { std.sys.Process } {
     drain(mut j.child, mut j.out, true)
     drain(mut j.child, mut j.err, false)
-    try { j.child.wait_within(limit.ns.to_u64())?.is_some() } catch { std.sys.IoError { .. } => true }
+    let has_ended = try { j.child.wait_within(limit.ns.to_u64())?.is_some() } catch { std.sys.IoError { .. } => true }
+    if !has_ended && j.out.len() + j.err.len() >= OUTPUT_LIMIT { std.sys.Process.kill(j.child.pid().to_u64(), std.sys.SIGKILL) ?? () }
+    has_ended
 }
 
 priv fn drain(mut child: std.sys.IoChild, mut into: std.bytes.Bytes, is_out: bool) {
-    while true {
+    while into.len() < OUTPUT_LIMIT {
         let got = try {
             if is_out { child.read_stdout_within(mut into, 0)? } else { child.read_stderr_within(mut into, 0)? }
         } catch { std.sys.IoError { .. } => 0u64 }

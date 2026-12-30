@@ -6,7 +6,7 @@ priv fn run_to_its_end(program: str, words: str) -> Said needs { std.sys.Env, st
     Command.finish(move c)
 }
 
-priv fn Command.wait(mut c: Command) needs { std.sys.Clock } { while !c.poll() { std.sys.Clock.sleep(std.time.millis(5)) } }
+priv fn Command.wait(mut c: Command) needs { std.sys.Clock, std.sys.Process } { while !c.poll() { std.sys.Clock.sleep(std.time.millis(5)) } }
 
 priv fn wait_for_a_download(s: skills.testing.Sandbox) needs { std.sys.Fs, std.sys.Clock } {
     while !(s.names("tmp") ?? "").contains("half-a-download") { std.sys.Clock.sleep(std.time.millis(5)) }

@@ -34,7 +34,7 @@ const TEMPORARY_FOLDER: [str; 3] = ["TMPDIR", "TMP", "TEMP"]
 priv fn is_temporary_folder(name: str) -> bool { skills.core.is_one_of(name, TEMPORARY_FOLDER[..]) }
 
 /// True once it has ended.
-pub fn Command.poll(mut c: Command) -> bool needs { std.sys.Clock } { c.job.poll() || (c.ends_by is .Some(end) && std.sys.Clock.now() >= end) }
+pub fn Command.poll(mut c: Command) -> bool needs { std.sys.Clock, std.sys.Process } { c.job.poll() || (c.ends_by is .Some(end) && std.sys.Clock.now() >= end) }
 
 /// Asks it to end. It stops git and takes back what it did by halves, so it needs a moment.
 pub fn Command.stop(mut c: Command) needs { std.sys.Clock, std.sys.Process } {

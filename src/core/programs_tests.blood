@@ -2,7 +2,7 @@ namespace skills.core
 
 priv fn sh(script: str) -> Job needs { std.sys.Process } fails { std.sys.IoError } { Job.start("/bin/sh", ["-c", script.clone()], .None, true)? }
 
-priv fn wait_for(mut j: Job) { while !j.wait(std.time.millis(20)) {} }
+priv fn wait_for(mut j: Job) needs { std.sys.Process } { while !j.wait(std.time.millis(20)) {} }
 
 /// Real programs need real time.
 priv fn wait_for_file(path: str) needs { std.sys.Fs, std.sys.Clock } { while !is_file(path) { pause(5) } }
@@ -51,6 +51,17 @@ test "a job's output is all there, and it can be asked without waiting" {
         let e = Job.finish(move j)
         assert !e.ok && e.code == .Some(3) && e.err == "two\n"
         assert e.out.starts_with("one\nxxx") && e.out.len() == 300_004
+    }
+}
+
+test "a job that writes without end does not fill the memory" {
+    provide { std.sys.Host } {
+        for script in ["exec yes", "exec yes >&2"] {
+            let j = sh(script)?
+            wait_for(mut j)
+            let e = Job.finish(move j)
+            assert !e.ok && e.code.is_none() && e.out.len() + e.err.len() < 3 * OUTPUT_LIMIT
+        }
     }
 }
 

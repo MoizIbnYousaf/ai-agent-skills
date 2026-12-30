@@ -46,7 +46,7 @@ pub fn Fetch.start(url: str, limit: u64) -> Fetch needs { std.sys.Env, std.sys.F
 }
 
 /// True once the answer is there, or none will come.
-pub fn Fetch.poll(mut f: Fetch) -> bool { f.job.poll() }
+pub fn Fetch.poll(mut f: Fetch) -> bool needs { std.sys.Process } { f.job.poll() }
 
 /// What GitHub answered.
 pub fn Fetch.finish(move f: Fetch) -> str needs { std.sys.Process } fails { skills.core.Problem } {
