@@ -91,6 +91,6 @@ priv fn Supplier.author(s: Supplier, skill: skills.catalog.Skill) -> skills.sour
     let .Some(source) = skills.source.Source.parse(named) else { fail skills.core.problem("The library entry for \"${skill.name}\" names no source that can be read: $named") }
     let is_here = source.place is .Folder { .. } || std.text.ascii_lower_str(named.trim()).starts_with("file:")
     let is_from_elsewhere = if s.source is .Some(shared) { !(shared.place is .Folder { .. }) } else { false }
-    if is_here && is_from_elsewhere { fail skills.core.problem("The library entry for \"${skill.name}\" points to this computer: $named") }
+    if is_here && is_from_elsewhere { fail skills.core.Problem { code: .Source, message: "The library entry for \"${skill.name}\" points to this computer: $named" } }
     source
 }

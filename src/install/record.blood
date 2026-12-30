@@ -77,7 +77,9 @@ pub fn Record.origin(r: Record) -> Origin fails { skills.core.Problem } {
     }
 }
 
-priv fn bad_repository(found: str) -> skills.core.Problem { skills.core.problem("Invalid repository in metadata: $found. Install the skill from GitHub again.") }
+priv fn bad_repository(found: str) -> skills.core.Problem {
+    skills.core.problem("Invalid repository in metadata${if found.is_empty() { "" } else { ": $found" }}. Install the skill from GitHub again.")
+}
 priv fn bad_address() -> skills.core.Problem { skills.core.problem("Invalid git URL in metadata. Install the skill again.") }
 
 priv fn Record.text(r: Record, key: str) -> str { skills.core.text_at(r.value, key) ?? "" }

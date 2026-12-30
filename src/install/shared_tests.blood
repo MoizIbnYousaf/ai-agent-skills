@@ -51,7 +51,7 @@ test "a library from elsewhere takes nothing from this computer, and its mistake
         provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never, skills.core.Progress.Silent } {
             provide { skills.source.Downloads.Git } {
                 let l = opened("team/library/tools")?
-                assert (try l.items(l.choose(.None, ["plain-words"])?, true, l.from.catalog)) is .Err(p) && p.message == "The library entry for \"plain-words\" points to this computer: file:///etc"
+                assert (try l.items(l.choose(.None, ["plain-words"])?, true, l.from.catalog)) is .Err(p) && p.code == .Source && p.message == "The library entry for \"plain-words\" points to this computer: file:///etc"
                 // What one skill needs and nobody has is no trouble for the others.
                 assert l.items(l.choose(.None, ["api-review"])?, true, l.from.catalog)?.len() == 1
                 assert (try l.items(l.choose(.None, ["release-notes"])?, true, l.from.catalog)) is .Err(q) && q.code == .Catalog && q.message == invalid

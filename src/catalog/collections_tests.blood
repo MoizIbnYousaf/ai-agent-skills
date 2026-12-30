@@ -16,7 +16,7 @@ test "a collection that is not there says what happened to it" {
     provide { std.sys.Host } {
         let c = old_catalog()?
         assert (try c.collection("creative-media")) is .Err(p) && p.message == "Collection \"creative-media\" is no longer a top-level collection. Use search or tags for those skills." && p.hint.is_none()
-        assert (try c.collection("backend-systems")) is .Err(p) && p.message == "Collection \"backend-systems\" now maps to \"build-systems\", but that collection is missing from skills.json."
+        assert (try c.collection("backend-systems")) is .Err(p) && p.hint == .Some(SEE_COLLECTIONS) && p.message == "Collection \"backend-systems\" now maps to \"build-systems\", but that collection is missing from skills.json."
         assert (try c.collection("bogus")) is .Err(p) && p.code == .Collection && p.message == "Unknown collection \"bogus\"" && p.hint == .Some("Run `npx ai-agent-skills collections` to inspect valid collection ids.")
         assert (try c.collection("build-app")) is .Err(p) && p.hint == .Some("Did you mean: build-apps? Run `npx ai-agent-skills collections` to inspect valid collection ids.")
     }

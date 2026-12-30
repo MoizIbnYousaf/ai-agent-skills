@@ -43,6 +43,8 @@ const OLD_IDS: [OldId; 7] = [
 /// A collection that somebody asked for, and a line for them when it had another id.
 pub struct FoundCollection { pub collection: Collection, pub note: Option<str> }
 
+const SEE_COLLECTIONS: str = "Run `npx ai-agent-skills collections` to inspect valid collection ids."
+
 /// Finds a collection by its id, also by the one that it had in an older version.
 pub fn Catalog.collection(c: Catalog, id: str) -> FoundCollection fails { skills.core.Problem } {
     if c.collection_with_id(id) is .Some(collection) { return FoundCollection { collection, note: .None } }
@@ -50,11 +52,11 @@ pub fn Catalog.collection(c: Catalog, id: str) -> FoundCollection fails { skills
         if old.id != id { continue }
         if old.now.is_empty() { fail collection_problem("Collection \"$id\" is no longer a top-level collection. Use search or tags for those skills.") }
         let .Some(collection) = c.collection_with_id(old.now) else {
-            fail collection_problem("Collection \"$id\" now maps to \"${old.now}\", but that collection is missing from skills.json.")
+            fail skills.core.Problem { hint: .Some(SEE_COLLECTIONS), ..collection_problem("Collection \"$id\" now maps to \"${old.now}\", but that collection is missing from skills.json.") }
         }
         return FoundCollection { collection, note: .Some("Collection \"$id\" now maps to \"${old.now}\".${old.more}") }
     }
-    fail unknown("collection", id, [k.id.clone() for k in c.collections], .Collection, "Run `npx ai-agent-skills collections` to inspect valid collection ids.")
+    fail unknown("collection", id, [k.id.clone() for k in c.collections], .Collection, SEE_COLLECTIONS)
 }
 
 priv fn Catalog.collection_with_id(c: Catalog, id: str) -> Option<Collection> {

@@ -48,7 +48,7 @@ test "a record that somebody changed leads nowhere else" {
         (r#"{"source":"github","repo":"--upload-pack=x"}"#, "Invalid repository in metadata: --upload-pack=x. $github")
         (r#"{"source":"github","repo":"/etc"}"#, "Invalid repository in metadata: /etc. $github")
         (r#"{"source":"github","repo":"acme/skills/more"}"#, "Invalid repository in metadata: acme/skills/more. $github")
-        (r#"{"source":"github"}"#, "Invalid repository in metadata: . $github")
+        (r#"{"source":"github"}"#, "Invalid repository in metadata. $github")
         (r#"{"source":"github","repo":"acme/skills","ref":"--x"}"#, "\"--x\" cannot be the name of a branch or a tag.")
         (r#"{"source":"github","repo":"acme/skills","subpath":"../../x"}"#, "The folder \"../../x\" leads out of its repository.")
         (r#"{"source":"git","url":"/etc"}"#, "Invalid git URL in metadata. Install the skill again.")
