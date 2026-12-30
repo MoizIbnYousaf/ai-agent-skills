@@ -7,10 +7,11 @@ All notable changes to this project will be documented in this file.
 The whole program is new, written in [Blood](https://github.com/anomalyco/blood). It starts at once, and npm installs nothing but the program and the library. Every command, option and key of 5.2.0 still works.
 
 ### Changed
-- It runs on macOS 15 or newer, on 64-bit Linux, and on Windows with an x64 processor. On any other system it says so and names `npx ai-agent-skills@5`. Node only starts it, and Node 20 is enough.
+- It runs on macOS 15 or newer, on 64-bit Linux, and on Windows with an x64 processor. On any other system it says so and names `npx ai-agent-skills@5`. Node only starts it, and Node 20 is enough. Windows also needs Microsoft's Visual C++ Redistributable (x64).
 - `sync` and `check` look at every copy this tool installed, for all agents, global and project. They used to look at Claude Code or at two folders, so a copy for Codex went stale while `check` said that nothing needed an update. Use `-g`, `-p` or `--agent` for less.
 - `uninstall` leaves a folder alone that this tool did not install, unless you add `--force`.
-- An option that a command does not take is an error. It used to be ignored, so the command did something else than you asked. The same goes for an extra word: `sync --all pdf` updated everything.
+- An option that a command does not take is an error. It used to be ignored, so the command did something else than you asked. The same goes for a word too many, as in `check global`.
+- `sync --all pdf` updates `pdf` wherever it is installed. It updated every skill.
 - JSON on stdin is checked: unknown keys, wrong types, and text in place of `true` or `false` are errors. `feature` works there too; it was ignored.
 - `--fields` with an unknown field, and `list` or `search` with an unknown shelf or category, say so. They used to print empty results.
 - `list` and `install` print one line for each skill. `info` has the details.
@@ -117,7 +118,8 @@ Browser
 For agents and programs
 - Every failure is in `errors`. Some commands exited with 1 and an empty list. Late warnings, and those about your settings file, are in the JSON too.
 - The schema in `help --json` matches what the commands take and print.
-- `build-docs --dry-run` answers with `true` or `false` under `currentlyInSync`, not with both documents, and `init-library --import` reports the library as well as the import.
+- `build-docs --dry-run` says under `currentlyInSync` with `true` or `false` whether each document is up to date, and no longer gives both in full, and `init-library --import` reports the library as well as the import.
+- `mcp` speaks the MCP versions 2025-06-18, 2025-11-25 and 2026-07-28. Clients from before June 2025, which know only 2024-11-05 or 2025-03-26, can no longer connect.
 - `mcp` finds the open browser when it was started with another `TMPDIR`, which is how many apps start it. It says when something was refused, and stops waiting after a time.
 - An agent sees open dialogs, can put a shelf back, and long text no longer freezes the browser.
 - `config` checks its values, saves all of them or none, and takes `--format`.

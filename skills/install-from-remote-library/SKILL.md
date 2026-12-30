@@ -53,7 +53,7 @@ npx ai-agent-skills install <owner>/<repo> --collection starter-pack -p
 - If the library has a curated collection that already matches the user's stack, use it.
 - If the remote library is empty or the list output is unclear, stop and report that instead of guessing.
 - If the install fails, show the user the message and its hint, and follow the hint before you try again. With `--format json` they are in `errors`.
-- If the user is exploring a large library, keep them in browse mode first rather than installing immediately.
+- If the user is still exploring a large library, go through the list with them first and install nothing yet.
 
 ## Done
 

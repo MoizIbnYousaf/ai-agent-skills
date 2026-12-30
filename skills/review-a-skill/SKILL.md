@@ -32,7 +32,7 @@ The preview hides lines that look like prompt injection and says so. If it does,
 npx ai-agent-skills info <skill-name> --format json --fields name,description,tags,collections,dependencies
 ```
 
-3. Validate the skill's SKILL.md structure.
+3. For a house copy, or a skill you are writing, validate the structure of its SKILL.md. Skills that install from their authors have no file here to check.
 
 ```bash
 npx ai-agent-skills validate <skill-name>

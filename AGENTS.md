@@ -15,6 +15,19 @@ blood run -- validate --sources      # also confirm that every upstream skill st
 
 `blood guide` explains the language, and `blood guide std` lists the standard library.
 
+## Building the programs
+
+```bash
+scripts/build.sh                         # for this machine, into bin/<system>-<processor>/
+scripts/build.sh linux-x64 linux-arm64   # for others
+node bin/cli.js list                     # start it as npx does
+
+scripts/build.sh --stand-in              # the small program that the launcher is tested with
+npm test                                 # the launcher, and the package: packed, installed and started
+```
+
+`npm test` needs both builds first. Building needs Clang, and for Linux also `ld.lld` (`brew install lld` or `apt install lld`). An Apple silicon Mac builds for macOS and Linux, Linux for Linux, and Windows for Windows with the C++ build tools of Visual Studio. The programs for Linux are static, so they run on every distribution; the script downloads the C library for them once.
+
 ## Where things are
 
 One namespace for each folder in `src/`, named `skills.<folder>`. A folder uses only the ones above it in this table.
@@ -29,10 +42,14 @@ One namespace for each folder in `src/`, named `skills.<folder>`. A folder uses 
 | `src/library/` | Which library is active, and making and editing people's own libraries |
 | `src/cli/` | The table of commands, arguments, settings, help and schema, questions, and one file for each command |
 | `src/browser/` | The terminal browser: state, keys, jobs, dialogs, screens, Markdown, colors, and what an agent may do there |
-| `bin/cli.js` | The launcher that npm installs. It finds the program for this computer and starts it |
+| `src/frames/` | Compares the browser with recorded screens of 5.2.0. `test/frames/accepted.txt` says which differences are meant |
+| `bin/cli.js` | The launcher that npm installs. It finds the program for this computer and starts it. It has to work on Node 20 |
+| `scripts/build.sh` | Builds the program for every system |
 | `skills.json` | The catalog |
 | `skills/` | Skills kept in this repository |
 | `test/fixtures/` | The small library that the tests use, and the repositories it points to |
+| `test/*.test.js`, `test/stand-in/` | The tests of the launcher and the package, and the program they start |
+| `.github/workflows/` | The checks of every change, the weekly look at the upstream skills, and the release |
 
 ## Rules
 
@@ -47,3 +64,11 @@ One namespace for each folder in `src/`, named `skills.<folder>`. A folder uses 
 - Change the catalog with the program (`blood run -- add`, `blood run -- curate`). It also rebuilds the tables in `README.md` and `WORK_AREAS.md`; do not edit those by hand.
 - Keep every credit: the author, the source and the license of a skill, the thanks in `README.md` and `CHANGELOG.md`, and `THIRD_PARTY_LICENSES.md`. New third-party code in the program needs a line there.
 - The version stands in `package.json`, `package.blood` and `skills.json`. `validate` compares them.
+
+## Releasing
+
+1. Put the new version in `package.json`, `package.blood` and `skills.json`, and the version with its date in `CHANGELOG.md`. The workflow refuses a tag that does not agree with all four.
+2. Push the tag, such as `v6.0.0`. `release.yml` builds the five programs, packs them into one npm package, tries that package on macOS, Linux and Windows, and leaves a draft release on GitHub with the package, one archive for each system and their checksums.
+3. Read the draft and publish it, then approve the job `npm`. Nothing reaches npm before that. A version with a `-` in it, such as `6.1.0-beta.1`, gets the tag `next`, so nobody receives it without asking.
+
+`npm publish` in a checkout refuses, because one computer cannot build all the programs.

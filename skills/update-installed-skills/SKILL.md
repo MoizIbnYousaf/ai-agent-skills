@@ -12,7 +12,7 @@ Keep installed skills current without breaking the agent's workflow or silently 
 ## Guardrails
 
 - Always use `--dry-run` before running a real update.
-- Check what is currently installed before updating: `npx ai-agent-skills list --installed`.
+- Check what is currently installed before updating. `npx ai-agent-skills list --installed` shows the global copies for Claude Code; add `-p` for the project, or `--agent all` for every agent.
 - Without a target, `check` and `sync` look at every copy this tool installed, for all agents, global and project. Name one with `--agent`, `-g` or `-p` when the user means only that one.
 - Never update all skills at once in production without reviewing the dry-run output.
 - Use `--format json` to capture structured update results for logging.
@@ -22,7 +22,7 @@ Keep installed skills current without breaking the agent's workflow or silently 
 1. List currently installed skills.
 
 ```bash
-npx ai-agent-skills list --installed --format json --fields name
+npx ai-agent-skills list --installed --agent all --format json --fields name
 ```
 
 2. See which skills differ from their source.

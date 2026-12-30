@@ -21,8 +21,6 @@ npx ai-agent-skills
 
 That opens the library in your terminal as a bookcase, with a shelf for each kind of work and a book for each skill. Type to light up the books that match, pull out a shelf to read the spines, open a skill to read its files, and install one or several without leaving. It all works with the keyboard and with the mouse. Press `?` to see every key.
 
-It runs on macOS 15 or newer, on 64-bit Linux and on Windows with an x64 processor, and needs Git to download skills. `npx` comes with Node, and any version from 20 on will do. On any other system, use `npx ai-agent-skills@5`, which needs Node 22.
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/MoizIbnYousaf/Ai-Agent-Skills/main/docs/images/browser-light.png">
@@ -31,6 +29,15 @@ It runs on macOS 15 or newer, on 64-bit Linux and on Windows with an x64 process
 </p>
 
 > **These are personal picks.** This is a set of skills I like, not a ranking, an official list or a security review. Other people wrote most of them, and each one belongs to its author under its own license. Skills are instructions your agent will follow, so read one before you install it.
+
+### What you need
+
+- macOS 15 or newer, 64-bit Linux, or Windows 10 or 11 with an x64 processor
+- Node 20 or newer, which `npx` comes with, and Git to download skills
+- `curl`, with which the browser shows you a skill before you install it. macOS, Windows and most of Linux have it
+- on Windows also Microsoft's [Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) for x64, which many computers already have
+
+On any other system use `npx ai-agent-skills@5`, which needs Node 22.
 
 ## Install a skill
 
@@ -43,7 +50,7 @@ npx ai-agent-skills anthropics/skills                # every skill in a GitHub r
 npx ai-agent-skills install openai/skills --list     # look before you install
 ```
 
-Add `--dry-run` to see what would happen without changing anything. `--list` never installs.
+Add `--dry-run` to see what would happen without changing anything. `--list` never installs. `--ref` takes a branch, a tag or a commit.
 
 Skills go to `~/.claude/skills/`, or to `.agents/skills/` with `-p`. The short forms `swift`, `mktg` and `owner/repo` also install for Codex, in `~/.codex/skills/`. A skill folder that you made yourself is never replaced or removed unless you add `--force`.
 
@@ -58,7 +65,7 @@ npx ai-agent-skills uninstall pdf docx               # remove skills
 npx ai-agent-skills uninstall anthropics/skills      # remove all that came from a repository
 ```
 
-`check` and `sync` look at every copy this tool installed, for all agents.
+`check` and `sync` look at every copy this tool installed, for all agents. `uninstall` with a name takes the global copy for Claude Code, or the one you mean with `-p` or `--agent`. With a repository it takes every copy, and asks first.
 
 ## The library
 
@@ -139,9 +146,29 @@ Set up a skills library for me with `npx ai-agent-skills`. Read this first and f
 https://raw.githubusercontent.com/MoizIbnYousaf/Ai-Agent-Skills/main/FOR_YOUR_AGENT.md
 ```
 
-Every command except `mcp` takes `--format json`, and `npx ai-agent-skills help --json` describes them all.
+Every command except `browse` and `mcp` answers in JSON with `--format json`, and in a pipe also without it. `npx ai-agent-skills help --json` describes them all.
 
-To look through the library together, open it with `npx ai-agent-skills browse --agent-access` and add `npx ai-agent-skills mcp` to your agent as an MCP server. The agent can search and read in your open browser. It cannot install, change or close anything.
+### Look through the library together
+
+Open the browser with a door for agents:
+
+```bash
+npx ai-agent-skills browse --agent-access
+```
+
+Then add the MCP server to your agent. In Claude Code:
+
+```bash
+claude mcp add ai-agent-skills -- npx -y ai-agent-skills mcp
+```
+
+Other agents take the same command in their settings:
+
+```json
+{ "mcpServers": { "ai-agent-skills": { "command": "npx", "args": ["-y", "ai-agent-skills", "mcp"] } } }
+```
+
+The agent sees your screen as text, and can search, open skills and read them in front of you. It cannot install, choose, change or close anything. Only programs that run as you on the same computer can reach the browser, and only while it is open. The server speaks the MCP versions 2025-06-18, 2025-11-25 and 2026-07-28. Windows does not have this yet.
 
 ## Commands
 

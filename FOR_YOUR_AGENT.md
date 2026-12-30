@@ -19,7 +19,7 @@ Use the CLI for every change. Do not edit `skills.json`, `README.md` or `WORK_AR
    - `workflow`: docs, testing, releases, files, research, planning
    - `agent-engineering`: prompts, evals, tools, agents
 4. Create the library with `npx ai-agent-skills init-library <name>`, then `cd <name>` and stay there. If I already have a folder of skills, run `npx ai-agent-skills init-library . --import` in it instead, and tell me what it skipped.
-5. Add 3 to 8 skills. Read each one first, at its source or with `preview`.
+5. Add 3 to 8 skills. Read each one first. `npx ai-agent-skills info <skill>` says where it comes from, and `preview` shows the text of the few that are kept in the library.
    - From the public library: `npx ai-agent-skills add <skill>`
    - From GitHub: `npx ai-agent-skills add <owner>/<repo> --skill <skill>`
    - With `--copy` only for a skill I want to edit or own. Otherwise the library points to the author's version.
@@ -42,7 +42,7 @@ The same steps as a skill: `npx ai-agent-skills install curate-a-team-library`.
 ## By hand
 
 ```bash
-npx ai-agent-skills search react-native
+npx ai-agent-skills search accessibility
 
 npx ai-agent-skills init-library my-library
 cd my-library
