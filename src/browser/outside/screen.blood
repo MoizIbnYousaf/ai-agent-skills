@@ -72,8 +72,15 @@ pub fn show(mut s: skills.browser.State, mut o: Outside, mut door: skills.browse
     }
     Ending.close(move ending)
     terminal.WakeChannel.close(move wake)
-    let _ = terminal.Host.close(move host)
+    give_back(move host)
     closed ?? .Ended { code: HUNG_UP }
+}
+
+/// Leaves the terminal as a shell expects it. `Host.close` leaves on what was on before, and after a browser that was
+/// killed the terminal still says when its background changes: a shell takes that for something typed.
+priv fn give_back(move host: terminal.Host) needs { terminal.HostSys, std.os.Libc, std.os.ExitCleanup } {
+    let _ = host.write("\x1b[?2031l")
+    let _ = terminal.Host.close(move host)
 }
 
 /// Does what the browser wishes for, until it has no more wishes. An answer can bring new ones. What it wishes for after it

@@ -86,6 +86,20 @@ test "the earliest of all reasons to wake up counts, and 0 is none" {
     assert sooner(0, 0) == 0 && sooner(0, 5) == 5 && sooner(7, 5) == 5 && sooner(5, 7) == 5
 }
 
+test "at the prompt the terminal says nothing by itself, also after an earlier browser was killed" {
+    skills.testing.not_on_windows("The browser has a console there, and no file.")
+    provide { std.sys.Host, terminal.HostSys, std.os.Libc, std.os.ExitCleanup } {
+        let (ours, theirs) = std.sys.Unix.pair()?
+        let file = theirs.borrow().raw_fd()
+        give_back(terminal.Host.from_fds(file, file))
+        let written = std.bytes.Bytes.new()
+        let _ = std.sys.Net.recv_upto(ours, mut written, 100) ?? 0
+        std.sys.Net.close(move ours) ?? ()
+        std.sys.Net.close(move theirs) ?? ()
+        assert written.to_str()?.contains("\x1b[?2031l")
+    }
+}
+
 test "the next step of a job that goes on is kept when somebody leaves" {
     provide { std.sys.Host, terminal.HostSys, std.os.Libc, std.os.ExitCleanup, skills.core.Here.At("") } {
         let step = skills.browser.Effect.RunStep { job: 1, command: ["sync", "pdf"] }
