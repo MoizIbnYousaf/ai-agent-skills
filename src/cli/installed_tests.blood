@@ -60,6 +60,9 @@ test "sync reaches every copy, whoever has it, and check finds them all" {
         let all = person(s, "sync --all")?
         assert all.code == 0 && skills.core.clean(all.out).starts_with("\nSyncing 5 skill(s)...\n") && skills.core.clean(all.out).ends_with("\nSummary: 5 refreshed, 0 failed\nLeft alone, not installed by ai-agent-skills: mine\n")
         assert ran(s, "check -p", .Program, "")?.out.contains("\"updatesAvailable\": 0")
+        // Each place that somebody names should have it.
+        let some = ran(s, "sync release-notes --agent claude,cursor", .Program, "")?
+        assert some.code == 1 && results_of(some.out)? == "release-notes claude updated" && some.out.contains("Skill \\\"release-notes\\\" is not installed in cursor.")
         assert s.read("home/.codex/skills/plain-words/SKILL.md")?.ends_with("New.")
     }
 }
@@ -75,6 +78,7 @@ test "sync says why it did not do what it was asked for" {
             ("sync", "Please specify a skill name or use --all.\nUsage:"), ("sync nope", "Skill \"nope\" is not installed.\nUse 'install' to add it first."), ("sync lost -g", "Skill \"lost\" is not installed in global.\nIt is there with --project.")
             ("sync mine", "\"mine\" was not installed by ai-agent-skills, so it was left alone.\nTo replace it with the library's version, use 'install mine --force'.")
             ("sync lost", "Failed to update lost: Source path no longer exists: /nowhere/lost")
+            ("sync mine --agent claude", "\"mine\" was not installed by ai-agent-skills"), ("sync lost -p --agent codex", "Skill \"lost\" is not installed in codex.")
         ] {
             let refused = person(s, line)?
             assert refused.code == 1 && skills.core.clean(refused.err).contains(message)

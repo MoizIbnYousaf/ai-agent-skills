@@ -11,7 +11,11 @@ pub fn Call.sync(call: Call, mut answer: skills.core.Answer)
     let installed = call.installed_here()?
     let (chosen, foreign): (Vec<skills.install.InstalledCopy>, Vec<skills.install.InstalledCopy>) = ([], [])
     for c in installed { if names.is_empty() || names.contains(c.name) { if c.is_ours() { chosen.push(c.clone()) } else { foreign.push(c.clone()) } } }
-    for name in names { if !chosen.any({ c => c.name == name }) { answer.failed(call.nothing_to_sync(name, foreign)?) } }
+    for name in names {
+        for place in call.places_without(name, installed)? { answer.failed(call.nothing_to_sync(name, place)?) }
+        let is_enough = !call.has_targets() && chosen.any({ c => c.name == name })
+        if !is_enough && foreign.any({ c => c.name == name }) { answer.failed(left_alone(name)) }
+    }
     if names.is_empty() {
         if installed.is_empty() { answer.warn("No skills installed${call.place_named()}") }
         else if !call.args.has(.DryRun) { answer.say("\n${skills.core.bold("Syncing ${chosen.len()} skill(s)${call.place_named()}...")}\n") }
@@ -41,17 +45,28 @@ pub fn Call.place_named(call: Call) -> str { if call.has_targets() { " in ${std.
 
 priv fn names_of_copies(copies: Vec<skills.install.InstalledCopy>) -> Vec<str> { skills.catalog.tidy([skills.core.clean_line(c.name) for c in copies]) }
 
-pub fn Call.nothing_to_sync(call: Call, name: str, foreign: Vec<skills.install.InstalledCopy>) -> skills.core.Problem
+/// Where a skill should be and is not, such as ` in codex`. When nobody named a place, one copy anywhere is enough.
+priv fn Call.places_without(call: Call, name: str, installed: Vec<skills.install.InstalledCopy>) -> Vec<str>
     needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem }
 {
-    if foreign.any({ c => c.name == name }) {
-        return skills.core.Problem {
-            message: "\"$name\" was not installed by ai-agent-skills, so it was left alone."
-            hint: .Some("To replace it with the library's version, use 'install $name --force'.")
-        }
+    if !call.has_targets() { return if installed.any({ c => c.name == name }) { [] } else { [""] } }
+    let out: Vec<str> = []
+    for target in skills.install.apart(call.targets())? { if target.find(name)?.is_none() { out.push(" in ${target.name()}") } }
+    out
+}
+
+priv fn left_alone(name: str) -> skills.core.Problem {
+    skills.core.Problem {
+        message: "\"$name\" was not installed by ai-agent-skills, so it was left alone."
+        hint: .Some("To replace it with the library's version, use 'install $name --force'.")
     }
+}
+
+priv fn Call.nothing_to_sync(call: Call, name: str, place: str) -> skills.core.Problem
+    needs { std.sys.Env, std.sys.Fs, skills.core.Here } fails { skills.core.Problem }
+{
     let elsewhere: Vec<str> = if call.has_targets() { other_places(name, [])? } else { [] }
-    let p = not_installed(name, call.place_named(), elsewhere)
+    let p = not_installed(name, place, elsewhere)
     if elsewhere.is_empty() { skills.core.Problem { hint: .Some("Use 'install' to add it first."), ..p } } else { p }
 }
 
