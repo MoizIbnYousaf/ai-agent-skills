@@ -49,6 +49,7 @@ test "the first picture waits for the background of the terminal, but not long" 
     let s = skills.browser.opened(skills.browser.Library {}, skills.browser.Start {})
     let screen = blank()
     let plain = screen.theme.board
+    screen.out.caps.color = .Truecolor
     screen.out.keys_from_start()
     screen.hear(mut s, "\x1b]11;rgb:ffff/ffff/ffff\x07")
     assert screen.waits_until == 0 && screen.theme.board != plain
@@ -56,6 +57,16 @@ test "the first picture waits for the background of the terminal, but not long" 
     other.out.keys_from_start()
     other.hear(mut s, "\x1b[?62;22c")
     assert other.waits_until == 0 && other.theme.board == plain
+}
+
+test "a terminal with 16 colors keeps its own" {
+    let s = skills.browser.opened(skills.browser.Library {}, skills.browser.Start {})
+    let screen = blank()
+    let plain = screen.theme.board
+    screen.out.caps.color = .C16
+    screen.out.keys_from_start()
+    screen.hear(mut s, "\x1b]11;rgb:ffff/ffff/ffff\x07")
+    assert screen.waits_until == 0 && screen.theme.board == plain
 }
 
 test "the earliest of all reasons to wake up counts, and 0 is none" {

@@ -15,7 +15,7 @@ pub struct Dialog {
 
 /// The kinds of keys that open a dialog, and that could answer it by accident.
 @derive(Copy, Eq, Show)
-pub enum Press { Enter, Click, Letter { code: u32 } }
+pub enum Press { Enter, Click, Letter { code: u32 }, Interrupt }
 
 pub enum Body { Menu(Menu), Boxes(Boxes), Form(Form), Line(Line) }
 

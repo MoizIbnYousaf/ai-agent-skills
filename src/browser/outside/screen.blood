@@ -175,6 +175,8 @@ priv fn mouse(kind: u8, button: u8) -> Option<skills.browser.MouseDoes> {
 priv fn Screen.see_background(mut screen: Screen, rgb: Option<u32>, mut s: skills.browser.State) {
     screen.waits_until = 0
     let .Some(color) = rgb else { return }
+    // Mixed colors come out garish when each becomes the nearest of 16.
+    if screen.out.caps.color < .C256 { return }
     screen.theme = skills.browser.theme(.Some(skills.browser.hex(color)), screen.has_color)
     s.is_stale = true
 }

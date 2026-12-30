@@ -238,6 +238,9 @@ test "leaving during a job is a question, and asked twice it cancels" {
     assert s.dialogs.open.is_empty() && s.leaving.is_none()
     s.keys("ctrl+c")
     s.effects = []
+    // One that is held down asks once.
+    if key_named("ctrl+c") is .Some(key) { s.take(.Key(key)) }
+    assert s.leaving.is_none() && !s.dialogs.open.is_empty()
     s.keys("ctrl+c")
     assert s.leaving == .Some(.AtOnce)
     assert s.effects == [.StopStep { job: 1 }, .Leave { finish: false }]
