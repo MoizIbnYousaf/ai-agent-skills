@@ -1,0 +1,37 @@
+/// The list of keys, whose rows can also be done.
+namespace skills.browser
+
+/// The arrows go from row to row, and Enter does the one that is on. Every other key closes the list.
+pub fn State.press_in_help(mut s: State, key: Key) {
+    let .Some(help) = s.help.clone() else { return }
+    let count = help.rows.len()
+    let page = most(1, help.scroll.rows)
+    let step: Option<i64> = if key.is("pagedown") { .Some(page) } else if key.is("pageup") { .Some(-page) } else { list_step(key, count) }
+    if step is .Some(by) {
+        s.go_in_help(if help.at is .Some(at) { stepped(at, by, count) } else if by > 0 { stepped(0, by - 1, count) } else { 0 })
+        return
+    }
+    if key.is("enter") {
+        if key.is_alone && help.at is .Some(at) { s.do_help_row(at) }
+        return
+    }
+    s.help = .None
+    if key.is("ctrl+c") { s.quit() }
+}
+
+priv fn State.go_in_help(mut s: State, at: u64) {
+    let .Some(help) = s.help.clone() else { return }
+    help.at = .Some(at)
+    // The rows can stand in two columns.
+    help.scroll.show(at.to_i64() % most(1, help.scroll.total))
+    s.help = .Some(help)
+}
+
+/// Closes the list and does what the row says. A row about the mouse does nothing.
+pub fn State.do_help_row(mut s: State, at: u64) {
+    let action: Option<Action> = if s.help is .Some(help) { help.rows[at].action } else { .None }
+    if action is .Some(does) {
+        s.help = .None
+        s.act(does)
+    }
+}

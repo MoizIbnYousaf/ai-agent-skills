@@ -1,0 +1,67 @@
+/// The commands of this program that the browser runs, and what asks for them.
+namespace skills.browser
+
+pub fn State.install(mut s: State, wanted: Wanted, places: Vec<Place>) {
+    let place: Option<Place> = if places.len() == 1 { .Some(places[0]) } else { .None }
+    let options = options_of(places)
+    let steps: Vec<Step> = match wanted {
+        .One { skill } => [step_for(skill, place, ["install", skill.clone()], options)]
+        .Set { id } => [step_for("", place, ["install", "--collection", id.clone()], options)]
+        // The command takes them all at once, but one that fails would then stop the others.
+        .Picked { skills: names } => [step_for(name, place, ["install", name.clone()], options) for name in names]
+    }
+    s.start_job(.Install { wanted: wanted.clone(), places: places.clone() }, steps)
+}
+
+priv fn step_for(skill: str, place: Option<Place>, words: Vec<str>, options: Vec<str>) -> Step {
+    let command = words.clone()
+    for option in options { command.push(option.clone()) }
+    Step { skill: skill.clone(), place, command }
+}
+
+priv fn sync_step(skill: str, place: Place) -> Step { step_for(skill, .Some(place), ["sync", skill.clone()], place.options()) }
+
+/// Takes every copy that this program installed from its source again.
+pub fn State.update_skill(mut s: State, name: str) {
+    let copies: Vec<InstalledCopy> = if s.library.skill(name) is .Some(skill) { skill.copies.clone() } else { [] }
+    if copies.is_empty() { return }
+    let steps = [sync_step(name, copy.place) for copy in copies if copy.is_ours]
+    if steps.is_empty() { s.say(.Bad, "This tool did not install $name, so it leaves that copy alone.") } else { s.start_job(.Update { skills: [name.clone()] }, steps) }
+}
+
+/// Updates every copy that differs. Without one it says so, or compares first.
+pub fn State.update_all(mut s: State) {
+    let changed = s.changed_copies()
+    if changed.is_empty() {
+        if s.comparison.copies.is_some() { s.say_compared() } else { s.show_installed() }
+        return
+    }
+    s.start_job(.Update { skills: skills.catalog.tidy([c.skill.clone() for c in changed]) }, [sync_step(c.skill, c.place) for c in changed])
+}
+
+pub fn State.remove(mut s: State, copy: InstalledCopy) {
+    s.start_job(.Remove { copy: copy.clone() }, [step_for(copy.skill, .Some(copy.place), ["uninstall", copy.skill.clone()], copy.place.options())])
+}
+
+/// Installs the copy again that was removed last, in the same place.
+pub fn State.undo(mut s: State) {
+    let .Some(copy) = std.mem.take(mut s.jobs.undo) else { return }
+    s.jobs.notice = .None
+    let command: Vec<str> = ["install"]
+    for word in copy.source { command.push(word.clone()) }
+    let step = step_for(copy.skill, .Some(copy.place), command, copy.place.options())
+    step.command.push("--no-deps")
+    s.start_job(.PutBack { copy }, [step])
+}
+
+/// GitHub repositories can hold hundreds of skills, and all of them are offered.
+const MOST_FOUND: u64 = 500
+
+pub fn State.read_repository(mut s: State, repository: str) {
+    s.start_job(.ReadRepository { repository: repository.clone() }, [step_for("", .None, ["install", repository.clone(), "--list", "--limit", "$MOST_FOUND"], [])])
+}
+
+/// Changes `skills.json`. `added` is the skill to go to after it.
+pub fn State.change_library(mut s: State, command: Vec<str>, options: Vec<str>, done: str, added: Option<str>) {
+    s.start_job(.Save { done: done.clone(), skill: added.clone() }, [step_for("", .None, command, options)])
+}

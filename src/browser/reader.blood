@@ -1,0 +1,157 @@
+/// Inside the open skill: its links, its files, and the way back through the skills that links led to.
+namespace skills.browser
+
+/// Where the reader is belongs to one skill, and starts anew with the next.
+pub fn State.settle_reader(mut s: State) {
+    let name = if s.mode == .Skill && s.skill_on() is .Some(skill) { skill.name.clone() } else { "" }
+    if s.page.reader.skill != name { s.page.reader = Reader { skill: name, closed: s.closed_at_first() } }
+}
+
+/// The folders of a skill with many files are closed at first.
+pub fn State.closed_at_first(s: State) -> Vec<str> {
+    let names = s.file_names()
+    if names.len() <= OPEN_ALL { [] } else { folders_of(names) }
+}
+
+// Links
+
+/// To the next link, over the files at the end, and then back to the text. A link out of view comes to the middle.
+pub fn State.move_link(mut s: State, step: i64) {
+    let stops: Vec<Focus> = [.Text]
+    for at in 0..s.window.links.len() { stops.push(.Link { at }) }
+    if s.file_names().len() > 1 { stops.push(.Files) }
+    let count = stops.len().to_i64()
+    let at = (stops.find_index({ stop => stop == s.page.reader.focus }) ?? 0).to_i64()
+    s.focus(stops[((at + step + count) % count).to_u64()])
+    if s.page.reader.focus is .Link { at: link } {
+        let row = s.window.links[link].row
+        let scroll = s.page.scroll
+        if row < scroll.at || row >= scroll.at + scroll.rows { s.page.scroll.go(row - scroll.rows / 2) }
+    }
+}
+
+priv fn State.focus(mut s: State, focus: Focus) {
+    if focus == .Files && s.page.reader.focus != .Files {
+        s.page.reader.file_row = s.files_in_tree().find_index({ row => row.path == s.page.reader.path }) ?? 0
+        s.show_file_row()
+    }
+    s.page.reader.focus = focus
+}
+
+/// What Enter does on a link or in the tree of files.
+pub fn State.open_link(mut s: State) {
+    match s.page.reader.focus {
+        .Text => ()
+        .Files => s.open_file_row()
+        .Link { at } => if s.window.links.get_view(at) is .Some(link) { s.click_on(link.target.clone()) }
+    }
+}
+
+// Files
+
+pub fn State.files_in_tree(s: State) -> Vec<FileRow> { file_rows(s.file_names(), s.page.reader.closed) }
+
+pub fn State.toggle_files(mut s: State) {
+    if s.file_names().len() > 1 { s.focus(if s.page.reader.focus == .Files { .Text } else { .Files }) }
+}
+
+/// The keys of the tree. False for the others, which stay shortcuts.
+priv fn State.press_in_files(mut s: State, key: Key) -> bool {
+    let rows = s.files_in_tree()
+    let at = s.page.reader.file_row
+    let .Some(row) = rows.get_cloned(at) else { return false }
+    if key.is("enter") || key.is("space") {
+        if key.is_alone { s.open_file_row() }
+        return true
+    }
+    if key.is("right") && row.is_folder && !row.is_open {
+        s.fold(row, true)
+        return true
+    }
+    if key.is("left") && row.is_open {
+        s.fold(row, false)
+        return true
+    }
+    let to: Option<u64> = if key.is("right") && row.is_open { .Some(at + 1) } else if key.is("left") { parent_row(rows, at) } else if list_step(key, rows.len()) is .Some(step) { .Some(stepped(at, step, rows.len())) } else { .None }
+    if to is .Some(next) { s.go_to_file_row(next) }
+    to.is_some()
+}
+
+/// The row of the folder that this row is in.
+priv fn parent_row(rows: Vec<FileRow>, at: u64) -> Option<u64> {
+    for i in 1..=at { if rows[at - i].depth < rows[at].depth { return .Some(at - i) } }
+    .None
+}
+
+priv fn State.go_to_file_row(mut s: State, at: u64) {
+    s.page.reader.file_row = at
+    s.show_file_row()
+}
+
+/// Has the row that is on in view.
+priv fn State.show_file_row(mut s: State) {
+    let count = s.files_in_tree().len()
+    s.page.reader.file_row = std.num.min(s.page.reader.file_row, std.num.max(1, count) - 1)
+    s.page.reader.tree.fit(s.page.reader.tree.rows, count.to_i64())
+    s.page.reader.tree.show(s.page.reader.file_row.to_i64())
+}
+
+priv fn State.open_file_row(mut s: State) {
+    let .Some(row) = s.files_in_tree().get_cloned(s.page.reader.file_row) else { return }
+    if row.is_folder { s.fold(row, !row.is_open) } else { s.open_file(row.path) }
+}
+
+/// Opens or closes a folder.
+pub fn State.fold(mut s: State, row: FileRow, is_open: bool) {
+    s.page.reader.closed = s.page.reader.closed.filter({ path => path != row.path })
+    if !is_open { s.page.reader.closed.push(row.path.clone()) }
+    s.show_file_row()
+}
+
+/// Shows a file of the open skill. The main one is shown where it was left.
+pub fn State.open_file(mut s: State, path: str) {
+    if s.page.reader.path == MAIN_FILE { s.page.reader.main_at = s.page.scroll.at }
+    if path != s.page.reader.path { s.page.scroll.at = if path == MAIN_FILE { s.page.reader.main_at } else { 0 } }
+    s.page.reader.path = path.clone()
+    s.page.reader.focus = .Text
+}
+
+/// Forgets the file on the page, so that it is loaded again.
+pub fn State.reload_file(mut s: State) {
+    let .Some(skill) = s.skill_on() else { return }
+    let _ = s.page.files.remove(skill.file_key(s.shown_path()))
+}
+
+// The way back
+
+/// Reads a skill that a link on this page leads to.
+pub fn State.follow_link(mut s: State, name: str) {
+    let .Some(from) = s.skill_on() else { return }
+    let here = from.name.clone()
+    if !s.page.trail.is_empty() && s.page.trail[s.page.trail.len() - 1].led_to != here { s.page.trail = [] }
+    s.page.trail.push(Visit { skill: here, filter: s.filter(), led_to: name.clone() })
+    s.read(name)
+}
+
+/// One step back inside the open skill. False when there is none, and it is time to go back to the list.
+pub fn State.step_back(mut s: State) -> bool {
+    if s.page.reader.focus != .Text {
+        s.page.reader.focus = .Text
+        return true
+    }
+    if s.page.reader.path != MAIN_FILE {
+        s.open_file(MAIN_FILE)
+        return true
+    }
+    let .Some(visit) = s.page.trail.try_pop() else { return false }
+    if visit.led_to != s.page.reader.skill { return false }
+    s.set_filter(visit.filter)
+    s.read(visit.skill)
+    true
+}
+
+/// Shows more or less about every skill, until the browser closes.
+pub fn State.fold_about(mut s: State) {
+    s.page.is_folded = .Some(!s.window.is_folded)
+    s.page.reader.focus = .Text
+}

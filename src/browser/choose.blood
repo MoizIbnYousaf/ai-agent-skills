@@ -1,0 +1,55 @@
+/// What the rows of the menus do.
+namespace skills.browser
+
+/// Does what a row says. A dialog that comes of it can go back to this one.
+pub fn State.choose_row(mut s: State, at: u64) {
+    let m = s.menu_on()
+    let .Some(row) = m.rows().get_cloned(at) else { return }
+    m.at = at
+    s.put_body(.Menu(m))
+    s.dialogs.chosen_in = std.mem.take(mut s.dialogs.open)
+    s.make_choice(row.choice)
+    s.dialogs.chosen_in = []
+}
+
+priv fn State.make_choice(mut s: State, choice: Choice) {
+    match choice {
+        .Close => ()
+        .GoBack => s.reopen(1)
+        .LoseChanges => s.reopen(2)
+        .Do { action } => s.act(action)
+        .DoTo { action, skill } => if action == .Open { s.read_here(skill) } else { s.act_on(action, skill) }
+        .InstallPicked => s.ask_place(.Picked { skills: s.picks.skills.clone() })
+        .InstallAt { wanted, place } => s.install(wanted, [place])
+        .AskAgents { wanted } => s.ask_agents(wanted)
+        .RemoveCopy { copy } => s.remove(copy)
+        .ShowSet { id } => {
+            s.set_filter(Filter { set: id.clone(), ..s.filter() })
+            if s.mode == .Skill { s.mode = .List }
+        }
+        .ShowList { filter } => s.show_list(filter)
+        .AskRepository => s.ask_repository()
+        .AddFromCollection => s.show_add_form(.AddFromCollection)
+        .AddFound { repository, skill } => s.show_add_form(.AddFound { repository: repository.clone(), skill: skill.clone() })
+        .BuildDocs => s.change_library(["build-docs"], [], "Rebuilt README.md and WORK_AREAS.md", .None)
+        .ShowReviews => s.show_reviews()
+        .ReadSkill { skill } => {
+            s.set_filter(Filter {})
+            s.read(skill)
+        }
+        .RemoveEntry { skill } => s.change_library(["curate", skill.clone(), "--remove", "--yes"], [], "Removed $skill", .None)
+        .TryAgain => s.try_again()
+        .LeaveWhenDone => s.leave(.WhenDone)
+        .CancelAndLeave => s.cancel_and_leave()
+    }
+}
+
+/// Shows the dialog again that is `steps` before the one of this choice, as it was left.
+priv fn State.reopen(mut s: State, steps: u64) {
+    s.dialogs.open = std.mem.take(mut s.dialogs.chosen_in)
+    for _ in 0..steps { let _ = s.dialogs.open.try_pop() }
+    s.guard_dialog()
+}
+
+/// Reads a skill from where the browser is: on the bookcase as one of its books.
+priv fn State.read_here(mut s: State, name: str) { if s.mode == .Home { s.read_book(name) } else { s.read(name) } }

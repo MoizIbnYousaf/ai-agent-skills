@@ -14,6 +14,8 @@ pub struct Jobs {
     pub notice: Option<Notice> = .None
     /// What happened during the whole visit, to print when the browser closes.
     pub finished: Vec<Notice> = []
+    /// The skill that was added last, to go to when the library was read again.
+    pub added: Option<str> = .None
 }
 
 pub struct Job {

@@ -1,8 +1,92 @@
-/// How the installed copies compare with the source that they came from.
+/// How the installed copies compare with the source that they came from. That downloads each repository once, so it runs
+/// only when the installed skills are looked at, and what it found is kept until the browser closes.
 namespace skills.browser
+
+/// How long the shelf with the installed skills is on the screen before it compares by itself. Passing by does not count.
+const LOOKED_AT: u64 = 300
 
 /// The copies that differ from their source.
 pub fn State.changed_copies(s: State) -> Vec<Compared> {
     let .Some(copies) = s.comparison.copies else { return [] }
     copies.filter({ c => c.status == .Differs })
+}
+
+/// The installed skills, and how each of them compares. Asked for again, it compares again.
+pub fn State.show_installed(mut s: State) {
+    if !s.library.has_installed() {
+        s.say(.Good, "Nothing from this library is installed yet.")
+        return
+    }
+    let is_there = s.shelf == .Installed && s.mode == .List
+    s.show_list(Filter { shelf: .Installed })
+    if is_there || s.comparison.copies.is_none() { s.compare() }
+}
+
+priv fn State.compare(mut s: State) {
+    s.comparison.due_at = .None
+    if s.comparison.running.is_some() { return }
+    s.comparison.running = .Some(Comparing { started_at: s.now, skills: s.library.skills.filter({ skill => skill.is_installed() }).len() })
+    s.comparison.was_stopped = false
+    s.effects.push(.Compare)
+}
+
+/// Compares once by itself, when the installed skills stay on the screen.
+pub fn State.compare_soon(mut s: State) {
+    let c = s.comparison
+    if s.shelf == .Installed && c.copies.is_none() && c.running.is_none() && c.due_at.is_none() && !c.was_stopped { s.comparison.due_at = .Some(s.now + LOOKED_AT) }
+}
+
+pub fn State.compare_when_due(mut s: State) {
+    if !(s.comparison.due_at is .Some(at) && at <= s.now) { return }
+    s.comparison.due_at = .None
+    if s.shelf == .Installed && s.mode != .Home { s.compare() }
+}
+
+/// Skills that this library does not have are left out: they are not on the screen.
+pub fn State.end_comparing(mut s: State, copies: Vec<Compared>) {
+    s.comparison.running = .None
+    s.comparison.copies = .Some([c.clone() for c in copies if s.library.at(c.skill).is_some()])
+    s.say_compared()
+}
+
+pub fn State.fail_comparing(mut s: State, reason: str) {
+    s.comparison.running = .None
+    s.say(.Bad, plain_reason(reason))
+}
+
+pub fn State.stop_comparing(mut s: State) {
+    s.comparison.running = .None
+    s.comparison.was_stopped = true
+    s.say(.Bad, "Stopped comparing. Press = to start again.")
+}
+
+pub fn State.say_compared(mut s: State) {
+    let copies = s.comparison.copies ?? []
+    let unknown = copies.filter({ c => c.status is .Unknown { .. } })
+    if !unknown.is_empty() && unknown.len() == copies.len() && unknown[0].status is .Unknown { reason } {
+        s.say(.Bad, "Could not compare. ${plain_reason(reason)}")
+        return
+    }
+    let missing = if unknown.is_empty() { "" } else { " ${skills.core.count(skills_of(unknown), "skill")} could not be compared." }
+    let changed = skills_of(s.changed_copies())
+    if changed == 0 {
+        s.say(.Good, "Nothing differs from its source.$missing")
+    } else {
+        s.offer(.Good, "${skills.core.count(changed, "skill")} ${if changed == 1 { "differs" } else { "differ" }} from the source.$missing", .Some(.UpdateAll))
+    }
+}
+
+priv fn skills_of(copies: Vec<Compared>) -> u64 { skills.catalog.tidy([c.skill.clone() for c in copies]).len() }
+
+/// After an install or an update a copy is the same as its source.
+pub fn Comparison.is_same(mut c: Comparison, skill: str, place: Place) {
+    let .Some(copies) = c.copies.clone() else { return }
+    for copy in mut copies { if copy.skill == skill && copy.place == place { copy.status = .Same } }
+    c.copies = .Some(copies)
+}
+
+/// The other copies of the skill keep what was found about them.
+pub fn Comparison.forget(mut c: Comparison, gone: InstalledCopy) {
+    let .Some(copies) = c.copies else { return }
+    c.copies = .Some(copies.filter({ copy => copy.skill != gone.skill || copy.place != gone.place }))
 }

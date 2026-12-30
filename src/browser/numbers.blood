@@ -1,0 +1,36 @@
+/// The library in numbers: how many skills there are on each shelf, from each source and in each set.
+namespace skills.browser
+
+priv struct Tally { label: str, skills: u64, filter: Filter }
+
+pub fn State.show_numbers(mut s: State) {
+    let l = s.library
+    let shelves = [Tally { label: a.title.clone(), skills: a.count(), filter: Filter { shelf: .Area { id: a.id.clone() } } } for a in l.areas if a.count() > 0]
+    let sets = [Tally { label: k.title.clone(), skills: k.skills.len(), filter: Filter { set: .Some(k.id.clone()) } } for k in l.sets]
+    let sources = [Tally { label: l.source_label(source), skills: source.skills, filter: Filter { query: source.slug.clone() } } for source in l.sources]
+    shelves.sort_by { a, b => b.skills.cmp(a.skills) }
+    sets.sort_by { a, b => b.skills.cmp(a.skills) }
+    let pages = [tally_page(title, tallies) for (title, tallies) in [("Shelves", shelves), ("Sources", sources), ("Sets", sets)] if !tallies.is_empty()]
+    if pages.is_empty() { pages.push(MenuPage { rows: [MenuRow { label: "Close" }] }) }
+    s.show(Dialog { title: "The library in numbers", note: "${skills.core.count(l.skills.len(), "skill")}: ${l.trust_words()}.", body: .Menu(Menu { pages }) })
+}
+
+/// One author can have several repositories.
+priv fn Library.source_label(l: Library, source: Source) -> str {
+    if l.sources.filter({ other => other.title == source.title }).len() > 1 { source.slug.clone() } else { source.title.clone() }
+}
+
+/// `3 listed, 2 reviewed, and 1 verified`, the most common first.
+priv fn Library.trust_words(l: Library) -> str {
+    let counts = [(level, l.skills.filter({ skill => skill.trust == level }).len()) for level in skills.catalog.Trust.all()]
+    counts.sort_by { a, b => b.1.cmp(a.1) }
+    skills.core.listed(["$count ${level.name()}" for (level, count) in counts if count > 0])
+}
+
+/// The bars compare with the longest one.
+priv fn tally_page(title: str, tallies: Vec<Tally>) -> MenuPage {
+    let largest: u64 = 1
+    for t in tallies { largest = std.num.max(largest, t.skills) }
+    let rows = [MenuRow { label: t.label.clone(), note: "${t.skills}", meter: .Some(t.skills.to_f64() / largest.to_f64()), choice: .ShowList { filter: t.filter.clone() } } for t in tallies]
+    MenuPage { title: title.clone(), rows }
+}

@@ -31,8 +31,7 @@ pub struct State {
     pub effects: Vec<Effect> = []
 }
 
-/// What the command line asked for.
-@derive(Copy)
+/// What the browser is told when it opens.
 pub struct Start {
     /// Installs go to this agent, and not to one of the two scopes.
     pub agent: Option<skills.install.Agent> = .None
@@ -40,7 +39,11 @@ pub struct Start {
     pub scope: skills.install.Scope = .Global
     /// Things may move. Not over SSH, and not when the person switched it off.
     pub may_move: bool = false
+    /// The folder of each place that a skill can go to, the way people write it.
+    pub folders: Vec<PlaceFolder> = []
 }
+
+pub struct PlaceFolder { pub place: Place, pub folder: str }
 
 /// What the keys belong to while no dialog is open.
 @derive(Copy, Eq, Show, std.Variants)
@@ -151,6 +154,10 @@ pub struct Dialogs {
     pub open: Vec<Dialog> = []
     /// What jobs came back with while a dialog was open or something was typed. Each has the dialogs to go back to.
     pub waiting: Vec<Vec<Dialog>> = []
+    /// Closed for what was chosen in the last one of them. A dialog or a job that comes of that can go back to them.
+    pub chosen_in: Vec<Dialog> = []
+    /// What was pressed last. The dialog that opens now remembers it.
+    pub last_press: Option<Press> = .None
 }
 
 pub struct Pointer {

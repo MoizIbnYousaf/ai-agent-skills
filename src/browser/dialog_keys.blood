@@ -1,0 +1,158 @@
+/// The keys while a dialog is open. Nothing behind it gets one.
+namespace skills.browser
+
+pub fn press_of(key: Key) -> Option<Press> {
+    if key.is("enter") || key.is("space") { .Some(.Enter) } else if key.is_typed() { .Some(.Letter { code: key.code }) } else { .None }
+}
+
+pub fn State.press_in_dialog(mut s: State, key: Key) {
+    if press_of(key) is .Some(press) && (s.is_echo(press) || (press == .Enter && key.is_held && !s.is_writing())) { return }
+    s.dialogs.last_press = press_of(key)
+    s.use_in_dialog(key)
+}
+
+pub fn State.use_in_dialog(mut s: State, key: Key) {
+    if key.is("ctrl+c") {
+        s.quit()
+        return
+    }
+    let .Some(dialog) = s.dialog() else { return }
+    let is_used = match dialog.body {
+        .Menu(_) => s.press_in_menu(key)
+        .Boxes(_) => s.press_in_boxes(key)
+        .Form(_) => s.press_in_form(key)
+        .Line(_) => s.press_in_line(key)
+    }
+    if !is_used && key.is("escape") { s.go_back_in_dialogs() }
+}
+
+/// Whether the keys go into a text.
+priv fn State.is_writing(s: State) -> bool {
+    match s.dialog() {
+        .Some(dialog) => match dialog.body {
+            .Line(_) => true
+            .Form(form) => form.field_on() is .Some(field) && field.answer is .Text(_)
+            .Menu(_) | .Boxes(_) => false
+        }
+        .None => false
+    }
+}
+
+/// The menu on the screen, or an empty one when another kind of dialog is.
+pub fn State.menu_on(s: State) -> Menu { if s.dialog() is .Some(dialog) && dialog.body is .Menu(m) { m.clone() } else { menu([]) } }
+
+pub fn State.put_body(mut s: State, body: Body) {
+    let count = s.dialogs.open.len()
+    if count > 0 { s.dialogs.open[count - 1].body = body.clone() }
+}
+
+priv fn State.press_in_menu(mut s: State, key: Key) -> bool {
+    let m = s.menu_on()
+    let rows = m.rows()
+    if m.pages.len() > 1 {
+        let step: i64 = if key.is("tab") || key.is("right") { 1 } else if key.is("shift+tab") || key.is("left") { -1 } else { 0 }
+        if step != 0 {
+            s.turn_tab(step)
+            return true
+        }
+    }
+    if key.is_typed() && key.code >= '1' && key.code <= '9' {
+        let at = (key.code - '1').to_u64()
+        // Pasted digits answer nothing.
+        if at < rows.len() && key.is_alone { s.choose_row(at) }
+        return true
+    }
+    if key.is("enter") || key.is("space") {
+        if key.is_alone { s.choose_row(m.at) }
+        return true
+    }
+    if rows.is_empty() { return false }
+    if list_step(key, rows.len()) is .Some(step) {
+        m.go(stepped(m.at, step, rows.len()))
+    } else if m.typed.find(key, m.at, [row.label.clone() for row in rows], s.now) is .Some(at) {
+        m.go(at)
+    } else if key.is("j") || key.is("k") {
+        m.go(stepped(m.at, if key.is("j") { 1 } else { -1 }, rows.len()))
+    } else if key.is("q") {
+        s.leave_dialogs()
+        return true
+    } else {
+        return false
+    }
+    s.put_body(.Menu(m))
+    true
+}
+
+/// Another page of the same menu, around the ends.
+priv fn State.turn_tab(mut s: State, step: i64) {
+    let m = s.menu_on()
+    let count = m.pages.len().to_i64()
+    s.show_tab(((m.page.to_i64() + step + count) % count).to_u64())
+}
+
+pub fn State.show_tab(mut s: State, page: u64) {
+    let m = s.menu_on()
+    m.page = page
+    m.go(0)
+    s.put_body(.Menu(m))
+}
+
+priv fn State.press_in_boxes(mut s: State, key: Key) -> bool {
+    let b = if s.dialog() is .Some(dialog) && dialog.body is .Boxes(boxes) { boxes.clone() } else { return false }
+    if key.is("enter") {
+        if key.is_alone { s.send_boxes() }
+        return true
+    }
+    if key.is("space") {
+        if key.is_alone { s.tick(b.at) }
+        return true
+    }
+    if list_step(key, b.rows.len()) is .Some(step) {
+        b.go(stepped(b.at, step, b.rows.len()))
+    } else if b.typed.find(key, b.at, [row.label.clone() for row in b.rows], s.now) is .Some(at) {
+        b.go(at)
+    } else {
+        return false
+    }
+    s.put_body(.Boxes(b))
+    true
+}
+
+/// Ticks a box, or takes the tick away.
+pub fn State.tick(mut s: State, at: u64) {
+    if s.dialog() is .Some(dialog) && dialog.body is .Boxes(boxes) {
+        let b = boxes.clone()
+        b.rows[at].is_checked = !b.rows[at].is_checked
+        b.go(at)
+        s.put_body(.Boxes(b))
+    }
+}
+
+/// Without a tick the row that is on counts.
+priv fn State.send_boxes(mut s: State) {
+    let b = if s.dialog() is .Some(dialog) && dialog.body is .Boxes(boxes) { boxes.clone() } else { return }
+    let places: Vec<Place> = [.For { agent: row.agent } for row in b.rows if row.is_checked]
+    if places.is_empty() { places.push(.For { agent: b.rows[b.at].agent }) }
+    s.dialogs.open = []
+    s.install(b.wanted, places)
+}
+
+priv fn State.press_in_line(mut s: State, key: Key) -> bool {
+    let line = if s.dialog() is .Some(dialog) && dialog.body is .Line(line) { line.clone() } else { return false }
+    if key.is("enter") {
+        if key.is_alone { s.send_line() }
+        return true
+    }
+    let is_used = line.field.press(key, s.window.field)
+    s.put_body(.Line(line))
+    is_used
+}
+
+priv fn State.send_line(mut s: State) {
+    let line = if s.dialog() is .Some(dialog) && dialog.body is .Line(line) { line.clone() } else { return }
+    let repository = line.field.text.trim().clone()
+    if repository.is_empty() { return }
+    s.dialogs.chosen_in = std.mem.take(mut s.dialogs.open)
+    s.read_repository(repository)
+    s.dialogs.chosen_in = []
+}

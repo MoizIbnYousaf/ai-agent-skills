@@ -1,0 +1,64 @@
+/// One step back from everywhere, and out of the browser.
+namespace skills.browser
+
+pub fn State.go_back(mut s: State) {
+    if s.put_shelf_back() { return }
+    match s.mode {
+        .Skill => if !s.step_back() { s.mode = .List }
+        .List => if !s.picks.skills.is_empty() { s.clear_picks() } else if !s.library.skills.is_empty() { s.go_home() } else { s.undo_filters() }
+        .Search => if s.search.text.is_empty() { s.mode = .List } else { s.set_filter(Filter { query: "", ..s.filter() }) }
+        .Home => s.undo_filters()
+    }
+}
+
+/// Takes back the words, what is chosen and the set, one after another. With nothing left it leaves.
+priv fn State.undo_filters(mut s: State) {
+    if !s.search.text.is_empty() {
+        s.set_filter(Filter { query: "", ..s.filter() })
+    } else if !s.picks.skills.is_empty() {
+        s.clear_picks()
+    } else if s.set.is_some() {
+        s.set_filter(Filter { set: .None, ..s.filter() })
+        s.home.stop = .Books
+    } else if s.home.stop != .Books {
+        s.home.stop = .Books
+    } else {
+        s.quit()
+    }
+}
+
+/// Leaving while something runs is a question. Asked twice, it cancels.
+pub fn State.quit(mut s: State) {
+    let .Some(job) = s.jobs.running() else {
+        s.leave(.AtOnce)
+        return
+    }
+    if s.window.is_too_small() {
+        s.leave(.WhenDone)
+        return
+    }
+    if s.dialog() is .Some(dialog) && dialog.asks_to_leave {
+        s.cancel_and_leave()
+        return
+    }
+    let rows: Vec<MenuRow> = [
+        MenuRow { label: "Stay here", choice: .GoBack }
+        MenuRow { label: "Leave when it is done", note: "It finishes in the terminal", choice: .LeaveWhenDone }
+        MenuRow { label: "Cancel it and leave", note: "Nothing half-done stays behind", choice: .CancelAndLeave }
+    ]
+    s.show(Dialog { title: "Leave now?", note: "This is not finished: ${job.label(s.library)}.", asks_to_leave: true, body: .Menu(menu(rows)) })
+}
+
+pub fn State.leave(mut s: State, how: Leaving) {
+    s.leaving = .Some(how)
+    s.dialogs = Dialogs {}
+    if s.comparison.running.is_some() { s.effects.push(.StopComparing) }
+    s.effects.push(.Leave { finish: how == .WhenDone })
+}
+
+pub fn State.cancel_and_leave(mut s: State) {
+    let running: Option<u64> = if s.jobs.running() is .Some(job) { .Some(job.id) } else { .None }
+    if running is .Some(id) { s.effects.push(.StopStep { job: id }) }
+    s.jobs.queue = []
+    s.leave(.AtOnce)
+}

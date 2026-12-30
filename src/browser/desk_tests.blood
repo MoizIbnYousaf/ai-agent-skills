@@ -1,0 +1,51 @@
+/// What the tests of the browser share: a small library, and somebody who presses keys. What the browser asks for stays
+/// in `effects`.
+namespace skills.browser
+
+pub fn copy_of(skill: str, place: Place) -> InstalledCopy {
+    let folder = match place { .In { scope: .Global } => "~/.claude/skills", .In { scope: .Project } => ".agents/skills", .For { agent } => "~/.${agent.name()}/skills" }
+    InstalledCopy { skill: skill.clone(), place, folder: "/home/ada/$folder/$skill", short_folder: "$folder/$skill", is_ours: true, source: [skill.clone()] }
+}
+
+pub const EVERYWHERE: Place = .In { scope: .Global }
+pub const HERE: Place = .In { scope: .Project }
+
+/// Ten skills on three shelves, and an empty shelf.
+pub fn ten_skills(copies: Vec<InstalledCopy>) -> Library needs { std.sys.Fs } fails { skills.core.Problem } {
+    let kept = skills.catalog.Library { root: "/library/ours", kind: .Own { name: "Ours", slug: "ours" } }
+    library_of(skills.catalog.Catalog.read(kept, skills.core.read_text("test/fixtures/catalogs/browser.json")?)?, copies, true, "2026-12-29")
+}
+
+/// A browser on these skills, in a window of 100 by 30.
+pub fn browser(copies: Vec<InstalledCopy>) -> State needs { std.sys.Fs } fails { skills.core.Problem } {
+    let s = opened(ten_skills(copies)?, Start {})
+    s.pass(10_000)
+    s.take(.Resize { columns: 100, rows: 30 })
+    s
+}
+
+/// The same with the list on the screen, on every shelf.
+pub fn list_of(copies: Vec<InstalledCopy>) -> State needs { std.sys.Fs } fails { skills.core.Problem } {
+    let s = browser(copies)?
+    s.keys("enter escape")
+    s.set_filter(Filter {})
+    s
+}
+
+/// Presses keys by their names, one second apart.
+pub fn State.keys(mut s: State, names: str) {
+    for name in names.split(" ") {
+        s.pass(s.now + 1000)
+        if key_named(name) is .Some(key) { s.take(.Key(key)) }
+    }
+}
+
+/// Types a text, a letter at a time.
+pub fn State.type(mut s: State, text: str) {
+    for code in text.chars() {
+        s.pass(s.now + 100)
+        s.take(.Key(Key { code }))
+    }
+}
+
+pub fn State.on(s: State) -> str { if s.skill_on() is .Some(skill) { skill.name.clone() } else { "" } }

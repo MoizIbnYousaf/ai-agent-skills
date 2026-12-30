@@ -1,0 +1,124 @@
+/// The forms for an entry of the library, and the command that saves what was filled in.
+namespace skills.browser
+
+const TRUST_NOTES: [(skills.catalog.Trust, str); 3] = [
+    (.Listed, "In the library. Not checked yet."), (.Reviewed, "Read, and good enough to recommend."), (.Verified, "Tested by you. Records today as the date."),
+]
+
+/// Every field of a skill at once, filled in with what the library says now.
+pub fn State.show_edit_form(mut s: State, name: str) {
+    let .Some(catalog) = s.library.catalog else { return }
+    let .Some(entry) = catalog.find(name) else { return }
+    let fields: Vec<FormField> = []
+    for fact in Fact.values() {
+        if fact == .Name { continue }
+        let answer = s.library.answer_for(fact, entry)
+        fields.push(FormField { fact, before: answer.text(), answer })
+    }
+    s.show(Dialog { title: "Edit $name", body: .Form(Form { purpose: .Edit { skill: name.clone() }, fields, buttons: [.Save, .RemoveFromLibrary] }) })
+}
+
+/// Where a new skill goes, and why. The one from the collection also needs its name.
+pub fn State.show_add_form(mut s: State, purpose: Purpose) {
+    let title = match purpose {
+        .AddFromCollection | .Edit { .. } => "Add a skill from AI Agent Skills"
+        .AddFound { skill, .. } => "Add $skill"
+    }
+    let facts: Vec<Fact> = [.Shelf, .Group, .Why, .Tags, .Trust, .Notes]
+    if purpose == .AddFromCollection { let _ = facts.insert(0, .Name) ?? () }
+    let nothing = skills.catalog.Skill { name: "" }
+    let fields: Vec<FormField> = []
+    for fact in facts {
+        let answer = s.library.answer_for(fact, nothing).or_first()
+        fields.push(FormField { fact, before: answer.text(), answer })
+    }
+    s.show(Dialog { title, body: .Form(Form { purpose: purpose.clone(), fields, buttons: [.Add] }) })
+}
+
+priv fn Library.answer_for(l: Library, fact: Fact, entry: skills.catalog.Skill) -> Answer {
+    match fact {
+        .Name => .Text(line_field(entry.name))
+        .Shelf => {
+            let options = [FormOption { value: a.id.clone(), label: a.title.clone(), note: a.description.clone() } for a in l.areas if !a.is_unlisted]
+            .Select { at: options.find_index({ o => o.value == entry.shelf }), options, list: .None }
+        }
+        .Group => .Text(line_field(entry.branch))
+        .Why => .Text(tall_field(entry.why_here))
+        .Description => .Text(tall_field(entry.description))
+        .Tags => .Text(line_field(std.text.join(entry.tags, ", ")))
+        .Labels => .Text(line_field(std.text.join(entry.labels, ", ")))
+        .Trust => {
+            let options = [FormOption { value: level.name(), label: level.name(), note: note.clone() } for (level, note) in TRUST_NOTES]
+            .OneOf { at: options.find_index({ o => o.value == entry.trust.name() }) ?? 0, options }
+        }
+        .Featured => .Switch { is_on: entry.featured }
+        .Notes => .Text(tall_field(entry.notes))
+    }
+}
+
+/// A list starts at its first option.
+priv fn Answer.or_first(move a: Answer) -> Answer {
+    match move a {
+        .Select { options, at, list } => {
+            let first: Option<u64> = if at.is_none() && !options.is_empty() { .Some(0) } else { at }
+            .Select { options, at: first, list }
+        }
+        .Text(text) => .Text(text)
+        .OneOf { options, at } => .OneOf { options, at }
+        .Switch { is_on } => .Switch { is_on }
+    }
+}
+
+priv fn line_field(text: str) -> Field { field(skills.core.clean_line(text)) }
+priv fn tall_field(text: str) -> Field { Field { is_tall: true, ..field(skills.core.clean(text)) } }
+
+/// Saves what a form holds.
+pub fn State.save(mut s: State, form: Form) {
+    let changes = form.options()
+    match form.purpose {
+        .Edit { skill } => {
+            if changes.is_empty() {
+                s.say(.Good, "Nothing changed.")
+                return
+            }
+            s.change_library(["curate", skill.clone()], changes, "Saved $skill", .None)
+        }
+        .AddFromCollection => {
+            let name = form.fields[0].answer.text().trim().clone()
+            s.change_library(["add", name.clone()], changes, "Added $name", .Some(name))
+        }
+        .AddFound { repository, skill } => s.change_library(["catalog", repository.clone(), "--skill", skill.clone()], changes, "Added $skill", .Some(skill.clone()))
+    }
+}
+
+/// The options for the fields that differ. A new skill always needs its shelf.
+pub fn Form.options(f: Form) -> Vec<str> {
+    let is_new = match f.purpose { .Edit { .. } => false, .AddFromCollection | .AddFound { .. } => true }
+    let out: Vec<str> = []
+    for field in f.fields {
+        let answer = field.answer.text()
+        if answer == field.before && !(is_new && field.fact == .Shelf) { continue }
+        if field.answer is .Switch { is_on } {
+            out.push(if is_on { "--feature" } else { "--unfeature" })
+        } else if field.fact.option() is .Some(option) {
+            out.push(option)
+            out.push(answer.trim().clone())
+        }
+    }
+    out
+}
+
+/// The option of `curate`, `add` and `catalog` for it.
+priv fn Fact.option(f: Fact) -> Option<str> {
+    match f {
+        .Name | .Featured => .None
+        .Shelf => .Some("--area")
+        .Group => .Some("--branch")
+        .Why => .Some("--why")
+        .Description => .Some("--description")
+        .Tags => .Some("--tags")
+        .Labels => .Some("--labels")
+        .Trust => .Some("--trust")
+        .Notes => .Some("--notes")
+    }
+}

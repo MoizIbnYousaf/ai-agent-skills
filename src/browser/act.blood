@@ -1,0 +1,105 @@
+/// What each action does, whoever asks for it: a key, a hint, a button or a row of a menu.
+namespace skills.browser
+
+pub fn State.act(mut s: State, action: Action) { s.act_on(action, if s.skill_on() is .Some(skill) { skill.name.clone() } else { "" }) }
+
+/// The same, with this skill where the action is about one.
+pub fn State.act_on(mut s: State, action: Action, skill: str) {
+    match action {
+        .Left => s.move_on_bookcase(.Left)
+        .Right => s.move_on_bookcase(.Right)
+        .Up => s.move_up()
+        .Down => s.move_down()
+        .PageUp => s.move_page(-1)
+        .PageDown => s.move_page(1)
+        .First => s.move_to_end(false)
+        .Last => s.move_to_end(true)
+        .ToList => s.mode = .List
+        .Open => if s.mode == .Home { s.open_on_bookcase() } else if !skill.is_empty() { s.mode = .Skill }
+        .Back => s.go_back()
+        .Quit => s.quit()
+        .Search => if s.mode != .Home { s.mode = .Search }
+        .SearchAll => s.search_all(skill)
+        .NextShelf => s.go_to_shelf(1)
+        .PreviousShelf => s.go_to_shelf(-1)
+        .ShowSets => s.ask_set()
+        .ShowInstalled => s.show_installed()
+        .Numbers => s.show_numbers()
+        .Help => s.help = .Some(Help { rows: s.help() })
+        .Menu => s.show_skill_menu(skill)
+        .More => s.show_more()
+        .Files => s.toggle_files()
+        .NextLink => s.move_link(1)
+        .PreviousLink => s.move_link(-1)
+        .OpenLink => s.open_link()
+        .Reload => s.reload_file()
+        .ToggleAbout => s.fold_about()
+        .Narrower => s.resize_list(s.panes().list.w - WIDTH_STEP)
+        .Wider => s.resize_list(s.panes().list.w + WIDTH_STEP)
+        .SelectText => s.pointer.selects_text = true
+        .Pick => s.toggle_pick(skill)
+        .PickUp => s.extend_pick(-1)
+        .PickDown => s.extend_pick(1)
+        .PickAll => s.pick_all()
+        // The skills that were chosen go first.
+        .Install => if !s.picks.skills.is_empty() { s.ask_place(.Picked { skills: s.picks.skills.clone() }) } else if !skill.is_empty() { s.ask_place(.One { skill: skill.clone() }) }
+        .InstallOne => if !skill.is_empty() { s.ask_place(.One { skill: skill.clone() }) }
+        .InstallSet => if s.set_on() is .Some(set) { s.ask_place(.Set { id: set.id.clone() }) }
+        .Update => s.update_skill(skill)
+        .UpdateAll => s.update_all()
+        .Uninstall => s.ask_remove(skill)
+        .Undo => s.undo()
+        .Retry => s.try_again()
+        .CancelJob => s.cancel()
+        .OpenSource => if s.library.skill(skill) is .Some(about) { s.effects.push(.OpenUrl { url: about.source_url.clone() }) }
+        .CopyCommand => if !skill.is_empty() { s.effects.push(.CopyText { text: s.start.install_command(skill) }) }
+        .Edit => s.show_edit_form(skill)
+        .LibraryMenu => s.show_library_menu()
+    }
+}
+
+/// How much one key changes the width of the list.
+const WIDTH_STEP: i64 = 4
+
+/// The command that installs a skill where this browser would.
+priv fn Start.install_command(s: Start, skill: str) -> str {
+    let place = if s.agent is .Some(agent) { " --agent ${agent.name()}" } else if s.scope == .Project { " -p" } else { "" }
+    "${skills.catalog.install_command(skill)}$place"
+}
+
+/// The same search on every shelf. An open skill stays open.
+priv fn State.search_all(mut s: State, skill: str) {
+    s.set_filter(Filter { query: s.search.text.clone() })
+    if s.mode == .Skill { let _ = s.choose_skill(skill) }
+}
+
+/// The next shelf, or the one before. On the bookcase the search makes way for that.
+priv fn State.go_to_shelf(mut s: State, step: i64) {
+    if s.mode != .Home {
+        s.turn_shelf(step)
+        return
+    }
+    if !s.search.text.is_empty() { s.set_filter(Filter { query: "", ..s.filter() }) }
+    s.move_shelf(step)
+}
+
+// Moving in what has the arrows: the bookcase, the list, or the page of the open skill.
+
+priv fn State.is_on_shelves(s: State) -> bool { s.mode == .Home && !s.is_searching() }
+
+/// From the first row of the list it goes on to the search box.
+priv fn State.move_up(mut s: State) {
+    if s.is_on_shelves() { s.move_on_bookcase(.Up) } else if s.mode == .List && s.list.at == 0 { s.mode = .Search } else { s.move_by(-1) }
+}
+
+priv fn State.move_down(mut s: State) { if s.is_on_shelves() { s.move_on_bookcase(.Down) } else { s.move_by(1) } }
+
+priv fn State.move_by(mut s: State, step: i64) { if s.mode == .Skill { s.page.scroll.by(step) } else { s.choose(s.list.at.to_i64() + step) } }
+
+priv fn State.move_page(mut s: State, step: i64) {
+    if s.is_on_shelves() { s.turn_page(step) } else { s.move_by(step * (if s.mode == .Home { most(1, s.home.results.rows) } else { s.page_step() })) }
+}
+
+priv fn State.move_to_end(mut s: State, is_last: bool) {
+    if s.is_on_shelves() { s.go_to_end(is_last) } else if s.mode == .Skill { s.page.scroll.go(if is_last { s.page.scroll.last() } else { 0 }) } else { s.choose(if is_last { s.found.hits.len().to_i64() - 1 } else { 0 }) }
+}

@@ -13,9 +13,9 @@ pub enum Input {
 }
 
 /// `code` is the character, or one of `terminal.KEY_*`. A key that came together with others is not `is_alone`: that is
-/// a paste into a terminal which does not say so, and it answers no question.
+/// a paste into a terminal which does not say so, and it answers no question. Neither does a key that is held down.
 @derive(Copy, Eq, Show)
-pub struct Key { pub code: u32, pub mods: u8 = 0, pub is_alone: bool = true }
+pub struct Key { pub code: u32, pub mods: u8 = 0, pub is_alone: bool = true, pub is_held: bool = false }
 
 @derive(Copy, Eq, Show)
 pub enum MouseDoes { Move, Press, PressRight, Drag, Release, WheelUp, WheelDown }

@@ -1,0 +1,62 @@
+/// The questions about one skill, one set or the chosen skills: where to install, which copy to remove, which set.
+namespace skills.browser
+
+/// Asks where something goes.
+pub fn State.ask_place(mut s: State, wanted: Wanted) {
+    let rows = [MenuRow { label: place.label(), note: s.start.folder(place), choice: .InstallAt { wanted: wanted.clone(), place } } for place in s.start.main_places()]
+    rows.push(MenuRow { label: "Another agent", note: "Codex, Cursor, Gemini and more, one or several", choice: .AskAgents { wanted: wanted.clone() } })
+    rows.push(MenuRow { label: "Cancel" })
+    let note = match wanted {
+        .Picked { skills: names } => "${skills.core.listed(names)}. Where should they go?"
+        .One { .. } | .Set { .. } => "Where should it go?"
+    }
+    s.show(Dialog { title: "Install ${wanted.words(s.library)}", note, body: .Menu(menu(rows)) })
+}
+
+pub fn State.ask_agents(mut s: State, wanted: Wanted) {
+    s.show(Dialog { title: "Install ${wanted.words(s.library)}", note: "Which agent is it for?", body: .Boxes(Boxes { wanted: wanted.clone(), rows: s.start.other_agents() }) })
+}
+
+/// Asks before a copy is deleted, and names its folder in full: this is the last look before it is gone.
+pub fn State.ask_remove(mut s: State, name: str) {
+    let copies: Vec<InstalledCopy> = if s.library.skill(name) is .Some(skill) { skill.copies.clone() } else { [] }
+    if copies.is_empty() {
+        s.say(.Bad, "No copy of $name was found.")
+        return
+    }
+    let ours = copies.filter({ c => c.is_ours })
+    if ours.is_empty() {
+        let places = skills.core.listed([c.short_folder.clone() for c in copies])
+        let note = "This tool did not install the copy in $places, so it does not delete it."
+        s.show(Dialog { title: "$name stays", note, body: .Menu(menu([MenuRow { label: "Close" }])) })
+        return
+    }
+    let folders = skills.core.listed([if c.is_link { "${c.short_folder} (a link)" } else { c.short_folder.clone() } for c in ours])
+    let what = if ours.len() == 1 { "This deletes" } else { "This deletes the one you choose of" }
+    let rows: Vec<MenuRow> = [MenuRow { label: "Keep it" }]
+    for copy in ours {
+        rows.push(MenuRow { label: "Remove it ${copy.place.from_words()}", note: if ours.len() > 1 { copy.short_folder.clone() } else { "" }, choice: .RemoveCopy { copy: copy.clone() } })
+    }
+    let note = "$what $folders, with any changes made there. Undo installs it again from its source."
+    s.show(Dialog { title: "Remove $name?", note, body: .Menu(menu(rows)) })
+}
+
+/// Asks for a set, and starts at the one that is on.
+pub fn State.ask_set(mut s: State) {
+    let rows: Vec<MenuRow> = [MenuRow { label: "Every skill", note: "The whole library", choice: .ShowSet { id: .None } }]
+    let at: u64 = 0
+    for set in s.library.sets {
+        if s.set == .Some(set.id.clone()) { at = rows.len() }
+        rows.push(MenuRow { label: set.title.clone(), note: "${count_column(set.skills.len())}  ${set.description}", choice: .ShowSet { id: .Some(set.id.clone()) } })
+    }
+    let sets = menu(rows)
+    sets.go(at)
+    s.show(Dialog { title: "Sets", note: "Skills that go together.", body: .Menu(sets) })
+}
+
+/// The counts stand below each other.
+priv fn count_column(n: u64) -> str {
+    let out = ""
+    std.text.push_u64_pad_start(mut out, n, 3, std.text.Char(' '))
+    out
+}

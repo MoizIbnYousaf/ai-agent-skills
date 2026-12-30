@@ -1,0 +1,164 @@
+/// What the arrows do on the bookcase. Books that a search or a set leaves in the dark are passed over.
+namespace skills.browser
+
+@derive(Copy, Eq, Show)
+pub enum Way { Left, Right, Up, Down }
+
+/// The first book on a shelf that is lit.
+pub fn State.first_lit(s: State, area: u64) -> Option<u64> {
+    for b in s.library.books() { if b.area == area && s.is_lit(b.skill) { return .Some(b.skill) } }
+    .None
+}
+
+/// The lines that the arrows walk along: those of the bookcase, or the pages of the shelf that is out.
+pub fn State.lines(s: State) -> Vec<BookLine> {
+    let columns = s.window.inside().w
+    match s.shelf_out() {
+        .Some(area) => s.library.pages(area, columns - 2)
+        .None => s.library.lines(columns - s.library.label_columns(columns) - 1)
+    }
+}
+
+pub fn State.move_on_bookcase(mut s: State, way: Way) {
+    match s.home.stop.clone() {
+        .Sets => match way {
+            .Left => s.turn_set(-1)
+            .Right => s.turn_set(1)
+            .Up => s.home.stop = .Books
+            .Down => ()
+        }
+        .Shelf { .. } => match way {
+            .Left => ()
+            .Right => {
+                if s.area_on() is .Some(area) { s.choose_first(area) }
+                s.home.stop = .Books
+            }
+            .Up => { let _ = s.step_shelf(-1) }
+            .Down => if !s.step_shelf(1) { s.go_to_sets() }
+        }
+        .Books => s.move_book(way)
+    }
+}
+
+/// With a shelf out, up and down go to the shelves beside it, and left does not leave it.
+priv fn State.move_book(mut s: State, way: Way) {
+    let is_out = s.shelf_out().is_some()
+    let from = s.book_on()
+    if is_out && (way == .Up || way == .Down) {
+        let _ = s.step_shelf(if way == .Up { -1 } else { 1 })
+        return
+    }
+    if way == .Left && !is_out && s.area_on() is .Some(area) && s.first_lit(area) == from {
+        s.home.stop = .Shelf { id: s.library.areas[area].id.clone() }
+        return
+    }
+    let next = s.book_beside(way)
+    if next.is_none() && way == .Down { s.go_to_sets() }
+    s.choose_book(next)
+}
+
+pub fn State.choose_book(mut s: State, book: Option<u64>) { if book is .Some(skill) { s.home.book = .Some(s.library.skills[skill].name.clone()) } }
+
+priv fn State.choose_first(mut s: State, area: u64) { s.choose_book(s.first_lit(area)) }
+
+priv fn State.go_to_sets(mut s: State) { if s.window.has_sets { s.home.stop = .Sets } }
+
+/// The lit book next to the chosen one: along the shelves, or the nearest by its middle on the next line that has one.
+priv fn State.book_beside(s: State, way: Way) -> Option<u64> {
+    let lines = s.lines()
+    let from = s.book_on()?
+    let row = lines.find_index({ l => l.books.any({ b => b.skill == from }) })?
+    let place = lines[row].books.find_index({ b => b.skill == from })?
+    match way {
+        .Left => {
+            for b in reversed(lines[row].books[..place].to_vec()) { if s.is_lit(b.skill) { return .Some(b.skill) } }
+            for line in reversed(lines[..row].to_vec()) { for b in reversed(line.books) { if s.is_lit(b.skill) { return .Some(b.skill) } } }
+        }
+        .Right => {
+            for b in lines[row].books[(place + 1)..] { if s.is_lit(b.skill) { return .Some(b.skill) } }
+            for line in lines[(row + 1)..] { for b in line.books { if s.is_lit(b.skill) { return .Some(b.skill) } } }
+        }
+        .Up => for line in reversed(lines[..row].to_vec()) { if s.nearest(line, lines[row].books[place]) is .Some(skill) { return .Some(skill) } }
+        .Down => for line in lines[(row + 1)..] { if s.nearest(line, lines[row].books[place]) is .Some(skill) { return .Some(skill) } }
+    }
+    .None
+}
+
+priv fn reversed<T: std.Clone>(all: Vec<T>) -> Vec<T> { [all[all.len() - 1 - i].clone() for i in 0..all.len()] }
+
+priv fn State.nearest(s: State, line: BookLine, to: StandingBook) -> Option<u64> {
+    let best: Option<StandingBook> = .None
+    for b in line.books {
+        if !s.is_lit(b.skill) { continue }
+        if best is .Some(other) && b.distance(to) >= other.distance(to) { continue }
+        best = .Some(b)
+    }
+    if best is .Some(b) { .Some(b.skill) } else { .None }
+}
+
+/// Between the middles of two books, in half columns.
+priv fn StandingBook.distance(a: StandingBook, b: StandingBook) -> i64 {
+    let step = 2 * a.x + a.w - 2 * b.x - b.w
+    most(step, -step)
+}
+
+/// The shelves that have books.
+priv fn State.shelves(s: State) -> Vec<u64> { [i for i in 0..s.library.areas.len() if s.library.areas[i].count() > 0] }
+
+/// The next shelf, around the ends. When one is out, the next one with a lit book comes out.
+pub fn State.move_shelf(mut s: State, step: i64) {
+    let shelves = s.shelves()
+    let .Some(on) = s.area_on() else { return }
+    let at = (shelves.find_index({ i => i == on }) ?? 0).to_i64()
+    let is_out = s.shelf_out().is_some()
+    let count = shelves.len().to_i64()
+    for offset in 1..=count {
+        let area = shelves[((at + step * offset + count * count) % count).to_u64()]
+        if is_out && s.first_lit(area).is_none() { continue }
+        if !is_out { s.home.stop = .Shelf { id: s.library.areas[area].id.clone() } }
+        s.choose_first(area)
+        return
+    }
+}
+
+/// The arrows stop at the first and the last shelf. False there.
+priv fn State.step_shelf(mut s: State, step: i64) -> bool {
+    let shelves = s.shelves()
+    if shelves.is_empty() || s.area_on() == .Some(shelves[if step < 0 { 0 } else { shelves.len() - 1 }]) { return false }
+    s.move_shelf(step)
+    true
+}
+
+/// The next set in the row, around the ends. Before the first one is every skill.
+priv fn State.turn_set(mut s: State, step: i64) {
+    let ids: Vec<Option<str>> = [.None]
+    for set in s.library.sets { ids.push(.Some(set.id.clone())) }
+    let at = (ids.find_index({ id => id == s.set }) ?? 0).to_i64()
+    let count = ids.len().to_i64()
+    s.set_filter(Filter { set: ids[((at + step + count) % count).to_u64()].clone(), ..s.filter() })
+}
+
+/// The first or the last lit book of the shelf.
+pub fn State.go_to_end(mut s: State, is_last: bool) {
+    s.home.stop = .Books
+    let .Some(on) = s.book_on() else { return }
+    let area = s.library.skills[on].area.clone()
+    let lit = [b.skill for b in s.library.books() if s.library.skills[b.skill].area == area && s.is_lit(b.skill)]
+    if !lit.is_empty() { s.choose_book(.Some(lit[if is_last { lit.len() - 1 } else { 0 }])) }
+}
+
+/// As many lines on or back as are in view, or one page of the shelf that is out. At the edge, to the end of the shelf.
+pub fn State.turn_page(mut s: State, step: i64) {
+    s.home.stop = .Books
+    let lines = s.lines()
+    let .Some(on) = s.book_on() else { return }
+    let row = (lines.find_index({ l => l.books.any({ b => b.skill == on }) }) ?? 0).to_i64()
+    let size: i64 = if s.shelf_out().is_some() { 1 } else { most(1, s.window.lines_in_view.to_i64()) }
+    let to = within(row + step * size, 0, lines.len().to_i64() - 1)
+    if to == row {
+        s.go_to_end(step > 0)
+        return
+    }
+    let ahead = if step > 0 { lines[to.to_u64()..].to_vec() } else { reversed(lines[..(to.to_u64() + 1)].to_vec()) }
+    for line in ahead { for b in line.books { if s.is_lit(b.skill) { s.choose_book(.Some(b.skill)); return } } }
+}

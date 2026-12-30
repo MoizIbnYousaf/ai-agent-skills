@@ -1,0 +1,40 @@
+/// Taking in the library when it was read again, after a job or when another program changed it. The person stays where
+/// they are.
+namespace skills.browser
+
+/// How long the window is in front again before the browser looks whether something changed.
+const LOOK_AGAIN: u64 = 150
+
+pub fn State.adopt(mut s: State, library: Library) {
+    let on: Option<str> = if s.skill_on() is .Some(skill) { .Some(skill.name.clone()) } else { .None }
+    let page = s.page.scroll
+    let at = s.list.at.to_i64()
+    s.library = library.clone()
+    if s.shelf is .Area { id } && s.library.area(id).is_none() { s.shelf = .All }
+    if s.shelf == .Installed && !s.library.has_installed() { s.shelf = .All }
+    if s.set is .Some(id) && s.library.set(id).is_none() { s.set = .None }
+    s.picks.skills = s.picks.skills.filter({ name => s.library.at(name).is_some() })
+    if s.library.skills.is_empty() { s.mode = .List }
+    s.forget_files()
+    s.look()
+    // A list that moved under the chosen skill moves the choice with it.
+    if on is .Some(name) && s.choose_skill(name) { s.page.scroll = page } else { s.choose(at) }
+    if s.mode == .Skill && s.skill_on().is_none() { s.mode = .List }
+}
+
+/// Goes to the skill that was added just now, unless the person does something else already.
+pub fn State.go_to_added(mut s: State) {
+    let .Some(name) = std.mem.take(mut s.jobs.added) else { return }
+    if s.dialogs.open.is_empty() && s.mode != .Skill && !s.is_typing() && s.library.at(name).is_some() {
+        s.home.book = .Some(name.clone())
+        s.home.stop = .Books
+        let _ = s.choose_skill(name)
+    }
+}
+
+/// Asked for by a window that is in front again. While a dialog or a job is there it waits for the next time.
+pub fn State.look_again_when_due(mut s: State) {
+    if !(s.window.look_again_at is .Some(at) && at <= s.now) { return }
+    s.window.look_again_at = .None
+    if s.dialogs.open.is_empty() && s.jobs.queue.is_empty() { s.effects.push(.ReadLibrary { if_changed: true }) }
+}

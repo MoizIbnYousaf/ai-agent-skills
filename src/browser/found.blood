@@ -35,6 +35,7 @@ pub fn Skill.is_on(skill: Skill, shelf: Shelf) -> bool {
 priv fn Library.counts(l: Library, hits: Vec<skills.catalog.Hit>) -> Vec<ShelfCount> {
     let out = [ShelfCount { shelf: .All, title: "All", count: hits.len() }]
     for area in l.areas {
+        if area.count() == 0 { continue }
         let shelf: Shelf = .Area { id: area.id.clone() }
         out.push(ShelfCount { count: l.count_on(hits, shelf), shelf, title: area.title.clone() })
     }

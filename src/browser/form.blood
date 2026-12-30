@@ -69,3 +69,18 @@ pub fn Body.is_changed(b: Body) -> bool {
         .Line(line) => !line.field.text.trim().is_empty()
     }
 }
+
+/// The field that has the keys. `.None` on a button.
+pub fn Form.field_on(f: Form) -> Option<view FormField> { f.fields.get_view(f.at) }
+
+pub fn Form.button_on(f: Form) -> Option<FormButton> { if f.at < f.fields.len() { .None } else { f.buttons.get_cloned(f.at - f.fields.len()) } }
+
+/// Why this answer cannot be saved. Empty when it can.
+pub fn FormField.trouble(f: FormField) -> str {
+    let text = f.answer.text().trim().clone()
+    match f.fact {
+        .Name | .Group | .Description => if text.is_empty() { "Required" } else { "" }
+        .Why => if std.text.char_count(text) < skills.catalog.SHORTEST_WHY { "Write at least ${skills.catalog.SHORTEST_WHY} characters." } else { "" }
+        .Shelf | .Tags | .Labels | .Trust | .Featured | .Notes => ""
+    }
+}

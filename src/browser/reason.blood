@@ -1,0 +1,20 @@
+/// Why something outside this program did not work, in plain words.
+namespace skills.browser
+
+const OFFLINE: str = "Its source could not be reached. Check your internet connection."
+const PRIVATE: str = "Its repository does not exist, or it is private."
+const FULL: str = "The disk is full."
+
+/// What git, curl and the system say, and what it means.
+const SIGNS: [(str, str); 19] = [
+    ("resolve host", OFFLINE), ("unreachable", OFFLINE), ("no route to host", OFFLINE), ("failed to connect", OFFLINE), ("couldn't connect", OFFLINE),
+    ("could not connect", OFFLINE), ("connection refused", OFFLINE), ("connection reset", OFFLINE), ("connection timed out", OFFLINE),
+    ("enotfound", OFFLINE), ("econnrefused", OFFLINE), ("econnreset", OFFLINE), ("eai_again", OFFLINE), ("early eof", OFFLINE), ("disconnect", OFFLINE),
+    ("could not read username", PRIVATE), ("terminal prompts disabled", PRIVATE), ("enospc", FULL), ("no space left", FULL),
+]
+
+pub fn plain_reason(message: str) -> str {
+    let said = message.lower()
+    for (sign, meaning) in SIGNS { if said.contains(sign) { return meaning.clone() } }
+    message.trim().clone()
+}

@@ -1,0 +1,90 @@
+/// Going to a list, a shelf or a skill.
+namespace skills.browser
+
+/// Shows what this filter finds, from its first skill on.
+pub fn State.set_filter(mut s: State, filter: Filter) {
+    if s.search.text != filter.query { s.search = field(filter.query) }
+    s.shelf = filter.shelf.clone()
+    s.set = filter.set.clone()
+    s.filter_changed()
+}
+
+/// After a change of the words, the shelf or the set.
+pub fn State.filter_changed(mut s: State) {
+    s.look()
+    s.list.scroll.go(0)
+    s.home.results.go(0)
+    if s.is_searching() { s.home.stop = .Books }
+    s.choose(0)
+    s.compare_soon()
+}
+
+/// Goes to one of the skills that were found.
+pub fn State.choose(mut s: State, at: i64) {
+    s.list.at = within(at, 0, s.found.hits.len().to_i64() - 1).to_u64()
+    s.page.scroll.go(0)
+    s.page.load_at = .None
+    s.show_choice()
+}
+
+/// Has the chosen row in view, in the list and among the results on the bookcase.
+pub fn State.show_choice(mut s: State) {
+    s.list.scroll.fit(s.list.scroll.rows, s.found.rows.len().to_i64())
+    s.list.scroll.show(s.found.row(s.list.at).to_i64())
+    s.home.results.fit(s.home.results.rows, s.found.hits.len().to_i64())
+    s.home.results.show(s.list.at.to_i64())
+}
+
+/// Goes to a skill in the list. False when it is not there.
+pub fn State.choose_skill(mut s: State, name: str) -> bool {
+    let .Some(at) = s.found.hits.find_index({ h => s.library.skills[h.at].name == name }) else { return false }
+    s.choose(at.to_i64())
+    true
+}
+
+pub fn State.show_list(mut s: State, filter: Filter) {
+    s.set_filter(filter)
+    s.mode = .List
+}
+
+/// A shelf as a list. When the search or the set leaves nothing on it, they make way.
+pub fn State.show_shelf(mut s: State, area: u64) {
+    let shelf: Shelf = .Area { id: s.library.areas[area].id.clone() }
+    s.show_list(if s.first_lit(area).is_some() { Filter { shelf, ..s.filter() } } else { Filter { shelf } })
+}
+
+/// Reads a book of the bookcase. The list beside it is the search or the set that it was found in, or else its shelf.
+pub fn State.read_book(mut s: State, name: str) {
+    let .Some(at) = s.library.at(name) else { return }
+    let is_plain = !s.is_searching() && s.set.is_none()
+    let shelf: Shelf = if is_plain { .Area { id: s.library.skills[at].area.clone() } } else { .All }
+    s.set_filter(Filter { shelf, ..s.filter() })
+    s.read(name)
+}
+
+/// Reads a skill, wherever it is: when the list does not have it, the list becomes its shelf.
+pub fn State.read(mut s: State, name: str) {
+    if !s.choose_skill(name) {
+        let .Some(at) = s.library.at(name) else { return }
+        s.set_filter(Filter { shelf: .Area { id: s.library.skills[at].area.clone() } })
+        let _ = s.choose_skill(name)
+    }
+    s.mode = .Skill
+}
+
+/// The bookcase, at the skill that was on. The words and the set stay.
+pub fn State.go_home(mut s: State) {
+    let name: Option<str> = if s.skill_on() is .Some(skill) { .Some(skill.name.clone()) } else { .None }
+    s.set_filter(Filter { shelf: .All, ..s.filter() })
+    if name is .Some(on) { let _ = s.choose_skill(on) }
+    s.home.book = name
+    s.home.stop = .Books
+    if !s.library.skills.is_empty() { s.mode = .Home }
+}
+
+/// The next of the filters above the list, around the ends.
+pub fn State.turn_shelf(mut s: State, step: i64) {
+    let count = s.found.shelves.len().to_i64()
+    let at = (s.found.shelves.find_index({ c => c.shelf == s.shelf }) ?? 0).to_i64()
+    s.set_filter(Filter { shelf: s.found.shelves[((at + step + count) % count).to_u64()].shelf.clone(), ..s.filter() })
+}

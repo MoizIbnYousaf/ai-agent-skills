@@ -1,0 +1,188 @@
+/// Filling in a form: Tab goes from part to part, and what a key does in one depends on the kind of its answer.
+namespace skills.browser
+
+pub fn State.form_on(s: State) -> Option<Form> { if s.dialog() is .Some(dialog) && dialog.body is .Form(form) { .Some(form.clone()) } else { .None } }
+
+pub fn State.press_in_form(mut s: State, key: Key) -> bool {
+    let .Some(form) = s.form_on() else { return false }
+    if key.is("tab") || key.is("shift+tab") {
+        s.move_in_form(if key.is("tab") { 1 } else { -1 })
+        return true
+    }
+    if key.is("ctrl+s") {
+        s.save_form()
+        return true
+    }
+    let .Some(field) = form.field_on() else { return s.press_on_button(form, key) }
+    match field.answer {
+        .Text(text) => s.press_in_text(form, text, key)
+        .Select { list, .. } => if list is .Some(open) { s.press_in_list(form, open, key) } else { s.press_on_select(form, key) }
+        .OneOf { options, at } => s.press_on_choice(form, options.len(), at, key)
+        .Switch { is_on } => s.press_on_switch(form, is_on, key)
+    }
+}
+
+/// The next part, or the one before, around the ends. The buttons come after the fields.
+priv fn State.move_in_form(mut s: State, step: i64) {
+    let .Some(form) = s.form_on() else { return }
+    let count = (form.fields.len() + form.buttons.len()).to_i64()
+    s.go_to_part(((form.at.to_i64() + step + count) % count).to_u64())
+}
+
+pub fn State.go_to_part(mut s: State, at: u64) {
+    let .Some(form) = s.form_on() else { return }
+    form.close_list()
+    form.at = at
+    form.follow(s.window.form_columns())
+    s.put_body(.Form(form))
+}
+
+priv fn Form.close_list(mut f: Form) {
+    if f.at < f.fields.len() && f.fields[f.at].answer is .Select { options, at, .. } { f.fields[f.at].answer = .Select { options: options.clone(), at, list: .None } }
+}
+
+/// Gives the field with the keys another answer. One that was wrong is looked at again.
+pub fn State.answer(mut s: State, form: Form, answer: Answer) {
+    let f = form.clone()
+    f.fields[f.at].answer = answer.clone()
+    if !f.fields[f.at].error.is_empty() { f.fields[f.at].error = f.fields[f.at].trouble() }
+    s.put_body(.Form(f))
+}
+
+priv fn State.press_in_text(mut s: State, form: Form, text: Field, key: Key) -> bool {
+    if key.is("enter") && key.is_alone {
+        s.save_form()
+        return true
+    }
+    let field = text.clone()
+    if field.press(key, s.window.field) {
+        s.answer(form, .Text(field))
+        return true
+    }
+    s.leave_by_arrow(key)
+}
+
+priv fn State.leave_by_arrow(mut s: State, key: Key) -> bool {
+    if !key.is("up") && !key.is("down") { return false }
+    s.move_in_form(if key.is("up") { -1 } else { 1 })
+    true
+}
+
+priv fn State.press_on_select(mut s: State, form: Form, key: Key) -> bool {
+    if key.is("down") || ((key.is("enter") || key.is("space")) && key.is_alone) {
+        s.open_list(form)
+        return true
+    }
+    s.leave_by_arrow(key)
+}
+
+priv fn State.open_list(mut s: State, form: Form) {
+    if form.field_on() is .Some(field) && field.answer is .Select { options, at, .. } {
+        let list = OpenList { at: at ?? 0 }
+        list.go(list.at, options.len())
+        s.answer(form, .Select { options: options.clone(), at, list: .Some(list) })
+    }
+}
+
+pub fn OpenList.go(mut l: OpenList, at: u64, count: u64) {
+    l.at = at
+    l.scroll.fit(l.scroll.rows, count.to_i64())
+    l.scroll.show(at.to_i64())
+}
+
+priv fn State.press_in_list(mut s: State, form: Form, open: OpenList, key: Key) -> bool {
+    let (options, at) = if form.field_on() is .Some(field) && field.answer is .Select { options: all, at: chosen, .. } { (all.clone(), chosen) } else { return false }
+    let list = open.clone()
+    if key.is("escape") {
+        s.answer(form, .Select { options, at, list: .None })
+        return true
+    }
+    if key.is("enter") || key.is("space") {
+        if key.is_alone { s.answer(form, .Select { options, at: .Some(list.at), list: .None }) }
+        return true
+    }
+    if list_step(key, options.len()) is .Some(step) {
+        list.go(stepped(list.at, step, options.len()), options.len())
+    } else if list.typed.find(key, list.at, [option.label.clone() for option in options], s.now) is .Some(to) {
+        list.go(to, options.len())
+    } else {
+        return false
+    }
+    s.answer(form, .Select { options, at, list: .Some(list) })
+    true
+}
+
+priv fn State.press_on_choice(mut s: State, form: Form, count: u64, at: u64, key: Key) -> bool {
+    let step: i64 = if key.is("right") { 1 } else if key.is("left") { -1 } else { 0 }
+    if step == 0 { return s.leave_by_arrow(key) }
+    s.take_option(form, stepped(at, step, count))
+    true
+}
+
+priv fn State.press_on_switch(mut s: State, form: Form, is_on: bool, key: Key) -> bool {
+    if key.is("enter") || key.is("space") {
+        if key.is_alone { s.answer(form, .Switch { is_on: !is_on }) }
+        return true
+    }
+    s.leave_by_arrow(key)
+}
+
+priv fn State.press_on_button(mut s: State, form: Form, key: Key) -> bool {
+    if key.is("enter") || key.is("space") {
+        if key.is_alone && form.button_on() is .Some(button) { s.push_button(button) }
+        return true
+    }
+    s.leave_by_arrow(key)
+}
+
+/// Takes one of the options of the field that has the keys.
+pub fn State.take_option(mut s: State, form: Form, option: u64) {
+    let .Some(field) = form.field_on() else { return }
+    match field.answer {
+        .Select { options, .. } => s.answer(form, .Select { options: options.clone(), at: .Some(option), list: .None })
+        .OneOf { options, .. } => s.answer(form, .OneOf { options: options.clone(), at: option })
+        .Text(_) | .Switch { .. } => ()
+    }
+}
+
+pub fn State.push_button(mut s: State, button: FormButton) {
+    match button {
+        .Save | .Add => s.save_form()
+        .RemoveFromLibrary => if s.form_on() is .Some(form) && form.purpose is .Edit { skill } { s.show(remove_entry_dialog(skill)) }
+    }
+}
+
+/// A click on a part of the form: it gets the keys, and does what Enter does there.
+pub fn State.click_part(mut s: State, at: u64, x: i64, y: i64) {
+    s.go_to_part(at)
+    let .Some(form) = s.form_on() else { return }
+    let .Some(field) = form.field_on() else {
+        if form.button_on() is .Some(button) { s.push_button(button) }
+        return
+    }
+    match field.answer {
+        .Text(text) => {
+            let clicked = text.clone()
+            let r = s.window.field
+            if r.has(x, y) { clicked.click(x - r.x, y - r.y, r) }
+            s.answer(form, .Text(clicked))
+        }
+        .Select { .. } => s.open_list(form)
+        .OneOf { .. } => ()
+        .Switch { is_on } => s.answer(form, .Switch { is_on: !is_on })
+    }
+}
+
+/// Checks every answer. The first one that is wrong gets the keys, and without one it is saved.
+priv fn State.save_form(mut s: State) {
+    let .Some(form) = s.form_on() else { return }
+    for field in mut form.fields { field.error = field.trouble() }
+    s.put_body(.Form(form.clone()))
+    if form.fields.find_index({ field => !field.error.is_empty() }) is .Some(wrong) {
+        s.go_to_part(wrong)
+        return
+    }
+    s.dialogs.chosen_in = std.mem.take(mut s.dialogs.open)
+    s.save(form)
+    s.dialogs.chosen_in = []
+}

@@ -4,10 +4,44 @@ namespace skills.browser
 /// In a shorter window there is no room for names on books.
 const ROWS_FOR_NAMES: i64 = 24
 
+priv fn State.can_pull(s: State) -> bool { s.window.rows >= ROWS_FOR_NAMES }
+
 /// The shelf that is out, as a place in `library.areas`. During a search and on other screens it is out of the way, and
 /// it is there again after.
 pub fn State.shelf_out(s: State) -> Option<u64> {
     if s.home.is_shelf_out && s.mode == .Home && !s.is_searching() && s.can_pull() { s.area_on() } else { .None }
 }
 
-priv fn State.can_pull(s: State) -> bool { s.window.rows >= ROWS_FOR_NAMES }
+/// Pulls a shelf out. Without the room for that, its list opens. When nothing on it is lit, the search and the set make
+/// way.
+pub fn State.pull_shelf(mut s: State, area: u64) {
+    if !s.can_pull() {
+        s.show_shelf(area)
+        return
+    }
+    if s.first_lit(area).is_none() { s.set_filter(Filter { shelf: s.shelf.clone() }) } else if !s.search.text.is_empty() { s.set_filter(Filter { query: "", ..s.filter() }) }
+    let stays = s.book_on() is .Some(on) && s.library.skills[on].area == s.library.areas[area].id
+    if !stays { s.choose_book(s.first_lit(area)) }
+    s.home.is_shelf_out = true
+    s.home.stop = .Books
+}
+
+/// False when none is out.
+pub fn State.put_shelf_back(mut s: State) -> bool {
+    if s.shelf_out().is_none() { return false }
+    s.home.is_shelf_out = false
+    s.home.stop = .Books
+    true
+}
+
+/// What Enter does on the bookcase.
+pub fn State.open_on_bookcase(mut s: State) {
+    match s.home.stop.clone() {
+        .Sets => if s.set.is_none() { s.ask_set() } else { s.show_list(s.filter()) }
+        .Shelf { .. } => if s.area_on() is .Some(area) { s.pull_shelf(area) }
+        .Books => {
+            let name = if s.skill_on() is .Some(skill) { skill.name.clone() } else { return }
+            s.read_book(name)
+        }
+    }
+}

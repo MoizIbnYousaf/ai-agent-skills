@@ -1,0 +1,267 @@
+/// The mouse: a press does what is under the pointer, the wheel turns what is under it, and some things can be dragged.
+namespace skills.browser
+
+/// The rows that the wheel turns at once.
+const WHEEL_ROWS: i64 = 3
+
+pub fn State.use_mouse(mut s: State, x: i64, y: i64, does: MouseDoes) {
+    match does {
+        .Move => s.point_at(x, y)
+        .Drag => if s.pointer.drag is .Some(drag) { s.drag_to(drag, x, y) } else { s.point_at(x, y) }
+        .Release => s.pointer.drag = .None
+        .Press => s.press_mouse(x, y)
+        .PressRight => s.press_right(x, y)
+        .WheelUp => s.turn_wheel(x, y, -1)
+        .WheelDown => s.turn_wheel(x, y, 1)
+    }
+}
+
+/// Only a place that looks different under the pointer is worth another frame.
+priv fn State.point_at(mut s: State, x: i64, y: i64) {
+    let over: Option<Target> = if hit_at(s.window.hits, x, y) is .Some(hit) { .Some(hit.target.clone()) } else { .None }
+    if over == s.pointer.over { return }
+    s.pointer.over = over
+    s.is_stale = true
+}
+
+priv fn State.press_mouse(mut s: State, x: i64, y: i64) {
+    let is_echo = s.help.is_none() && s.is_echo(.Click)
+    s.dialogs.last_press = .Some(.Click)
+    let .Some(hit) = hit_at(s.window.hits, x, y) else {
+        s.help = .None
+        return
+    }
+    if is_echo { return }
+    let target = hit.target.clone()
+    if s.start_drag(target, hit.area, x, y) { return }
+    if s.help.is_some() { s.click_in_help(target) } else if s.dialog().is_some() { s.click_in_dialog(target, x, y) } else { s.click_on(target) }
+}
+
+/// A click beside the rows closes the list of keys.
+priv fn State.click_in_help(mut s: State, target: Target) {
+    if target is .HelpRow { at } {
+        s.do_help_row(at)
+    } else if target == (.Hint { action: .Up }) || target == (.Hint { action: .Down }) {
+        s.press_in_help(Key { code: if target == (.Hint { action: .Up }) { terminal.KEY_UP } else { terminal.KEY_DOWN } })
+    } else {
+        s.help = .None
+    }
+}
+
+/// The parts of the dialog on the screen. Nothing behind it is reached.
+priv fn State.click_in_dialog(mut s: State, target: Target, x: i64, y: i64) {
+    match target {
+        .Outside => s.click_outside()
+        .DialogTab { at } => s.show_tab(at)
+        .DialogHint { key } => s.press_dialog_hint(key)
+        .DialogRow { at } => if s.dialog() is .Some(dialog) && dialog.body is .Boxes(_) { s.tick(at) } else { s.choose_row(at) }
+        .FormPart { at } => s.click_part(at, x, y)
+        .FormOption { part, option } => {
+            s.go_to_part(part)
+            if s.form_on() is .Some(form) { s.take_option(form, option) }
+        }
+        .Nothing | .Title | .Button { .. } | .Hint { .. } | .SearchBox | .ClearSearch | .ShelfPill { .. } | .MorePills { .. } | .Row { .. }
+        | .PickBox { .. } | .Divider | .Bar { .. } | .Page | .SkillLink { .. } | .SetLink { .. } | .File { .. } | .Folder { .. }
+        | .ShelfName { .. } | .Book { .. } | .SetPill { .. } | .TurnPage { .. } | .HelpRow { .. } => ()
+    }
+}
+
+/// The hints of a dialog do what their keys do.
+priv fn State.press_dialog_hint(mut s: State, key: DialogKey) {
+    let name = match key { .Send => "enter", .Next => "tab", .Check => "space", .Save => "ctrl+s", .Back => "escape" }
+    if key == .Back { s.go_back_in_dialogs() } else if key_named(name) is .Some(pressed) { s.use_in_dialog(pressed) }
+}
+
+/// What a press does at a place that is no part of a dialog.
+pub fn State.click_on(mut s: State, target: Target) {
+    match target {
+        .Nothing | .Divider | .Bar { .. } => ()
+        .Title => s.go_home()
+        .Button { action } | .Hint { action } => s.act(action)
+        .SearchBox => s.act(.Search)
+        .ClearSearch => s.set_filter(Filter { query: "", ..s.filter() })
+        .ShelfPill { shelf } => s.set_filter(Filter { shelf: shelf.clone(), ..s.filter() })
+        .MorePills { next } => if s.found.shelves.get_view(next) is .Some(pill) { s.set_filter(Filter { shelf: pill.shelf.clone(), ..s.filter() }) }
+        .Row { skill } => s.click_row(skill)
+        .PickBox { skill } => s.toggle_pick(skill)
+        .Page => if s.mode != .Skill { s.act(.Open) }
+        .SkillLink { skill } => s.follow_link(skill)
+        .SetLink { id } => s.show_list(Filter { set: .Some(id.clone()) })
+        .File { path } => s.open_file(path)
+        .Folder { path } => if s.files_in_tree().find_index({ row => row.path == path }) is .Some(at) { s.fold(s.files_in_tree()[at], !s.files_in_tree()[at].is_open) }
+        .ShelfName { area } => if s.library.areas.find_index({ a => a.id == area }) is .Some(at) { s.pull_shelf(at) }
+        .Book { skill } => s.click_book(skill)
+        .SetPill { id } => s.click_set(id)
+        .TurnPage { step } => s.turn_page(step)
+        .Outside | .DialogRow { .. } | .DialogTab { .. } | .DialogHint { .. } | .FormPart { .. } | .FormOption { .. } | .HelpRow { .. } => ()
+    }
+}
+
+/// The first click chooses a row, and the second one reads it.
+priv fn State.click_row(mut s: State, name: str) {
+    if s.mode == .Home {
+        s.click_book(name)
+        return
+    }
+    let is_again = s.mode == .List && s.skill_on() is .Some(skill) && skill.name == name
+    if is_again { s.act(.Open) } else if s.choose_skill(name) { s.mode = .List }
+}
+
+priv fn State.click_book(mut s: State, name: str) {
+    let .Some(at) = s.library.at(name) else { return }
+    if s.home.stop == .Books && s.skill_on() is .Some(skill) && skill.name == name {
+        s.read_book(name)
+        return
+    }
+    // A dark book brings the others back too.
+    if !s.is_lit(at) { s.set_filter(Filter { shelf: s.shelf.clone() }) }
+    s.home.stop = .Books
+    s.home.book = .Some(name.clone())
+    if s.is_searching() { let _ = s.choose_skill(name) }
+}
+
+/// The first click lights the books of a set, and the second one shows them as a list.
+priv fn State.click_set(mut s: State, id: Option<str>) {
+    if s.home.stop == .Sets && s.set == id {
+        s.open_on_bookcase()
+        return
+    }
+    s.set_filter(Filter { set: id.clone(), shelf: s.shelf.clone() })
+    s.home.stop = .Sets
+}
+
+/// The menu of what is under the pointer: of a skill, or of this screen. A dialog and the list of keys have none.
+priv fn State.press_right(mut s: State, x: i64, y: i64) {
+    if s.dialog().is_some() || s.help.is_some() { return }
+    s.dialogs.last_press = .Some(.Click)
+    let hit = hit_at(s.window.hits, x, y)
+    let is_on_page = s.shows_page() && s.panes().page.has(x, y) || hit is .Some(place) && place.target == .Page
+    let name: str = if hit is .Some(place) && place.target.skill() is .Some(about) { about.to_owned() } else if is_on_page && s.skill_on() is .Some(skill) { skill.name.clone() } else { "" }
+    if name.is_empty() {
+        s.show_more()
+        return
+    }
+    if hit is .Some(place) && place.target is .Row { .. } && s.mode != .Home { let _ = s.choose_skill(name) }
+    s.show_skill_menu(name)
+}
+
+// The wheel
+
+priv fn State.turn_wheel(mut s: State, x: i64, y: i64, step: i64) {
+    let pane = wheel_at(s.window.hits, x, y)
+    if s.help.is_some() {
+        s.scroll_pane(.Help, step)
+    } else if s.dialog() is .Some(dialog) {
+        match dialog.body {
+            // In a menu the wheel goes from row to row, wherever the pointer is.
+            .Menu(m) => s.wheel_row(stepped(m.at, step, std.num.max(1, m.rows().len())))
+            .Boxes(b) => s.wheel_row(stepped(b.at, step, b.rows.len()))
+            .Form(_) => s.scroll_pane(if pane == .Some(.Select) { .Select } else { .Form }, step)
+            .Line(_) => ()
+        }
+    } else if pane is .Some(under) {
+        match under {
+            .Shelves => s.act(if step < 0 { .Up } else { .Down })
+            .Books => s.act(if step < 0 { .Left } else { .Right })
+            .Results => s.choose(s.list.at.to_i64() + step)
+            .List | .Page | .Files => s.scroll_pane(under, step * WHEEL_ROWS)
+            .Dialog | .Form | .Select | .Help => ()
+        }
+    } else if s.mode == .Home {
+        s.act(if step < 0 { .Up } else { .Down })
+    }
+}
+
+priv fn State.wheel_row(mut s: State, at: u64) {
+    let .Some(dialog) = s.dialog() else { return }
+    match dialog.body.clone() {
+        .Menu(m) => {
+            m.go(at)
+            s.put_body(.Menu(m))
+        }
+        .Boxes(b) => {
+            b.go(at)
+            s.put_body(.Boxes(b))
+        }
+        .Form(_) | .Line(_) => ()
+    }
+}
+
+priv fn State.scroll_pane(mut s: State, pane: Pane, step: i64) {
+    let scroll = s.scroll_of(pane)
+    scroll.by(step)
+    s.set_scroll(pane, scroll)
+}
+
+// Dragging
+
+/// Whether a drag begins at this place. A bar jumps to the pointer at once.
+priv fn State.start_drag(mut s: State, target: Target, area: Rect, x: i64, y: i64) -> bool {
+    if target == .Divider { s.pointer.drag = .Some(.Divider) }
+    if target is .Bar { pane } {
+        let drag: Drag = .Bar { pane, area, grab: s.scroll_of(pane).grab(y - area.y) }
+        s.pointer.drag = .Some(drag)
+        s.drag_to(drag, x, y)
+    }
+    s.pointer.drag.is_some()
+}
+
+priv fn State.drag_to(mut s: State, drag: Drag, x: i64, y: i64) {
+    match drag {
+        .Bar { pane, area, grab } => {
+            let scroll = s.scroll_of(pane)
+            scroll.drag(y - area.y, grab)
+            s.set_scroll(pane, scroll)
+        }
+        .Divider => s.resize_list(x - s.panes().list.x)
+    }
+}
+
+priv fn State.scroll_of(s: State, pane: Pane) -> Scroll {
+    match pane {
+        .List => s.list.scroll
+        .Page => s.page.scroll
+        .Files => s.page.reader.tree
+        .Results => s.home.results
+        .Help => if s.help is .Some(help) { help.scroll } else { Scroll {} }
+        .Dialog | .Form | .Select => if s.dialog() is .Some(dialog) { dialog.body.scroll(pane) } else { Scroll {} }
+        .Shelves | .Books => Scroll {}
+    }
+}
+
+priv fn Body.scroll(b: Body, pane: Pane) -> Scroll {
+    match b {
+        .Menu(m) => m.scroll
+        .Boxes(boxes) => boxes.scroll
+        .Form(form) => if pane == .Select && form.field_on() is .Some(field) && field.answer is .Select { list: .Some(open), .. } { open.scroll } else { form.scroll }
+        .Line(_) => Scroll {}
+    }
+}
+
+priv fn State.set_scroll(mut s: State, pane: Pane, scroll: Scroll) {
+    match pane {
+        .List => s.list.scroll = scroll
+        .Page => s.page.scroll = scroll
+        .Files => s.page.reader.tree = scroll
+        .Results => s.home.results = scroll
+        .Help => if s.help.clone() is .Some(help) { s.help = .Some(Help { scroll, ..help }) }
+        .Dialog | .Form | .Select => if s.dialog() is .Some(dialog) { s.put_body(dialog.body.scrolled(pane, scroll)) }
+        .Shelves | .Books => ()
+    }
+}
+
+priv fn Body.scrolled(b: Body, pane: Pane, scroll: Scroll) -> Body {
+    match b.clone() {
+        .Menu(m) => .Menu(Menu { scroll, ..m })
+        .Boxes(boxes) => .Boxes(Boxes { scroll, ..boxes })
+        .Line(line) => .Line(line)
+        .Form(form) => {
+            if pane == .Select && form.field_on() is .Some(field) && field.answer is .Select { options, at, list: .Some(open) } {
+                form.fields[form.at].answer = .Select { options: options.clone(), at, list: .Some(OpenList { scroll, ..open.clone() }) }
+            } else {
+                form.scroll = scroll
+            }
+            .Form(form)
+        }
+    }
+}

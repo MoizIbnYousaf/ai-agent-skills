@@ -1,0 +1,89 @@
+/// Who gets a key: a dialog, the list of keys, the search box, or the table of keys.
+namespace skills.browser
+
+pub fn State.press(mut s: State, key: Key) {
+    // Nothing can be seen, so nothing may happen.
+    if s.window.is_too_small() {
+        if key.is("q") || key.is("escape") || key.is("ctrl+c") { s.quit() }
+        return
+    }
+    if s.pointer.selects_text {
+        s.pointer.selects_text = false
+        if key.is("ctrl+c") { s.quit() }
+        return
+    }
+    // On the bookcase the pointer does not hide what the keys choose.
+    if s.mode == .Home { s.pointer.over = .None }
+    if s.help.is_some() {
+        s.dialogs.last_press = press_of(key)
+        s.press_in_help(key)
+    } else if s.dialog().is_some() {
+        s.press_in_dialog(key)
+    } else {
+        s.dialogs.last_press = press_of(key)
+        s.press_outside(key)
+    }
+}
+
+/// Without a dialog. The search box takes what it can use, and leaves the rest.
+priv fn State.press_outside(mut s: State, key: Key) {
+    if key.is("ctrl+c") {
+        s.quit()
+        return
+    }
+    if s.has_search_box() && s.edit_search(key) { return }
+    if s.action_for(key) is .Some(action) {
+        s.act(action)
+    } else if s.mode == .Home && key.is_typed() && s.search.text.is_empty() {
+        s.search_for(std.text.from_scalar(key.code))
+    }
+}
+
+/// Whether the search box has the cursor. On the bookcase it gets it with the first letter.
+priv fn State.has_search_box(s: State) -> bool { s.mode == .Search || (s.mode == .Home && !s.search.text.is_empty()) }
+
+priv fn State.edit_search(mut s: State, key: Key) -> bool {
+    let field = s.search.clone()
+    let is_used = field.press(key, s.window.field)
+    s.change_search(field)
+    is_used
+}
+
+priv fn State.change_search(mut s: State, field: Field) {
+    let is_changed = field.text != s.search.text
+    s.search = field.clone()
+    if is_changed { s.filter_changed() }
+}
+
+/// Begins a search on the bookcase. Spaces alone do not.
+priv fn State.search_for(mut s: State, text: str) {
+    let words = skills.core.clean_line(text)
+    if words.is_empty() { return }
+    s.set_filter(Filter { query: if text.ends_with(" ") || text.ends_with("\n") { "$words " } else { words }, ..s.filter() })
+}
+
+pub fn State.paste(mut s: State, text: str) {
+    if s.window.is_too_small() || s.help.is_some() { return }
+    if s.dialog().is_some() {
+        s.paste_in_dialog(text)
+    } else if s.has_search_box() {
+        let field = s.search.clone()
+        field.paste(text, s.window.field)
+        s.change_search(field)
+    } else if s.mode == .Home {
+        s.search_for(text)
+    }
+}
+
+/// Into the text that has the keys. A menu does nothing with it.
+priv fn State.paste_in_dialog(mut s: State, text: str) {
+    if s.form_on() is .Some(form) && form.field_on() is .Some(field) && field.answer is .Text(old) {
+        let next = old.clone()
+        next.paste(text, s.window.field)
+        s.answer(form, .Text(next))
+    } else if s.dialog() is .Some(dialog) && dialog.body is .Line(line) {
+        let next = line.clone()
+        next.field.paste(text, s.window.field)
+        s.put_body(.Line(next))
+    }
+}
