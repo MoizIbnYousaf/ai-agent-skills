@@ -1,9 +1,11 @@
-/// `setup`: this library as a plugin of the agents that take one, by their own commands.
+/// `setup`: this library as a plugin of the agents that take one, by their own commands. With `--all` also the plugins that
+/// stay with their authors.
 namespace skills.cli
 
-/// An agent on this computer, and what became of the plugin there.
+/// An agent on this computer, and what became of one plugin there.
 priv struct SetUp {
     host: skills.install.PluginHost
+    plugin: skills.install.Plugin
     status: SetUpStatus
     /// The commands that were run, or that are to be run.
     commands: Vec<str>
@@ -29,23 +31,27 @@ pub fn Call.setup(call: Call, mut answer: skills.core.Answer)
     fails { skills.core.Problem }
 {
     let is_dry = call.args.has(.DryRun)
+    let plugins = [p for p in skills.install.Plugin.values() if p == .Library || call.args.has(.All)]
     let done: Vec<SetUp> = []
     for host in skills.install.PluginHost.values() {
-        match skills.install.presence(host.program()) {
-            .Missing => ()
-            .AsScript => done.push(SetUp { host, status: .LeftToUser, commands: [host.typed(args) for args in host.first()] })
-            .Here => done.push(set_up(host, is_dry)?)
+        let presence = skills.install.presence(host.program())
+        for plugin in plugins {
+            match presence {
+                .Missing => ()
+                .AsScript => done.push(SetUp { host, plugin, status: .LeftToUser, commands: [host.typed(args) for args in host.first(plugin)] })
+                .Here => done.push(set_up(host, plugin, is_dry)?)
+            }
         }
     }
     let planned = [d.clone() for d in done if d.status is .Planned]
-    let agents = [d.json() for d in done]
+    let rows = [d.json() for d in done]
     if is_dry {
         let actions: Vec<skills.core.Action> = []
         for d in planned { for command in d.commands { actions.push(action("command", command, "")) } }
-        call.would(actions, [("agents", skills.core.list(agents))], mut answer)
+        call.would(actions, [("plugins", skills.core.list(rows))], mut answer)
         answer.say("")
     } else {
-        answer.put("agents", skills.core.list(agents))
+        answer.put("plugins", skills.core.list(rows))
     }
     for d in done { d.tell(mut answer) }
     if done.any({ d => d.status is .Installed || d.status is .Updated }) { answer.info("Sessions that are open do not have it yet. Start a new one.") }
@@ -57,40 +63,40 @@ pub fn Call.setup(call: Call, mut answer: skills.core.Answer)
     }
 }
 
-/// Installs or updates the plugin in one agent. What counts is the agent's own list afterwards. A failure is a part of
+/// Installs or updates one plugin in one agent. What counts is the agent's own list afterwards. A failure is a part of
 /// the result, so that the other agents still get theirs.
-priv fn set_up(host: skills.install.PluginHost, is_dry: bool) -> SetUp
+priv fn set_up(host: skills.install.PluginHost, plugin: skills.install.Plugin, is_dry: bool) -> SetUp
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt, skills.core.Progress } fails { skills.core.Problem }
 {
-    let before: Option<skills.install.ListedPlugin> = listed_now(host)?.ok() ?? .None
-    let steps = if before.is_some() { host.again() } else { host.first() }
+    let before: Option<skills.install.ListedPlugin> = listed_now(host, plugin)?.ok() ?? .None
+    let steps = if before.is_some() { host.again(plugin) } else { host.first(plugin) }
     let commands = [host.typed(args) for args in steps]
-    if is_dry { return SetUp { host, status: .Planned, commands } }
+    if is_dry { return SetUp { host, plugin, status: .Planned, commands } }
     let trouble: Option<str> = .None
     for args in steps {
         skills.core.Progress.say(host.typed(args))
         if (try skills.core.run(host.program(), args, std.time.seconds(300))) is .Err(why) && trouble.is_none() { trouble = .Some(words_of(why)?) }
     }
-    let (after, version) = (listed_now(host)?, "")
+    let (after, version) = (listed_now(host, plugin)?, "")
     let status: SetUpStatus = match after {
-        .Err(why) => .Failed(host.problem("The plugin may be missing in ${host.title()}: $why", commands))
-        .Ok(.None) => .Failed(host.problem("The plugin is not in ${host.title()}. ${trouble ?? "Its commands reported no error."}", commands))
+        .Err(why) => .Failed(host.problem("${plugin.name()} may be missing in ${host.title()}: $why", commands))
+        .Ok(.None) => .Failed(host.problem("${plugin.name()} is not in ${host.title()}. ${trouble ?? "Its commands reported no error."}", commands))
         .Ok(.Some(now)) => {
             version = now.version.clone()
-            if !now.is_enabled { .Failed(skills.core.Problem { message: "${host.title()} has the plugin, but it is turned off.", hint: .Some(host.enabling()) }) }
+            if !now.is_enabled { .Failed(skills.core.Problem { message: "${host.title()} has ${plugin.name()}, but it is turned off.", hint: .Some(host.enabling(plugin)) }) }
             // The first commands also fail when the marketplace was known already.
-            else if before.is_some() && trouble is .Some(why) { .Failed(host.problem("The plugin in ${host.title()} is still version $version. $why", commands)) }
+            else if before.is_some() && trouble is .Some(why) { .Failed(host.problem("${plugin.name()} in ${host.title()} is still version $version. $why", commands)) }
             else if before.is_some() { .Updated } else { .Installed }
         }
     }
-    SetUp { host, status, commands, version }
+    SetUp { host, plugin, status, commands, version }
 }
 
 /// The plugin in the agent's list, or why the list could not be read.
-priv fn listed_now(host: skills.install.PluginHost) -> Result<Option<skills.install.ListedPlugin>, str>
+priv fn listed_now(host: skills.install.PluginHost, plugin: skills.install.Plugin) -> Result<Option<skills.install.ListedPlugin>, str>
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Problem }
 {
-    match try host.listed() { .Ok(found) => .Ok(found), .Err(why) => .Err(words_of(why)?) }
+    match try host.listed(plugin) { .Ok(found) => .Ok(found), .Err(why) => .Err(words_of(why)?) }
 }
 
 /// Why a command of an agent failed. Somebody who stops this one stops all of it.
@@ -113,7 +119,7 @@ priv fn indented(commands: Vec<str>) -> str { std.text.join(["  $c" for c in com
 priv fn SetUp.json(d: SetUp) -> std.json.Value {
     let reason: Option<str> = if d.status is .Failed { problem } { .Some(problem.message.clone()) } else { .None }
     skills.core.object([
-        ("name", skills.core.text(d.host.title())), ("status", skills.core.text(d.status.name())), ("version", skills.core.text_or_null(d.known_version()))
+        ("agent", skills.core.text(d.host.title())), ("plugin", skills.core.text(d.plugin.name())), ("status", skills.core.text(d.status.name())), ("version", skills.core.text_or_null(d.known_version()))
         ("commands", skills.core.texts(d.commands)), ("reason", skills.core.text_or_null(reason))
     ])
 }
@@ -121,12 +127,12 @@ priv fn SetUp.json(d: SetUp) -> std.json.Value {
 priv fn SetUp.known_version(d: SetUp) -> Option<str> { if d.version.is_empty() { .None } else { .Some(skills.core.clean_line(d.version)) } }
 
 priv fn SetUp.tell(d: SetUp, mut answer: skills.core.Answer) {
-    let what = "${skills.install.PLUGIN}${if d.known_version() is .Some(v) { " $v" } else { "" }}"
+    let what = "${d.plugin.name()}${if d.known_version() is .Some(v) { " $v" } else { "" }}"
     match d.status {
         .Installed => answer.success("${d.host.title()} has $what")
         .Updated => answer.success("${d.host.title()} has $what, which is up to date")
         .Planned => ()
-        .LeftToUser => answer.warn("${d.host.title()} can only be started by you here. Run:\n${indented(d.commands)}")
+        .LeftToUser => answer.warn("${d.host.title()} can only be started by you here. For ${d.plugin.name()}, run:\n${indented(d.commands)}")
         .Failed { problem } => answer.failed(problem.clone())
     }
 }
