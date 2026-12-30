@@ -385,7 +385,7 @@ const commands = {
     if (!query || !dir) throw new Error('commons "<query>" <dir>')
     const max = flag(rest, 'max', 16)
     const api = `https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=${max}&gsrsearch=${encodeURIComponent(query)}&prop=imageinfo&iiprop=url|size|extmetadata`
-    const get = () => fetch(api, { headers: { 'User-Agent': 'find-references/1.0' } }).then((r) => r.json())
+    const get = () => fetch(api, { headers: { 'User-Agent': 'find-references/1.0' } }).then((r) => r.json()).catch(() => ({ error: { info: 'no readable answer' } })) // a rate limit can answer in plain text
     let data = await get()
     for (let i = 0; data.error && i < 3; i++) await sleep(15_000), (data = await get()) // "too busy" passes within seconds
     if (data.error) throw new Error(`Commons: ${data.error.info} (wait a minute, it rate-limits)`)
@@ -600,6 +600,14 @@ end run`, captured])
       }
       const shot = await page.send('Page.captureScreenshot', { format: 'png' })
       writeFileSync(join(root, 'preview.png'), Buffer.from(shot.data, 'base64'))
+      // The preview can crop a long column, so every image is loaded here, as the page would
+      const dead = await page.eval(`Promise.all(versions.at(-1).board.items.map((item) => new Promise((ok) => {
+        const img = new Image(), t = setTimeout(() => ok(item.title), 15000)
+        img.onload = () => { clearTimeout(t); ok(null) }
+        img.onerror = () => { clearTimeout(t); ok(item.title) }
+        img.src = item.src
+      }))).then((l) => l.filter(Boolean))`)
+      for (const title of dead) warn.push(`"${title}": the image did not load`)
     }).catch(() => {})
     console.log(`${join(root, 'index.html')}\nlook at ${join(root, 'preview.png')}`)
     if (warn.length) {

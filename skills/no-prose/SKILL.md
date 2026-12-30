@@ -12,11 +12,11 @@ Scope defaults to the repository root, or to the directories and files the calle
 
 ## 1. Inventory and classify
 
-List every unstructured agent-facing file in scope, including `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/**`, `.cursor/skills/**`, and architecture or spec docs. For multi-file audits, record each file's byte size and total bytes before and after edits. Classify each individual claim, not just whole files, into restates code or types, mechanically enforceable, or irreducible judgment call.
+List every unstructured agent-facing file in scope, including `AGENTS.md`, `CLAUDE.md`, host rules and skills directories (such as `.claude/rules`, `.claude/skills` and `.agents/skills`), and architecture or spec docs. For multi-file audits, record each file's byte size and total bytes before and after edits. Classify each individual claim, not just whole files, into restates code or types, mechanically enforceable, or irreducible judgment call.
 
 ## 2. Enforce first and delete dead prose
 
-Apply the **principle-encode-lessons-in-structure** skill before ablating any prose.
+Before ablating any prose, move each rule that a lint, a check, a flag or a script can enforce into that check.
 
 1. Delete claims that restate code, types, package scripts, or rules an existing linter or compiler check already enforces.
 2. Convert remaining mechanically enforceable claims in scope into types, typed APIs, lints whose error messages name the replacement, or tests. Verify each new check fails on a real violation, then delete the replaced prose completely. Never leave duplicate prose beside the check.
@@ -27,7 +27,7 @@ If zero prose survives Step 2, or if you are reviewing a single short file whose
 
 ## 3. Run a blinded ablation eval on surviving prose
 
-Follow the [Eval playbook](../poteto-mode/playbooks/eval.md) of the **poteto-mode** skill for blinding and grading hygiene whenever surviving prose remains to justify.
+Follow the [eval playbook](references/eval.md) for blinding and grading hygiene whenever surviving prose remains to justify.
 
 1. Pick 1 or 2 representative real tasks from the repository, each with an objective rubric and automated stress or probe tests.
 2. Pre-register the prune rule before running any arm. For example, drop the larger text set unless its median beats the smaller set by at least 2 points with no probe regressions.

@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
+description: "Review a branch, PR or work-in-progress changes since a fixed point (commit, tag, merge-base) on two axes: Standards (does it follow this repo's documented coding standards?) and Spec (does it match the originating issue or spec?). Also for \"review since X\". Not a general bug hunt; use the host's built-in review for that."
 ---
 
 Two-axis review of the changes since a fixed point the user supplies:
@@ -8,15 +8,21 @@ Two-axis review of the changes since a fixed point the user supplies:
 - **Standards**: does the code conform to this repo's documented coding standards?
 - **Spec**: does the code faithfully implement the originating issue / spec?
 
-Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
+This review does not hunt for bugs in general. For that, use the host's
+built-in review, and say so when the user expected one.
 
-The issue tracker should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`.
+Review the two axes independently. Use parallel reviewers
+only when the user or project authorizes delegation and the host supports it.
+Otherwise make two passes here and disclose the absence of a separate reviewer.
+
+Use the project's actual tracker and `gh` for GitHub. A supplied request,
+specification or plan can establish scope without an issue.
 
 ## Process
 
 ### 1. Pin the fixed point
 
-Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). If they didn't specify one, ask for it.
+Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). Otherwise use the verified PR base or upstream default when clear. Ask when the choice would change the review.
 
 The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git ls-files --others --exclude-standard`). List the commits with `git log <fixed-point>..HEAD --oneline`.
 
@@ -55,9 +61,9 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 - **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
 
-### 4. Spawn both sub-agents in parallel
+### 4. Review standards and scope
 
-Issue both sub-agent calls together, in the foreground, and aggregate the reports they return.
+Use the following checks in each pass. Give authorized reviewers the relevant scope and evidence. Verify each reported defect against the actual change before including it.
 
 **Standards sub-agent prompt** should include:
 
@@ -77,7 +83,11 @@ If the spec is missing, skip the Spec sub-agent and note this in the final repor
 
 Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_).
 
+State in the report that it covers standards and spec, not a general bug hunt.
+
 End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
+
+When reviewing an open GitHub pull request and authorized to post the review, publish the aggregated report to the PR's **Artifacts** tab under a stable name (`--name code-review --commit <full-head-sha>`) using [`gh-pr-artifact`](../gh-pr-artifact/SKILL.md) instead of posting a long conversation comment.
 
 ## Why two axes
 

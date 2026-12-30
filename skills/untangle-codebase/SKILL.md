@@ -1,142 +1,41 @@
 ---
 name: untangle-codebase
-description: Untangle a whole codebase in one pass, so agents working in it read less per change, break less without noticing, and debug faster.
+description: "Refactor a codebase or a named area so related changes stay together, dependencies are explicit, and behavior is easier to verify. Run only when the user explicitly requests an untangling pass."
 disable-model-invocation: true
-argument-hint: "[optional area or concern to focus on]"
+argument-hint: "[optional area or concern]"
 ---
 
-Start a thorough refactor of this codebase and complete it to the end.
+# Untangle Codebase
 
-Treat this as a goal.
+Adapted from [Caldo AI's untangle-codebase](https://github.com/caldoai/skills/blob/f3cf47774975a7d9fca45730babf4ff7ad765ada/skills/untangle-codebase/SKILL.md). See the [original MIT license](LICENSE).
 
-**Why do this at all?**
+Read the target repository's instructions and check the working tree. Respect existing edits. Use the area the user named, or map the repository if they requested a whole-codebase pass. For a review request, stop after the diagnosis and proposed changes. For a refactor, carry the agreed scope through implementation and verification.
 
-- **Better output:** agents write better code in a well-structured codebase.
-- **Cheaper & faster changes:** agents spend fewer tokens searching and more on the problem.
-- **Fewer silent breaks:** agents break less without noticing.
-- **Faster debugging:** agents find root causes faster.
+Comment cleanup and test cleanup are optional. Include them when the user asks for them. Keep unrelated cleanup outside the pass. Update tests as needed to verify the behavior affected by the refactor.
 
-**1. Ask**
+## Map what changes together
 
-Besides untangling the codebase, there are two other things you may do:
+Start with entry points, module interfaces, imports, and tests. Use Git history where it can show which files repeatedly change together. Read implementation details where they establish a real dependency or requirement.
 
-| Addition | What it does |
+| Look for | Evidence |
 | --- | --- |
-| **Comments** | Remove comments that only restate the code. |
-| **Tests** | Remove tests that wouldn't catch a real bug, and fix the ones that fail without one. |
+| Hidden coupling | Duplicated rules, shared mutable state, undocumented call order, or one feature split across directories that always change together |
+| Needless coupling | Callers reaching into internals, stable modules importing volatile policy, caller-specific flags in shared interfaces, or wrappers whose interfaces mirror their internals |
+| Surplus | Unused paths, pass-through wrappers, or extension points with no real variation |
+| Special cases | One-off branches, sleeps, retries, swallowed exceptions, and disabled tests that may encode a requirement |
 
-List these (with their exact descriptions) for the user and ask which ones to do. Then do only those.
+Record each finding with its file and symbol, the requirement it serves, and an example of a change or failure it makes harder. Trace callers and tests before calling something unused. Distinguish workarounds from deliberate behavior such as compatibility handling or retries at an unreliable boundary.
 
-**2. List every problem**
+## Design around the requirements
 
-Don't change anything yet.
+Group findings that share a cause. For each group, write a decision with the proposed owner of the behavior, the callers that will move, the behavior to preserve, and the check that would catch a regression. Prefer the smallest boundary that lets a typical change land in one place. Keep dependencies pointed toward stable contracts and add abstractions where there is evidence of real variation.
 
-Go through the codebase asking one thing: **should these pieces change together?** Write down every place the code gets the answer wrong, as in the [decision log example](#decision-log-example). There are only three ways to get it wrong.
+For example, if the command palette and toolbar both encode action availability, put the rule with the action and let both surfaces use it. Verify that each surface enables and disables the action under the same conditions.
 
-**Hidden links:** pieces that must change together, where the code doesn't show it.
+## Refactor and verify
 
-- Copies of logic or values: change one and the others must change too, but nothing says so.
-- A module that reads a global or file set by another module: change that module and this one breaks, but nothing shows it (self-contained code).
-- A feature split across folders by layer, or related code in different folders: one change needs all of them, but the layout hides that (domain-driven code, colocation).
-- A call order or convention callers just have to know: change it and callers break, but nothing warns them (explicit over implicit).
+Establish a baseline with the repository's relevant checks. Make changes in slices that can be verified independently. Migrate callers before removing old paths. Preserve public behavior and existing data unless the user requested a behavior change. If the baseline is already failing, record what failed so the final checks can distinguish existing failures from regressions.
 
-**Needless links:** pieces tied together that change for different reasons.
+If comment cleanup is in scope, remove comments that simply narrate code. Keep rationale, external constraints, and explanations of workarounds that still apply. If test cleanup is in scope, do it after the structural changes. Replace brittle implementation assertions with behavior checks and remove redundant or vacuous tests only when the relevant regression coverage remains.
 
-- Callers that depend on internals: the internals change for their own reasons, and the callers break anyway (encapsulation).
-- Stable code that imports something more volatile: the stable code has to change whenever the volatile code does (dependency direction).
-- A general function with a parameter only one workflow understands: the function has to change whenever that workflow does (caller vocabulary).
-- A shallow module: its interface changes whenever its internals do, so its callers change with it (deep modules).
-
-**Surplus:** pieces with no reason of their own to change.
-
-- Wrappers: they only change when the thing they wrap does (pass-through wrappers).
-- Extension points and config for things that never vary: nothing will ever change them (speculative generality).
-- Dead code: nothing uses it, so nothing will ever need it to change.
-
-Also write down every **special case**: code that exists for one situation instead of following from how the system works. Each one is a requirement the design never accounted for, so use them to work out what the system needs to be.
-
-- An `if` for one value
-- A parameter for a specific caller
-- A swallowed exception
-- A retry or sleep
-- A disabled test
-
-**3. Redesign from first principles**
-
-Work out the fixes as if the system had known today's requirements from the start. Look for the one fix behind several problems, which often looks nothing like them. Don't fix special cases one by one.
-
-Ask the same thing of every fix, even one that looks better in the code: pieces that change together end up together, pieces that don't aren't tied, and everything depends on what changes less.
-
-Write each fix above the problems it solves, as in the [decision log example](#decision-log-example).
-
-**4. Fix everything on the list**
-
-Remove the special cases the redesign makes unnecessary, and keep the ones the system still needs. Don't go looking for bugs separately. A structural fix may fix some along the way, which is fine.
-
-If the user chose Comments:
-
-- Comments that restate the implementation, like `// sort first so the binary search works`, only change when it does, so they have no reason of their own to change. Remove them, even if they're phrased as a why.
-- Comments about something outside the code, like `// the proxy drops websockets, so we poll`, change when that does, and the code can't show it. Keep them.
-- Comments that explain a workaround om the codebase, like `// wait 100ms because the cache isn't ready yet`, only change when the problem behind the workaround does. They go when the redesign removes that problem.
-
-If the user chose Tests, do this last, because tests are your regression safety net. A test should fail on a regression, and only then:
-
-- Tests that repeat the implementation only change when it does, so they have no reason of their own to change. They check the same interpretation against itself, so remove them.
-- Tests tied to internals break when the code changes but behavior doesn't, so they change for the wrong reason. Rewrite them to depend on behavior, which changes less.
-- Tests that can't fail pass whatever the code does, so no change ever affects them. They aren't checking anything, so remove them.
-
-**5. Check, and repeat until done**
-
-Have subagents search for special cases, hidden links, needless links and surplus. **Do not stop until there is nothing worth fixing left.**
-
-You're done when:
-
-- **As few special cases are left in the system as possible.** How many remain is the best measure of how close you are.
-- A typical change lands in one place.
-- Every import is reasonable, and nothing imports anything more volatile than itself.
-- Subagents have no issues left that are worth fixing.
-- Intended behavior is the same as when you started, apart from bugs the refactor fixed. Test this at the end.
-
-**Tips**
-
-- **Start from a skeleton:** script away the function bodies, so the whole codebase fits in context.
-- **Summarize with subagents:** have them summarize parts of the codebase, so you can reason across all of it at once.
-- **Check the dependency graph often:** script one that shows what imports what, and rerun it as you go.
-- **Enter where leverage is highest:** start looking there first.
-- **Keep a decision log:** compaction is less of a problem that way.
-- **Use Git as evidence:** for how often pieces change, and what changes together.
-
-<a id="decision-log-example"></a>**Decision log example**
-
-The list of problems:
-
-```md
-- `ui/LogoutDialog.tsx:30` waits 100ms after closing and hopes the message input can take focus by then.
-- `ui/Toolbar.tsx:40` and `ui/Menu.tsx:22` call the same actions, each with its own check for when they're disabled.
-- `checkout/submit.ts:9` depends directly on `payments/stripe.ts`.
-- `shortcuts/keymap.ts:18` has a switch with one case per action, separate from the menu's list.
-- `ui/CommandPalette.tsx:55` keeps its own list of actions, and it's missing the newer ones.
-- `ui/SettingsDialog.tsx:61` sets a global `skipRefocus` flag to stop the logout dialog it opens from sending focus to the message input.
-- `history/undo.ts:30` has a special case for every action that can be undone.
-- `refunds/refund.ts:22` wraps every Stripe call in `if (order.provider === "paypal")`.
-- Every action handler has to call `track()` by hand, and some don't.
-- `ui/Toolbar.test.tsx` and `ui/Menu.test.tsx` test the same actions separately.
-```
-
-Then with the fixes:
-
-```md
-- Make the general `Dialog` give focus back to whatever had it before it opened, so the wait and the flag can both go.
-  - `ui/LogoutDialog.tsx:30` waits 100ms after closing and hopes the message input can take focus by then.
-  - `ui/SettingsDialog.tsx:61` sets a global `skipRefocus` flag to stop the logout dialog it opens from sending focus to the message input.
-- Define a `PaymentProvider` interface that Stripe and PayPal both implement, so checkout and refunds no longer know which one they're using.
-  - `checkout/submit.ts:9` depends directly on `payments/stripe.ts`.
-  - `refunds/refund.ts:22` wraps every Stripe call in `if (order.provider === "paypal")`.
-- Make every user action a command with a name, a handler and an undo, so the toolbar, menu, shortcuts, palette and undo history all run from one list.
-  - `ui/Toolbar.tsx:40` and `ui/Menu.tsx:22` call the same actions, each with its own check for when they're disabled.
-  - `shortcuts/keymap.ts:18` has a switch with one case per action, separate from the menu's list.
-  - `ui/CommandPalette.tsx:55` keeps its own list of actions, and it's missing the newer ones.
-  - `history/undo.ts:30` has a special case for every action that can be undone.
-  - Every action handler has to call `track()` by hand, and some don't.
-  - `ui/Toolbar.test.tsx` and `ui/Menu.test.tsx` test the same actions separately.
-```
+Revisit the changed boundaries and rerun relevant tests. Use an independent review if the host supports it and the user or repository authorizes delegation. Otherwise, review callers and behavior directly. Finish when the scoped decisions are implemented or explicitly deferred and the relevant behavior has been checked. Report the boundaries that changed, the checks that ran, and any remaining findings with reasons.

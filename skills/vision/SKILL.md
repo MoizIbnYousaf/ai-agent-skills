@@ -3,19 +3,21 @@ name: vision
 description: >
   Draft and stress-test a repository's vision - in an existing VISION.md, or
   otherwise as the Vision section of STRATEGY.md - then iterate with the
-  author on an interactive review board until approved. Use on /vision or when
+  author one hypothetical at a time until approved. Use on /vision or when
   asked to create or refine a project vision.
-user-invocable: true
+disable-model-invocation: true
 metadata:
   short-description: "Evidence-mined, stress-tested project vision for any repo"
 ---
+
+> Changed from `kunchenguid/vision` (MIT): the review runs in the chat, and VimDraft is optional. See [LICENSE](LICENSE).
 
 # /vision
 
 You are running the **vision** skill. Produce a vision document the author
 can approve: an acceptance policy for the project's future, grounded in what
-they actually build, and sharpened by hypotheticals they answer on an
-interactive review board.
+they actually build, and sharpened by hypotheticals they answer in the
+chat, or in a VimDraft popup where that is installed.
 
 The **vision document** is VISION.md when the repo already has one at its
 root, and otherwise the Vision section of STRATEGY.md (Step 2 picks it). It is
@@ -32,16 +34,17 @@ This is not a writing exercise. Follow this file top to bottom.
 
 You need read access to the target repository and its real history:
 
-- Prefer merged-PR history via a GitHub-class CLI (gh, gh-axi).
+- Prefer merged-PR history through `gh`.
 - If PRs are not accessible, fall back to git commit history on the default
   branch (git log): titles and messages still reveal what the author builds.
 - Only if no real history is readable at all, **stop** and say so. Never
   fabricate the author's values, PR titles, or evidence. A vision built on
   invented evidence is worse than no vision.
 
-The review loop runs on lavish-axi, executed directly through
-`npx -y lavish-axi` - no install requirement. Simply try to launch it, and
-report a blocker only if the launch itself fails.
+The review loop runs in the chat: show the draft, then one hypothetical at a time.
+Where `vimdraft doctor` succeeds and the author is at that Mac, use the VimDraft
+popup of Step 6 instead. Never install it, and do not name it when it is missing.
+Keep every working file outside the target repository.
 
 ## Hard rules
 
@@ -64,15 +67,12 @@ report a blocker only if the launch itself fails.
 5. **No softball hypotheticals.** Each one must sit on a genuine fault line
    where yes and no are both defensible, with both sides steelmanned. If you
    can predict the author's answer, replace the hypothetical.
-6. **The review loop runs on lavish-axi, from the shipped template.** Draft
-   and hypotheticals are presented as one board built from
-   `assets/review-template.html` + `assets/review.css`, used as-is: black ink
-   on white paper set like literature, full draft always fully visible, one
-   hypothetical at a time in a card stack. Fill the template's slots; never
-   restyle or restructure it, and never substitute another review surface.
-7. **Iterate in batches, trace every edit.** Each author verdict maps to a
-   named edit in a changelog; the author must be able to see exactly how their
-   answer changed the text.
+6. **With VimDraft, it makes the board.** You write two plain files, the draft and the
+   hypotheticals, and `vimdraft board` turns them into one page: the full draft
+   beside the open hypotheticals. Never write or edit that page yourself.
+7. **Answer every verdict as it comes, and trace every edit.** Each verdict
+   maps to a named edit, shown on the board and in your reply; the author must
+   be able to see exactly how their answer changed the text.
 8. **Formatting.** One sentence per line. Plain hyphens, never em dashes. No
    roadmap, no feature list, no marketing voice.
 9. **The vision document is the single alignment surface.** Fold the
@@ -144,9 +144,9 @@ Then choose the mode:
   candidate additions or edits newer than that, each independently
   acceptable.
 - If not: from-scratch mode.
-- If VISION-ANSWERS.md or any companion answers file exists, run Migration
-  before drafting: fold any missing reasoning into the vision document,
-  delete the answers file, and remove pointers to it.
+- If VISION-ANSWERS.md or a companion answers file exists, run Migration
+  before drafting: stage its missing reasoning in the draft and identify the
+  cleanup for approval.
 
 ### Step 3 - Mine the evidence
 
@@ -157,8 +157,8 @@ Then choose the mode:
   will say; those feed both the draft and Step 7's consolidation list.
 - History mining: list the author's merged PRs, aim for 30-100 titles, and
   read 8-15 full bodies spread across the range (for example
-  `gh pr list --author <owner> --state merged --limit 100`, or the gh-axi
-  equivalent). If PRs are inaccessible, walk default-branch commit history
+  `gh pr list --author <owner> --state merged --limit 100`). If PRs are
+  inaccessible, walk default-branch commit history
   instead (`git log --author=<owner>`), reading messages for the same signal.
 - Extract recurring revealed values: what gets built, what gets refused, what
   class of bug gets fixed at the root, what the author writes in intent
@@ -170,7 +170,7 @@ Then choose the mode:
 
 - Follow the step 1 anatomy and the output template below. Draft with
   today's heading levels (`# Vision`, `##` principles, `## Scope`) in every
-  mode; the review board renders only `#` and `##`. The shift for STRATEGY.md
+  mode. The shift for STRATEGY.md
   happens only when writing (Step 7). In section-mode delta, read the existing
   section back one level up (`## Vision` as `# Vision`) as the baseline.
 - Every line must map to the evidence sheet. Length target: 40-70 lines.
@@ -193,28 +193,65 @@ Then choose the mode:
 - Quality gate: delete and replace any hypothetical whose answer you can
   predict.
 
-### Step 6 - Review loop (lavish-axi, from the shipped template)
+### Step 6 - Review loop
 
-- Copy `assets/review-template.html` and `assets/review.css` into the tool's
-  scratch area (not the target repo), then fill only the template's marked
-  slots: project name, run note, the full DRAFT markdown, and the CARDS array
-  (id, title, proposal, tested principle, both-sides steelman per card).
-- Change nothing else: the template already carries the house structure -
-  full draft on the left, one card at a time on the right, the steelman in
-  full view, one queued verdict per card - so no boilerplate is rewritten and
-  no run is restyled.
-- Launch with `npx -y lavish-axi <board.html>`, report the URL, then wait on
-  `npx -y lavish-axi poll <board.html>`; answers arrive as queued verdicts.
-- On each batch: fold the author's reasoning into the draft so the vision
-  document stays self-sufficient for an accept/resist test. Write it in whatever form
-  reads best; do not copy the hypothetical, the card id, or the board
-  transcript. Board HTML and poll logs may remain in the tool's scratch
-  area; never write an answers file into the target repo. Update the board
-  in place (new draft text, remaining cards), and reply through
-  `poll --agent-reply` with a changelog line per verdict ("H-7 no ->
-  authority section now opens with ...").
-- Continue until the author approves or ends the session. Do not approve on
-  their behalf; do not treat silence as approval.
+In the chat: show the full draft, then put one hypothetical at a time. After each
+answer, name the edit and show the changed lines. When none is left, show the exact
+draft and ask for explicit approval. Where VimDraft is installed, do this instead:
+
+1. In a scratch folder outside the target repo, write `draft.md` (the full
+   draft) and `questions.json`:
+
+   ```json
+   {"project": "name", "note": "round 1", "questions": [
+     {"id": "H-1", "title": "...", "proposal": "the concrete change",
+      "tests": "the draft line it tests, quoted", "why": "both sides, steelmanned",
+      "verdict": "", "change": ""}]}
+   ```
+
+   VimDraft shows repository text as text, so write it as it is.
+2. Make the board. The command prints the page's path, and the same project
+   always keeps the same page:
+
+   ```sh
+   vimdraft board draft.md questions.json
+   ```
+
+3. Start listening before you open it, as a background task that wakes you on
+   every line it prints, then open the page:
+
+   ```sh
+   vimdraft watch PAGE --follow
+   vimdraft open PAGE --no-watch
+   ```
+
+   If the host cannot wake you on a line, run `vimdraft open PAGE --json`
+   instead: it waits until the author is done, and you handle the comments
+   together.
+4. Tell the author once how to answer: `j` and `k` move, `c` on a hypothetical
+   answers it. "In vision", "off mission" or "only if ...", and why. The
+   reasoning matters more than the verdict.
+5. Each line with `"interim": true` is one comment, and the author is waiting.
+   `element.selector` names what it is about: `#q-h-1` is hypothetical H-1,
+   `#draft-scope-2` is the second line under Scope. For each one:
+   - Fold the reasoning into `draft.md`, so the vision document stays
+     self-sufficient for an accept/resist test. Write it in whatever form reads
+     best; do not copy the hypothetical, its id or the comment.
+   - Fill in that question's `verdict` and `change` (the named edit, such as
+     "the authority section now opens with ...").
+   - Run `vimdraft board` again. The popup marks what is different.
+   - `vimdraft reply PAGE COMMENT_ID "..."` with the same change in one sentence.
+
+   A question back, or a verdict without a reason, gets a reply first and no
+   edit until it is clear. A comment on the draft itself is an edit to make.
+6. A line without `interim` means the author pressed Done and the stream ended.
+   If hypotheticals are open, ask whether to go on or drop them. If all are
+   answered, show the exact draft with no open questions left (the same
+   command) and ask for explicit approval, in the popup or in the chat. Done
+   alone, or closing the popup, is not approval of the vision. Continue until
+   the author approves that text or ends the session.
+
+The two files, the page and its comments stay outside the target repo.
 
 ### Step 7 - Finish
 
@@ -319,8 +356,10 @@ answers or transcript file next to the vision):
 2. Fold any reasoning the vision document lacks into the prose, in whatever form reads
    best. Skip anything already captured. Merge overlapping answers rather
    than one entry per question.
-3. Delete the answers file from the target repo.
-4. Remove pointers to it from AGENTS.md, README, and any other committed doc.
+3. Once the author approves the migrated text, confirm the removal of the
+   old answers file with them.
+4. Apply the approved cleanup, including any pointers the author agreed to
+   remove from AGENTS.md, README, or another committed doc.
 
 Length bar: the vision document stays a page or two (target 40-70 lines),
 not a ledger. If folding would grow it into a Q&A dump, distill harder. The

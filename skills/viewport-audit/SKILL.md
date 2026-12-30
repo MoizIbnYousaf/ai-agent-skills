@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 This skill sweeps every route of an app from a 320px phone to a wide desktop, then looks at each width where the sweep fails or the layout changes. It fixes what breaks or looks awkward there and saves an annotated before and after screenshot of each fix to the desktop.
 
-It owns the sweep, the evidence and the report. The rule behind each fix belongs to `better-layout`, `better-typography` or `better-accessibility`. Stress testing one component in isolation is `break`, reviewing a diff is `interface-review` and reviewing one screen across every domain is `better-interface`.
+It owns the sweep, the evidence and the report. The rule behind each fix belongs to `better-layout`, `better-typography` or `better-accessibility`. Stress testing one component in isolation is `break-ui`, reviewing a diff is `interface-review` and reviewing one screen across every domain is `better-interface`.
 
 ## Seen at a width, not predicted
 

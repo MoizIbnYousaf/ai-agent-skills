@@ -14,4 +14,4 @@ Keep a finding only if it will still hold in six months, would change what a fut
 
 Present Accepted (problem, proposal, skill), Rejected (reason) and Backlog, and wait for approval before editing any skill.
 
-Never edit a skill under `plugins/cache/`. Before approval, show its destination, `.cursor/skills/<skill>/` or `~/.cursor/skills/<skill>/`. After approval, copy the skill folder there and edit the copy. Never open a PR or push.
+Before approval, show the path you would edit. Edit a project or personal skill where it lives. A plugin's skill is edited only in a checkout of the plugin's source repository. If there is no checkout, give the approved edit as a diff and stop. Never edit an installed plugin (`~/.claude/plugins/`, `~/.codex/plugins/`, `~/.gemini/config/plugins/`, or any `plugins/cache/`), and never copy its skill into a project or personal skills folder: the copy has the same name and gets no updates. Never open a PR or push.

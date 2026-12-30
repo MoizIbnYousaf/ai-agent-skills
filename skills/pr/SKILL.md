@@ -1,6 +1,6 @@
 ---
 name: pr
-description: "Use when writing a PR body."
+description: "Write a concise PR body and publish supporting evidence (demos, screenshots, verification reports, and review summaries) to the PR's Artifacts tab with gh pr-artifact. Use when opening, updating, or documenting a pull request."
 metadata:
   credits:
     skill: show-me
@@ -18,8 +18,9 @@ Use this template for writing the PR body:
 
 ## Evidence
 
-- **Before:** <screenshot/output/failing test run>
-  **After:** <screenshot/output/passing test run>
+- **Artifacts:** `verification-report` (and `ui-walkthrough` when visual) on the PR Artifacts tab, associated with `<full-head-sha>`
+- **Before:** <one-line summary or failing check>
+  **After:** <one-line summary or passing check>
 
 ## Merge Danger
 
@@ -157,11 +158,28 @@ You may use one of these, you may use several, it is unlikely you will use all o
 
 ### Evidence
 
-Concrete evidence that the change works. Show a before and after.
+Keep the PR description short and publish detailed evidence to the PR's **Artifacts** tab with `gh pr-artifact` (see [`gh-pr-artifact`](../gh-pr-artifact/SKILL.md) for the full CLI, attachment, and failure-handling rules):
 
-Screenshots are S-tier - when the environment is set up for it and the change is visual.
+- **What goes in Artifacts:** verification reports (test runs, before/after output, benchmark or replay tables), before/after screenshots, recordings (`--attach`), rendered HTML reports (`.html`), architecture walkthroughs, and code review summaries.
+- **Stable names & commit association:** publish under predictable names (`verification-report`, `ui-walkthrough`, `code-review`) and pass `--commit <full-40-char-head-sha>` so reviewers know the exact commit each artifact proves:
 
-Execution-based evidence is A-tier. Test results, console output. Show the exact test that now fails and passes, using pseudocode.
+```sh
+gh pr-artifact publish <PR-number-or-URL> --repo OWNER/REPO \
+  --name verification-report --commit <full-head-sha> \
+  --body-file report.md
+
+# Rendered HTML report (embedded_html):
+gh pr-artifact publish <PR-number-or-URL> --repo OWNER/REPO \
+  --name visual-report --commit <full-head-sha> \
+  --body-file report.html
+```
+
+- **Media & HTML:** attach screenshots (PNG/JPG/GIF/WebP/SVG) and videos (MP4/MOV/WebM) to Markdown reports with `--attach <path>` (uploaded privately to the target repository, never committed to git or hosted publicly). Publish standalone `.html` files when rendered tables, diffs, charts, or visual comparisons communicate better than plain Markdown.
+- **Private data stays out:** everyone who can read the repository can read an artifact. Leave out secrets, customer data and personal data.
+- **Keep machine-parsed CI comments intact:** when a repository's merge or release gate parses CI run records from PR or commit comments, keep posting those gate comments as that repository requires.
+- **Fallback:** if `gh pr-artifact` is unavailable or Pull Request Artifacts are not enabled on the host/repository, note that under **Evidence** and keep concise evidence in the PR body.
+
+Screenshots and recordings are S-tier when the change is visual; execution-based before/after output is A-tier for backend or logic changes.
 
 ### Merge Danger
 

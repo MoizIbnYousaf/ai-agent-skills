@@ -16,8 +16,7 @@ taste/<source-slug>/canvas.js    copied from canvas/ (with annotate.js), never e
 ```
 
 `taste/` at the repo root unless the user names a folder. A canvas that exists for the source is
-updated in place: keep its ids, names and positions. A folder with `v1.html` has been refined:
-leave it to [refine-taste](../refine-taste/SKILL.md).
+updated in place: keep its ids, names and positions.
 
 `M` = `node <this folder>/measure.mjs`: Node 18+ and any Chromium (Chrome, Edge, Brave, Chromium,
 or `CHROME_PATH`). **Without them, still do the job** (see "Without Chrome") and say which values
@@ -181,8 +180,9 @@ check it against the rules instead, one by one.
 
 `open taste/<slug>/index.html` (`xdg-open` on Linux, `start` on Windows). Reply in under 12 lines:
 the path, the Feels line, the palette in a line, the fonts, the other pieces, font swaps, what was
-read by eye or could not be captured, and the next step: "refine the taste in taste/<slug>" brings
-it closer to the source on its own; comment on the canvas to steer it.
+read by eye or could not be captured, and the prompt to use it: `use the taste in taste/<slug> to
+build …`. To ask for a change, the user can press `M` on the canvas, comment on a piece and paste
+the copied comments back.
 
 If the repo has a `CLAUDE.md` or `AGENTS.md` without a line about `taste/`, offer (don't write
 unasked) to add: `Before UI work, read the canvas in taste/<slug>: its :root values, header rules
@@ -194,7 +194,7 @@ When work should follow a canvas in `taste/`: read its `:root` values and header
 Palette, Fonts, Type scale and Signature, the elements the work needs, and the Application piece.
 Copy the values block as is, reuse the pieces' CSS directly, and hold every rule and Avoid. Where
 the canvas is silent, choose what the Application piece would. Never bring in the source's name,
-words or pictures. To make a canvas your own first, use [refine-taste](../refine-taste/SKILL.md).
+words or pictures.
 
 ## Without Chrome
 
@@ -207,12 +207,15 @@ words or pictures. To make a canvas your own first, use [refine-taste](../refine
 
 ## The canvas
 
-`canvas.js` follows the create-canvas conventions: names above pieces (click to copy), move handles
-(drag or arrows), pan by dragging empty space, Space-drag, middle-drag or two-finger scroll; zoom
-with ⌘/Ctrl-scroll, pinch, `+` `−`; `1` fits, `0` resets. The view is shared by a canvas's
-versions, moved pieces are saved per version (a new one starts from the last arranged); pieces,
-names and sizes always come from the file. `?solo=<id>` shows one piece alone. No theme switch:
-each piece carries the source's theme.
+`canvas.js` is self-contained (bundled in `canvas/`):
+names above pieces (click to copy), move handles (drag or arrows), pan by dragging empty space,
+Space-drag, middle-drag or two-finger scroll; zoom with ⌘/Ctrl-scroll, pinch, `+` `−`; `1` fits,
+`0` resets. Layout is saved per page; pieces, names and sizes always come from the file.
+`?solo=<id>` shows one piece alone. No theme switch: each piece carries the source's theme.
 
 The canvas is light grey; for a dark source set, in `<head>`:
 `--canvas: #141414; --canvas-ink: #8a8a8a; --canvas-ink-strong: #ededed; --canvas-panel: rgba(28,28,28,.92); --canvas-line: rgba(255,255,255,.1)`.
+
+## Companion MCPs
+
+See [note.md](note.md) for using this skill in conjunction with Paper MCP and Mobbin MCP.
