@@ -148,7 +148,7 @@ pub fn Screen.hear(mut screen: Screen, mut s: skills.browser.State, input: [u8])
     while true {
         match screen.out.read_event(input) {
             .None => break
-            .Key { code, mods, kind, .. } => if kind != terminal.KEY_RELEASE { inputs.push(.Key(skills.browser.Key { code, mods, is_held: kind == terminal.KEY_REPEAT })) }
+            .Key { code, mods, kind, .. } => if kind != terminal.KEY_RELEASE { add_key(mut inputs, skills.browser.Key { code, mods, is_held: kind == terminal.KEY_REPEAT }) }
             .Paste { span } => inputs.push(.Paste { text: std.text.from_utf8_lossy(screen.out.rx.view_of()[span.off..(span.off + span.len)]) })
             .Mouse { kind, button, col, row, .. } => if mouse(kind, button) is .Some(does) { inputs.push(.Mouse { x: col.to_i64(), y: row.to_i64(), does }) }
             .Focus { gained } => inputs.push(.Focus { is_in: gained })
@@ -159,8 +159,24 @@ pub fn Screen.hear(mut screen: Screen, mut s: skills.browser.State, input: [u8])
             _ => ()
         }
     }
-    let is_alone = inputs.filter({ came => came is .Key(_) }).len() == 1
+    let is_alone = inputs.filter({ came => came is .Key(_) || came is .Typed { .. } }).len() == 1
     for came in inputs { s.take(if came is .Key(key) { .Key(skills.browser.Key { is_alone, ..key }) } else { came.clone() }) }
+}
+
+/// Letters that follow each other are one text, so that a long one does not take a search for each of them.
+priv fn add_key(mut inputs: Vec<skills.browser.Input>, key: skills.browser.Key) {
+    if key.is_typed() && inputs.len() > 0 {
+        let before = match inputs[inputs.len() - 1] {
+            .Typed { text } => text.clone()
+            .Key(last) => if last.is_typed() { std.text.from_scalar(last.code) } else { "" }
+            .Paste { .. } | .Mouse { .. } | .Focus { .. } | .Resize { .. } => ""
+        }
+        if !before.is_empty() {
+            inputs[inputs.len() - 1] = .Typed { text: "$before${std.text.from_scalar(key.code)}" }
+            return
+        }
+    }
+    inputs.push(.Key(key))
 }
 
 priv fn mouse(kind: u8, button: u8) -> Option<skills.browser.MouseDoes> {

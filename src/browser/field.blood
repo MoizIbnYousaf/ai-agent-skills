@@ -184,8 +184,4 @@ priv fn word_after(text: str, from: u64, end: u64) -> u64 {
 }
 
 /// The end of the character that `at` is in. What is put in can join with what stands around it.
-priv fn character_end(text: str, at: u64) -> u64 {
-    let end: u64 = 0
-    while end < at { end = std.text.next_grapheme(text, end) }
-    end
-}
+priv fn character_end(text: str, at: u64) -> u64 { if at == 0 { 0 } else { std.text.next_grapheme(text, std.text.prev_grapheme(text, at)) } }

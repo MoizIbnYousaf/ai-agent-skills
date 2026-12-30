@@ -5,6 +5,8 @@ namespace skills.browser
 /// What a person does.
 pub enum Input {
     Key(Key)
+    /// Letters that came together: a paste into a terminal that does not say so, or keys over a slow line.
+    Typed { text: str }
     Paste { text: str }
     Mouse { x: i64, y: i64, does: MouseDoes }
     /// The window of the terminal is in front again, or no longer.

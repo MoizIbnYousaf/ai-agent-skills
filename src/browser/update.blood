@@ -14,6 +14,10 @@ pub fn State.take(mut s: State, input: Input) {
             s.moves.arrival = .None
             s.press(key)
         }
+        .Typed { text } => {
+            s.type_in(text)
+            return
+        }
         .Paste { text } => {
             s.is_stale = true
             s.moves.arrival = .None

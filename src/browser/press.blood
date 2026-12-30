@@ -68,6 +68,31 @@ pub fn State.search_for(mut s: State, text: str) {
     s.set_filter(Filter { query: if text.ends_with(" ") || text.ends_with("\n") { "$words " } else { words }, ..s.filter() })
 }
 
+/// A text takes letters that came together all at once. Anywhere else each of them is a key.
+pub fn State.type_in(mut s: State, letters: str) {
+    let at: u64 = 0
+    while at < letters.len() {
+        if s.has_text() {
+            s.take(.Paste { text: letters[at..].clone() })
+            return
+        }
+        let letter = std.text.decode_char(letters, at)
+        s.take(.Key(Key { code: letter.c, is_alone: false }))
+        at += letter.len
+    }
+}
+
+/// Whether letters go into a text, and mean nothing else.
+priv fn State.has_text(s: State) -> bool {
+    if s.window.is_too_small() || s.pointer.selects_text || s.help.is_some() { return false }
+    let .Some(dialog) = s.dialog() else { return s.has_search_box() }
+    match dialog.body {
+        .Line(_) => true
+        .Form(form) => form.field_on() is .Some(field) && field.answer is .Text(_)
+        .Menu(_) | .Boxes(_) => false
+    }
+}
+
 pub fn State.paste(mut s: State, text: str) {
     if s.window.is_too_small() || s.help.is_some() { return }
     if s.dialog().is_some() {

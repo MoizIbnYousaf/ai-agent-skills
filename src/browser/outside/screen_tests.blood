@@ -26,6 +26,14 @@ test "keys, letters and pastes arrive in their order" {
     assert heard("\x1b[112;1:1u\x1b[112;1:2u").search.text == "pp"
 }
 
+test "letters that come together go into the text that is open, or are keys one by one" {
+    let words = "react design ".repeat(300)
+    assert heard(words).search.text == words
+    // `j` and `x` are keys in a menu, and `q` closes it.
+    assert heard("\r").mode == .Skill && heard("\rijxq").dialogs.open.is_empty()
+    assert heard("\rij").dialogs.open.len() == 1
+}
+
 test "only a key that comes alone answers a question" {
     assert heard("\ri").dialogs.open.len() == 1
     let s = heard("\ri1")
