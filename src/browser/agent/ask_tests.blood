@@ -95,7 +95,7 @@ priv fn serve_once(does_answer: bool) needs { std.sys.Env, std.sys.Fs, std.sys.U
 
 /// Asks until the door is open.
 priv fn ask_once_open(question: Question) -> Answer
-    needs { std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Process, std.sys.Clock, std.os.Libc }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Unix, std.sys.Net, std.sys.Poll, std.sys.Process, std.sys.Clock, std.os.Libc }
 {
     for _ in 0..5000 {
         let answer = ask(question, std.time.seconds(5))
