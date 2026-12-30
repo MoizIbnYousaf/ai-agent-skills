@@ -96,8 +96,8 @@ pub fn Arguments.meant(a: Arguments) -> Command { a.command ?? (if a.words.is_em
 /// Refuses options and words that the command has no use for, instead of doing something else than was asked.
 priv fn Arguments.check_words(mut a: Arguments) {
     let command = a.meant()
-    // Its answer is the same for every option that it once took.
-    if command == .Swift { return }
+    // Their answer is the same for every option that they once took.
+    if command == .Swift || command == .Mktg { return }
     let info = command.info()
     for g in a.given.clone() {
         if !command.takes(g.flag) { a.refuse(bad_flags("`${info.name}` does not take ${g.flag.info().name}.")) }

@@ -40,11 +40,9 @@ pub fn Command.info(c: Command) -> CommandInfo {
             forms: ["swift"]
         }
         .Mktg => CommandInfo {
-            name: "mktg", also: ["marketing-cli"], group: .Install
-            about: "Install the marketing skills of ${skills.catalog.MARKETING}, for Claude Code and Codex."
-            flags: flags([.List, .All, .DryRun, .Force, .Yes, .NoDeps], [TARGET[..], PAGE[..]])
+            name: "mktg", also: ["marketing-cli"], group: .Other
+            about: "Say how to get the marketing skills, which left the library."
             forms: ["mktg"]
-            examples: ["mktg --list", "mktg --dry-run"]
         }
         .List => CommandInfo {
             name: "list", also: ["ls"], group: .Find

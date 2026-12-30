@@ -69,12 +69,6 @@ pub fn Sandbox.publish_skills_that_left(s: Sandbox) -> str needs { std.sys.Fs, s
     author
 }
 
-/// Puts a small marketing-cli on the stand-in for GitHub.
-pub fn Sandbox.publish_marketing(s: Sandbox) needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Trouble, std.sys.IoError } {
-    for name in ["cmo", "brand-voice"] { s.write("upstream/MoizIbnYousaf/marketing-cli/skills/$name/SKILL.md", "---\nname: $name\ndescription: Use it to sell.\n---\n")? }
-    s.start_repository("${s.root}/upstream/MoizIbnYousaf/marketing-cli")?
-}
-
 /// Makes a repository of `folder`. GitHub takes the address with and without `.git`, so a file of that name leads there.
 pub fn Sandbox.start_repository(s: Sandbox, folder: str) needs { std.sys.Fs, std.sys.Process, std.sys.Clock } fails { skills.core.Trouble, std.sys.IoError } {
     s.git(folder, ["init", "-q", "-b", "main"])?

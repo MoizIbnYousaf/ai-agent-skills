@@ -79,7 +79,7 @@ priv fn Command.forms(c: Command) -> Vec<Form> {
         .Mcp => [.Mcp]
         .Setup => [.Document("$MESSAGES, $SET_UP"), .Document("$DRY_RUN, $SET_UP")]
         .Swift => [messages]
-        .Mktg => [results, found]
+        .Mktg => [messages]
         .Install => [results, found]
         .Add => added
         .Catalog => added
