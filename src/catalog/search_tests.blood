@@ -82,3 +82,9 @@ test "without words everything stays as it is" {
         assert found(c, "  ") == names_of(c.skills)
     }
 }
+
+test "every place of a word can be found, whatever its capitals" {
+    let p = Phrase.of("Testing, auditing, or manual TESTING")
+    assert [span.start for span in p.every("test", 0)] == [0, 29] && [span.start for span in p.every("test", 1)] == [29]
+    assert p.every("", 0).is_empty()
+}

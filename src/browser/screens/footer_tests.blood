@@ -1,0 +1,53 @@
+namespace skills.browser
+
+priv fn State.last_line(mut s: State) -> str { s.frame()[s.window.rows.to_u64() - 1].clone() }
+
+test "hints go from the end, and never in the middle of one" {
+    let s = list_of([])?
+    assert s.last_line() == "  ⏎ read   i install   space choose   / search   ⋯ More   esc bookcase   ? keys   q quit"
+    s.resize(60, 24)
+    assert s.last_line() == "  ⏎ read   ⋯ More   esc bookcase   ? keys   q quit"
+    for columns in [40i64, 47, 55, 64, 73, 88] {
+        s.resize(columns, 24)
+        let line = s.last_line()
+        assert wide(line) <= columns && line.contains("⋯ More")
+    }
+}
+
+test "what runs says for how long, and leaves its key whole in a narrow window" {
+    let s = list_of([])?
+    s.keys("i 1")
+    s.pass(s.now + 12_000)
+    assert s.last_line().contains(" Installing frontend-design… · 13s   ^x cancel   ") || s.last_line().contains(" Installing frontend-design… · 12s   ^x cancel   ")
+    s.resize(40, 12)
+    let line = s.last_line()
+    assert line.contains("…") && line.ends_with("^x cancel")
+}
+
+test "several installs have a bar and how far they are" {
+    let s = list_of([])?
+    s.keys("space down space down space i 1")
+    s.answer_job(.Worked)
+    assert s.last_line().contains(" ███▍░░░░░░ Installing 3 skills… · 1 of 3   ^x cancel   ")
+}
+
+test "what was chosen is counted in front of the hints" {
+    let s = list_of([])?
+    s.keys("space down space")
+    assert s.last_line().starts_with("  2 chosen   ")
+}
+
+test "an action without a key on this screen is only a button" {
+    let s = browser([copy_of("pdf", EVERYWHERE)])?
+    s.jobs.notice = .Some(Notice { tone: .Good, text: "1 skill differs from the source.", offer: .Some(.UpdateAll), until: s.now + 5000 })
+    assert s.last_line().starts_with("  ✓ 1 skill differs from the source.   update all   ⏎ open")
+    assert [hit.target.clone() for hit in s.window.hits].contains(.Hint { action: .UpdateAll })
+}
+
+test "while the terminal has the mouse the footer says how to end that" {
+    let s = list_of([])?
+    s.keys("v")
+    assert s.last_line().contains("The mouse now selects text.")
+    s.resize(60, 24)
+    assert s.last_line().contains("Select text with the mouse. Any key ends this.")
+}

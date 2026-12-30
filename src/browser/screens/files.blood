@@ -9,7 +9,7 @@ pub fn Canvas.files(mut c: Canvas, r: Rect, mut s: State) {
     let note = match listing.status {
         .Loading => "Looking for more files…"
         .Failed => "GitHub did not list the rest."
-        .Partial => "GitHub listed only a part of them."
+        .Partial => "GitHub did not list them all."
         .Complete => ""
     }
     let tree = r.below(2).above(if note.is_empty() { 0 } else { 2 })

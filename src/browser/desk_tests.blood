@@ -147,3 +147,14 @@ pub fn State.answer_job(mut s: State, move how: StepEnd) {
 
 /// The line in the footer about what happened.
 pub fn State.said(s: State) -> str { if s.jobs.notice is .Some(notice) { notice.text.clone() } else { "" } }
+
+/// The first row of the screen with these words in it.
+pub fn State.row_with(mut s: State, words: str) -> str {
+    for row in s.frame() { if row.contains(words) { return row.clone() } }
+    ""
+}
+
+pub fn State.resize(mut s: State, columns: i64, rows: i64) {
+    s.take(.Resize { columns, rows })
+    let _ = s.frame()
+}

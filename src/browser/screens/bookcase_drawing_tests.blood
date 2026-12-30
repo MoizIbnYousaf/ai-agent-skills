@@ -1,0 +1,67 @@
+namespace skills.browser
+
+/// The row of the bookcase with this shelf, `down` rows further.
+priv fn State.shelf_row(mut s: State, title: str, down: u64) -> str {
+    let rows = s.frame()
+    let at = rows.find_index({ row => row.starts_with(title) || row.starts_with("  $title") }) ?? 0
+    rows[at + down].clone()
+}
+
+test "the better a book was checked, the higher it is" {
+    let s = browser([])?
+    assert s.shelf_row("Documents", 0) == "  Documents    ███▌███▌▄▄▄▖ ▄▄▄▖"
+    assert s.shelf_row("Documents", 1) == "  4            ███▌███▌███▌ ███▌"
+}
+
+test "the marks of a book stand on the board under it, and a chosen one has a dot" {
+    let s = browser([copy_of("pdf", EVERYWHERE)])?
+    s.keys("down right space")
+    assert s.shelf_row("Documents", 1).starts_with("  4            ███▌●███")
+    assert s.shelf_row("Documents", 2).starts_with("              ▔▀▀▀▘▔")
+    // The one that is installed now has a sign that moves.
+    s.keys("i 1")
+    assert !s.shelf_row("Documents", 2).starts_with("              ▔▀▀▀▘▔▔▔")
+}
+
+test "without boards the marks are on the books, and the name beside the chosen one" {
+    let s = browser([copy_of("pdf", EVERYWHERE)])?
+    s.resize(40, 12)
+    assert s.shelf_row("Documents", 0) == "Documents 4  ▙██▌███▌▄▄▄▖ ▄▄▄▖"
+    s.keys("down")
+    assert s.shelf_row("Documents", 0) == "Documents 4  ▙███ pdf ▄▄▖ ▄▄▄▖"
+}
+
+test "a name that does not fit is cut, and stays inside the bookcase" {
+    let s = browser([])?
+    s.resize(40, 12)
+    s.library.skills[0].name = "a-name-that-is-longer-than-the-bookcase"
+    s.home.book = .Some(s.library.skills[0].name.clone())
+    assert s.row_with("a-name").ends_with("…")
+    assert wide(s.row_with("a-name")) <= 39
+}
+
+test "what a search leaves out lies low, without its marks" {
+    let s = browser([copy_of("pdf", EVERYWHERE)])?
+    s.resize(40, 12)
+    s.type("slides")
+    assert s.shelf_row("Documents", 0).starts_with("Documents 1  ▁▁▁▁")
+    assert s.shelf_row("Web", 0) == "Web       0  ▁▁▁▁▁▁▁▁▁▁▁▁ ▁▁▁▁▁▁▁▁"
+}
+
+test "the legend explains only what can be seen" {
+    let s = browser([copy_of("pdf", EVERYWHERE)])?
+    assert s.row_with("▇ verified") == "  ▇ verified   ▅ reviewed   ▃ listed   ▘ featured   ▀ installed"
+    s.type("slides")
+    assert s.row_with("▅ reviewed") == "  ▅ reviewed"
+}
+
+test "a bookcase that is higher than its room shows the lines around the chosen book, and a bar" {
+    let shelves: Vec<Vec<u64>> = [[20] for _ in 0u64..12]
+    let s = opened(shelves_of(shelves), Start {})
+    s.pass(10_000)
+    s.resize(40, 12)
+    assert s.row_with("Shelf 0").ends_with("┃") && s.row_with("Shelf 9").is_empty()
+    s.home.book = .Some("book-9-0-3")
+    let shown = [row[..7].clone() for row in s.frame() if row.starts_with("Shelf")]
+    assert shown.contains("Shelf 9") && !shown.contains("Shelf 0")
+}

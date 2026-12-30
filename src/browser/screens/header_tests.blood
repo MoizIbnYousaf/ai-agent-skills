@@ -1,0 +1,42 @@
+namespace skills.browser
+
+test "both screens count in the same words" {
+    let copies: Vec<InstalledCopy> = [copy_of("pdf", EVERYWHERE)]
+    let s = browser(copies)?
+    // There are no large letters for a number.
+    s.library.title = "Team 2"
+    assert s.row_with("Team 2").ends_with("10 skills · 1 installed")
+    s.type("pdf")
+    assert s.row_with("Team 2").ends_with("1 of 10 skills · 1 installed")
+    let t = list_of(copies)?
+    assert t.row_with("Ours").ends_with("10 skills · 1 installed")
+    t.keys("]")
+    assert t.row_with("Ours").ends_with("5 of 10 skills · 1 installed")
+}
+
+test "one skill is not many" {
+    let s = opened(library_with(["pdf"], [])?, Start {})
+    s.pass(10_000)
+    s.resize(80, 24)
+    assert s.frame()[1].ends_with(" 1 skill")
+    s.keys("left")
+    assert s.row_with("▌ Documents").ends_with(" 1 skill")
+}
+
+test "a narrow window leaves out what is installed, and then cuts the title" {
+    let s = browser([copy_of("pdf", EVERYWHERE)])?
+    s.resize(40, 12)
+    assert s.frame()[0] == "▌▌▌ Ours                       10 skills"
+}
+
+test "a title in large letters has the counts under each other" {
+    let s = browser([copy_of("pdf", EVERYWHERE)])?
+    assert s.frame()[1].ends_with("10 skills") && s.frame()[2].ends_with(" 1 installed")
+}
+
+test "the counts and the title are links on both screens" {
+    for s in [browser([copy_of("pdf", EVERYWHERE)])?, list_of([copy_of("pdf", EVERYWHERE)])?] {
+        let targets = [hit.target.clone() for hit in s.window.hits]
+        assert targets.contains(.Title) && targets.contains(.Button { action: .Numbers }) && targets.contains(.Button { action: .ShowInstalled })
+    }
+}
