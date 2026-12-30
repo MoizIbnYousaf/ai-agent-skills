@@ -99,7 +99,7 @@ pub fn Record.is_from(r: Record, source: skills.source.Source) -> bool {
     let origin: Option<Origin> = (try r.origin()).ok()
     let .Some(.Author { source: own }) = origin else { return false }
     let is_inside = source.folder.is_empty() || own.folder == source.folder || own.folder.starts_with("${source.folder}/")
-    is_inside && std.text.eq_ignore_ascii_case(own.address() ?? "", source.address() ?? "-")
+    is_inside && std.text.eq_ignore_ascii_case(own.on_github() ?? own.address() ?? "", source.on_github() ?? source.address() ?? "-")
 }
 
 // Writing
@@ -131,7 +131,7 @@ pub fn Record.of_source(source: skills.source.Source, folder: str, path: str, na
     needs { std.sys.Env, skills.core.Here } fails { skills.core.Problem }
 {
     let fields: Vec<(str, std.json.Value)> = [
-        ("url", skills.core.text_or_null(source.address())), ("repo", skills.core.text_or_null(source.repository()))
+        ("url", skills.core.text_or_null(source.address())), ("repo", skills.core.text_or_null(source.on_github()))
         ("ref", skills.core.text_or_null(source.ref)), ("subpath", if folder.is_empty() { .Null } else { skills.core.text(folder) })
         ("installSource", skills.core.text(source.written(folder)?))
     ]

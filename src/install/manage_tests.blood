@@ -114,6 +114,7 @@ test "a record tells whether a skill is from a repository" {
         (r#"{"source":"github","repo":"acme/skills","subpath":"skills/a"}"#, "acme/skills", true), (r#"{"source":"github","repo":"Acme/Skills"}"#, "https://github.com/acme/skills", true)
         (r#"{"source":"github","repo":"acme/skills","subpath":"skills/a"}"#, "acme/skills/skills/a", true), (r#"{"source":"github","repo":"acme/skills","subpath":"skills/ab"}"#, "acme/skills/skills/a", false)
         (r#"{"source":"github","repo":"acme/skills2"}"#, "acme/skills", false), (r#"{"source":"registry","repo":"acme/skills"}"#, "acme/skills", false)
+        (r#"{"source":"git","url":"git@github.com:acme/skills.git"}"#, "acme/skills", true), (r#"{"source":"github","repo":"acme/skills"}"#, "ssh://git@github.com/acme/skills", true)
         (r#"{"source":"git","url":"https://example.com/x.git"}"#, "https://example.com/x.git", true), (r#"{"source":"local","path":"/work/a"}"#, "acme/skills", false)
     ] {
         let record = recorded(text)

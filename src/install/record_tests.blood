@@ -82,6 +82,8 @@ test "a new record says all that 5.x reads" {
                 r#"{"sourceType":"github","source":"github","skillName":"a","url":"https://github.com/acme/skills","repo":"acme/skills","ref":"v1","subpath":"skills/a","installSource":"https://github.com/acme/skills/tree/v1/skills/a","libraryRepo":"beta/library","scope":"global"}"#)
             (Record.of_source(team, "", "/tmp/x", "x")?,
                 r#"{"sourceType":"git","source":"git","skillName":"x","url":"https://example.com/team/x.git","repo":null,"ref":null,"subpath":null,"installSource":"https://example.com/team/x.git","scope":"global"}"#)
+            (Record.of_source(skills.source.Source.parse("git@github.com:acme/skills.git") ?? page.clone(), "a", "/tmp/x/a", "a")?,
+                r#"{"sourceType":"git","source":"git","skillName":"a","url":"git@github.com:acme/skills.git","repo":"acme/skills","ref":null,"subpath":"a","installSource":"git@github.com:acme/skills.git/a","scope":"global"}"#)
             (Record.of_source(skills.source.Source { place: .Folder { path: "./mine" } }, "a", "/work/mine/a", "a")?,
                 r#"{"sourceType":"local","source":"local","skillName":"a","url":null,"repo":null,"ref":null,"subpath":"a","installSource":"/work/mine/a","path":"/work/mine/a","scope":"global"}"#)
         ] {

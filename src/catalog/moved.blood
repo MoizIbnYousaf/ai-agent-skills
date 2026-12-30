@@ -23,6 +23,12 @@ pub fn Catalog.moved_from(c: Catalog, source: str) -> Option<str> {
     .None
 }
 
+/// The same for a skill of `repository` that somebody asks for by its name.
+pub fn Catalog.moved_in(c: Catalog, repository: str, name: str) -> Option<str> {
+    for m in c.moved { if Address.read(m.from) is .Some(from) && from.name() == name && std.text.eq_ignore_ascii_case(from.repository, repository) { return end_of(c, m) } }
+    .None
+}
+
 /// Follows a move to a skill that the catalog has, also when it moved more than once.
 priv fn end_of(c: Catalog, first: Move) -> Option<str> {
     let to = first.to.clone()
@@ -38,3 +44,8 @@ priv fn end_of(c: Catalog, first: Move) -> Option<str> {
 
 /// `animate is now part of emil-design-eng.`
 pub fn moved_text(name: str, to: str) -> str { "$name is now part of $to." }
+
+/// The problem of somebody who asks for a skill that was moved.
+pub fn moved_problem(name: str, to: str) -> skills.core.Problem {
+    skills.core.Problem { code: .Skill, message: moved_text(name, to), hint: .Some("Get it with `${install_command(to)}`.") }
+}

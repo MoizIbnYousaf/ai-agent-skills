@@ -43,7 +43,7 @@ pub fn InstalledCopy.moved_to(c: InstalledCopy, l: Libraries) -> Option<str> fai
     match record.origin()? {
         .Bundled => l.bundled.moved_to(c.name)
         .Own { .. } => .None
-        .Author { source } => if source.repository() is .Some(repository) { l.bundled.moved_from(std.path.join(repository, source.folder)) } else { .None }
+        .Author { source } => if source.on_github() is .Some(repository) { l.bundled.moved_from(std.path.join(repository, source.folder)) } else { .None }
     }
 }
 

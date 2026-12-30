@@ -19,8 +19,13 @@ pub fn Source.is_public(s: Source) -> bool {
     }
 }
 
-/// The two ways in which git writes an address on GitHub with a key are the same repository.
+/// `owner/repo` on GitHub, also when git gets it with a key.
+pub fn Source.on_github(s: Source) -> Option<str> {
+    if s.place is .Git { address } { Source.parse(over_https(address))?.repository() } else { s.repository() }
+}
+
+/// The other ways in which git writes an address on GitHub are the same repository.
 priv fn over_https(address: str) -> str {
-    for start in ["git@github.com:", "ssh://git@github.com/"] { if address.starts_with(start) { return "https://github.com/${address[start.len()..]}" } }
+    for start in ["git@github.com:", "ssh://git@github.com/", "git://github.com/"] { if address.starts_with(start) { return "https://github.com/${address[start.len()..]}" } }
     address.clone()
 }

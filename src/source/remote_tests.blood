@@ -1,5 +1,14 @@
 namespace skills.source
 
+test "every address of a repository on GitHub names the same one" {
+    for address in ["acme/skills", "https://github.com/acme/skills", "git@github.com:acme/skills.git", "ssh://git@github.com/acme/skills", "git://github.com/acme/skills.git"] {
+        assert Source.parse(address) is .Some(source) && source.on_github() == .Some("acme/skills")
+    }
+    for address in ["git@gitlab.com:acme/skills.git", "https://git.example.com/acme/skills.git", "./skills"] {
+        assert Source.parse(address) is .Some(source) && source.on_github().is_none()
+    }
+}
+
 test "a clone knows where others can get it" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?

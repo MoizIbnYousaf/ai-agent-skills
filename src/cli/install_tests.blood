@@ -176,7 +176,7 @@ test "a skill that is part of another one now leads there" {
         defer s.remove()
         let catalog = s.read("library/skills.json")?
         s.write("library/skills.json", catalog.replace("\"workAreas\":", "\"moved\": [{\"from\": \"acme/skills/skills/old-words\", \"to\": \"plain-words\"}],\n  \"workAreas\":"))?
-        for line in ["install old-words", "install acme/skills/skills/old-words", "old-words"] {
+        for line in ["install old-words", "install acme/skills/skills/old-words", "install acme/skills@old-words", "install Acme/skills --skill plain-words,old-words", "old-words"] {
             let told = person(s, line)?
             assert told.code == 1 && skills.core.clean(told.err).contains("old-words is now part of plain-words.\nGet it with `npx ai-agent-skills install plain-words`.")
         }
@@ -211,6 +211,7 @@ test "a library or a collection without skills, and an old name of a collection,
         for (line, message) in [
             ("install ./none", "No installable skills found in ${s.project}/none\nAdd skills to the shared library first, then retry."), ("install ./bare", "No skills found in source")
             ("install ./none --skill x", "Skill \"x\" not found in ${s.project}/none")
+            ("install https://github.com/acme", "\"https://github.com/acme\" names no repository.\nWrite owner/repo, or the whole address of a repository.")
         ] {
             let refused = person(s, line)?
             assert refused.code == 1 && skills.core.clean(refused.err).contains(message)

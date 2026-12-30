@@ -14,6 +14,7 @@ test "a source that moved is known however it is written" {
         let c = old_catalog()?
         for source in ["emilkowalski/skills/skills/fade", "https://github.com/EmilKowalski/skills/tree/HEAD/skills/fade", "https://github.com/emilkowalski/skills/tree/v2/skills/fade/"] { assert c.moved_from(source) == .Some("animate") }
         assert c.moved_from("acme/skills/pdf") == .Some("pdf-forms")
+        assert c.moved_in("EmilKowalski/skills", "fade") == .Some("animate") && c.moved_in("acme/skills", "fade").is_none()
         assert c.moved_from("acme/skills").is_none() && c.moved_from("./skills/fade").is_none() && c.moved_from("other/skills/skills/fade").is_none()
     }
 }
