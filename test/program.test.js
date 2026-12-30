@@ -26,22 +26,26 @@ beforeEach(() => {
   [home, project, downloads] = ['home', 'my project', 'downloads'].map((name) => path.join(folder, name));
   for (const each of [home, project, downloads]) fs.mkdirSync(each);
   fs.cpSync(path.join(__dirname, 'fixtures/upstream'), path.join(folder, 'upstream'), { recursive: true });
-  const git = {
-    [`url.${pathToFileURL(folder)}/upstream/.insteadOf`]: 'https://github.com/',
-    'protocol.file.allow': 'always',
-    'user.name': 'Ada',
-    'user.email': 'ada@example.com',
-    'core.autocrlf': 'false',
-  };
+  const settings = path.join(folder, 'git-settings');
+  fs.writeFileSync(settings, `[url "${pathToFileURL(folder)}/upstream/"]
+    insteadOf = https://github.com/
+[protocol "file"]
+    allow = always
+[safe]
+    directory = *
+[core]
+    autocrlf = false
+[user]
+    name = Ada
+    email = ada@example.com
+`);
   env = {
     ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(GIT_|AI_AGENT_SKILLS_|NO_COLOR|FORCE_COLOR)/.test(name))),
     HOME: home,
     USERPROFILE: home,
     ...Object.fromEntries(['TMPDIR', 'TEMP', 'TMP'].map((name) => [name, downloads])),
     GIT_CONFIG_NOSYSTEM: '1',
-    GIT_CONFIG_GLOBAL: path.join(folder, 'no-git-settings'),
-    GIT_CONFIG_COUNT: String(Object.keys(git).length),
-    ...Object.fromEntries(Object.entries(git).flatMap(([key, value], i) => [[`GIT_CONFIG_KEY_${i}`, key], [`GIT_CONFIG_VALUE_${i}`, value]])),
+    GIT_CONFIG_GLOBAL: settings,
   };
 });
 
