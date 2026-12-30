@@ -118,7 +118,7 @@ priv fn State.cell_of(s: State, on: Target) -> Option<(i64, i64)> {
 pub fn State.click(mut s: State, on: Target) -> bool { s.mouse(on, .Press) }
 
 /// The name of the skill that is on.
-pub fn State.on(s: State) -> str { if s.skill_on() is .Some(skill) { skill.name.clone() } else { "" } }
+pub fn State.on(s: State) -> str { s.name_on() ?? "" }
 
 /// The words of the dialog on the screen: its title and the labels of its rows.
 pub fn State.asked(s: State) -> Vec<str> {

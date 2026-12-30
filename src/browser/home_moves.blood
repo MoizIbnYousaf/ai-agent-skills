@@ -109,11 +109,11 @@ priv fn State.shelves(s: State) -> Vec<u64> { [i for i in 0..s.library.areas.len
 pub fn State.move_shelf(mut s: State, step: i64) {
     let shelves = s.shelves()
     let .Some(on) = s.area_on() else { return }
-    let at = (shelves.find_index({ i => i == on }) ?? 0).to_i64()
+    let at = shelves.find_index({ i => i == on }) ?? 0
     let is_out = s.shelf_out().is_some()
-    let count = shelves.len().to_i64()
-    for offset in 1..=count {
-        let area = shelves[((at + step * offset + count * count) % count).to_u64()]
+    for _ in shelves {
+        at = wrapped(at, step, shelves.len())
+        let area = shelves[at]
         if is_out && s.first_lit(area).is_none() { continue }
         if !is_out { s.home.stop = .Shelf { id: s.library.areas[area].id.clone() } }
         s.choose_first(area)
@@ -133,9 +133,8 @@ priv fn State.step_shelf(mut s: State, step: i64) -> bool {
 priv fn State.turn_set(mut s: State, step: i64) {
     let ids: Vec<Option<str>> = [.None]
     for set in s.library.sets { ids.push(.Some(set.id.clone())) }
-    let at = (ids.find_index({ id => id == s.set }) ?? 0).to_i64()
-    let count = ids.len().to_i64()
-    s.set_filter(Filter { set: ids[((at + step + count) % count).to_u64()].clone(), ..s.filter() })
+    let at = ids.find_index({ id => id == s.set }) ?? 0
+    s.set_filter(Filter { set: ids[wrapped(at, step, ids.len())].clone(), ..s.filter() })
 }
 
 /// The first or the last lit book of the shelf.

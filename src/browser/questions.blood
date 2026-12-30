@@ -19,7 +19,7 @@ pub fn State.ask_agents(mut s: State, wanted: Wanted) {
 
 /// Asks before a copy is deleted, and names its folder in full: this is the last look before it is gone.
 pub fn State.ask_remove(mut s: State, name: str) {
-    let copies: Vec<InstalledCopy> = if s.library.skill(name) is .Some(skill) { skill.copies.clone() } else { [] }
+    let copies = s.library.copies_of(name)
     if copies.is_empty() {
         s.say(.Bad, "No copy of $name was found.")
         return

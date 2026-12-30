@@ -25,8 +25,7 @@ pub fn State.press_in_form(mut s: State, key: Key) -> bool {
 /// The next part, or the one before, around the ends. The buttons come after the fields.
 priv fn State.move_in_form(mut s: State, step: i64) {
     let .Some(form) = s.form_on() else { return }
-    let count = (form.fields.len() + form.buttons.len()).to_i64()
-    s.go_to_part(((form.at.to_i64() + step + count) % count).to_u64())
+    s.go_to_part(wrapped(form.at, step, form.fields.len() + form.buttons.len()))
 }
 
 pub fn State.go_to_part(mut s: State, at: u64) {
@@ -86,8 +85,7 @@ priv fn State.open_list(mut s: State, form: Form) {
 
 pub fn OpenList.go(mut l: OpenList, at: u64, count: u64) {
     l.at = at
-    l.scroll.fit(l.scroll.rows, count.to_i64())
-    l.scroll.show(at.to_i64())
+    l.scroll.choose(at, count)
 }
 
 priv fn State.press_in_list(mut s: State, form: Form, open: OpenList, key: Key) -> bool {

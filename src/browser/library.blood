@@ -113,8 +113,13 @@ pub fn Library.skill(l: Library, name: str) -> Option<view Skill> {
     l.skills.get_view(at)
 }
 
+/// Every copy of a skill on this computer.
+pub fn Library.copies_of(l: Library, name: str) -> Vec<InstalledCopy> { if l.skill(name) is .Some(skill) { skill.copies.clone() } else { [] } }
+
+pub fn Library.area_at(l: Library, id: str) -> Option<u64> { l.areas.find_index({ a => a.id == id }) }
+
 pub fn Library.area(l: Library, id: str) -> Option<view Area> {
-    let .Some(at) = l.areas.find_index({ a => a.id == id }) else { return .None }
+    let .Some(at) = l.area_at(id) else { return .None }
     l.areas.get_view(at)
 }
 
@@ -124,7 +129,7 @@ pub fn Library.set(l: Library, id: str) -> Option<view SkillSet> {
 }
 
 /// The place of a shelf among all of them, which gives it its color.
-pub fn Library.hue(l: Library, area: str) -> u64 { l.areas.find_index({ a => a.id == area }) ?? 0 }
+pub fn Library.hue(l: Library, area: str) -> u64 { l.area_at(area) ?? 0 }
 
 pub fn Skill.is_installed(s: Skill) -> bool { !s.copies.is_empty() }
 

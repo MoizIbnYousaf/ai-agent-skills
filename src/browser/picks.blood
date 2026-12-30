@@ -3,7 +3,7 @@ namespace skills.browser
 
 /// The skills that a range or "everything" is about: the lit books, or the list.
 priv fn State.names_shown(s: State) -> Vec<str> {
-    if s.mode == .Home && !s.is_searching() { [s.library.skills[at].name.clone() for at in s.found.lit] } else { [s.library.skills[h.at].name.clone() for h in s.found.hits] }
+    if s.is_on_shelves() { [s.library.skills[at].name.clone() for at in s.found.lit] } else { [s.library.skills[h.at].name.clone() for h in s.found.hits] }
 }
 
 pub fn State.toggle_pick(mut s: State, name: str) {

@@ -23,7 +23,7 @@ priv fn sync_step(skill: str, place: Place) -> Step { step_for(skill, .Some(plac
 
 /// Takes every copy that this program installed from its source again.
 pub fn State.update_skill(mut s: State, name: str) {
-    let copies: Vec<InstalledCopy> = if s.library.skill(name) is .Some(skill) { skill.copies.clone() } else { [] }
+    let copies = s.library.copies_of(name)
     if copies.is_empty() { return }
     let steps = [sync_step(name, copy.place) for copy in copies if copy.is_ours]
     if steps.is_empty() { s.say(.Bad, "This tool did not install $name, so it leaves that copy alone.") } else { s.start_job(.Update { skills: [name.clone()] }, steps) }

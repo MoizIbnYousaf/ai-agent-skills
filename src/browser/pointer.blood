@@ -80,7 +80,7 @@ pub fn State.click_on(mut s: State, target: Target) {
         .Title => s.go_home()
         .Button { action } | .Hint { action } => s.act(action)
         .SearchBox => s.act(.Search)
-        .ClearSearch => s.set_filter(Filter { query: "", ..s.filter() })
+        .ClearSearch => s.clear_search()
         .ShelfPill { shelf } => s.set_filter(Filter { shelf: shelf.clone(), ..s.filter() })
         .MorePills { next } => if s.found.shelves.get_view(next) is .Some(pill) { s.set_filter(Filter { shelf: pill.shelf.clone(), ..s.filter() }) }
         .MoreSets => s.act(.ShowSets)
@@ -91,7 +91,7 @@ pub fn State.click_on(mut s: State, target: Target) {
         .SetLink { id } => s.show_list(Filter { set: .Some(id.clone()) })
         .File { path } => s.open_file(path)
         .Folder { path } => s.click_folder(path)
-        .ShelfName { area } => if s.library.areas.find_index({ a => a.id == area }) is .Some(at) { s.pull_shelf(at) }
+        .ShelfName { area } => if s.library.area_at(area) is .Some(at) { s.pull_shelf(at) }
         .Book { skill } => s.click_book(skill)
         .SetPill { id } => s.click_set(id)
         .TurnPage { step } => s.turn_page(step)
@@ -105,13 +105,12 @@ priv fn State.click_row(mut s: State, name: str) {
         s.click_book(name)
         return
     }
-    let is_again = s.mode == .List && s.skill_on() is .Some(skill) && skill.name == name
-    if is_again { s.act(.Open) } else if s.choose_skill(name) { s.mode = .List }
+    if s.mode == .List && s.name_on() == .Some(name.clone()) { s.act(.Open) } else if s.choose_skill(name) { s.mode = .List }
 }
 
 priv fn State.click_book(mut s: State, name: str) {
     let .Some(at) = s.library.at(name) else { return }
-    if s.home.stop == .Books && s.skill_on() is .Some(skill) && skill.name == name {
+    if s.home.stop == .Books && s.name_on() == .Some(name.clone()) {
         s.read_book(name)
         return
     }
@@ -138,7 +137,7 @@ priv fn State.press_right(mut s: State, x: i64, y: i64) {
     s.dialogs.last_press = .Some(.Click)
     let hit = hit_at(s.window.hits, x, y)
     let is_on_page = s.shows_page() && s.panes().page.has(x, y) || hit is .Some(place) && place.target == .Page
-    let name: str = if hit is .Some(place) && place.target.skill() is .Some(about) { about.to_owned() } else if is_on_page && s.skill_on() is .Some(skill) { skill.name.clone() } else { "" }
+    let name: str = if hit is .Some(place) && place.target.skill() is .Some(about) { about.to_owned() } else if is_on_page { s.name_on() ?? "" } else { "" }
     if name.is_empty() {
         s.show_more()
         return

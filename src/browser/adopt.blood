@@ -6,7 +6,7 @@ namespace skills.browser
 const LOOK_AGAIN: u64 = 150
 
 pub fn State.adopt(mut s: State, library: Library) {
-    let on: Option<str> = if s.skill_on() is .Some(skill) { .Some(skill.name.clone()) } else { .None }
+    let on = s.name_on()
     let page = s.page.scroll
     let at = s.list.at.to_i64()
     s.library = library.clone()

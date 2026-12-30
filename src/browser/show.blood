@@ -9,6 +9,9 @@ pub fn State.set_filter(mut s: State, filter: Filter) {
     s.filter_changed()
 }
 
+/// Takes the words away. The shelf and the set stay.
+pub fn State.clear_search(mut s: State) { if !s.search.text.is_empty() { s.set_filter(Filter { query: "", ..s.filter() }) } }
+
 /// After a change of the words, the shelf or the set.
 pub fn State.filter_changed(mut s: State) {
     s.look()
@@ -29,10 +32,8 @@ pub fn State.choose(mut s: State, at: i64) {
 
 /// Has the chosen row in view, in the list and among the results on the bookcase.
 pub fn State.show_choice(mut s: State) {
-    s.list.scroll.fit(s.list.scroll.rows, s.found.rows.len().to_i64())
-    s.list.scroll.show(s.found.row(s.list.at).to_i64())
-    s.home.results.fit(s.home.results.rows, s.found.hits.len().to_i64())
-    s.home.results.show(s.list.at.to_i64())
+    s.list.scroll.choose(s.found.row(s.list.at), s.found.rows.len())
+    s.home.results.choose(s.list.at, s.found.hits.len())
 }
 
 /// Goes to a skill in the list. False when it is not there.
@@ -74,7 +75,7 @@ pub fn State.read(mut s: State, name: str) {
 
 /// The bookcase, at the skill that was on. The words and the set stay.
 pub fn State.go_home(mut s: State) {
-    let name: Option<str> = if s.skill_on() is .Some(skill) { .Some(skill.name.clone()) } else { .None }
+    let name = s.name_on()
     s.set_filter(Filter { shelf: .All, ..s.filter() })
     if name is .Some(on) { let _ = s.choose_skill(on) }
     s.home.book = name
@@ -86,7 +87,6 @@ pub fn State.go_home(mut s: State) {
 
 /// The next of the filters above the list, around the ends.
 pub fn State.turn_shelf(mut s: State, step: i64) {
-    let count = s.found.shelves.len().to_i64()
-    let at = (s.found.shelves.find_index({ c => c.shelf == s.shelf }) ?? 0).to_i64()
-    s.set_filter(Filter { shelf: s.found.shelves[((at + step + count) % count).to_u64()].shelf.clone(), ..s.filter() })
+    let at = s.found.shelves.find_index({ c => c.shelf == s.shelf }) ?? 0
+    s.set_filter(Filter { shelf: s.found.shelves[wrapped(at, step, s.found.shelves.len())].shelf.clone(), ..s.filter() })
 }

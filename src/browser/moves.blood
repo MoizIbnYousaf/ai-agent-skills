@@ -59,13 +59,9 @@ priv fn State.move_page_from(mut s: State, before: Shown) {
     s.moves.page = .Some(PageMove { open: turned(last, if is_open { 1.0 } else { 0.0 }, PAGE_OPENS, .SlowEnd, s.now), place: from, from: before.mode })
 }
 
-/// Where the last frame had this skill, on top of everything else.
+/// Where the last frame had this skill.
 priv fn place_of(hits: Vec<Hit>, name: str) -> Option<Rect> {
-    for i in 0..hits.len() {
-        let hit = hits[hits.len() - 1 - i]
-        if hit.target == (.Row { skill: name.clone() }) || hit.target == (.Book { skill: name.clone() }) { return .Some(hit.area) }
-    }
-    .None
+    if topmost(hits, { hit => hit.target == (.Row { skill: name.clone() }) || hit.target == (.Book { skill: name.clone() }) }) is .Some(hit) { .Some(hit.area) } else { .None }
 }
 
 /// On the way to `to`, from the other end or from where it is now.

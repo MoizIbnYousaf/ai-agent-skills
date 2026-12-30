@@ -78,20 +78,19 @@ pub fn Target.skill(t: Target) -> Option<view str> {
     }
 }
 
-/// What a press at this place reaches.
-pub fn hit_at(hits: Vec<Hit>, x: i64, y: i64) -> Option<view Hit> {
+/// The topmost of the places that fit: what is drawn last lies over the rest.
+pub fn topmost(hits: Vec<Hit>, fits: (Hit) -> bool) -> Option<view Hit> {
     for i in 0..hits.len() {
         let at = hits.len() - 1 - i
-        if hits[at].area.has(x, y) { return hits.get_view(at) }
+        if fits(hits[at]) { return hits.get_view(at) }
     }
     .None
 }
 
+/// What a press at this place reaches.
+pub fn hit_at(hits: Vec<Hit>, x: i64, y: i64) -> Option<view Hit> { topmost(hits, { hit => hit.area.has(x, y) }) }
+
 /// What the wheel turns at this place.
 pub fn wheel_at(hits: Vec<Hit>, x: i64, y: i64) -> Option<Pane> {
-    for i in 0..hits.len() {
-        let hit = hits[hits.len() - 1 - i]
-        if hit.wheel.is_some() && hit.area.has(x, y) { return hit.wheel }
-    }
-    .None
+    if topmost(hits, { hit => hit.wheel.is_some() && hit.area.has(x, y) }) is .Some(hit) { hit.wheel } else { .None }
 }

@@ -19,7 +19,7 @@ pub fn State.pull_shelf(mut s: State, area: u64) {
         s.show_shelf(area)
         return
     }
-    if s.first_lit(area).is_none() { s.set_filter(Filter { shelf: s.shelf.clone() }) } else if !s.search.text.is_empty() { s.set_filter(Filter { query: "", ..s.filter() }) }
+    if s.first_lit(area).is_none() { s.set_filter(Filter { shelf: s.shelf.clone() }) } else { s.clear_search() }
     let stays = s.book_on() is .Some(on) && s.library.skills[on].area == s.library.areas[area].id
     if !stays { s.choose_book(s.first_lit(area)) }
     s.home.is_shelf_out = true
@@ -39,9 +39,6 @@ pub fn State.open_on_bookcase(mut s: State) {
     match s.home.stop.clone() {
         .Sets => if s.set.is_none() { s.ask_set() } else { s.show_list(s.filter()) }
         .Shelf { .. } => if s.area_on() is .Some(area) { s.pull_shelf(area) }
-        .Books => {
-            let name = if s.skill_on() is .Some(skill) { skill.name.clone() } else { return }
-            s.read_book(name)
-        }
+        .Books => if s.name_on() is .Some(name) { s.read_book(name) }
     }
 }

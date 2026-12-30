@@ -1,7 +1,7 @@
 /// What each action does, whoever asks for it: a key, a hint, a button or a row of a menu.
 namespace skills.browser
 
-pub fn State.act(mut s: State, action: Action) { s.act_on(action, if s.skill_on() is .Some(skill) { skill.name.clone() } else { "" }) }
+pub fn State.act(mut s: State, action: Action) { s.act_on(action, s.name_on() ?? "") }
 
 /// The same, with this skill where the action is about one.
 pub fn State.act_on(mut s: State, action: Action, skill: str) {
@@ -79,13 +79,11 @@ priv fn State.go_to_shelf(mut s: State, step: i64) {
         s.turn_shelf(step)
         return
     }
-    if !s.search.text.is_empty() { s.set_filter(Filter { query: "", ..s.filter() }) }
+    s.clear_search()
     s.move_shelf(step)
 }
 
 // Moving in what has the arrows: the bookcase, the list, or the page of the open skill.
-
-priv fn State.is_on_shelves(s: State) -> bool { s.mode == .Home && !s.is_searching() }
 
 /// From the first row of the list it goes on to the search box.
 priv fn State.move_up(mut s: State) {

@@ -69,7 +69,7 @@ priv fn State.press_in_menu(mut s: State, key: Key) -> bool {
     if m.pages.len() > 1 {
         let step: i64 = if key.is("tab") || key.goes("right") { 1 } else if key.is("shift+tab") || key.goes("left") { -1 } else { 0 }
         if step != 0 {
-            s.turn_tab(step)
+            s.show_tab(wrapped(m.page, step, m.pages.len()))
             return true
         }
     }
@@ -100,13 +100,7 @@ priv fn State.press_in_menu(mut s: State, key: Key) -> bool {
     true
 }
 
-/// Another page of the same menu, around the ends.
-priv fn State.turn_tab(mut s: State, step: i64) {
-    let m = s.menu_on()
-    let count = m.pages.len().to_i64()
-    s.show_tab(((m.page.to_i64() + step + count) % count).to_u64())
-}
-
+/// Another page of the same menu.
 pub fn State.show_tab(mut s: State, page: u64) {
     let m = s.menu_on()
     m.page = page

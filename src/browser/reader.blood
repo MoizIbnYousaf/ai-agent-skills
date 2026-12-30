@@ -4,7 +4,7 @@ namespace skills.browser
 /// Where the reader is belongs to one skill, and starts anew with the next. In the list the way that links led is over.
 pub fn State.settle_reader(mut s: State) {
     if s.mode != .Skill { s.page.trail = [] }
-    let name = if s.mode == .Skill && s.skill_on() is .Some(skill) { skill.name.clone() } else { "" }
+    let name = if s.mode == .Skill { s.name_on() ?? "" } else { "" }
     if s.page.reader.skill != name { s.page.reader = Reader { skill: name, closed: s.closed_at_first() } }
 }
 
@@ -21,9 +21,8 @@ pub fn State.move_link(mut s: State, step: i64) {
     let stops: Vec<Focus> = [.Text]
     for at in 0..s.window.links.len() { stops.push(.Link { at }) }
     if s.file_names().len() > 1 { stops.push(.Files) }
-    let count = stops.len().to_i64()
-    let at = (stops.find_index({ stop => stop == s.page.reader.focus }) ?? 0).to_i64()
-    s.focus(stops[((at + step + count) % count).to_u64()])
+    let at = stops.find_index({ stop => stop == s.page.reader.focus }) ?? 0
+    s.focus(stops[wrapped(at, step, stops.len())])
     if s.page.reader.focus is .Link { at: link } {
         let row = s.window.links[link].row
         let scroll = s.page.scroll
@@ -93,8 +92,7 @@ priv fn State.go_to_file_row(mut s: State, at: u64) {
 priv fn State.show_file_row(mut s: State) {
     let count = s.files_in_tree().len()
     s.page.reader.file_row = std.num.min(s.page.reader.file_row, std.num.max(1, count) - 1)
-    s.page.reader.tree.fit(s.page.reader.tree.rows, count.to_i64())
-    s.page.reader.tree.show(s.page.reader.file_row.to_i64())
+    s.page.reader.tree.choose(s.page.reader.file_row, count)
 }
 
 priv fn State.open_file_row(mut s: State) {

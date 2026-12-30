@@ -6,7 +6,7 @@ pub fn State.go_back(mut s: State) {
     match s.mode {
         .Skill => if !s.step_back() { s.mode = .List }
         .List => if !s.picks.skills.is_empty() { s.clear_picks() } else if !s.library.skills.is_empty() { s.go_home() } else { s.undo_filters() }
-        .Search => if s.search.text.is_empty() { s.mode = .List } else { s.set_filter(Filter { query: "", ..s.filter() }) }
+        .Search => if s.search.text.is_empty() { s.mode = .List } else { s.clear_search() }
         .Home => s.undo_filters()
     }
 }
@@ -14,7 +14,7 @@ pub fn State.go_back(mut s: State) {
 /// Takes back the words, what is chosen and the set, one after another. With nothing left it leaves.
 priv fn State.undo_filters(mut s: State) {
     if !s.search.text.is_empty() {
-        s.set_filter(Filter { query: "", ..s.filter() })
+        s.clear_search()
     } else if !s.picks.skills.is_empty() {
         s.clear_picks()
     } else if s.set.is_some() {

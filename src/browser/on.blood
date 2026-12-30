@@ -26,10 +26,13 @@ pub fn State.book_on(s: State) -> Option<u64> {
     .None
 }
 
+/// The arrows go over the shelves, and not over rows.
+pub fn State.is_on_shelves(s: State) -> bool { s.mode == .Home && !s.is_searching() }
+
 /// The skill that the keys are about: the book on the shelves, or the row of the list or of the results. A place in
 /// `library.skills`.
 pub fn State.place_on(s: State) -> Option<u64> {
-    if s.mode == .Home && !s.is_searching() { return s.book_on() }
+    if s.is_on_shelves() { return s.book_on() }
     let .Some(hit) = s.found.hits.get_view(s.list.at) else { return .None }
     .Some(hit.at)
 }
@@ -39,12 +42,13 @@ pub fn State.skill_on(s: State) -> Option<view Skill> {
     s.library.skills.get_view(at)
 }
 
+pub fn State.name_on(s: State) -> Option<str> { if s.skill_on() is .Some(skill) { .Some(skill.name.clone()) } else { .None } }
+
 /// The shelf whose name is on, or the one of the chosen book. A place in `library.areas`.
 pub fn State.area_on(s: State) -> Option<u64> {
-    if s.home.stop is .Shelf { id } { return s.library.areas.find_index({ a => a.id == id }) }
+    if s.home.stop is .Shelf { id } { return s.library.area_at(id) }
     let .Some(skill) = s.book_on() else { return .None }
-    let id = s.library.skills[skill].area.clone()
-    s.library.areas.find_index({ a => a.id == id })
+    s.library.area_at(s.library.skills[skill].area)
 }
 
 pub fn State.set_on(s: State) -> Option<view SkillSet> {

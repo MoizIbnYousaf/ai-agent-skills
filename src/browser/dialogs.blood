@@ -80,12 +80,10 @@ pub fn Menu.rows(m: Menu) -> Vec<MenuRow> { if m.pages.is_empty() { [] } else { 
 /// Goes to a row, and has it in view.
 pub fn Menu.go(mut m: Menu, at: u64) {
     m.at = at
-    m.scroll.fit(m.scroll.rows, m.rows().len().to_i64())
-    m.scroll.show(at.to_i64())
+    m.scroll.choose(at, m.rows().len())
 }
 
 pub fn Boxes.go(mut b: Boxes, at: u64) {
     b.at = at
-    b.scroll.fit(b.scroll.rows, b.rows.len().to_i64())
-    b.scroll.show(at.to_i64())
+    b.scroll.choose(at, b.rows.len())
 }

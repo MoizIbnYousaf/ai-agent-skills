@@ -191,24 +191,24 @@ priv fn State.way_back(s: State) -> str {
 
 /// One row for each thing that can be done now, with every key that does it.
 pub fn State.help(s: State) -> Vec<HelpRow> {
-    let out: Vec<HelpRow> = []
-    for row in s.shortcuts() {
-        if out.find_index({ r => r.does == row.help }) is .Some(i) { out[i].keys.push(" ${labels_of(row)}") } else { out.push(HelpRow { keys: labels_of(row), does: row.help.clone(), action: .Some(row.does) }) }
-    }
+    let out = s.rows_by({ a, b => a.does == b.does })
     for (keys, does) in MOUSE { out.push(HelpRow { keys: keys.clone(), does: does.clone() }) }
     out
 }
 
 /// The same with one row for each action, for a menu.
-pub fn State.actions(s: State) -> Vec<HelpRow> {
+pub fn State.actions(s: State) -> Vec<HelpRow> { s.rows_by({ a, b => a.action == b.action }) }
+
+/// The keys that work now. Rows that are the same thing become one.
+priv fn State.rows_by(s: State, is_same: (HelpRow, HelpRow) -> bool) -> Vec<HelpRow> {
     let out: Vec<HelpRow> = []
-    for row in s.shortcuts() {
-        if out.find_index({ r => r.action == .Some(row.does) }) is .Some(i) { out[i].keys.push(" ${labels_of(row)}") } else { out.push(HelpRow { keys: labels_of(row), does: row.help.clone(), action: .Some(row.does) }) }
+    for shortcut in s.shortcuts() {
+        let keys = std.text.join([key_label(name) for name in shortcut.keys.split(" ")], " ")
+        let row = HelpRow { keys, does: shortcut.help.clone(), action: .Some(shortcut.does) }
+        if out.find_index({ other => is_same(other, row) }) is .Some(at) { out[at].keys.push(" ${row.keys}") } else { out.push(row) }
     }
     out
 }
-
-priv fn labels_of(row: Shortcut) -> str { std.text.join([key_label(name) for name in row.keys.split(" ")], " ") }
 
 /// What the mouse does, and how to get around it.
 const MOUSE: [(str, str); 4] = [

@@ -17,6 +17,9 @@ pub fn list_step(key: Key, count: u64) -> Option<i64> {
 /// The row `step` away from `at`, as far as there are rows.
 pub fn stepped(at: u64, step: i64, count: u64) -> u64 { within(at.to_i64() + step, 0, count.to_i64() - 1).to_u64() }
 
+/// One step to either side, and around the ends.
+pub fn wrapped(at: u64, step: i64, count: u64) -> u64 { ((at.to_i64() + step + count.to_i64()) % count.to_i64()).to_u64() }
+
 /// Letters that come this soon after each other are one word.
 const WORD_PAUSE: u64 = 500
 
