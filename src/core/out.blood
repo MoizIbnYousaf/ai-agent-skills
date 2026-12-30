@@ -64,10 +64,12 @@ priv fn write(stream: i32, s: str) needs { std.sys.Stdio } fails { std.sys.IoErr
     if written is .Err(e) && e.kind != .BrokenPipe { fail e }
 }
 
+pub fn allows_colours() -> bool needs { std.sys.Env } { std.sys.Env.var_non_empty("NO_COLOR").is_none() }
+
 /// FORCE_COLOR decides first (`0` is off), then NO_COLOR, then whether the stream is a terminal.
 priv fn has_colours(stream: i32) -> bool needs { std.sys.Env, std.sys.Stdio } {
     if std.sys.Env.var_non_empty("FORCE_COLOR") is .Some(v) { return v != "0" }
-    std.sys.Env.var_non_empty("NO_COLOR").is_none() && std.sys.Stdio.is_tty(stream)
+    allows_colours() && std.sys.Stdio.is_tty(stream)
 }
 
 /// Whether somebody is there to be asked.

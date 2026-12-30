@@ -38,7 +38,7 @@ priv fn asks_for_set(s: skills.browser.State, does: skills.browser.Action) -> bo
 /// The way back can close the browser, or forget what the person chose. An empty library has no bookcase to go to.
 priv fn gives_up(s: skills.browser.State, does: skills.browser.Action) -> bool {
     if does != .Back { return false }
-    let leaves = s.mode == .Home && !s.home.is_shelf_out && s.home.stop == .Books && s.search.text.is_empty() && s.set.is_none()
+    let leaves = s.mode == .Home && s.shelf_out().is_none() && s.home.stop == .Books && s.search.text.is_empty() && s.set.is_none()
     leaves || !s.picks.skills.is_empty() || s.library.skills.is_empty()
 }
 

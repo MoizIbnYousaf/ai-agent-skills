@@ -21,21 +21,13 @@ priv struct Look {}
 const MOST_STEPS: u64 = 50
 
 /// Does what `question` asks, in order, and stops at the first step that is refused. The ones before it stay done. Then
-/// it says why, for the line above the screen.
-///
-/// `action_for` says what a key does now, and `press` is what happens when a person presses it: an agent has no way of
-/// its own to do anything.
-pub fn follow(
-    mut s: skills.browser.State
-    question: str
-    action_for: (skills.browser.State, skills.browser.Key) -> Option<skills.browser.Action>
-    press: (mut skills.browser.State, skills.browser.Key) -> ()
-) -> Option<str> {
+/// it says why, for the line above the screen. An agent presses keys as a person does, and has no other way in.
+pub fn follow(mut s: skills.browser.State, question: str) -> Option<str> {
     let steps = try { steps_of(question)? } catch { p => return .Some(p.message) }
     for i in 0..steps.len() {
         let why = match steps[i].action {
-            .Press => press_named(mut s, steps[i].value, action_for, press)
-            .Type => type_text(mut s, steps[i].value, action_for, press)
+            .Press => press_named(mut s, steps[i].value)
+            .Type => type_text(mut s, steps[i].value)
         }
         if why is .Some(refusal) { return .Some(line_about(refusal, i + 1, steps[i])) }
     }
@@ -52,30 +44,20 @@ priv fn steps_of(question: str) -> Vec<Step> fails { skills.core.Problem } {
     steps
 }
 
-priv fn press_named(
-    mut s: skills.browser.State
-    name: str
-    action_for: (skills.browser.State, skills.browser.Key) -> Option<skills.browser.Action>
-    press: (mut skills.browser.State, skills.browser.Key) -> ()
-) -> Option<Refusal> {
+priv fn press_named(mut s: skills.browser.State, name: str) -> Option<Refusal> {
     let .Some(key) = skills.browser.key_named(name) else { return .Some(.NotLooking) }
-    let why = refusal_of_key(s, key, action_for(s, key))
-    if why.is_none() { press(mut s, key) }
+    let why = refusal_of_key(s, key, s.action_for(key))
+    if why.is_none() { s.take(.Key(key)) }
     why
 }
 
-priv fn type_text(
-    mut s: skills.browser.State
-    text: str
-    action_for: (skills.browser.State, skills.browser.Key) -> Option<skills.browser.Action>
-    press: (mut skills.browser.State, skills.browser.Key) -> ()
-) -> Option<Refusal> {
+priv fn type_text(mut s: skills.browser.State, text: str) -> Option<Refusal> {
     if refusal_of_text(s, text) is .Some(why) { return .Some(why) }
-    for c in text.chars() {
-        let key = skills.browser.Key { code: c }
+    for code in text.chars() {
+        let key = skills.browser.Key { code }
         // The first letter can be a shortcut while the search box is empty: `i` installs what is chosen.
-        if action_for(s, key).is_some() { return .Some(.NotLooking) }
-        press(mut s, key)
+        if s.action_for(key).is_some() { return .Some(.NotLooking) }
+        s.take(.Key(key))
     }
     .None
 }

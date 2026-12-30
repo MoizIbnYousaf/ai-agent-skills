@@ -11,7 +11,6 @@ priv fn listener_of(home: str, pid: u64) -> std.os.Fd needs { std.sys.Fs, std.sy
     }
 }
 
-
 priv fn was_called(listener: std.os.Fd) -> bool needs { std.sys.Unix, std.sys.Net } {
     match move (try std.sys.Unix.accept(listener)) { .Ok(fd) => { hang_up(move fd); true }, .Err(_) => false }
 }
@@ -80,12 +79,12 @@ test "a question that is too long is not sent" {
 
 /// Opens a door, waits for one question, and answers it or goes away.
 priv fn serve_once(does_answer: bool) needs { std.sys.Env, std.sys.Fs, std.sys.Unix, std.sys.Net, std.sys.Poll, std.sys.Process, std.sys.Clock } {
+    let .Ok(s) = try skills.browser.browser([]) else { return }
     let .Ok(door) = move (try Door.open()) else { return }
     for _ in 0..5000 {
         if door.question(std.perf.now_ns()) is .Some(question) {
-            let s = small_browser()
-            let trouble = follow(mut s, question, action_now, press_now)
-            if does_answer { door.answer(trouble, drawn(s)) }
+            let trouble = follow(mut s, question)
+            if does_answer { door.answer(trouble, drawn(mut s)) }
             break
         }
         std.time.sleep(std.time.millis(1))
@@ -116,7 +115,7 @@ test "the answer of the browser comes back as it is" {
                 let answer = ask_once_open(Question { tool: "act", input: steps })
                 std.tasks.Task.join_ok(move browser)
                 assert !answer.ok
-                assert answer.text.starts_with("Step 2, press x: refused. An agent can only look around.\n  Mode.Home: pdf\n")
+                assert answer.text.starts_with("Step 2, press x: refused. An agent can only look around.\n") && answer.text.contains("█ pdf ")
             }
         }
     }

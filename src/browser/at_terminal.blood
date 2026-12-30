@@ -14,7 +14,7 @@ priv fn put(question: skills.cli.Question) -> Option<str> needs { std.sys.Env, t
     terminal.encoder_inline(mut screen.enc)
     screen.inline = host.inline_rows()
     screen.fit(size.ws_col, size.ws_row)
-    let look = theme(.None, std.sys.Env.var_non_empty("NO_COLOR").is_none())
+    let look = theme(.None, skills.core.allows_colours())
     let buffer = std.Vec.zeroed_u8(65536)
     let frame: u64 = 0
     while true {

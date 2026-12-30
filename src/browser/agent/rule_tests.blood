@@ -5,7 +5,7 @@ priv fn may(s: skills.browser.State, does: skills.browser.Action) -> bool {
 }
 
 test "in every mode an agent may do what only looks, and nothing else" {
-    let s = small_browser()
+    let s = skills.browser.browser([])?
     for mode in skills.browser.Mode.values() {
         s.mode = mode
         for does in skills.browser.Action.values() {
@@ -17,23 +17,25 @@ test "in every mode an agent may do what only looks, and nothing else" {
 }
 
 test "an agent goes back, but not out of the browser" {
-    let s = small_browser()
+    for ways_in in ["tab", "tab enter", "down down down", "down down down right", "p"] {
+        let s = skills.browser.browser([])?
+        assert !may(s, .Back)
+        s.keys(ways_in)
+        assert may(s, .Back)
+    }
+}
+
+test "a shelf that is out is no way back in a window without room for it" {
+    let s = skills.browser.browser([])?
+    s.keys("tab enter")
+    s.resize(100, 20)
     assert !may(s, .Back)
-    s.home.is_shelf_out = true
-    assert may(s, .Back)
-    s.home.is_shelf_out = false
-    s.search.text = "react"
-    assert may(s, .Back)
-    s.search.text = ""
-    s.home.stop = .Sets
-    assert may(s, .Back)
-    s.home.stop = .Books
-    s.set = .Some("swift")
-    assert may(s, .Back)
+    s.keys("escape")
+    assert s.leaving == .Some(.AtOnce)
 }
 
 test "an agent does not go back when that forgets what the person chose, or when there is no bookcase" {
-    let s = small_browser()
+    let s = skills.browser.browser([])?
     s.mode = .List
     assert may(s, .Back)
     s.picks.skills = ["pdf"]
@@ -43,10 +45,10 @@ test "an agent does not go back when that forgets what the person chose, or when
 }
 
 test "enter in the row of sets opens a set, but not the menu of them" {
-    let s = small_browser()
-    s.home.stop = .Sets
+    let s = skills.browser.browser([])?
+    s.keys("down down down")
     assert !may(s, .Open)
-    s.set = .Some("swift")
+    s.keys("right")
     assert may(s, .Open)
 }
 

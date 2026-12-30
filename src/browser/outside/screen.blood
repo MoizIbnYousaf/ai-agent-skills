@@ -37,7 +37,7 @@ pub fn show(mut s: skills.browser.State, mut o: Outside, mut door: skills.browse
     let wake = terminal.WakeChannel.open()
     let ending = Ending.watch()
     let size = host.size()
-    let has_color = std.sys.Env.var_non_empty("NO_COLOR").is_none()
+    let has_color = skills.core.allows_colours()
     let screen = Screen {
         out: terminal.Screen.from_caps(terminal.caps_from_env(), .Dark, size.ws_col, size.ws_row)
         theme: skills.browser.theme(.None, has_color)
@@ -62,7 +62,7 @@ pub fn show(mut s: skills.browser.State, mut o: Outside, mut door: skills.browse
         if n > 0 { screen.out.keys_from_host(host) }
         screen.hear(mut s, buffer.view_range(0, n.to_u64()))
         if door.question(host.now()) is .Some(question) {
-            let trouble = skills.browser.agent.follow(mut s, question, { state, key => state.action_for(key) }, { state, key => state.take(.Key(key)) })
+            let trouble = skills.browser.agent.follow(mut s, question)
             // An agent sees where everything has come to rest.
             s.moves = skills.browser.Moves {}
             closed = screen.answer(mut s, mut o, mut host)

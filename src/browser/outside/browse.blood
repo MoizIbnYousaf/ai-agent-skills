@@ -51,5 +51,5 @@ priv fn visit(call: skills.cli.Call, mut answer: skills.core.Answer) -> u8
 
 /// Not where every picture has to travel, and not for somebody who does not want it.
 priv fn may_move() -> bool needs { std.sys.Env } {
-    !is_remote() && std.sys.Env.var_non_empty("NO_COLOR").is_none() && std.sys.Env.var_non_empty("AI_AGENT_SKILLS_NO_MOTION").is_none()
+    !is_remote() && skills.core.allows_colours() && std.sys.Env.var_non_empty("AI_AGENT_SKILLS_NO_MOTION").is_none()
 }

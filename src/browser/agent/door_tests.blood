@@ -32,15 +32,14 @@ test "a question comes in, and the answer is the screen" {
         let home = new_home()?
         defer skills.core.remove_tree(home)
         provide { std.sys.Env.Fixed(only_home(home)?) } {
+            let s = skills.browser.browser([])?
+            let screen = drawn(mut s)
+            assert text_of(screen).contains("\n   ▌ frontend-design ")
             let door = Door.open()?
             assert door.question(NOW).is_none()
             let caller = call(home)
             assert says(caller, "one\n")
             assert door.question(NOW) == .Some("one")
-            let s = small_browser()
-            ask_person(mut s)
-            let screen = drawn(s)
-            assert text_of(screen).starts_with("  Install pdf?:\n\n")
             door.answer(.Some("Step 1: no."), screen)
             assert hears(caller) == .Line { json: std.json.encode(Answer { ok: false, text: "Step 1: no.\n${text_of(screen)}" }) }
             hang_up(move caller)
