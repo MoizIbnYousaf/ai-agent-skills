@@ -6,7 +6,7 @@ pub fn State.press_in_help(mut s: State, key: Key) {
     let .Some(help) = s.help.clone() else { return }
     let count = help.rows.len()
     let page = most(1, help.scroll.rows)
-    let step: Option<i64> = if key.is("pagedown") { .Some(page) } else if key.is("pageup") { .Some(-page) } else { list_step(key, count) }
+    let step: Option<i64> = if key.goes("pagedown") { .Some(page) } else if key.goes("pageup") { .Some(-page) } else { list_step(key, count) }
     if step is .Some(by) {
         s.go_in_help(if help.at is .Some(at) { stepped(at, by, count) } else if by > 0 { stepped(0, by - 1, count) } else { 0 })
         return

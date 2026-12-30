@@ -6,12 +6,12 @@ const PAGE: i64 = 10
 
 /// How far a key goes among `count` rows. `.None` for the other keys.
 pub fn list_step(key: Key, count: u64) -> Option<i64> {
-    if key.is("down") || key.is("ctrl+n") { return .Some(1) }
-    if key.is("up") || key.is("ctrl+p") { return .Some(-1) }
-    if key.is("pagedown") { return .Some(PAGE) }
-    if key.is("pageup") { return .Some(-PAGE) }
-    if key.is("home") { return .Some(-count.to_i64()) }
-    if key.is("end") { .Some(count.to_i64()) } else { .None }
+    if key.goes("down") || key.is("ctrl+n") { return .Some(1) }
+    if key.goes("up") || key.is("ctrl+p") { return .Some(-1) }
+    if key.goes("pagedown") { return .Some(PAGE) }
+    if key.goes("pageup") { return .Some(-PAGE) }
+    if key.goes("home") { return .Some(-count.to_i64()) }
+    if key.goes("end") { .Some(count.to_i64()) } else { .None }
 }
 
 /// The row `step` away from `at`, as far as there are rows.

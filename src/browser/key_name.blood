@@ -28,6 +28,9 @@ pub fn Key.is(k: Key, name: str) -> bool {
     k.code == other.code && k.held() == other.mods
 }
 
+/// The same for a key that goes somewhere in a dialog, where Shift and Ctrl make no difference.
+pub fn Key.goes(k: Key, name: str) -> bool { Key { mods: k.mods & ~(terminal.MOD_SHIFT | terminal.MOD_CTRL), ..k }.is(name) }
+
 /// Whether it puts a character into a text.
 pub fn Key.is_typed(k: Key) -> bool { is_letter(k.code) && k.held() & ~terminal.MOD_SHIFT == 0 }
 

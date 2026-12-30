@@ -84,6 +84,9 @@ test "a menu is walked with the arrows, letters, j and k, and q closes it" {
     assert s.menu_on().at == 2
     s.keys("home ctrl+n end pageup")
     assert s.menu_on().at == 0
+    s.keys("shift+down ctrl+down shift+up")
+    assert s.menu_on().at == 1
+    s.keys("home")
     s.keys("t")
     assert s.menu_on().at == 1
     s.keys("j")

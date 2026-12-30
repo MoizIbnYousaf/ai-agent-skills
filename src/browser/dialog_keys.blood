@@ -67,7 +67,7 @@ priv fn State.press_in_menu(mut s: State, key: Key) -> bool {
     let m = s.menu_on()
     let rows = m.rows()
     if m.pages.len() > 1 {
-        let step: i64 = if key.is("tab") || key.is("right") { 1 } else if key.is("shift+tab") || key.is("left") { -1 } else { 0 }
+        let step: i64 = if key.is("tab") || key.goes("right") { 1 } else if key.is("shift+tab") || key.goes("left") { -1 } else { 0 }
         if step != 0 {
             s.turn_tab(step)
             return true

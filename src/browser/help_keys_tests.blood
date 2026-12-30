@@ -31,7 +31,7 @@ test "enter without a chosen row closes nothing by accident, and the end is reac
     assert s.help is .Some(help) && help.at == .Some(help.rows.len() - 1) && help.scroll.at > 0
     s.keys("enter")
     assert s.help.is_some()
-    s.keys("home pagedown pageup")
+    s.keys("shift+home pagedown shift+pageup")
     assert s.help is .Some(help) && help.at == .Some(0)
 }
 
