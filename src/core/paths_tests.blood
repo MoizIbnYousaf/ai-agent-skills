@@ -1,5 +1,8 @@
 namespace skills.core
 
+/// Somebody who stands in `folder`.
+pub layer Here.At(move folder: str): Here { fn folder() -> str { folder.clone() } }
+
 test "a path starts from the home folder, the current one or the root" {
     provide { std.sys.Env.Fixed(std.sys.EnvMap.from([("HOME", "/home/ada")])?), Here.At("/work") } {
         assert absolute("~")? == "/home/ada"
