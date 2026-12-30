@@ -47,6 +47,7 @@ test "a repository that is one skill has its own name, a folder the name of the 
         defer s.remove()
         let folder = s.publish("beta/tools")?
         s.write("upstream/beta/tools/SKILL.md", "---\nname: Something Else\nauthor: Ada\n---\n")?
+        s.write("home/yearly/SKILL.md", "---\nname: 2024\n---\n")?
         s.commit(folder)?
         provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At("$folder/log-reader"), skills.core.Interrupt.Never, skills.core.Progress.Silent, Downloads.Git } {
             let remote = open(source_at("beta/tools")?, [])?
@@ -55,6 +56,7 @@ test "a repository that is one skill has its own name, a folder the name of the 
             assert names_in(open(source_at("beta/tools/log-reader")?, [])?.skills) == "log-reader"
             assert names_in(open(source_at("..")?, [])?.skills) == "something-else"
             assert names_in(open(source_at(".")?, [])?.skills) == "log-reader"
+            assert names_in(open(source_at("${s.home}/yearly")?, [])?.skills) == "yearly"
             assert (try open(source_at("./nowhere")?, [])) is .Err(p) && p.code == .Source && p.message == "Path not found: $folder/log-reader/nowhere"
         }
     }

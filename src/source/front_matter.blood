@@ -9,9 +9,9 @@ pub struct FrontMatter {
     pub trouble: Option<str> = .None
 }
 
-/// What holds more than texts means nothing to us, and is left out.
+/// What holds more than texts means nothing to us, and is left out. `Other` is a number, true or false, as it is written.
 @derive(Eq, Show)
-priv enum Field { Text { text: str }, List { items: Vec<str> } }
+priv enum Field { Text { text: str }, Other { text: str }, List { items: Vec<str> } }
 
 const LONGEST: u64 = 1_000_000
 
@@ -54,7 +54,7 @@ priv fn read_map(doc: yaml.Doc, root: yaml.NodeId) -> Vec<(str, Field)> {
         let (key, value) = (text_at(doc, parts[2 * i]), parts[2 * i + 1])
         let .Some(name) = key else { continue }
         let list = doc.resolve(value) ?? value
-        if text_at(doc, value) is .Some(text) { out.push((name, .Text { text })) }
+        if text_at(doc, value) is .Some(text) { out.push((name, if doc.as_f64(list).is_some() || doc.as_bool(list).is_some() { .Other { text } } else { .Text { text } })) }
         else if doc.kind(list) == .Seq { out.push((name, .List { items: texts_in(doc, list) })) }
     }
     out
@@ -110,16 +110,22 @@ priv fn unquoted(value: str) -> Field {
     .Text { text }
 }
 
-/// The text of a field, or `.None` when it is missing, empty or something else.
+/// The text of a field, or `.None` when it is missing, empty or a list.
 pub fn FrontMatter.text(f: FrontMatter, key: str) -> Option<str> {
-    if f.field(key) is .Some(.Text { text }) && !text.is_empty() { .Some(text.clone()) } else { .None }
+    match f.field(key) {
+        .Some(.Text { text }) | .Some(.Other { text }) => if text.is_empty() { .None } else { .Some(text.clone()) }
+        _ => .None
+    }
 }
+
+/// The name, or "" when it is something like `2024` or `true`: then the folder names the skill.
+pub fn FrontMatter.title(f: FrontMatter) -> str { if f.field("name") is .Some(.Text { text }) { text.clone() } else { "" } }
 
 /// The texts of a field that is a list, or one text with commas.
 pub fn FrontMatter.texts(f: FrontMatter, key: str) -> Vec<str> {
     match f.field(key) {
         .Some(.List { items }) => items.clone()
-        .Some(.Text { text }) => skills.core.comma_list(text)
+        .Some(.Text { text }) | .Some(.Other { text }) => skills.core.comma_list(text)
         .None => []
     }
 }

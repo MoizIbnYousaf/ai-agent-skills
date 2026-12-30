@@ -25,6 +25,13 @@ test "a mark before it, an empty block, spaces after the dashes and an early end
     }
 }
 
+test "a number is no title, but it can be read" {
+    for (written, title) in [("2024", ""), ("true", ""), ("&a 1.0", ""), ("null", ""), ("\"77\"", "77"), ("no", "no"), ("2026-12-01", "2026-12-01")] {
+        let .Some(f) = FrontMatter.parse("---\nname: $written\nversion: 2\n---\n") else { assert false }
+        assert f.title() == title && f.text("version") == .Some("2") && f.texts("version") == ["2"]
+    }
+}
+
 test "what only looks like front matter is text" {
     for file in ["", "# Hi", "---", "---\nname: x\n", "\n---\nname: x\n---\n", "---\n- a\n---\n", "---\nJust a line between two rules.\n---\n", "----\nname: x\n----\n"] {
         assert FrontMatter.parse(file) is .None
