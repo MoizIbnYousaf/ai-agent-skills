@@ -119,6 +119,17 @@ test "the wheel scrolls what is under it, and the choice stays" {
     assert s.list.scroll.at == 0
 }
 
+test "what was scrolled stays where it is when the program goes on after ctrl+z" {
+    let s = list_of([])?
+    s.take(.Resize { columns: 100, rows: 14 })
+    let _ = s.frame()
+    s.at(s.panes().list, .WheelDown)
+    s.take(.Resize { columns: 100, rows: 14 })
+    assert s.list.scroll.at == 3
+    s.take(.Resize { columns: 100, rows: 15 })
+    assert s.list.scroll.at == 0
+}
+
 test "the wheel on the bookcase goes over the shelves, and over the books of a shelf that is out" {
     let s = browser([])?
     let middle = Rect { x: 40, y: 8, w: 1, h: 1 }

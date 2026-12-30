@@ -27,6 +27,8 @@ pub fn State.take(mut s: State, input: Input) {
         .Focus { is_in } => s.window.look_again_at = if is_in { .Some(s.now + LOOK_AGAIN) } else { .None }
         .Resize { columns, rows } => {
             s.is_stale = true
+            // It comes with the same size when the program goes on after ctrl+z.
+            if columns == s.window.columns && rows == s.window.rows { return }
             s.window.columns = columns
             s.window.rows = rows
             s.show_choice()
