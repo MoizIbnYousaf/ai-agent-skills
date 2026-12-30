@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspiration</title>
+<style>
+  :root { --paper: #fff; --ink: #262521; --soft: #55534d; --dim: #8f8c84; --line: rgba(38, 37, 33, 0.09) }
+  * { box-sizing: border-box }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font: 400 13px/1.5 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased }
+  #canvas { position: fixed; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none }
+  #world { position: absolute; top: 0; left: 0; transform-origin: 0 0 }
+  img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none }
+  /* Each version keeps the layout it was made with: columns, rows or collage */
+  #world.columns { display: flex; gap: 40px; align-items: flex-start }
+  .columns .ref { width: 364px; margin-right: 40px }
+  .columns .ref p { margin: 12px 0 0; color: var(--soft) }
+  .columns section { width: 260px }
+  h2 { margin: 0; font-size: 15px; font-weight: 400 }
+  .note { margin: 2px 0 16px; color: var(--dim) }
+  .columns button.item { display: block; width: 100%; margin: 0 0 20px; padding: 0; border: 0; background: none; text-align: left; font: inherit; color: var(--soft); cursor: default }
+  .columns button.item span { display: block; margin-top: 6px }
+  .columns button.item:hover img { opacity: .85 }
+  button.card { position: absolute; overflow: hidden; margin: 0; padding: 0; border: 0; background: #f2f2f0; text-align: left; font: inherit; font-size: 12px; line-height: 1.4; color: var(--ink); cursor: default }
+  button.card img { height: 100%; object-fit: cover }
+  button.card span { position: absolute; left: 0; max-width: 100%; padding: 3px 7px; background: var(--paper) }
+  button.card .thread { top: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+  button.card .name { bottom: 0; opacity: 0 }
+  button.card:hover .name, button.card:focus-visible .name { opacity: 1 }
+  button.card:focus-visible { outline-offset: -2px }
+  aside { position: fixed; top: 16px; right: 16px; bottom: 16px; width: 480px; overflow-y: auto; padding: 20px; background: var(--paper); border: 1px solid var(--line); z-index: 3 }
+  aside[hidden] { display: none }
+  aside h3 { margin: 14px 0 6px; font-size: 15px; font-weight: 400 }
+  aside p { margin: 0 0 10px; color: var(--soft) }
+  aside .meta { color: var(--dim) }
+  aside .actions { display: flex; gap: 8px; margin: 16px 0 0 }
+  aside .actions > * { padding: 6px 10px; border: 1px solid var(--line); background: #fff; font: inherit; color: var(--ink); text-decoration: none; cursor: default }
+  aside .actions a { cursor: pointer }
+  aside .actions > *:hover { background: #f4f4f2 }
+  #lightbox { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 32px; background: rgba(255, 255, 255, 0.97); cursor: default }
+  #lightbox[hidden] { display: none }
+  #lightbox img { max-width: calc(100vw - 64px); max-height: calc(100vh - 64px); width: auto; object-fit: contain }
+  aside .bar { display: flex; justify-content: space-between; align-items: baseline; margin: -4px 0 14px; color: var(--dim) }
+  aside .close { padding: 0; border: 0; background: none; font: inherit; color: var(--dim); cursor: default }
+  aside .close:hover { color: var(--ink) }
+  html, body { overscroll-behavior-x: none }
+  #tools { position: fixed; left: 16px; bottom: 16px; display: flex; gap: 8px; z-index: 3 }
+  #zoom { display: flex; background: #fff; border: 1px solid var(--line) }
+  #zoom button { min-width: 32px; height: 28px; padding: 0 8px; border: 0; background: none; font: inherit; color: var(--ink); cursor: default }
+  #zoom button + button { border-left: 1px solid var(--line) }
+  #zoom button:hover { background: #f4f4f2 }
+  button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px }
+  aside .title { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: copy; user-select: text }
+  aside .title:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--dim) }
+  aside .copied { margin-left: 8px; font-size: 12px; color: var(--dim) }
+  #versions { display: flex; align-items: center; background: #fff; border: 1px solid var(--line); white-space: nowrap }
+  #versions[hidden] { display: none }
+  #draft { margin: 0; align-self: center; color: #b3261e }
+  #draft[hidden] { display: none }
+  #versions button { min-width: 32px; height: 28px; border: 0; background: none; font: inherit; color: var(--ink); cursor: default }
+  #versions button:hover:not(:disabled) { background: #f4f4f2 }
+  #versions button:disabled { color: var(--line) }
+  #versions span { padding: 0 10px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); line-height: 28px; color: var(--ink) }
+  /* A screenshot of a white page needs an edge */
+  .card:has(> img[src^="shots/"]), .item > img[src^="shots/"] { box-shadow: 0 0 0 1px var(--line) }
+  /* A tall image leaves room for its title and links */
+  aside img { max-height: 54vh; object-fit: contain; object-position: left; }
+  /* The panel slides in from the edge and back */
+  @media (prefers-reduced-motion: no-preference) {
+    aside { transition: transform .28s cubic-bezier(.2, .8, .2, 1), display .28s allow-discrete }
+    aside[hidden] { transform: translateX(calc(100% + 20px)) }
+    @starting-style { aside:not([hidden]) { transform: translateX(calc(100% + 20px)) } }
+  }
+</style>
+</head>
+<body>
+<div id="canvas"><div id="world"></div></div>
+<aside id="detail" hidden></aside>
+<div id="lightbox" hidden><img alt=""></div>
+<div id="tools"><nav id="zoom"><button data-z="out" aria-label="Zoom out">−</button><button data-z="in" aria-label="Zoom in">+</button><button data-z="fit">Fit</button></nav><nav id="versions" hidden><button data-step="-1" aria-label="Previous version">‹</button><span aria-live="polite"></span><button data-step="1" aria-label="Next version">›</button></nav><p id="draft" hidden></p></div>
+<script>
+// Every kept version of the board, oldest first; the page opens the newest, ?v=N another
+const versions = /*VERSIONS*/[]
+const $ = (s) => document.querySelector(s)
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+let at = Math.min(versions.length, Math.max(1, +new URLSearchParams(location.search).get('v') || versions.length)) - 1
+let board = versions[at].board
+const canvas = $('#canvas'), world = $('#world')
+let view = { x: 0, y: 0, k: 1 }, frame = 0, drag = null, moved = false
+const draw = () => (frame ||= requestAnimationFrame(() => { frame = 0; world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.k})` }))
+
+// A mosaic that fills the window edge to edge: rows of images at their own proportions, the
+// reference large at the top left. Tries every split into rows and keeps the most even one that
+// matches the window; what is left over is a slight crop (the detail panel shows the full image).
+const GAP = 6
+let pending = 0
+const relayout = () => (pending ||= requestAnimationFrame(() => { pending = 0; layout() }))
+// best[k][j]: the first j images in k rows of similar length
+function rowSplits(ratios, max) {
+  const n = ratios.length, sum = [0]
+  for (const r of ratios) sum.push(sum.at(-1) + r)
+  const best = [[{ cost: 0, rows: [] }]]
+  for (let k = 1; k <= max; k++) {
+    best[k] = []
+    for (let j = k; j <= n; j++) for (let i = k - 1; i < j; i++) {
+      const from = best[k - 1][i]
+      if (!from) continue
+      const cost = from.cost + (sum[j] - sum[i]) ** 2
+      if (!best[k][j] || cost < best[k][j].cost) best[k][j] = { cost, rows: [...from.rows, { count: j - i, ratio: sum[j] - sum[i] }] }
+    }
+  }
+  return best
+}
+function layout() {
+  const mode = versions[at].layout
+  if (mode === 'rows') rowsLayout()
+  else if (mode === 'collage') collageLayout()
+}
+function rowsLayout() {
+  const cards = [...$('#world').querySelectorAll('.card:not([hidden])')]
+  const ratio = (c) => { const i = c.firstElementChild; return i.naturalWidth ? i.naturalWidth / i.naturalHeight : 1 }
+  const ref = cards[0]?.dataset.i === 'ref' ? cards.shift() : null, n = cards.length
+  if (!n) return
+  // On a small window images keep a readable size and the board runs past the bottom
+  const W = innerWidth, H = Math.max(innerHeight, (n * 110 * 110) / W), inner = W - GAP * 2
+  const ratios = cards.map(ratio), refTall = ref ? 1 / ratio(ref) : 0
+  const top = rowSplits(ratios, 7), bottom = rowSplits([...ratios].reverse(), 9)
+  const heights = (rows, width) => rows.map((r) => (width - GAP * (r.count - 1)) / r.ratio)
+  let pick = null
+  for (let j = ref ? 1 : 0; j <= (ref ? n : 0); j++) for (let k = ref ? 1 : 0; k <= (ref ? 7 : 0); k++) {
+    const above = top[k]?.[j]
+    if (!above) continue
+    // The reference is exactly as tall as the rows beside it
+    const inv = above.rows.reduce((t, r) => t + 1 / r.ratio, 0)
+    const refW = ref ? (above.rows.reduce((t, r) => t + (inner - GAP - GAP * (r.count - 1)) / r.ratio, 0) + GAP * (k - 1)) / (refTall + inv) : 0
+    for (let m = j < n ? 1 : 0; m <= (j < n ? 9 : 0); m++) {
+      const below = bottom[m]?.[n - j]
+      if (!below) continue
+      const rows = [...above.rows, ...[...below.rows].reverse()]
+      const hs = [...heights(above.rows, inner - GAP - refW), ...heights([...below.rows].reverse(), inner)]
+      const total = hs.reduce((a, b) => a + b, 0), stretch = (H - GAP * (rows.length + 1)) / total
+      if (stretch <= 0 || hs.some((h) => h <= 0)) continue
+      const mean = total / hs.length
+      const cost = 12 * Math.log(stretch) ** 2 + hs.reduce((t, h) => t + Math.log(h / mean) ** 2, 0) / hs.length + (ref ? 0.15 * Math.log(refW / (inner * 0.22)) ** 2 : 0)
+      if (!pick || cost < pick.cost) pick = { cost, rows, hs: hs.map((h) => h * stretch), k, refW }
+    }
+  }
+  if (!pick) return
+  const put = (el, x, y, w, h) => Object.assign(el.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` })
+  let y = GAP, at = 0
+  if (ref) put(ref, GAP, GAP, pick.refW, pick.hs.slice(0, pick.k).reduce((a, b) => a + b, 0) + GAP * (pick.k - 1))
+  pick.rows.forEach((row, r) => {
+    let x = GAP + (r < pick.k ? pick.refW + GAP : 0)
+    const unit = (W - GAP - x - GAP * (row.count - 1)) / row.ratio
+    for (let c = 0; c < row.count; c++, at++) { const w = unit * ratios[at]; put(cards[at], x, y, w, pick.hs[r]); x += w + GAP }
+    y += pick.hs[r] + GAP
+  })
+  Object.assign($('#world').style, { width: `${W}px`, height: `${H}px` })
+}
+
+// A collage: the reference in the middle, each thread gathered on its own side of it, sizes
+// uneven on purpose ("big" items largest). Packed by trying many arrangements and keeping the
+// fullest. The board command saves the result with the version, so it never moves afterwards.
+const SPACE = 10, WIDE = 1.6
+function collage(ratios, refRatio) {
+  const list = board.threads.flatMap((t, ti) => {
+    const own = board.items.map((item, i) => ({ i, item, ti })).filter((o) => o.item.thread === t.id && ratios[o.i])
+    const anyBig = own.some((o) => o.item.big)
+    return own.map((o, n) => ({ ...o, big: anyBig ? !!o.item.big : n === 0 }))
+  })
+  const hit = (a, b) => a.x < b.x + b.w + SPACE - 0.01 && b.x < a.x + a.w + SPACE - 0.01 && a.y < b.y + b.h + SPACE - 0.01 && b.y < a.y + a.h + SPACE - 0.01
+  const free = (r, all, self) => all.every((o) => o === self || !hit(r, o))
+  let best = null
+  for (let seed = 1; seed <= 40; seed++) {
+    let state = seed * 7919
+    const random = () => ((state = (state * 48271) % 2147483647) / 2147483647)
+    const sized = (area, r) => ({ w: Math.sqrt(area * r), h: Math.sqrt(area / r) })
+    const unit = 190 * 190, placed = [], home = []
+    const turn = random() * Math.PI * 2
+    if (refRatio) { const z = sized(unit * 5, refRatio); placed.push({ i: 'ref', x: -z.w / 2, y: -z.h / 2, ...z, r: refRatio }) }
+    const queue = list.map((o) => ({ ...o, ...sized(unit * (o.big ? 2.1 + random() * 0.9 : 0.55 + random() * 0.85), ratios[o.i]), r: ratios[o.i], key: (o.big ? 0 : 1) + random() * 0.9 })).sort((a, b) => a.key - b.key)
+    for (const o of queue) {
+      const angle = turn + (o.ti / board.threads.length) * Math.PI * 2
+      const goal = home[o.ti] ?? { x: Math.cos(angle) * 520, y: Math.sin(angle) * 330 }
+      let spot = null
+      const attempt = (x, y) => {
+        const cx = x + o.w / 2, cy = y + o.h / 2
+        const cost = Math.max((Math.abs(cx) + o.w / 2) / WIDE, Math.abs(cy) + o.h / 2) + 0.6 * Math.hypot(cx - goal.x, cy - goal.y)
+        if ((!spot || cost < spot.cost) && free({ x, y, w: o.w, h: o.h }, placed)) spot = { x, y, cost }
+      }
+      if (!placed.length) attempt(-o.w / 2, -o.h / 2)
+      for (const a of placed) {
+        const ys = [a.y, a.y + a.h - o.h], xs = [a.x, a.x + a.w - o.w]
+        for (const b of placed) { ys.push(b.y + b.h + SPACE, b.y - SPACE - o.h); xs.push(b.x + b.w + SPACE, b.x - SPACE - o.w) }
+        for (const y of ys) if (y < a.y + a.h && y + o.h > a.y) { attempt(a.x + a.w + SPACE, y); attempt(a.x - SPACE - o.w, y) }
+        for (const x of xs) if (x < a.x + a.w && x + o.w > a.x) { attempt(x, a.y + a.h + SPACE); attempt(x, a.y - SPACE - o.h) }
+      }
+      if (!spot) continue
+      const p = { i: o.i, x: spot.x, y: spot.y, w: o.w, h: o.h, r: o.r }
+      placed.push(p)
+      home[o.ti] ??= { x: p.x + p.w / 2, y: p.y + p.h / 2 }
+    }
+    const edge = () => ({ l: Math.min(...placed.map((p) => p.x)), t: Math.min(...placed.map((p) => p.y)), r: Math.max(...placed.map((p) => p.x + p.w)), b: Math.max(...placed.map((p) => p.y + p.h)) })
+    const e = edge(), inside = (q) => q.x >= e.l - 0.01 && q.y >= e.t - 0.01 && q.x + q.w <= e.r + 0.01 && q.y + q.h <= e.b + 0.01
+    // Close the holes: first grow images whole, then let an edge reach out (a crop under a fifth)
+    for (let pass = 0; pass < 24; pass++) for (const p of placed) {
+      const w = p.w * 1.03, h = p.h * 1.03, dx = w - p.w, dy = h - p.h
+      if (p.i !== 'ref') for (const [x, y] of [[p.x, p.y], [p.x - dx, p.y], [p.x, p.y - dy], [p.x - dx, p.y - dy], [p.x - dx / 2, p.y - dy / 2]]) {
+        const q = { x, y, w, h }
+        if (inside(q) && free(q, placed, p)) { Object.assign(p, q); break }
+      }
+    }
+    for (let pass = 0; pass < 60; pass++) for (const p of placed) {
+      if (p.i === 'ref') continue
+      for (const q of [{ x: p.x - 3, y: p.y, w: p.w + 3, h: p.h }, { x: p.x, y: p.y, w: p.w + 3, h: p.h }, { x: p.x, y: p.y - 3, w: p.w, h: p.h + 3 }, { x: p.x, y: p.y, w: p.w, h: p.h + 3 }])
+        if (Math.abs(Math.log(q.w / q.h / p.r)) < 0.2 && inside(q) && free(q, placed, p)) Object.assign(p, q)
+    }
+    const W = e.r - e.l, H = e.b - e.t
+    const score = placed.reduce((t, p) => t + p.w * p.h, 0) / (W * H) - 0.25 * Math.abs(Math.log(W / H / WIDE)) - (list.length + (refRatio ? 1 : 0) - placed.length)
+    if (!best || score > best.score) best = { score, places: placed.map((p) => ({ i: p.i, x: Math.round(p.x - e.l), y: Math.round(p.y - e.t), w: Math.round(p.w), h: Math.round(p.h) })) }
+  }
+  return best.places
+}
+function collageLayout() {
+  const v = versions[at], cards = [...$('#world').querySelectorAll('.card')]
+  if (!v.places) {
+    if (cards.some((c) => !c.hidden && !c.firstElementChild.naturalWidth)) return
+    const ratio = {}
+    for (const c of cards) if (!c.hidden) ratio[c.dataset.i] = c.firstElementChild.naturalWidth / c.firstElementChild.naturalHeight
+    v.places = collage(ratio, ratio.ref)
+    queueMicrotask(open)
+  }
+  for (const p of v.places) {
+    const c = cards.find((c) => c.dataset.i === String(p.i))
+    if (c) Object.assign(c.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${p.w}px`, height: `${p.h}px` })
+  }
+  Object.assign($('#world').style, { width: `${Math.max(...v.places.map((p) => p.x + p.w))}px`, height: `${Math.max(...v.places.map((p) => p.y + p.h))}px` })
+}
+// Where a version opens: columns at the top left, rows filling the window, a collage running past its edges
+let opened = null
+function open() {
+  const mode = versions[at].layout ?? 'columns'
+  // Stepping between column versions keeps the zoom, so what changed is easy to see
+  if (mode === 'columns' && opened === mode) return
+  opened = mode
+  if (mode === 'rows') view = { x: 0, y: 0, k: 1 }
+  else if (mode !== 'collage') view = { x: 80, y: 60, k: 0.8 }
+  else {
+    const w = world.offsetWidth, h = world.offsetHeight
+    if (!w || !h) return
+    const k = Math.min(3, Math.max(innerWidth / w, innerHeight / h) * 1.02)
+    view = { k, x: (innerWidth - w * k) / 2, y: (innerHeight - h * k) / 2 }
+  }
+  draw()
+}
+addEventListener('resize', () => { if (versions[at].layout === 'rows') { layout(); open() } })
+
+function render() {
+  board = versions[at].board
+  document.title = board.title
+  const mode = versions[at].layout
+  world.className = mode ?? 'columns'
+  world.removeAttribute('style')
+  if (!mode) {
+    world.innerHTML = `<div class="ref">${board.reference.src ? `<img src="${esc(board.reference.src)}" alt="">` : ''}<p>${esc(board.reference.note)}</p></div>` +
+      board.threads.map((t) => `<section><h2>${esc(t.label)}</h2><p class="note">${esc(t.note)}</p>${board.items
+        .map((item, i) => item.thread === t.id ? `<button class="item" data-i="${i}"><img src="${esc(item.src)}" alt="${esc(item.title)}" loading="lazy"><span>${esc(item.title)}</span></button>` : '')
+        .join('')}</section>`).join('')
+  } else {
+  const seen = new Set()
+  const card = (i, item, thread) => `<button class="card" data-i="${i}"><img src="${esc(item.src)}" alt="${esc(item.title)}">${thread ? `<span class="thread">${esc(thread)}</span>` : ''}<span class="name">${esc(item.title)}</span></button>`
+  // Threads follow each other; the first image of each carries its label
+  $('#world').innerHTML = (board.reference.src ? card('ref', { src: board.reference.src, title: 'Reference' }) : '') +
+    board.threads.flatMap((t) => {
+      const lead = mode === 'collage' && board.items.find((item) => item.thread === t.id && item.big)
+      return board.items.map((item, i) => item.thread !== t.id ? '' : card(i, item, seen.has(t.id) || (lead && lead !== item) ? '' : (seen.add(t.id), t.label)))
+    }).join('')
+  for (const img of $('#world').querySelectorAll('img')) {
+    img.onload = relayout
+    img.onerror = () => { img.closest('.card').hidden = true; relayout() }
+  }
+  layout()
+  }
+  open()
+  const v = versions[at], nav = $('#versions')
+  nav.hidden = versions.length < 2
+  nav.querySelector('span').textContent = `v${v.n}`
+  nav.title = v.draft ? `${v.note} (draft)` : v.note
+  const d = $('#draft'), problems = Array.isArray(board.draft) ? board.draft : []
+  d.hidden = !problems.length
+  d.textContent = `Draft, not finished: ${problems.length} problem${problems.length > 1 ? 's' : ''}`
+  d.title = problems.join('\n')
+  nav.querySelector('[data-step="-1"]').disabled = at === 0
+  nav.querySelector('[data-step="1"]').disabled = at === versions.length - 1
+}
+$('#versions').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-step]')
+  if (!b || b.disabled) return
+  at += +b.dataset.step
+  history.replaceState(null, '', at === versions.length - 1 ? location.pathname : `?v=${at + 1}`)
+  $('#detail').hidden = true
+  render()
+})
+render()
+
+const detail = $('#detail'), lightbox = $('#lightbox')
+document.addEventListener('click', (e) => {
+  const card = e.target.closest('button.card, button.item')
+  if (card?.dataset.i === 'ref') {
+    detail.innerHTML = `<div class="bar"><span>Reference</span><button class="close">Close</button></div><img src="${esc(board.reference.src)}" alt=""><h3>${esc(board.title)}</h3><p>${esc(board.reference.note)}</p><div class="actions"><button class="larger">View larger</button></div>`
+    detail.hidden = false
+  } else if (card) {
+    const item = board.items[card.dataset.i]
+    const thread = board.threads.find((t) => t.id === item.thread)
+    detail.innerHTML = `<div class="bar"><span>${esc(thread?.label)}</span><button class="close">Close</button></div><img src="${esc(item.src)}" alt=""><h3><button class="title" title="Click to copy">${esc(item.title)}</button><span class="copied" aria-live="polite"></span></h3><p>${esc(item.why)}</p><p class="meta">${esc([item.field, item.leap && 'from another field', item.source].filter(Boolean).join(' · '))}</p><div class="actions"><button class="larger">View larger</button><a href="${esc(item.url)}" target="_blank" rel="noreferrer">Open source</a></div>`
+    detail.hidden = false
+    const title = detail.querySelector('.title'), copied = detail.querySelector('.copied')
+    title.onclick = () => {
+      // Copy the exact title to ask for more of it; on failure select it so it can be copied by hand
+      navigator.clipboard.writeText(item.title).then(() => { copied.textContent = 'Copied'; setTimeout(() => (copied.textContent = ''), 1200) }, () => getSelection().selectAllChildren(title))
+    }
+  } else if (e.target.closest('.larger')) {
+    lightbox.querySelector('img').src = detail.querySelector('img').src
+    lightbox.hidden = false
+  } else if (e.target.closest('#lightbox')) lightbox.hidden = true
+  else if (e.target.closest('.close')) detail.hidden = true
+})
+
+// Pan and zoom: drag anywhere, wheel to pan, ⌘/Ctrl-wheel or pinch to zoom under the pointer,
+// arrows and + − 0 on the keyboard. One transform write per frame; a drag never counts as a click.
+const zoomAt = (k, px, py) => { k = Math.min(3, Math.max(0.1, k)); view = { k, x: px - ((px - view.x) * k) / view.k, y: py - ((py - view.y) * k) / view.k }; draw() }
+const zoom = (f) => { const r = canvas.getBoundingClientRect(); zoomAt(view.k * f, r.width / 2, r.height / 2) }
+const fit = () => {
+  const r = canvas.getBoundingClientRect(), w = world.offsetWidth, h = world.offsetHeight
+  const k = Math.min(3, Math.max(0.1, Math.min(r.width / w, r.height / h)))
+  view = { k, x: (r.width - w * k) / 2, y: (r.height - h * k) / 2 }; draw()
+}
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.button > 1) return
+  if (e.button === 1) e.preventDefault()
+  drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; moved = false
+})
+canvas.addEventListener('pointermove', (e) => {
+  if (!drag) return
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y
+  if (!moved) { if (Math.hypot(dx, dy) < 4) return; moved = true; canvas.setPointerCapture(e.pointerId) }
+  view.x = drag.vx + dx; view.y = drag.vy + dy; draw()
+})
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, () => (drag = null))
+canvas.addEventListener('click', (e) => { if (moved) { moved = false; e.stopPropagation(); e.preventDefault() } }, true)
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault()
+  if (e.ctrlKey || e.metaKey) { const r = canvas.getBoundingClientRect(); zoomAt(view.k * Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top) }
+  else { view.x -= e.deltaX; view.y -= e.deltaY; draw() }
+}, { passive: false })
+addEventListener('keydown', (e) => {
+  if (e.target.closest?.('input, select, textarea, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return
+  const step = { ArrowLeft: [80, 0], ArrowRight: [-80, 0], ArrowUp: [0, 80], ArrowDown: [0, -80] }[e.key]
+  if (step) { view.x += step[0]; view.y += step[1]; draw() }
+  else if (e.key === '+' || e.key === '=') zoom(1.25)
+  else if (e.key === '-') zoom(0.8)
+  else if (e.key === '0') fit()
+  else if (e.key === 'Escape') { lightbox.hidden ? (detail.hidden = true) : (lightbox.hidden = true); document.activeElement?.blur() }
+  else return
+  e.preventDefault()
+})
+$('#zoom').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) ({ out: () => zoom(0.8), in: () => zoom(1.25), fit })[b.dataset.z]() })
+</script>
+</body>
+</html>
