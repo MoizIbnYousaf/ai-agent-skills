@@ -134,8 +134,8 @@ test "a skill that is not there leads to one that is" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?
         defer s.remove()
-        assert document(s, "info plain-wrds")?.encode() == r#"{"command":"info","status":"error","data":{"name":"plain-wrds","suggestions":["plain-words"]},"errors":[{"code":"SKILL","message":"Skill \"plain-wrds\" not found.","hint":"Did you mean: plain-words?"}]}"#
-        assert document(s, "preview zzz")?.encode() == r#"{"command":"preview","status":"error","data":{"name":"zzz"},"errors":[{"code":"SKILL","message":"Skill \"zzz\" not found.","hint":null}]}"#
+        assert document(s, "info plain-wrds")?.encode() == r#"{"command":"info","status":"error","data":{"name":"plain-wrds","suggestions":["plain-words"]},"errors":[{"code":"SKILL","message":"Skill \"plain-wrds\" not found.","hint":"Did you mean: plain-words? Version 6 had more skills: `npx ai-agent-skills@6 install plain-wrds`."}]}"#
+        assert document(s, "preview zzz")?.encode() == r#"{"command":"preview","status":"error","data":{"name":"zzz"},"errors":[{"code":"SKILL","message":"Skill \"zzz\" not found.","hint":"Version 6 had more skills: `npx ai-agent-skills@6 install zzz`."}]}"#
         s.write("library/skills.json", s.read("library/skills.json")?.replace("\"version\"", "\"moved\": [{\"from\": \"acme/skills/skills/jargon\", \"to\": \"plain-words\"}], \"version\""))?
         assert document(s, "info jargon")?.encode().contains(r#""suggestions":["plain-words"]},"errors":[{"code":"SKILL","message":"jargon is now part of plain-words.""#)
     }

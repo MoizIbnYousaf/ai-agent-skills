@@ -36,9 +36,14 @@ test "a file that cannot be read says which one and why" {
 test "a skill that is not there leads to the one that was meant or that it became" {
     provide { std.sys.Host } {
         let c = old_catalog()?
-        assert (try c.wanted("animte")) is .Err(p) && p.message == "Skill \"animte\" not found." && p.hint == .Some("Did you mean: animate?")
+        assert (try c.wanted("animte")) is .Err(p) && p.message == "Skill \"animte\" not found." && p.hint == .Some("Did you mean: animate? Version 6 had more skills: `npx ai-agent-skills@6 install animte`.")
+        assert (try c.wanted("zzz it")) is .Err(p) && p.hint == .Some("Version 6 had more skills: `npx ai-agent-skills@6 install 'zzz it'`.")
+        // Nobody else's library had a version 6.
+        let own = Catalog { library: Library { root: "/mine", kind: .Own { name: "Mine", slug: "mine" } }, ..c.clone() }
+        assert (try own.wanted("animte")) is .Err(p) && p.hint == .Some("Did you mean: animate?")
+        assert (try own.wanted("zzz")) is .Err(p) && p.hint.is_none()
         assert (try c.wanted("fade")) is .Err(p) && p.message == "fade is now part of animate." && p.hint == .Some("Get it with `npx ai-agent-skills install animate`.")
-        assert (try c.wanted("quite-different")) is .Err(p) && p.hint == .None && p.code == .Skill
+        assert (try c.wanted("quite-different")) is .Err(p) && p.hint == .Some("Version 6 had more skills: `npx ai-agent-skills@6 install quite-different`.") && p.code == .Skill
     }
 }
 
