@@ -30,17 +30,17 @@ jobs:
         with:
           node-version: 24
       - run: blood check
-      - run: blood lint
       - run: blood test
       - run: scripts/build.sh
       - run: scripts/build.sh --stand-in
       - run: node --test test/launcher.test.js test/package.test.js
       - run: node bin/cli.js validate --format text
+      - run: blood lint
 
       # The oldest Node that the package promises to work with.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: runner.os == 'Linux'
         with:
-          node-version: 18
+          node-version: 20
       - run: node --test test/launcher.test.js test/package.test.js
         if: runner.os == 'Linux'
