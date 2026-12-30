@@ -49,6 +49,8 @@ pub enum Target {
     DialogTab { at: u64 }
     DialogHint { key: DialogKey }
     FormPart { at: u64 }
+    /// The text of a field, without its name.
+    FormText { part: u64 }
     FormOption { part: u64, option: u64 }
     HelpRow { at: u64 }
 }
@@ -72,7 +74,7 @@ pub fn Target.skill(t: Target) -> Option<view str> {
         .Nothing | .Title | .Button { .. } | .Hint { .. } | .SearchBox | .ClearSearch | .ShelfPill { .. } | .MorePills { .. }
         | .MoreSets | .Divider | .Bar { .. } | .Page | .SetLink { .. } | .File { .. } | .Folder { .. } | .ShelfName { .. } | .SetPill { .. }
         | .TurnPage { .. } | .Outside | .DialogRow { .. } | .DialogTab { .. } | .DialogHint { .. } | .FormPart { .. }
-        | .FormOption { .. } | .HelpRow { .. } => .None
+        | .FormText { .. } | .FormOption { .. } | .HelpRow { .. } => .None
     }
 }
 

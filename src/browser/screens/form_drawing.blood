@@ -64,7 +64,7 @@ priv fn Canvas.field_label(mut c: Canvas, r: Rect, field: FormField, at: u64, is
 priv fn Canvas.answer(mut c: Canvas, r: Rect, answer: Answer, part: u64, is_on: bool) {
     let overlay = c.theme.overlay.clone()
     let colors = c.form_colors()
-    c.hit(r, .FormPart { at: part })
+    c.hit(r, if answer is .Text(_) { .FormText { part } } else { .FormPart { at: part } })
     match answer {
         .Text(field) => {
             c.fill(r, colors.field)

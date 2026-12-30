@@ -153,7 +153,7 @@ pub fn State.push_button(mut s: State, button: FormButton) {
 }
 
 /// A click on a part of the form: it gets the keys, and does what Enter does there. An open list closes again.
-pub fn State.click_part(mut s: State, at: u64, x: i64, y: i64) {
+pub fn State.click_part(mut s: State, at: u64) {
     let has_list = s.form_on() is .Some(before) && before.at == at && before.field_on() is .Some(old) && old.answer is .Select { list: .Some(_), .. }
     s.go_to_part(at)
     if has_list { return }
@@ -163,15 +163,21 @@ pub fn State.click_part(mut s: State, at: u64, x: i64, y: i64) {
         return
     }
     match field.answer {
-        .Text(text) => {
-            let clicked = text.clone()
-            let r = s.window.field
-            if r.has(x, y) { clicked.click(x - r.x, y - r.y, r) }
-            s.answer(form, .Text(clicked))
-        }
         .Select { .. } => s.open_list(form)
-        .OneOf { .. } => ()
+        .Text(_) | .OneOf { .. } => ()
         .Switch { is_on } => s.answer(form, .Switch { is_on: !is_on })
+    }
+}
+
+/// Puts the cursor before the character that was clicked. Until a text has the keys, it is shown from its start.
+pub fn State.click_text(mut s: State, part: u64, x: i64, y: i64, size: Rect) {
+    let had_keys = s.form_on() is .Some(before) && before.at == part
+    s.go_to_part(part)
+    let .Some(form) = s.form_on() else { return }
+    if form.field_on() is .Some(field) && field.answer is .Text(text) {
+        let clicked = if had_keys { text.clone() } else { Field { caret: 0, from: 0, ..text.clone() } }
+        clicked.click(x, y, size)
+        s.answer(form, .Text(clicked))
     }
 }
 

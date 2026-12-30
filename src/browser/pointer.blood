@@ -34,7 +34,7 @@ priv fn State.press_mouse(mut s: State, x: i64, y: i64) {
     if is_echo { return }
     let target = hit.target.clone()
     if s.start_drag(target, hit.area, x, y) { return }
-    if s.help.is_some() { s.click_in_help(target) } else if s.dialog().is_some() { s.click_in_dialog(target, x, y) } else { s.click_on(target) }
+    if s.help.is_some() { s.click_in_help(target) } else if s.dialog().is_some() { s.click_in_dialog(hit, x, y) } else { s.click_on(target) }
 }
 
 /// A click beside the rows closes the list of keys.
@@ -49,13 +49,14 @@ priv fn State.click_in_help(mut s: State, target: Target) {
 }
 
 /// The parts of the dialog on the screen. Nothing behind it is reached.
-priv fn State.click_in_dialog(mut s: State, target: Target, x: i64, y: i64) {
-    match target {
+priv fn State.click_in_dialog(mut s: State, hit: Hit, x: i64, y: i64) {
+    match hit.target {
         .Outside => s.click_outside()
         .DialogTab { at } => s.show_tab(at)
         .DialogHint { key } => s.press_dialog_hint(key)
         .DialogRow { at } => if s.dialog() is .Some(dialog) && dialog.body is .Boxes(_) { s.tick(at) } else { s.choose_row(at) }
-        .FormPart { at } => s.click_part(at, x, y)
+        .FormPart { at } => s.click_part(at)
+        .FormText { part } => s.click_text(part, x - hit.area.x, y - hit.area.y, hit.area)
         .FormOption { part, option } => {
             s.go_to_part(part)
             if s.form_on() is .Some(form) { s.take_option(form, option) }
@@ -94,7 +95,7 @@ pub fn State.click_on(mut s: State, target: Target) {
         .Book { skill } => s.click_book(skill)
         .SetPill { id } => s.click_set(id)
         .TurnPage { step } => s.turn_page(step)
-        .Outside | .DialogRow { .. } | .DialogTab { .. } | .DialogHint { .. } | .FormPart { .. } | .FormOption { .. } | .HelpRow { .. } => ()
+        .Outside | .DialogRow { .. } | .DialogTab { .. } | .DialogHint { .. } | .FormPart { .. } | .FormText { .. } | .FormOption { .. } | .HelpRow { .. } => ()
     }
 }
 

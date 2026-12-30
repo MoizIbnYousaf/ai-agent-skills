@@ -237,6 +237,20 @@ test "a paste goes into the field with the keys" {
     assert s.answer_to(.Trust) == "verified"
 }
 
+test "a click in a text puts the cursor there, also when another part had the keys" {
+    let s = list_of([])?
+    s.keys("c")
+    assert s.click(.FormText { part: 1 })
+    assert s.field().0 == .Group
+    s.keys("x")
+    let at_first = s.answer_to(.Group)
+    assert at_first.starts_with("x") && at_first.len() > 1
+    s.keys("tab")
+    assert s.click(.FormText { part: 1 })
+    s.keys("y")
+    assert s.answer_to(.Group) == "y$at_first"
+}
+
 test "the parts of a form can be clicked" {
     let s = list_of([])?
     s.keys("c")
