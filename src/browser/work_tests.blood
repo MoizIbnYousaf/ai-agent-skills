@@ -246,6 +246,18 @@ test "leaving during a job is a question, and asked twice it cancels" {
     assert s.effects == [.StopStep { job: 1 }, .Leave { finish: false }]
 }
 
+test "ctrl+c again and again leaves, however fast it comes" {
+    let s = list_of([])?
+    s.keys("i 1")
+    let .Some(key) = key_named("ctrl+c") else { return }
+    for _ in 0..3 {
+        assert s.leaving.is_none()
+        s.take(.Key(key))
+        s.pass(s.now + 200)
+    }
+    assert s.leaving == .Some(.AtOnce)
+}
+
 test "leaving when it is done goes through every step, and keeps what failed" {
     let s = list_of([copy_of("pdf", EVERYWHERE), copy_of("pdf", HERE)])?
     let _ = s.choose_skill("pdf")

@@ -40,7 +40,8 @@ pub fn State.is_echo(mut s: State, press: Press) -> bool {
     let is_text = match s.dialogs.open[count - 1].body { .Form(_) | .Line(_) => true, .Menu(_) | .Boxes(_) => false }
     if is_text && press is .Letter { .. } { return false }
     let is_echo = s.dialogs.open[count - 1].opened_by == .Some(press) && s.now < s.dialogs.open[count - 1].pressed_at + ECHO
-    if is_echo { s.dialogs.open[count - 1].pressed_at = s.now }
+    // A key that is held down goes on, so each repeat begins the pause again. Fast clicks and ctrl+c mean what they say.
+    if is_echo && (press == .Enter || press is .Letter { .. }) { s.dialogs.open[count - 1].pressed_at = s.now }
     is_echo
 }
 
