@@ -13,12 +13,12 @@ pub fn State.finish(mut s: State, job: Job, found: Vec<FoundSkill>) {
     if !worked.is_empty() { s.log(job, worked) }
     let again = job.what_is_left()
     if failed.is_empty() {
-        s.offer(.Bad, if job.steps.len() == 1 { "Canceled: ${job.label(s.library)}." } else { "${job.how_far(worked)}Not done: ${again.names()}." }, .Some(.Retry))
+        s.offer(.Bad, if !job.is_counted() { "Canceled: ${job.label(s.library)}." } else { "${job.how_far(worked)}Not done: ${again.names()}." }, .Some(.Retry))
         s.jobs.retry = .Some(again)
         return
     }
     let reason = if failed[0].outcome is .Failed { reason: why } { why.clone() } else { "" }
-    let text = if job.steps.len() == 1 { reason } else { "${worked.len()} ${job.verb()}, ${failed.len()} failed: ${job.names_of(failed)}. $reason" }
+    let text = if !job.is_counted() { reason } else { "${worked.len()} ${job.verb()}, ${failed.len()} failed: ${job.names_of(failed)}. $reason" }
     s.jobs.finished.push(Notice { tone: .Bad, text: "${job.label(s.library)}: $text" })
     s.tell_failure(again, text)
 }
@@ -94,6 +94,9 @@ priv fn Job.what_is_left(j: Job) -> Job {
 }
 
 // The words
+
+/// Whether it says how many worked and names the others. Nothing else names a skill that was chosen alone.
+priv fn Job.is_counted(j: Job) -> bool { j.steps.len() > 1 || j.task is .Install { wanted: .Picked { .. }, .. } }
 
 priv fn Job.verb(j: Job) -> str { if j.task is .Update { .. } { "updated" } else { "installed" } }
 

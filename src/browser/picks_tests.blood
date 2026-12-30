@@ -78,6 +78,8 @@ test "what could not be installed stays chosen, and only that is tried again" {
     s.effects = []
     s.keys("enter")
     assert s.commands() == ["install ${names[1]} --project"]
+    s.answer_job(.Failed { reason: "No." })
+    assert s.dialogs.open[0].note == "0 installed, 1 failed: ${names[1]}. No."
 }
 
 test "a skill that left the library is not chosen any more" {
