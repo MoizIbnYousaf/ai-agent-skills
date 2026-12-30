@@ -85,3 +85,18 @@ test "a terminal with 16 colors keeps its own" {
 test "the earliest of all reasons to wake up counts, and 0 is none" {
     assert sooner(0, 0) == 0 && sooner(0, 5) == 5 && sooner(7, 5) == 5 && sooner(5, 7) == 5
 }
+
+test "the next step of a job that goes on is kept when somebody leaves" {
+    provide { std.sys.Host, terminal.HostSys, std.os.Libc, std.os.ExitCleanup, skills.core.Here.At("") } {
+        let step = skills.browser.Effect.RunStep { job: 1, command: ["sync", "pdf"] }
+        let s = skills.browser.opened(skills.browser.Library {}, skills.browser.Start {})
+        s.effects = [.Leave { finish: true }, step.clone()]
+        let screen = blank()
+        let o = Outside.new("", skills.catalog.Library.bundled(""))
+        let host = terminal.Host.from_fds(-1, -1)
+        let closed = screen.answer(mut s, mut o, mut host)
+        let _ = terminal.Host.close(move host)
+        Outside.close(move o)
+        assert closed is .Some(.Left { finish: true }) && s.effects == [step]
+    }
+}

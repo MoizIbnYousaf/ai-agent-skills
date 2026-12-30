@@ -76,23 +76,22 @@ pub fn show(mut s: skills.browser.State, mut o: Outside, mut door: skills.browse
     closed ?? .Ended { code: HUNG_UP }
 }
 
-/// Does what the browser wishes for, until it has no more wishes. An answer can bring new ones.
-priv fn Screen.answer(mut screen: Screen, mut s: skills.browser.State, mut o: Outside, mut host: terminal.Host) -> Option<Closed>
+/// Does what the browser wishes for, until it has no more wishes. An answer can bring new ones. What it wishes for after it
+/// has left stays in `s.effects`: that is the next step of a job that goes on.
+pub fn Screen.answer(mut screen: Screen, mut s: skills.browser.State, mut o: Outside, mut host: terminal.Host) -> Option<Closed>
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, terminal.HostSys, std.os.Libc, std.os.ExitCleanup }
 {
-    while !s.effects.is_empty() {
-        for effect in std.mem.take(mut s.effects) {
-            match effect {
-                .Leave { finish } => return .Some(.Left { finish })
-                // Windows has nothing like it: there this would end the program.
-                .Suspend => if std.os.target() != .Windows { std.sys.Process.kill(std.sys.Process.pid().to_u64(), std.os.SIGTSTP) ?? () }
-                .CopyText { text } => {
-                    let _ = host.write(terminal.clip_seq_for(text, screen.out.caps.mux))
-                    s.hear(.Copied { text: text.clone(), is_certain: put_on_clipboard(text) })
-                }
-                .RunStep { .. } | .StopStep { .. } | .Compare | .StopComparing | .LoadFile { .. } | .ListFiles { .. } | .ReadLibrary { .. } | .OpenUrl { .. } =>
-                    if o.do(effect, s) is .Some(reply) { s.hear(reply) }
+    while s.effects.try_remove(0) is .Some(effect) {
+        match effect {
+            .Leave { finish } => return .Some(.Left { finish })
+            // Windows has nothing like it: there this would end the program.
+            .Suspend => if std.os.target() != .Windows { std.sys.Process.kill(std.sys.Process.pid().to_u64(), std.os.SIGTSTP) ?? () }
+            .CopyText { text } => {
+                let _ = host.write(terminal.clip_seq_for(text, screen.out.caps.mux))
+                s.hear(.Copied { text: text.clone(), is_certain: put_on_clipboard(text) })
             }
+            .RunStep { .. } | .StopStep { .. } | .Compare | .StopComparing | .LoadFile { .. } | .ListFiles { .. } | .ReadLibrary { .. } | .OpenUrl { .. } =>
+                if o.do(effect, s) is .Some(reply) { s.hear(reply) }
         }
     }
     .None
