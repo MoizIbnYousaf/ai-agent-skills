@@ -59,8 +59,7 @@ test "a job that writes without end is stopped, and nothing of it is kept" {
     provide { std.sys.Host } {
         for script in ["exec yes", "exec yes >&2"] {
             let j = sh(script)?
-            // Without a wait, in which a fast computer takes in any amount.
-            while !j.poll() {}
+            while !j.wait(std.time.millis(50)) {}
             let e = Job.finish(move j)
             assert !e.ok && e.code.is_none() && e.out.is_empty() && e.err == "It wrote more than 64 MB, so it was stopped."
         }
