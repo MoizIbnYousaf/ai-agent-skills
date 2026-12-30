@@ -22,6 +22,8 @@ pub fn Canvas.page(mut c: Canvas, r: Rect, mut s: State) {
     let body = r.below(cover.h)
     let text = body.inset(0, 2).below(if r.h >= AIRY_PAGE { 1 } else { 0 })
     text.w = least(MEASURE, text.w)
+    let is_low = r.h < FOLD_BELOW
+    s.window.is_folded = s.page.is_folded ?? is_low
 
     let has_files_beside = is_open && r.w >= FILES_BESIDE
     if is_open && s.page.reader.focus == .Files && !has_files_beside {
@@ -36,8 +38,6 @@ pub fn Canvas.page(mut c: Canvas, r: Rect, mut s: State) {
         text.w = least(text.w, r.w - FILES_COLUMNS - 7)
         c.files(Rect { x: bar + 3, w: FILES_COLUMNS - 1, ..text }, mut s)
     }
-    let is_low = r.h < FOLD_BELOW
-    s.window.is_folded = s.page.is_folded ?? is_low
     let look = PageLook {
         columns: text.w
         colors: c.theme.raised.clone()
