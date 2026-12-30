@@ -2,7 +2,7 @@ namespace skills.browser.outside
 
 /// What the browser hears after `effect`, as a line.
 priv fn after(program: str, s: skills.testing.Sandbox, effect: skills.browser.Effect) -> str
-    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Signals, skills.core.Here } fails { skills.core.Problem }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here } fails { skills.core.Problem }
 {
     let browser = skills.browser.opened(read_library(library_in(s))?, skills.browser.Start {})
     let o = Outside.new(program, library_in(s))
@@ -85,12 +85,12 @@ test "only what runs can be stopped" {
             let o = Outside.new(program, library_in(s))
             let heard: Vec<bool> = [o.is_busy()]
             for effect in [skills.browser.Effect.RunStep { job: 3, command: ["install", "pdf"] }, .Compare, .StopStep { job: 2 }] { heard.push(o.do(effect, browser).is_none()) }
-            heard.push(o.is_busy() && o.signal().is_none())
+            heard.push(o.is_busy())
             let _ = o.do(.StopStep { job: 3 }, browser)
             heard.push(o.next_reply() is .Some(.StepEnded { job: 3, how: .Stopped }))
             let _ = o.do(.StopComparing, browser)
             heard.push(o.next_reply() is .Some(.CompareStopped))
-            heard.push(!o.is_busy() && o.signal().is_none())
+            heard.push(!o.is_busy())
             Outside.close(move o)
             assert heard == [false, true, true, true, true, true, true, true]
         }

@@ -126,7 +126,7 @@ test "a form without changes closes at once" {
     assert s.dialogs.open.is_empty()
 }
 
-test "a form comes back as it was when it could not be saved" {
+test "a form that could not be saved comes back with its answers, at the first one" {
     let s = list_of([])?
     s.keys("c tab")
     s.type("new")
@@ -135,7 +135,7 @@ test "a form comes back as it was when it could not be saved" {
     s.answer_job(.Failed { reason: "ENOSPC: no space left on device" })
     assert s.asked() == ["That did not work", "Back to the form", "Close"] && s.dialogs.open[1].note == "The disk is full."
     s.keys("enter")
-    assert s.answer_to(.Group) == typed && s.field().0 == .Group
+    assert s.answer_to(.Group) == typed && s.field().0 == .Shelf
 }
 
 test "an entry is taken out of the library only after a question" {

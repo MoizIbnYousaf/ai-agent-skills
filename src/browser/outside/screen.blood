@@ -35,6 +35,7 @@ pub fn show(mut s: skills.browser.State, mut o: Outside, mut door: skills.browse
 {
     let host = terminal.Host.open_options(terminal.HostOptions { mouse: true, kitty: true, probes: true })
     let wake = terminal.WakeChannel.open()
+    let ending = Ending.watch()
     let size = host.size()
     let has_color = std.sys.Env.var_non_empty("NO_COLOR").is_none()
     let screen = Screen {
@@ -50,10 +51,10 @@ pub fn show(mut s: skills.browser.State, mut o: Outside, mut door: skills.browse
         s.pass(host.now() / MILLISECOND)
         for reply in o.poll() { s.hear(reply) }
         closed = screen.answer(mut s, mut o, mut host)
-        if o.signal() is .Some(number) { closed = .Some(.Ended { code: 128 + number }) }
+        if ending.code() is .Some(code) { closed = .Some(.Ended { code }) }
         if closed.is_some() { break }
         if !screen.draw(mut s, mut host) { closed = .Some(.Ended { code: HUNG_UP }); break }
-        let ready = door.wait(wake, mut host, screen.wakes_at(s, o))
+        let ready = door.wait(wake, mut host, ending.fd(), screen.wakes_at(s, o))
         let n = if ready > 0 && ready & terminal.WAIT_INPUT != 0 { host.read(host.now(), mut buffer.slice_mut(0, buffer.len())) } else { 0 }
         if ready < 0 || n < 0 { closed = .Some(.Ended { code: HUNG_UP }); break }
         s.pass(host.now() / MILLISECOND)
@@ -69,6 +70,7 @@ pub fn show(mut s: skills.browser.State, mut o: Outside, mut door: skills.browse
             door.answer(trouble, screen.out.grid)
         }
     }
+    Ending.close(move ending)
     terminal.WakeChannel.close(move wake)
     let _ = terminal.Host.close(move host)
     closed ?? .Ended { code: HUNG_UP }
@@ -76,7 +78,7 @@ pub fn show(mut s: skills.browser.State, mut o: Outside, mut door: skills.browse
 
 /// Does what the browser wishes for, until it has no more wishes. An answer can bring new ones.
 priv fn Screen.answer(mut screen: Screen, mut s: skills.browser.State, mut o: Outside, mut host: terminal.Host) -> Option<Closed>
-    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Signals, skills.core.Here, terminal.HostSys, std.os.Libc, std.os.ExitCleanup }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here, terminal.HostSys, std.os.Libc, std.os.ExitCleanup }
 {
     while !s.effects.is_empty() {
         for effect in std.mem.take(mut s.effects) {

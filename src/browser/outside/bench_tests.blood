@@ -8,7 +8,7 @@ pub fn library_in(s: skills.testing.Sandbox) -> skills.catalog.Library { skills.
 
 /// What brings `effect` in the end.
 pub fn Outside.wait_for(mut o: Outside, effect: skills.browser.Effect, s: skills.browser.State) -> Option<skills.browser.Reply>
-    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Signals, skills.core.Here }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here }
 {
     if o.do(effect, s) is .Some(reply) { return .Some(reply) }
     o.next_reply()

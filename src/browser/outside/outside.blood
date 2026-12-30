@@ -8,8 +8,6 @@ pub linear struct Outside {
     priv library: skills.catalog.Library
     priv running: Vec<Running>
     priv web: Web
-    /// Open while a command runs. Nobody else stops that when a signal ends this program.
-    priv signals: Option<std.sys.SignalWatcher>
 }
 
 priv linear struct Running { command: Command, purpose: Purpose }
@@ -18,7 +16,7 @@ priv linear struct Running { command: Command, purpose: Purpose }
 priv enum Purpose { Step { job: u64 }, ReadRepository { job: u64 }, Compare }
 
 pub fn Outside.new(program: str, library: skills.catalog.Library) -> Outside {
-    Outside { program: program.clone(), library: library.clone(), running: Vec.new_linear(), web: Web.new(), signals: .None }
+    Outside { program: program.clone(), library: library.clone(), running: Vec.new_linear(), web: Web.new() }
 }
 
 /// Whether to ask `poll` again soon.
@@ -26,7 +24,7 @@ pub fn Outside.is_busy(o: Outside) -> bool { !o.running.is_empty() || o.web.is_b
 
 /// Does `effect`, and answers when the answer is there at once. `s` is only looked at.
 pub fn Outside.do(mut o: Outside, effect: skills.browser.Effect, s: skills.browser.State) -> Option<skills.browser.Reply>
-    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Signals, skills.core.Here }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here }
 {
     match effect {
         .RunStep { job, command } => o.run(command, if command.contains("--list") { .ReadRepository { job } } else { .Step { job } })
@@ -43,9 +41,8 @@ pub fn Outside.do(mut o: Outside, effect: skills.browser.Effect, s: skills.brows
 }
 
 priv fn Outside.run(mut o: Outside, words: Vec<str>, purpose: Purpose) -> Option<skills.browser.Reply>
-    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Signals }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
 {
-    if o.signals.is_none() { o.watch_with((try std.sys.Signals.open([.Int, .Term, .Hup, .Quit])).ok()) }
     try { o.running.push_linear(Running { command: Command.start(o.program, words)?, purpose }) } catch { p => return .Some(purpose.failed(p.message)) }
     .None
 }
@@ -144,30 +141,13 @@ priv fn read_names(folder: str) -> skills.browser.Listing needs { std.sys.Fs } {
     }
 }
 
-// The end
-
-/// The number of the signal that wants to end this program, if one came while a command ran.
-pub fn Outside.signal(mut o: Outside) -> Option<u8> needs { std.sys.Signals } {
-    let .Some(watcher) = o.signals else { return .None }
-    let came: Option<std.sys.Signal> = std.sys.Signals.try_recv(watcher) ?? .None
-    if came is .Some(signal) { return .Some(signal.number().to_u8()) }
-    // With nothing left to stop, the terminal looks after signals again.
-    if o.running.is_empty() { o.watch_with(.None) }
-    .None
-}
-
-priv fn Outside.watch_with(mut o: Outside, move next: Option<std.sys.SignalWatcher>) needs { std.sys.Signals } {
-    if move std.mem.replace(mut o.signals, move next) is .Some(old) { std.sys.Signals.close(move old) ?? () }
-}
-
 /// Stops what still runs, and waits until it has tidied up.
-pub fn Outside.close(move o: Outside) needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, std.sys.Signals, skills.core.Here } {
-    let Outside { running, web, signals, .. } = move o
+pub fn Outside.close(move o: Outside) needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Here } {
+    let Outside { running, web, .. } = move o
     Web.close(move web)
     std.Vec.drain_with(move running) { move r => {
         r.command.stop()
         while !r.command.poll() { std.sys.Clock.sleep(std.time.millis(10)) }
         let _ = Running.ended(move r)
     } }
-    if move signals is .Some(open) { std.sys.Signals.close(move open) ?? () }
 }

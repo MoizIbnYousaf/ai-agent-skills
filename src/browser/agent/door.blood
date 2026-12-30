@@ -15,6 +15,7 @@ priv struct Caller { fd: std.os.Fd, got: std.bytes.Bytes, until: u64 }
 
 const MOST_WAITING: i32 = 8
 const TIME_TO_ASK: std.time.Duration = std.time.millis(250)
+const TIME_FOR_OTHERS: std.time.Duration = std.time.millis(500)
 const TIME_TO_LISTEN: std.time.Duration = std.time.seconds(1)
 
 /// Lets agents in from now on. Do this before the screen opens, where a problem can still be read.
@@ -43,18 +44,20 @@ priv fn listen(folder: str, path: str) -> std.os.Fd needs { std.sys.Fs, std.sys.
 
 priv fn hang_up(move fd: std.os.Fd) needs { std.sys.Net } { std.sys.Net.close(move fd) ?? () }
 
-/// Waits for a key, another size of the window or an agent, at most until `due`, a time of `std.perf.now_ns` or 0 for
-/// never. Says what came with the bits `terminal.WAIT_*`; below 0 the terminal is gone. Then ask for the `question`.
-pub fn Door.wait(d: Door, wake: terminal.WakeChannel, mut host: terminal.Host, due: u64) -> i32
+/// Waits for a key, another size of the window, an agent or the file `beside`, at most until `due`, a time of
+/// `std.perf.now_ns` or 0 for never. Says what came with the bits `terminal.WAIT_*`; below 0 the terminal is gone. Then
+/// ask for the `question`, and look at what is beside.
+pub fn Door.wait(d: Door, wake: terminal.WakeChannel, mut host: terminal.Host, beside: i32, due: u64) -> i32
     needs { terminal.TermWakeCtlSys, std.os.Libc }
 {
+    let now = std.perf.now_ns()
+    // The terminal can wait for one more file and not for two, so with a door open the other one has its turn now and then.
     let (fd, until): (i32, u64) = match (d.caller, d.listener) {
         (.Some(c), _) => (c.fd.borrow().raw_fd(), c.until)
-        (.None, .Some(l)) => (l.fd.borrow().raw_fd(), 0)
-        (.None, .None) => (-1, 0)
+        (.None, .Some(l)) => (l.fd.borrow().raw_fd(), now + TIME_FOR_OTHERS.ns.to_u64())
+        (.None, .None) => (beside, 0)
     }
     let end = if due == 0 || (until != 0 && until < due) { until } else { due }
-    let now = std.perf.now_ns()
     wake.wait_host(mut host, fd, if end == 0 { -1 } else if end <= now { 0 } else { (end - now).to_i64() })
 }
 
