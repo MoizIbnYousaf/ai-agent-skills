@@ -1,11 +1,14 @@
 namespace skills
 
 pub fn main() -> u8 {
-    provide { std.sys.Host, std.os.Libc, std.os.ExitCleanup, terminal.HostSys, terminal.TermWakeCtlSys, skills.core.Here.Process, skills.browser.AtTerminal } {
-        match skills.cli.run(std.os.args()) {
-            .Exit { code } => code
-            .Browse { call } => skills.browser.outside.browse(call)
-            .ServeAgents => skills.browser.agent.serve_mcp()
+    // Only Windows needs this: the layer that asks questions reaches the console there through raw addresses.
+    provide { std.Unsafe } {
+        provide { std.sys.Host, std.os.Libc, std.os.ExitCleanup, terminal.HostSys, terminal.TermWakeCtlSys, skills.core.Here.Process, skills.browser.AtTerminal } {
+            match skills.cli.run(std.os.args()) {
+                .Exit { code } => code
+                .Browse { call } => skills.browser.outside.browse(call)
+                .ServeAgents => skills.browser.agent.serve_mcp()
+            }
         }
     }
 }
