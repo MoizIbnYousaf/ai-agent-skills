@@ -14,9 +14,6 @@ pub fn PluginHost.title(h: PluginHost) -> str { match h { .Claude => "Claude Cod
 
 pub fn PluginHost.program(h: PluginHost) -> str { match h { .Claude => "claude", .Codex => "codex", .Antigravity => "agy" } }
 
-/// Where skills that were installed one by one are, when this program knows a folder for it.
-pub fn PluginHost.agent(h: PluginHost) -> Option<Agent> { match h { .Claude => .Some(.Claude), .Codex => .Some(.Codex), .Antigravity => .None } }
-
 /// The arguments of the commands that install the plugin.
 pub fn PluginHost.first(h: PluginHost) -> Vec<Vec<str>> {
     let repository = skills.catalog.OWN_REPOSITORY
@@ -89,31 +86,4 @@ pub fn presence(program: str) -> Presence needs { std.sys.Env, std.sys.Fs } { pr
 priv fn presence_in(system: std.path.PathFlavor, program: str) -> Presence needs { std.sys.Env, std.sys.Fs } {
     if std.sys.which_for(system, program, .BinaryOnly).is_some() { return .Here }
     if std.sys.which_for(system, program, .AllowScripts).is_some() { .AsScript } else { .Missing }
-}
-
-/// The program of an agent that does not take the plugin and can have the skills in a folder.
-pub fn Agent.program_without_plugin(a: Agent) -> Option<str> {
-    match a {
-        .Claude | .Codex | .Project => .None
-        .Cursor => .Some("cursor")
-        .Amp => .Some("amp")
-        .Vscode => .Some("code")
-        .Copilot => .Some("copilot")
-        .Goose => .Some("goose")
-        .Opencode => .Some("opencode")
-        .Letta => .Some("letta")
-        .Kilocode => .Some("kilocode")
-        .Rovo => .Some("acli")
-        .Gemini => .Some("gemini")
-        .Windsurf => .Some("windsurf")
-        .Qwen => .Some("qwen")
-    }
-}
-
-/// Whether its folder belongs to one project.
-pub fn Agent.is_for_project(a: Agent) -> bool {
-    match a {
-        .Cursor | .Vscode | .Copilot | .Project | .Windsurf => true
-        .Claude | .Amp | .Goose | .Opencode | .Codex | .Letta | .Kilocode | .Rovo | .Gemini | .Qwen => false
-    }
 }

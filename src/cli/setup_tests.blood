@@ -124,40 +124,12 @@ test "a plugin that is turned off, and a list that nobody can read, are no succe
     }
 }
 
-test "setup names the way for other agents, and says so when it finds none for the plugin" {
+test "setup says so when it finds no agent for the plugin" {
     provide { std.sys.Host } {
         let s = sandbox_with([])?
         defer s.remove()
         let none = person(s, "setup")?
-        assert none.code == 1 && skills.core.clean(none.err).starts_with("None of Claude Code, Codex, and Antigravity was found.\n")
-        for name in ["opencode", "goose", "cursor"] {
-            for ending in ["", ".exe"] {
-                let from = "test/fixtures/bin/claude$ending"
-                if skills.core.is_file(from) { let _ = std.sys.Fs.copy_file(from, "${s.root}/agents/$name$ending")? }
-            }
-        }
-        let others = person(s, "setup --dry-run")?
-        let said = skills.core.clean(others.out)
-        assert others.code == 1 && said.contains("There is no plugin for goose and opencode. Copy the skills with:\n  npx ai-agent-skills install MoizIbnYousaf/Ai-Agent-Skills --agent goose,opencode\n")
-        assert said.contains("There is no plugin for cursor, and the skills go to one project. In its folder, copy them with:\n  npx ai-agent-skills install MoizIbnYousaf/Ai-Agent-Skills --agent cursor\n")
-        assert agents_of(document(s, "setup")?) == "cursor manual, goose manual, opencode manual" && !skills.core.is_file("${s.root}/agents.log")
-    }
-}
-
-test "setup deletes no copy that is there twice now, and says how to" {
-    provide { std.sys.Host } {
-        let s = sandbox_with(["claude", "codex"])?
-        defer s.remove()
-        give_all(s)?
-        for line in ["install release-notes --no-deps", "install release-notes --no-deps --agent codex"] { assert person(s, line)?.code == 0 }
-        s.write("home/.claude/skills/plain-words/SKILL.md", "mine")?
-        s.write("home/.claude/skills/something/SKILL.md", "mine")?
-        let before = s.names("home")?
-        let r = person(s, "setup")?
-        assert r.code == 0 && s.names("home")? == before
-        let said = skills.core.clean(r.out)
-        assert said.contains("Claude Code now has release-notes twice. Remove the older copies with:\n  npx ai-agent-skills uninstall release-notes --agent claude\n")
-        assert said.contains("Claude Code also has skills with these names that this program did not install: plain-words\n") && !said.contains("something")
-        assert said.contains("uninstall release-notes --agent codex\n")
+        assert none.code == 1 && skills.core.clean(none.err) == "None of Claude Code, Codex, and Antigravity was found.\nInstall one of them first. For another agent, copy the skills with `npx ai-agent-skills install MoizIbnYousaf/Ai-Agent-Skills --agent <name>`.\n"
+        assert agents_of(document(s, "setup -n")?) == ""
     }
 }

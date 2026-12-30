@@ -7,8 +7,3 @@ test "on Windows a program of npm is seen and never started" {
         assert presence_in(.Windows, "claude") == .AsScript && presence_in(.Windows, "codex") == .Here && presence_in(.Windows, "agy") == .Missing
     }
 }
-
-test "every agent takes the plugin, or has a program to be found by" {
-    let hosts = [h.agent() for h in PluginHost.values()]
-    for a in Agent.values() { assert a == .Project || hosts.contains(.Some(a)) == a.program_without_plugin().is_none() }
-}
