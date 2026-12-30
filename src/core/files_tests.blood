@@ -15,6 +15,18 @@ test "what is missing or is not text says so" {
     }
 }
 
+test "a pipe or a device is not read, as it would never end" {
+    if std.os.target() is .Windows { return }
+    provide { std.sys.Host, Interrupt.Never } {
+        let t = temporary_folder("files-")?
+        defer remove_tree(t)
+        let _ = run("mkfifo", ["$t/pipe"], std.time.seconds(5))?
+        std.sys.Fs.symlink("/dev/zero", "$t/device")?
+        for name in ["pipe", "device"] { assert (try read_text("$t/$name")) is .Err(p) && p.message == "Could not read $t/$name: it is not an ordinary file, or too large" }
+        assert (try read_text(t)) is .Err(p) && p.message.starts_with("Could not read $t: ") && !p.message.contains("ordinary")
+    }
+}
+
 test "a file that cannot be looked at is not a missing one" {
     provide { std.sys.Host } {
         let t = temporary_folder("files-")?
