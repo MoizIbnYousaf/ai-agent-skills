@@ -6,13 +6,24 @@ This package includes work by other people. The rest of it is under the [MIT lic
 
 | Part | Author | License |
 | --- | --- | --- |
-| `skills/backend-development`, `skills/code-documentation`, `skills/database-design`, `skills/llm-application-dev` | [Seth Hobson](https://github.com/wshobson/agents) | MIT |
-| `skills/changelog-generator`, `skills/content-research-writer` | [ComposioHQ](https://github.com/ComposioHQ/awesome-claude-skills) | Apache-2.0 |
-| `skills/verification-agent` | [shersdk](https://github.com/shersdk) | MIT |
+| `skills/better-accessibility`, `skills/better-colors`, `skills/better-interface`, `skills/better-layout`, `skills/better-motion`, `skills/better-typography`, `skills/better-ui`, `skills/better-writing`, `skills/build-design`, `skills/explain-interface`, `skills/interface-review`, `skills/state-machine`, `skills/variant`, `skills/viewport-audit` | [Jakub Krehel](https://github.com/jakubkrehel/skills) | MIT |
+| `skills/code-review`, `skills/codebase-design`, `skills/diagnosing-bugs`, `skills/domain-modeling`, `skills/grilling`, `skills/handoff`, `skills/improve-codebase-architecture`, `skills/pr`, `skills/prototype`, `skills/research`, `skills/retro`, `skills/tdd`, `skills/teach`, `skills/wayfinder`, `skills/wizard`, `skills/writing-for-agents` | [Matt Pocock](https://github.com/mattpocock/skills) | MIT |
+| `skills/architect`, `skills/arena`, `skills/benchmark-checklist`, `skills/blast-radius`, `skills/bro`, `skills/correct`, `skills/create-formal-verification-skill`, `skills/create-verification-skill`, `skills/figure-it-out`, `skills/how`, `skills/in-your-own-words`, `skills/interrogate`, `skills/ketchup`, `skills/ketchup-video`, `skills/maintain-verification-skill`, `skills/no-comments`, `skills/no-prose`, `skills/recall`, `skills/reflect`, `skills/reframe`, `skills/sharpen`, `skills/show-me-your-work`, `skills/statechart`, `skills/technical-writing`, `skills/typescript-best-practices`, `skills/unslop`, `skills/why` | [Lauren Tan](https://github.com/cursor/plugins/tree/main/pstack), at Cursor | MIT |
+| `skills/thermo-nuclear-code-quality-review` | [Cursor](https://github.com/cursor/plugins/tree/main/cursor-team-kit) | MIT |
+| `skills/extract-taste`, `skills/find-references` | [Julien Thibeaut](https://github.com/ibelick/skills) | MIT |
+| `skills/prune-tests`, `skills/untangle-codebase` | [Maze](https://github.com/caldoai/skills) | MIT |
+| `skills/vision` | [kunchenguid](https://github.com/kunchenguid/vision) | MIT |
+| `skills/readme` | [Josh Pigford](https://github.com/Shpigford) | MIT |
+| `skills/empirical-research` | [ychampion](https://github.com/ychampion/ystack), after an idea of Lauren Tan | MIT |
+| `skills/socratic-tutor` | [Jane Street](https://github.com/janestreet/agent_skills) | MIT |
+| `skills/gh-pr-artifact` | [GitHub](https://github.com/github/gh-pr-artifact) | MIT |
+| `skills/frontend-design` | [Anthropic](https://github.com/anthropics/skills) | Apache-2.0 |
+| `skills/deep-research` | [Google](https://github.com/google-gemini/demolab) | Apache-2.0 |
+| `skills/extract-taste/canvas/annotate.js` | [Neueface](https://github.com/Neueface/annotate) | MIT |
 
-`skills/ask-questions-if-underspecified` follows a post by [thsottiaux](https://github.com/thsottiaux), which did not state a license.
+Each folder has the license of its author. `skills.json` says from which commit a copy is, and under `syncMode` whether its text is the author's (`snapshot`) or was changed here (`adapted`). The Git history holds the author's own files first and the changes after them, except for `readme` and `empirical-research`, which came here already changed. `deep-research`, under the Apache License, was changed too: its steps no longer depend on one agent, and its limits and the place of its output are different.
 
-Some of these skills were edited for this library. Skills that install from their authors' repositories are not part of this package and keep their own licenses.
+Skills that install from their authors' repositories are not part of this package and keep their own licenses.
 
 ## The program
 
@@ -33,9 +44,29 @@ The terminal browser of versions 5.0 to 5.2 was built with [tui](https://github.
 
 ## MIT
 
-Copyright (c) 2024 Seth Hobson (`backend-development`, `code-documentation`, `database-design`, `llm-application-dev`)
+Copyright (c) 2026 Jakub Krehel (the skills named above)
 
-Copyright (c) shersdk (`verification-agent`)
+Copyright (c) 2026 Matt Pocock (the skills named above)
+
+Copyright (c) 2026 Lauren Tan (the skills named above)
+
+Copyright (c) 2026 Cursor (`thermo-nuclear-code-quality-review`)
+
+Copyright (c) 2026 Julien Thibeaut (`extract-taste`, `find-references`)
+
+Copyright (c) 2026 Maze (`prune-tests`, `untangle-codebase`)
+
+Copyright (c) 2026 kunchenguid (`vision`)
+
+Copyright (c) 2025 Josh Pigford (`readme`)
+
+Copyright (c) 2026 ychampion (`empirical-research`)
+
+Copyright (c) 2026 Jane Street Group, LLC (`socratic-tutor`)
+
+Copyright GitHub, Inc. (`gh-pr-artifact`)
+
+Copyright (c) Neueface (`annotate.js`)
 
 Copyright (c) 2026 Anomaly (Blood)
 
@@ -124,7 +155,7 @@ is preserved.
 
 ## Apache License 2.0
 
-For ComposioHQ's skills and LLVM's code. The exceptions for LLVM's code are at the end.
+For the skills of Anthropic and Google, and LLVM's code. The exceptions for LLVM's code are at the end.
 
 ```text
                                  Apache License

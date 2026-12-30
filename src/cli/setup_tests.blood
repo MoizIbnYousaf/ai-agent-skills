@@ -29,7 +29,7 @@ priv fn give_all(s: skills.testing.Sandbox) needs { std.sys.Fs } fails { std.sys
 
 /// `Claude Code installed 7.0.0, Codex failed`.
 priv fn agents_of(document: std.json.Value) -> str {
-    let agents = [std.text.join([part.clone() for part in [skills.core.text_at(a, "name") ?? "", skills.core.text_at(a, "status") ?? "", skills.core.text_at(a, "version") ?? ""] if !part.is_empty()], " ") for a in skills.core.items_at(at(document, "data"), "agents")]
+    let agents = [std.text.join([part.clone() for part in [skills.core.text_at(a, "agent") ?? "", skills.core.text_at(a, "status") ?? "", skills.core.text_at(a, "version") ?? ""] if !part.is_empty()], " ") for a in skills.core.items_at(at(document, "data"), "plugins")]
     std.text.join(agents, ", ")
 }
 
@@ -92,6 +92,53 @@ test "setup --dry-run starts none of the steps" {
     }
 }
 
+test "setup --all also takes the plugins of others from their authors, and updates a copy that came from there" {
+    provide { std.sys.Host } {
+        let s = sandbox_with(["claude", "codex", "agy"])?
+        defer s.remove()
+        // Another plugin called emil is not Emil Kowalski's.
+        s.write("lists-claude", r#"[{"id":"marketing-cli@marketing-cli","version":"0.16.1","enabled":true},{"id":"emil@market","version":"1.0.0","enabled":true}]"#)?
+        s.write("lists-agy", r#"[{"name":"emil","enabled":true,"version":"2.0.0"}]"#)?
+        let told = person(s, "setup --all --dry-run")?
+        assert told.code == 0 && skills.core.clean(told.out) == """
+
+            Dry Run (no changes made)
+
+              claude plugin marketplace add MoizIbnYousaf/Ai-Agent-Skills
+              claude plugin install ai-agent-skills@ai-agent-skills
+              claude plugin marketplace update marketing-cli
+              claude plugin update marketing-cli@marketing-cli
+              claude plugin marketplace add emilkowalski/skills
+              claude plugin install emil@emilkowalski
+              codex plugin marketplace add MoizIbnYousaf/Ai-Agent-Skills
+              codex plugin add ai-agent-skills@ai-agent-skills
+              codex plugin marketplace add MoizIbnYousaf/marketing-cli
+              codex plugin add marketing-cli@marketing-cli
+              codex plugin marketplace add emilkowalski/skills
+              codex plugin add emil@emilkowalski
+              agy plugin install https://github.com/MoizIbnYousaf/Ai-Agent-Skills
+              agy plugin install https://github.com/MoizIbnYousaf/marketing-cli
+              agy plugin install https://github.com/emilkowalski/skills
+
+
+            """
+    }
+}
+
+test "setup --all tells of each plugin by itself" {
+    provide { std.sys.Host } {
+        let s = sandbox_with(["claude"])?
+        defer s.remove()
+        s.write("gives-claude", IN_CLAUDE.replace("other@market", "marketing-cli@marketing-cli"))?
+        let r = person(s, "setup --all")?
+        let (out, err) = (skills.core.clean(r.out), skills.core.clean(r.err))
+        assert r.code == 1 && out.contains("Claude Code has ai-agent-skills 7.0.0\n") && out.contains("Claude Code has marketing-cli 3.0.0, which is up to date\n")
+        assert err.contains("emil is not in Claude Code. Its commands reported no error.\n") && !err.contains("marketing-cli is not")
+        let rows = skills.core.items_at(at(document(s, "setup --all")?, "data"), "plugins")
+        assert std.text.join([skills.core.text_at(row, "plugin") ?? "" for row in rows], " ") == "ai-agent-skills marketing-cli emil"
+    }
+}
+
 test "one agent that fails keeps no other from getting the plugin, and only its own list counts" {
     provide { std.sys.Host } {
         let s = sandbox_with(["claude", "codex", "agy"])?
@@ -104,10 +151,10 @@ test "one agent that fails keeps no other from getting the plugin, and only its 
         let some = person(s, "setup")?
         assert some.code == 1 && skills.core.clean(some.out).contains("Claude Code has ai-agent-skills 7.0.0\n")
         let said = skills.core.clean(some.err)
-        assert said.contains("The plugin is not in Codex. error: no network\nTry it yourself:\n  codex plugin marketplace add MoizIbnYousaf/Ai-Agent-Skills\n  codex plugin add ai-agent-skills@ai-agent-skills\n")
-        assert said.contains("The plugin is not in Antigravity. Its commands reported no error.\n")
+        assert said.contains("ai-agent-skills is not in Codex. error: no network\nTry it yourself:\n  codex plugin marketplace add MoizIbnYousaf/Ai-Agent-Skills\n  codex plugin add ai-agent-skills@ai-agent-skills\n")
+        assert said.contains("ai-agent-skills is not in Antigravity. Its commands reported no error.\n")
         assert agents_of(document(s, "setup")?) == "Claude Code failed 7.0.0, Codex failed, Antigravity failed"
-        assert skills.core.clean(person(s, "setup")?.err).contains("The plugin in Claude Code is still version 7.0.0. Marketplace 'ai-agent-skills' already exists\n")
+        assert skills.core.clean(person(s, "setup")?.err).contains("ai-agent-skills in Claude Code is still version 7.0.0. Marketplace 'ai-agent-skills' already exists\n")
     }
 }
 
@@ -119,8 +166,8 @@ test "a plugin that is turned off, and a list that nobody can read, are no succe
         s.write("gives-agy", "No plugins.")?
         let r = person(s, "setup")?
         let said = skills.core.clean(r.err)
-        assert r.code == 1 && said.contains("Claude Code has the plugin, but it is turned off.\nTurn it on with `claude plugin enable ai-agent-skills@ai-agent-skills`.\n")
-        assert said.contains("The plugin may be missing in Antigravity: Its list of plugins cannot be read.\n")
+        assert r.code == 1 && said.contains("Claude Code has ai-agent-skills, but it is turned off.\nTurn it on with `claude plugin enable ai-agent-skills@ai-agent-skills`.\n")
+        assert said.contains("ai-agent-skills may be missing in Antigravity: Its list of plugins cannot be read.\n")
     }
 }
 

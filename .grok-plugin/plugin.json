@@ -1,0 +1,21 @@
+{
+  "name": "ai-agent-skills",
+  "version": "7.0.0",
+  "description": "Skills for planning, building, reviewing and explaining work. Start with ask, which picks the right one.",
+  "author": {
+    "name": "Moiz Ibn Yousaf",
+    "url": "https://github.com/MoizIbnYousaf"
+  },
+  "homepage": "https://github.com/MoizIbnYousaf/Ai-Agent-Skills",
+  "repository": "https://github.com/MoizIbnYousaf/Ai-Agent-Skills",
+  "license": "MIT",
+  "keywords": [
+    "agent-skills",
+    "code-review",
+    "design",
+    "debugging",
+    "planning",
+    "writing"
+  ],
+  "skills": "./skills/"
+}

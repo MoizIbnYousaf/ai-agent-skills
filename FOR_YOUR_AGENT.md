@@ -38,7 +38,7 @@ Use the CLI for every change. Do not edit `skills.json`, `README.md` or `WORK_AR
     - without a starter pack: `npx ai-agent-skills install <owner>/<name> -p`
 ```
 
-The same steps as a skill: `npx ai-agent-skills install curate-a-team-library`, in a folder that is not a library of its own.
+The skill `skill-library` holds the same steps. It comes with the plugin, or with `npx ai-agent-skills install skill-library` in a folder that is not a library of its own.
 
 ## By hand
 

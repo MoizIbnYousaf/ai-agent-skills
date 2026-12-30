@@ -29,10 +29,10 @@ pub fn Command.info(c: Command) -> CommandInfo {
         }
         .Setup => CommandInfo {
             name: "setup", group: .Install
-            about: "Install or update the plugin with all skills, in Claude Code, Codex and Antigravity."
-            flags: [.DryRun]
+            about: "Install or update the plugin in Claude Code, Codex and Antigravity. --all adds marketing-cli and Emil Kowalski's skills."
+            flags: [.All, .DryRun]
             forms: ["setup"]
-            examples: ["setup --dry-run"]
+            examples: ["setup --all", "setup --dry-run"]
         }
         .Swift => CommandInfo {
             name: "swift", group: .Other

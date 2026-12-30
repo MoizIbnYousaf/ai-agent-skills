@@ -2,6 +2,67 @@
 
 All notable changes to this project will be documented in this file.
 
+## [7.0.0] - 2026-12-30
+
+The library is now a plugin that your agent can install, and it has 95 skills in place of 211. The program and every command stay. Copies that you installed stay as they are.
+
+### Added
+- The repository is a plugin for Claude Code, Codex, Antigravity and others. It brings 73 skills, and [the README](./README.md#install-the-plugin) has the line for each agent.
+- `ai-agent-skills setup` installs the plugin in Claude Code, Codex and Antigravity with their own commands, and looks whether it is there. `--dry-run` shows the commands. With `--all` it also installs [marketing-cli](https://github.com/MoizIbnYousaf/marketing-cli) and [Emil Kowalski's skills](https://github.com/emilkowalski/skills), as plugins that come from their own repositories.
+- `ask` picks the right skill for a task. `skill-library` lets your agent use this program, and takes the place of nine smaller skills.
+- 27 more skills: 14 by Jakub Krehel for interfaces, `extract-taste` and `find-references` by Julien Thibeaut, `thermo-nuclear-code-quality-review` by Cursor, `readme` by Josh Pigford, `vision` by kunchenguid, `deep-research` by Google, `empirical-research` by ychampion, `socratic-tutor` by Jane Street, `prune-tests` and `untangle-codebase` by Maze, `gh-pr-artifact` by GitHub, and `meta` and `recap`.
+- A library can say that a skill left it and where it is now. `install`, `info`, `sync`, `check` and shared libraries tell you.
+- The collection `jakub-krehel`.
+
+### Changed
+- 73 of the 95 skills are kept in this repository, at a fixed commit of their author, which `skills.json` names. They install offline, and an author's later change arrives with a new version of this package. The other 22, Emil Kowalski's among them, still install from their authors. A copy that you installed with version 6 still follows its author.
+- Some of these copies were edited, so that they work in any agent and without skills that are not here. The history has the author's files first and the edits after them.
+- `npx ai-agent-skills mktg` and `swift` no longer install anything. They print the command that does.
+- `add` with one of these skills makes your library point to its author, when the copy here has the author's own text.
+- `validate` no longer asks other authors to begin their descriptions with "Use when".
+- When this library does not have a name, `install`, `info` and `preview` say that version 6 had more skills, with the command to get it.
+- The launcher in the npm package is `npm/cli.js`. It was `bin/cli.js`. The programs moved with it, to `npm/<system>-<processor>/`, also in the archives of a release.
+
+### Removed
+145 skills left the library. Most of them are still where their authors keep them, and `npx ai-agent-skills@6 install NAME` installs each one as before.
+
+- The marketing skills are in [marketing-cli](https://github.com/MoizIbnYousaf/marketing-cli), and their old names lead there: `cmo`, `brand-voice`, `positioning-angles`, `audience-research`, `competitive-intel`, `landscape-scan`, `marketing-setup`, `document-review`, `create-skill`, `pricing-strategy`, `reverse-engineer-marketing`, `marketing-teardown`, `direct-response-copy`, `seo-content`, `lead-magnet`, `email-sequences`, `send-email`, `social-campaign`, `postiz`, `creative`, `image-gen`, `higgsfield-generate`, `brand-kit-playground`, `frontend-slides`, `video-content`, `remotion-video`, `text-to-speech`, `seo-audit`, `ai-seo`, `off-page-seo`, `openseo`, `page-cro`, `conversion-flow-cro`, `conversion-tracking`, `ab-testing`, `ads`, `churn-prevention`, `referral-program`, `free-tool-strategy`, `lead-generation`, `marketing-loops`, `startup-launcher`, `marketing-psychology`
+- Nine skills about libraries became `skill-library`: `audit-library-health`, `browse-and-evaluate`, `build-workspace-docs`, `curate-a-team-library`, `install-from-remote-library`, `migrate-skills-between-libraries`, `review-a-skill`, `share-a-library`, `update-installed-skills`
+- Nine other copies were kept here. Their old names lead to the copies in version 6: `backend-development`, `database-design`, `llm-application-dev`, `code-documentation`, `ask-questions-if-underspecified`, `best-practices`, `changelog-generator`, `content-research-writer`, `verification-agent`
+- cursor/plugins: `automate-me`, `maintain-formal-verification-skill`, `make-bot-ui`, `poteto-help`, `poteto-mode`, `principle-attack-the-premise`, `principle-boundary-discipline`, `principle-build-the-lever`, `principle-encode-lessons-in-structure`, `principle-exhaust-the-design-space`, `principle-experience-first`, `principle-explain-the-number`, `principle-fix-root-causes`, `principle-foundational-thinking`, `principle-guard-the-context-window`, `principle-laziness-protocol`, `principle-make-operations-idempotent`, `principle-migrate-callers-then-delete-legacy-apis`, `principle-minimize-reader-load`, `principle-model-the-domain`, `principle-never-block-on-the-human`, `principle-outcome-oriented-execution`, `principle-prove-it-works`, `principle-redesign-from-first-principles`, `principle-separate-before-serializing-shared-state`, `principle-sequence-verifiable-units`, `principle-subtract-before-you-add`, `principle-test-behavior-not-implementation`, `principle-type-system-discipline`, `setup-pstack`, `swarm`
+- mattpocock/skills: `ask-matt`, `grill-with-docs`, `implement`, `implement-spec`, `setup-matt-pocock-skills`, `to-spec`, `to-tickets`, `triage`, `git-guardrails-claude-code`, `migrate-to-shoehorn`, `scaffold-exercises`, `grill-me`, `to-questionnaire`, `wait-what`
+- openai/skills: `openai-docs`, `figma`, `sentry`, `linear`, `figma-implement-design`, `notion-spec-to-implementation`
+- anthropics/skills: `doc-coauthoring`, `canvas-design`, `webapp-testing`, `brand-guidelines`
+- Dimillian/Skills: `swiftui-ui-patterns`, `swiftui-view-refactor`, `swift-concurrency-expert`, `swiftui-performance-audit`
+- emilkowalski/skills: `animate-expo`, `ask-emil`, `ask-sonner`, `write-swift`
+- rgmez/apple-accessibility-skills: `appkit-accessibility-auditor`, `swiftui-accessibility-auditor`, `uikit-accessibility-auditor`
+- andrewgleave/skills: `writing-for-interfaces`
+- arjitj2/swiftui-design-principles: `swiftui-design-principles`
+- AvdLee/Core-Data-Agent-Skill: `core-data-expert`
+- AvdLee/Swift-Concurrency-Agent-Skill: `swift-concurrency`
+- AvdLee/Swift-Testing-Agent-Skill: `swift-testing-expert`
+- bocato/swift-testing-agent-skill: `swift-testing`
+- conorluddy/ios-simulator-skill: `ios-simulator-skill`
+- dadederk/iOS-Accessibility-Agent-Skill: `ios-accessibility`
+- efremidze/swift-architecture-skill: `swift-architecture-skill`
+- Erikote04/Swift-API-Design-Guidelines-Agent-Skill: `swift-api-design-guidelines-skill`
+- ivan-magda/swift-security-skill: `swift-security-expert`
+- PasqualeVittoriosi/swift-accessibility-skill: `swift-accessibility-skill`
+- raphaelsalaja/userinterface-wiki: `userinterface-wiki`
+- twostraws/Swift-Concurrency-Agent-Skill: `swift-concurrency-pro`
+- twostraws/Swift-Testing-Agent-Skill: `swift-testing-pro`
+- twostraws/SwiftData-Agent-Skill: `swiftdata-pro`
+- twostraws/SwiftUI-Agent-Skill: `swiftui-pro`
+- vanab/swiftdata-agent-skill: `swiftdata-expert-skill`
+- With them went the collections `swift-agent-skills` and `mktg`, and the shelves Mobile and Marketing.
+
+Thanks to everyone who wrote them, and to [shersdk](https://github.com/shersdk) for contributing `verification-agent`.
+
+### Fixed
+- `wizard` keeps an apostrophe in a saved value.
+
+Libraries of other people that link to copies which were kept here need version 7 to find them.
+
 ## [6.0.0] - 2026-12-30
 
 The whole program is new, written in [Blood](https://github.com/anomalyco/blood). It starts at once, and npm installs nothing but the program and the library. Every command, option and key of 5.2.0 still works.

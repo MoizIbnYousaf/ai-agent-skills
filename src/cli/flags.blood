@@ -90,7 +90,7 @@ pub fn Flag.info(f: Flag) -> FlagInfo {
         .Agent => FlagInfo { name: "--agent", short: .Some("-a"), takes: .Text("name"), about: "The folder of one agent, of several (a,b) or of all." }
         .Agents => FlagInfo { name: "--agents", takes: .Names("names"), about: "The same as --agent with a list.", is_hidden: true }
         .AllAgents => FlagInfo { name: "--all-agents", about: "The same as --agent all.", is_hidden: true }
-        .All => FlagInfo { name: "--all", about: "All of them: both scopes, or every skill." }
+        .All => FlagInfo { name: "--all", about: "All of them: both scopes, every skill or every plugin." }
         .List => FlagInfo { name: "--list", about: "Show the skills and change nothing.", keys: ["list"] }
         .Skill => FlagInfo { name: "--skill", input: .Name, takes: .Names("name"), about: "Only this skill of the source. Can be given several times.", keys: ["skill", "name"] }
         .Ref => FlagInfo { name: "--ref", input: .Name, takes: .Text("ref"), about: "The branch or tag to take.", keys: ["ref"] }

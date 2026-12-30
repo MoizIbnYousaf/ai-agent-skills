@@ -1,10 +1,22 @@
-/// The agents that take this library as a plugin. Each has commands of its own for that, and nothing here writes into
-/// its folders.
+/// The agents that take plugins, and the plugins that they get. Each agent has commands of its own for that, and nothing
+/// here writes into its folders.
 namespace skills.install
 
-/// The name of the plugin, and of the marketplace that it comes from.
-pub const PLUGIN: str = "ai-agent-skills"
-const FULL_NAME: str = "ai-agent-skills@ai-agent-skills"
+/// This library, and the ones that stay with their authors: they come from there, and nothing of them is kept here.
+@derive(Copy, Eq, Show, std.Variants)
+pub enum Plugin { Library, Marketing, Emil }
+
+pub fn Plugin.name(p: Plugin) -> str { match p { .Library => "ai-agent-skills", .Marketing => "marketing-cli", .Emil => "emil" } }
+
+pub fn Plugin.repository(p: Plugin) -> str {
+    match p { .Library => skills.catalog.OWN_REPOSITORY.clone(), .Marketing => skills.catalog.MARKETING.clone(), .Emil => "emilkowalski/skills" }
+}
+
+/// The marketplace in that repository, by the name that its author gave it.
+priv fn Plugin.market(p: Plugin) -> str { match p { .Library => "ai-agent-skills", .Marketing => "marketing-cli", .Emil => "emilkowalski" } }
+
+/// Somebody who has the plugin already, from its author, has it by this name too. So there is never a second copy.
+priv fn Plugin.full_name(p: Plugin) -> str { "${p.name()}@${p.market()}" }
 
 /// In the order of every list.
 @derive(Copy, Eq, Show, std.Variants)
@@ -15,21 +27,20 @@ pub fn PluginHost.title(h: PluginHost) -> str { match h { .Claude => "Claude Cod
 pub fn PluginHost.program(h: PluginHost) -> str { match h { .Claude => "claude", .Codex => "codex", .Antigravity => "agy" } }
 
 /// The arguments of the commands that install the plugin.
-pub fn PluginHost.first(h: PluginHost) -> Vec<Vec<str>> {
-    let repository = skills.catalog.OWN_REPOSITORY
+pub fn PluginHost.first(h: PluginHost, p: Plugin) -> Vec<Vec<str>> {
     match h {
-        .Claude => [["plugin", "marketplace", "add", repository], ["plugin", "install", FULL_NAME]]
-        .Codex => [["plugin", "marketplace", "add", repository], ["plugin", "add", FULL_NAME]]
-        .Antigravity => [["plugin", "install", "https://github.com/$repository"]]
+        .Claude => [["plugin", "marketplace", "add", p.repository()], ["plugin", "install", p.full_name()]]
+        .Codex => [["plugin", "marketplace", "add", p.repository()], ["plugin", "add", p.full_name()]]
+        .Antigravity => [["plugin", "install", "https://github.com/${p.repository()}"]]
     }
 }
 
 /// The same for a plugin that is there already: they bring the newest version.
-pub fn PluginHost.again(h: PluginHost) -> Vec<Vec<str>> {
+pub fn PluginHost.again(h: PluginHost, p: Plugin) -> Vec<Vec<str>> {
     match h {
-        .Claude => [["plugin", "marketplace", "update", PLUGIN], ["plugin", "update", FULL_NAME]]
-        .Codex => [["plugin", "marketplace", "upgrade", PLUGIN], ["plugin", "add", FULL_NAME]]
-        .Antigravity => h.first()
+        .Claude => [["plugin", "marketplace", "update", p.market()], ["plugin", "update", p.full_name()]]
+        .Codex => [["plugin", "marketplace", "upgrade", p.market()], ["plugin", "add", p.full_name()]]
+        .Antigravity => h.first(p)
     }
 }
 
@@ -37,11 +48,11 @@ pub fn PluginHost.again(h: PluginHost) -> Vec<Vec<str>> {
 pub fn PluginHost.typed(h: PluginHost, args: Vec<str>) -> str { "${h.program()} ${std.text.join(args, " ")}" }
 
 /// How to turn the plugin on again.
-pub fn PluginHost.enabling(h: PluginHost) -> str {
+pub fn PluginHost.enabling(h: PluginHost, p: Plugin) -> str {
     match h {
-        .Claude => "Turn it on with `claude plugin enable $FULL_NAME`."
+        .Claude => "Turn it on with `claude plugin enable ${p.full_name()}`."
         .Codex => "Turn it on in Codex, with /plugins."
-        .Antigravity => "Turn it on with `agy plugin enable $PLUGIN`."
+        .Antigravity => "Turn it on with `agy plugin enable ${p.name()}`."
     }
 }
 
@@ -50,14 +61,14 @@ pub fn PluginHost.enabling(h: PluginHost) -> str {
 pub struct ListedPlugin { pub version: str, pub is_enabled: bool }
 
 /// The plugin in the agent's own list, or `.None` when it is not there.
-pub fn PluginHost.listed(h: PluginHost) -> Option<ListedPlugin>
+pub fn PluginHost.listed(h: PluginHost, p: Plugin) -> Option<ListedPlugin>
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Trouble }
 {
     // Codex asks every marketplace on the network when none is named.
     let (args, key, name): (Vec<str>, str, str) = match h {
-        .Claude => (["plugin", "list", "--json"], "id", FULL_NAME)
-        .Codex => (["plugin", "list", "--marketplace", PLUGIN, "--json"], "pluginId", FULL_NAME)
-        .Antigravity => (["plugin", "list", "--json"], "name", PLUGIN)
+        .Claude => (["plugin", "list", "--json"], "id", p.full_name())
+        .Codex => (["plugin", "list", "--marketplace", p.market(), "--json"], "pluginId", p.full_name())
+        .Antigravity => (["plugin", "list", "--json"], "name", p.name())
     }
     let said = skills.core.run(h.program(), args, std.time.seconds(60))?
     let all = skills.core.parse_json(said) catch { _p => fail .Failed { said: "Its list of plugins cannot be read." } }
