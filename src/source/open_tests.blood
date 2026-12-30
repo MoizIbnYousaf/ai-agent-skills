@@ -73,21 +73,38 @@ test "a branch may have a slash, and one that does not exist is called by its na
     }
 }
 
-test "an old git downloads everything, and any other failure is final" {
+test "a git that cannot download a part downloads everything, and any other failure is final" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?
         defer s.remove()
         let _ = s.publish("acme/skills")?
         provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never, skills.core.Progress.Silent } {
-            s.write("git-is-old", "")?
-            provide { Downloads.Git } {
-                let one = open(source_at("acme/skills/skills/plain-words")?, [])?
-                assert names_in(one.skills) == "plain-words" && skills.core.is_folder("${one.root}/skills/api-review")
+            // Git 2.17, and the 2.25.1 of Ubuntu 20.04, which looks for the address among the folders.
+            for said in ["error: unknown option `sparse'", "fatal: cannot change to 'https://github.com/acme/skills.git': No such file or directory"] {
+                s.write("git-is-old", said)?
+                provide { Downloads.Git } {
+                    let one = open(source_at("acme/skills/skills/plain-words")?, [])?
+                    assert names_in(one.skills) == "plain-words" && skills.core.is_folder("${one.root}/skills/api-review")
+                }
             }
             s.break_git("fatal: Authentication failed for 'https://github.com/acme/skills.git/'")?
             let before = said_by_git(s, "clone ")
             provide { Downloads.Git } { assert (try open(source_at("acme/skills/skills/plain-words")?, [])) is .Err(p) && p.code == .Auth }
             assert said_by_git(s, "clone ") == before + 1 && s.names("tmp")? == ""
+        }
+    }
+}
+
+test "a repository that gives no answer is asked once, and another one still is" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        s.break_git("fatal: unable to access 'https://github.com/acme/skills.git/': Could not resolve host: github.com")?
+        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Here.At(s.project.clone()), skills.core.Interrupt.Never, skills.core.Progress.Silent, Downloads.Git } {
+            for folder in ["plain-words", "api-review"] {
+                assert (try open(source_at("acme/skills/skills/$folder")?, [])) is .Err(p) && p.code == .Unreachable && p.message.starts_with("Could not reach acme/skills.")
+            }
+            assert (try open(source_at("beta/tools")?, [])).is_err() && said_by_git(s, "clone ") == 2
         }
     }
 }

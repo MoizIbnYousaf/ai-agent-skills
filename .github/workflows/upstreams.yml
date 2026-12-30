@@ -23,21 +23,25 @@ jobs:
       - uses: ./.github/actions/blood
       - run: scripts/build.sh
 
-      # One issue holds the latest result. It is closed when everything is where skills.json says.
+      # One issue holds the latest list of skills that are gone, and is closed when every one was found. A repository that
+      # gave no answer changes nothing: it can be there next week. Without an answer in JSON, jq ends the job.
       - run: |
-          if bin/linux-x64/ai-agent-skills validate --sources --format text >found.txt 2>&1; then clean=yes; else clean=; fi
-          cat found.txt
+          bin/linux-x64/ai-agent-skills validate --sources --format json >found.json || true
+          jq -r '.data.errors[] | gsub("[[:cntrl:]]"; " ")' found.json >gone.txt
+          jq -r '.data.sources.unanswered[] | gsub("[[:cntrl:]]"; " ")' found.json >unanswered.txt
+          cat gone.txt
+          sed 's/^/::warning::/' unanswered.txt
           issue=$(gh issue list --state open --limit 1000 --json number,title --jq 'map(select(.title == env.TITLE))[0].number // empty')
           run=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
-          if [ "$clean" ]; then
-            [ -z "$issue" ] || gh issue close "$issue" --comment "Every source was found again: $run"
+          if [ ! -s gone.txt ]; then
+            [ -s unanswered.txt ] || [ -z "$issue" ] || gh issue close "$issue" --comment "Every source was found again: $run"
             exit
           fi
           {
             echo "\`ai-agent-skills validate --sources\` on $(date -u +%F) ([run]($run)):"
             echo
             echo '~~~~text'
-            grep -v '^Cloning ' found.txt | head -c 60000
+            head -c 60000 gone.txt
             echo
             echo '~~~~'
           } >issue.md

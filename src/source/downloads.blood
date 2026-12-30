@@ -12,7 +12,7 @@ pub struct Download { pub source: Source, pub path: str }
 pub layer Downloads.Git: Downloads
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt, skills.core.Progress }
 {
-    let kept: Shared<Mutex<Vec<Checkout>>> = no_checkouts()
+    let kept: Shared<Mutex<Kept>> = Shared.new_mutex(Kept {})
     defer remove_checkouts(move kept)
     fn repository(source: Source, also: Vec<str>) -> Download fails { skills.core.Problem } {
         kept.with_mutex { mut all => download(mut all, source, also)? }
@@ -22,28 +22,35 @@ pub layer Downloads.Git: Downloads
 /// `folders` are those that are there. None stands for all of them.
 priv struct Checkout { address: str, ref: Option<str>, path: str, folders: Vec<str> }
 
-priv fn no_checkouts() -> Shared<Mutex<Vec<Checkout>>> { Shared.new_mutex([]) }
+/// `failed` has the addresses that gave no answer. Nobody waits a minute for each of twenty skills from there.
+priv struct Kept { checkouts: Vec<Checkout> = [], failed: Map<str, skills.core.Problem> = Map.new() }
 
-priv fn remove_checkouts(move kept: Shared<Mutex<Vec<Checkout>>>) needs { std.sys.Fs } {
-    kept.with_mutex { mut all => for c in all { skills.core.remove_tree(c.path) } }
+priv fn remove_checkouts(move kept: Shared<Mutex<Kept>>) needs { std.sys.Fs } {
+    kept.with_mutex { mut all => for c in all.checkouts { skills.core.remove_tree(c.path) } }
     Shared.release_mutex(move kept)
 }
 
-priv fn download(mut all: Vec<Checkout>, source: Source, also: Vec<str>) -> Download
+priv fn download(mut kept: Kept, source: Source, also: Vec<str>) -> Download
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt, skills.core.Progress } fails { skills.core.Problem }
 {
-    for i in 0..all.len() {
-        if !is_of(all[i], source) { continue }
-        let found: Option<Source> = if all[i].ref is .Some(name) { on_branch(source, name) } else { .Some(source.clone()) }
+    let address = clone_address(source.place)
+    if kept.failed.get_cloned(address) is .Some(p) { fail p }
+    for i in 0..kept.checkouts.len() {
+        let c = kept.checkouts[i].clone()
+        if !is_of(c, source) { continue }
+        let found: Option<Source> = if c.ref is .Some(name) { on_branch(source, name) } else { .Some(source.clone()) }
         let .Some(known) = found else { continue }
-        try { add_folders(mut all[i], folders_of(known, also))? } catch { e => fail explained(source, e) }
-        return Download { source: known, path: all[i].path.clone() }
+        try { add_folders(mut kept.checkouts[i], folders_of(known, also))? } catch { e => fail explained(source, e) }
+        return Download { source: known, path: c.path }
     }
     skills.core.Progress.say("Cloning ${name_of(source)}...")
     let path = skills.core.temporary_folder("ai-skills-")?
     errdefer skills.core.remove_tree(path)
-    let (known, folders) = clone_on_its_branch(source, path, also)?
-    all.push(Checkout { address: clone_address(source.place), ref: known.ref.clone(), path: path.clone(), folders })
+    let (known, folders) = try { clone_on_its_branch(source, path, also)? } catch { p => {
+        if p.code != .Source { kept.failed.insert(address, p.clone()) }
+        fail p
+    } }
+    kept.checkouts.push(Checkout { address, ref: known.ref.clone(), path: path.clone(), folders })
     Download { source: known, path }
 }
 

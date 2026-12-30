@@ -223,6 +223,9 @@ test "validate --sources asks each repository once" {
         assert found.code == 1 && text.contains("  ERROR api-review: acme/skills@HEAD has no skills/api-review/SKILL.md. The repository now has: interface-review, plain-words.\n")
         assert text.contains("  ERROR beta/tools@HEAD: ") && text.contains("\nChecked 4 skills in 3 repositories. 2 problems.\n")
         assert [c.clone() for c in s.git_calls() if c.starts_with("clone") && c.contains("github.com/acme/skills")].len() == 1 && s.names("tmp")? == ""
+        s.break_git("fatal: unable to access 'https://github.com/': Could not resolve host: github.com")?
+        let offline = document(s, "validate ${s.library} --sources")?.encode()
+        assert offline.contains(r#""ok":false,"#) && offline.contains(r#""errors":[],"warnings":[],"sources":{"unanswered":["example/library@main: Could not reach example/library."#)
         assert document(s, "validate release-notes --sources")?.encode().contains("--sources checks a library")
     }
 }

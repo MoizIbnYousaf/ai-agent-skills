@@ -1,33 +1,48 @@
 /// What git says when it fails, in plain words.
 namespace skills.source
 
+/// What a failure of git says about the repository.
+@derive(Copy, Eq, Show)
+priv enum Verdict {
+    /// `Remote branch v2 not found in upstream origin`
+    NoBranch
+    Refused
+    Gone
+    Unreachable
+    /// Nothing: this git, this computer or the line is the reason.
+    Unclear
+}
+
+priv fn verdict_in(said: str) -> Verdict {
+    if said.contains("Remote branch") { return .NoBranch }
+    if says(said, ["Authentication failed", "Permission denied", "Host key verification failed", "returned error: 403"]) { return .Refused }
+    if says(said, ["Could not resolve", "Failed to connect", "Couldn't connect", "Connection refused", "timed out", "Network is unreachable", "No route to host"]) { return .Unreachable }
+    // GitHub does not tell that a repository is missing: it asks who wants to know.
+    if says(said, ["could not read Username", "could not read Password", "not found", "does not exist", "does not appear to be a git repository"]) { return .Gone }
+    .Unclear
+}
+
+priv fn is_missing_branch(trouble: skills.core.Trouble) -> bool { trouble is .Failed { said } && verdict_in(said) == .NoBranch }
+
 /// The problem behind `trouble` with the repository of `s`.
 priv fn explained(s: Source, trouble: skills.core.Trouble) -> skills.core.Problem {
     match trouble {
-        .Missing => problem_with("Git was not found. Install it from https://git-scm.com and try again.")
+        .Missing => skills.core.Problem { code: .NoGit, message: "Git was not found. Install it from https://git-scm.com and try again." }
         .TimedOut => refused("Clone timed out. If this is a private repo, check your credentials.")
         .Interrupted => skills.core.stopped()
-        .Failed { .. } if is_missing_branch(trouble) => no_branch(s)
         .Failed { said } => explain(s, said)
     }
 }
 
-/// `Remote branch v2 not found in upstream origin`.
-priv fn is_missing_branch(trouble: skills.core.Trouble) -> bool { trouble is .Failed { said } && said.contains("Remote branch") }
-
 priv fn explain(s: Source, said: str) -> skills.core.Problem {
     let name = name_of(s)
-    if says(said, ["Authentication failed", "Permission denied", "Host key verification failed", "returned error: 403"]) {
-        return refused("Authentication failed. Check your git credentials or SSH keys.")
+    match verdict_in(said) {
+        .NoBranch => no_branch(s)
+        .Refused => refused("Authentication failed. Check your git credentials or SSH keys.")
+        .Gone => skills.core.Problem { code: .Source, message: "Repository not found: $name. It may be private or the URL may be wrong." }
+        .Unreachable => skills.core.Problem { code: .Unreachable, message: "Could not reach $name. Check the address and your internet connection." }
+        .Unclear => skills.core.Problem { code: .Unreachable, message: "Git could not copy $name: ${reason_in(said)}" }
     }
-    // GitHub does not tell that a repository is missing: it asks who wants to know.
-    if says(said, ["could not read Username", "could not read Password", "not found", "does not exist", "does not appear to be a git repository"]) {
-        return problem_with("Repository not found: $name. It may be private or the URL may be wrong.")
-    }
-    if says(said, ["Could not resolve", "Failed to connect", "Couldn't connect", "Connection refused", "timed out", "Network is unreachable", "No route to host"]) {
-        return problem_with("Could not reach $name. Check the address and your internet connection.")
-    }
-    problem_with("Git could not copy $name: ${reason_in(said)}")
 }
 
 priv fn no_branch(s: Source) -> skills.core.Problem {
@@ -52,8 +67,6 @@ priv fn reason_in(said: str) -> str {
     }
     if last.is_empty() { "it gave no reason" } else { last }
 }
-
-priv fn problem_with(message: str) -> skills.core.Problem { skills.core.Problem { code: .Source, message: message.clone() } }
 
 priv fn refused(message: str) -> skills.core.Problem {
     skills.core.Problem { code: .Auth, message: message.clone(), hint: .Some("Check your GitHub credentials or repo access.") }

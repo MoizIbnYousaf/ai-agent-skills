@@ -1,13 +1,21 @@
 /// What can be wrong with a catalog, without a look at any other file.
 namespace skills.catalog
 
-/// Errors keep a library from working or from being saved. Warnings are for its curator.
+/// Errors keep a library from working or from being saved. Warnings are for its curator, and notes only tell.
 @derive(Eq, Show)
-pub struct Findings { pub errors: Vec<str> = [], pub warnings: Vec<str> = [] }
+pub struct Findings {
+    pub errors: Vec<str> = []
+    pub warnings: Vec<str> = []
+    pub notes: Vec<str> = []
+    /// Repositories that gave no answer, so that nobody knows whether something is wrong with their skills.
+    pub unanswered: Vec<str> = []
+}
 
 pub fn Findings.add(mut f: Findings, more: Findings) {
     for e in more.errors { f.errors.push(e.clone()) }
     for w in more.warnings { f.warnings.push(w.clone()) }
+    for n in more.notes { f.notes.push(n.clone()) }
+    for u in more.unanswered { f.unanswered.push(u.clone()) }
 }
 
 pub fn Catalog.mistakes(c: Catalog) -> Findings {

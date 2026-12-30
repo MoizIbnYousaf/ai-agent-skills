@@ -22,13 +22,15 @@ test "what git says is told in plain words" {
         ("ssh: Could not resolve hostname h: nodename nor servname provided, or not known", away.clone()),
         ("fatal: unable to access 'https://h/r/': Failed to connect to h port 443 after 9 ms: Couldn't connect to server", away.clone()),
         ("ssh: connect to host h port 22: Operation timed out", away.clone()),
+        ("fatal: unable to access 'https://github.com/o/r.git/': Could not resolve host: github.com (Domain name not found)", away.clone()),
         ("Cloning into '/tmp/a'...\nwarning: x\nfatal: the disk is full\nhelp", "Git could not copy o/r: the disk is full"),
         ("Cloning into '/tmp/a'...\nIt broke.\n", "Git could not copy o/r: It broke."),
         ("", "Git could not copy o/r: it gave no reason"),
     ] {
         let p = problem_from(said)
         assert p.message == message
-        assert p.code == (if message == refusal { skills.core.Problem.Code.Auth } else { skills.core.Problem.Code.Source })
+        let is_about_the_repository = message == private || message.starts_with("There is no branch")
+        assert p.code == (if message == refusal { skills.core.Problem.Code.Auth } else if is_about_the_repository { .Source } else { .Unreachable })
     }
 }
 

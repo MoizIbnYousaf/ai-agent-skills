@@ -33,22 +33,23 @@ pub fn SkillRepository.label(r: SkillRepository) -> str { "${r.address.repositor
 pub fn SkillRepository.check(r: SkillRepository, files: Vec<str>, description_of: str -> Option<str>) -> Findings {
     let f = Findings {}
     let offered = [std.path.parent(path) ?? "" for path in files if (std.path.file_name(path) ?? "") == "SKILL.md"]
-    let changed: Vec<str> = []
+    let differing: Vec<str> = []
     for s in r.skills {
         if offered.contains(s.folder) {
-            if description_of(s.folder) is .Some(now) && in_one_line(now) != in_one_line(s.description) { changed.push(s.name.clone()) }
+            if description_of(s.folder) is .Some(now) && in_one_line(now) != in_one_line(s.description) { differing.push(s.name.clone()) }
             continue
         }
         let file = if s.folder.is_empty() { "SKILL.md" } else { "${s.folder}/SKILL.md" }
         let message = "${s.name}: ${r.label()} has no $file. ${where_it_went(s.name, offered)}"
         if s.is_kept { f.warnings.push(message) } else { f.errors.push(message) }
     }
-    if !changed.is_empty() { f.warnings.push("${r.label()} now describes ${skills.core.listed(changed)} in other words.") }
+    // Many descriptions are shortened for the catalog, so this is nothing to repair.
+    if !differing.is_empty() { f.notes.push("${r.label()} describes ${skills.core.listed(differing)} in other words than the catalog.") }
     f
 }
 
-/// The finding for a repository that gives no answer.
-pub fn SkillRepository.unreachable(r: SkillRepository, why: str) -> Findings {
+/// The finding for a repository that is not there, or not at this branch.
+pub fn SkillRepository.gone(r: SkillRepository, why: str) -> Findings {
     let message = "${r.label()}: $why"
     if r.skills.all({ s => s.is_kept }) { Findings { warnings: [message] } } else { Findings { errors: [message] } }
 }
@@ -68,9 +69,10 @@ priv fn where_it_went(name: str, offered: Vec<str>) -> str {
     "The repository now has: $shown${if first.len() > MOST_NAMES { ", and ${first.len() - MOST_NAMES} more" } else { "" }}."
 }
 
-/// `Checked 193 skills in 27 repositories. 1 problem.`
+/// `Checked 193 skills in 27 repositories. 1 problem. 2 repositories gave no answer.`
 pub fn sources_checked(repositories: Vec<SkillRepository>, findings: Findings) -> str {
     let total: u64 = 0
     for r in repositories { total += r.skills.len() }
-    "Checked ${skills.core.count(total, "skill")} in ${skills.core.count_of(repositories.len(), "repository", "repositories")}. ${skills.core.count(findings.errors.len(), "problem")}."
+    let silent = if findings.unanswered.is_empty() { "" } else { " ${skills.core.count_of(findings.unanswered.len(), "repository", "repositories")} gave no answer." }
+    "Checked ${skills.core.count(total, "skill")} in ${skills.core.count_of(repositories.len(), "repository", "repositories")}. ${skills.core.count(findings.errors.len(), "problem")}.${silent}"
 }

@@ -40,7 +40,8 @@ priv fn clone_command(s: Source, options: Vec<str>, to: str) -> Vec<str> {
     out
 }
 
-/// False, with `to` empty again, when this git is too old for it. Every other failure would only come a second time.
+/// False, with `to` empty again, when that failed for no reason that lies with the repository: a git before 2.25 does not
+/// know how, and that of Ubuntu 20.04 has it wrong. Every other failure would only come a second time.
 priv fn clone_in_part(s: Source, to: str, folders: Vec<str>) -> bool
     needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock, skills.core.Interrupt } fails { skills.core.Trouble }
 {
@@ -49,18 +50,13 @@ priv fn clone_in_part(s: Source, to: str, folders: Vec<str>) -> bool
         choose_folders(to, "set", folders)?
         true
     } catch {
-        skills.core.Trouble.Failed { said } if is_unknown_option(said) => {
+        skills.core.Trouble.Failed { said } if verdict_in(said) == .Unclear => {
             skills.core.remove_tree(to)
             std.sys.Fs.create_dir_mode(to, 0o700) catch { e => fail skills.core.Trouble.Failed { said: e.kind.message() } }
             false
         }
         e => fail e
     }
-}
-
-priv fn is_unknown_option(said: str) -> bool {
-    for words in ["unknown option", "unknown switch", "is not a git command"] { if said.contains(words) { return true } }
-    false
 }
 
 /// Tells the copy in `to` which folders to hold: `set` for the first ones, `add` for more.

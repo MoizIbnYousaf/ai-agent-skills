@@ -97,7 +97,7 @@ test "the sources of a catalog, each one once" {
         assert [r.label() for r in all] == ["example/library@main", "acme/skills@HEAD", "beta/tools@HEAD"]
         assert [s.name.clone() for s in all[1].skills] == ["plain-words", "api-review"] && all[0].skills[0].is_kept
         assert sources_checked(all, Findings {}) == "Checked 4 skills in 3 repositories. 0 problems."
-        assert sources_checked([], Findings { errors: ["one"] }) == "Checked 0 skills in 0 repositories. 1 problem."
+        assert sources_checked([], Findings { errors: ["one"], unanswered: ["two"] }) == "Checked 0 skills in 0 repositories. 1 problem. 1 repository gave no answer."
     }
 }
 
@@ -111,11 +111,11 @@ test "a skill that is gone is reported with where it went" {
     let files: Vec<str> = ["README.md", "skills/animations/SKILL.md", "skills/same/SKILL.md", "skills/other/SKILL.md", "docs/pdf/SKILL.md", "skills/a/SKILL.md", "skills/b/SKILL.md", "skills/c/SKILL.md", "skills/c/x.md"]
     let f = gone.check(files, { folder => if folder == "skills/same" { .Some("It says\nso.") } else if folder == "skills/other" { .Some("New.") } else { .None } })
     assert f.errors == ["animate: o/r@HEAD has no skills/animate/SKILL.md. The repository now has: animations, same, other, pdf, a, b, and 1 more."]
-    assert f.warnings == ["pdf: o/r@HEAD has no pdf/SKILL.md. It is in docs/pdf now.", "o/r@HEAD now describes other in other words."]
+    assert f.warnings == ["pdf: o/r@HEAD has no pdf/SKILL.md. It is in docs/pdf now."] && f.notes == ["o/r@HEAD describes other in other words than the catalog."]
     assert gone.check(["README.md"], { _ => .None }).errors[0] == "animate: o/r@HEAD has no skills/animate/SKILL.md. The repository has no skills any more."
-    assert gone.unreachable("not found").errors == ["o/r@HEAD: not found"]
+    assert gone.gone("not found").errors == ["o/r@HEAD: not found"]
     let kept = SkillRepository { address: gone.address.clone(), skills: [gone.skills[1].clone()] }
-    assert kept.unreachable("not found").errors.is_empty() && kept.unreachable("not found").warnings.len() == 1
+    assert kept.gone("not found").errors.is_empty() && kept.gone("not found").warnings.len() == 1
 }
 
 test "a skill can be the whole repository" {

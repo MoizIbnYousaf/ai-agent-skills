@@ -106,7 +106,7 @@ priv fn Command.forms(c: Command) -> Vec<Form> {
         .Preview => [.Document("name, sourceType: house|upstream, description, whyHere, path?, installSource?, content?, sanitized: boolean, fields: [string]")]
         .Check => [.Document("checked: integer, updatesAvailable: integer, results: [{scope, name, status, detail, sourceType?}]")]
         .Doctor => [.Document("checks: [{name, pass: boolean, detail}], summary: {passed: integer, failed: integer}")]
-        .Validate => [.Document("target, ok: boolean, skillDir?, summary: {name, description, totalSize: integer, skillMdSize: integer}?, errors: [string], warnings: [string]")]
+        .Validate => [.Document("target, ok: boolean, skillDir?, summary: {name, description, totalSize: integer, skillMdSize: integer}?, errors: [string], warnings: [string], sources: {unanswered: [string], notes: [string]}?")]
         .Init => [.Document("name, targetDir, skillMdPath"), .Document("$DRY_RUN, name, targetDir, skillMdPath")]
         .InitLibrary => [
             .Document("$LIBRARY, import: object?")

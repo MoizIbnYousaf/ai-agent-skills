@@ -1,6 +1,6 @@
 #!/bin/sh
 # Stands in for git: writes down how it was called, says no when a test wants that (always with the
-# file `git-says`, as a git before 2.25 does with `git-is-old`), and otherwise lets the real git
+# file `git-says`, to `clone --sparse` with `git-is-old`), and otherwise lets the real git
 # clone from folders instead of GitHub. No other address is reached.
 echo "$*" >>"$SANDBOX/git.log"
 if [ -f "$SANDBOX/git-says" ]; then
@@ -8,6 +8,6 @@ if [ -f "$SANDBOX/git-says" ]; then
     exit 128
 fi
 if [ -f "$SANDBOX/git-is-old" ]; then
-    case " $* " in *" --sparse "*) echo "error: unknown option \`sparse'" >&2 && exit 129 ;; esac
+    case " $* " in *" --sparse "*) cat "$SANDBOX/git-is-old" >&2 && exit 129 ;; esac
 fi
 PATH=$REAL_PATH exec git -c "url.$SANDBOX/upstream/.insteadOf=https://github.com/" -c protocol.allow=never -c protocol.file.allow=always "$@"

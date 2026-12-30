@@ -16,7 +16,11 @@ pub enum Problem.Code {
     UnknownAgent
     Collection
     Skill
+    /// The next two are more exact, and for programs the same.
     Source
+    /// The repository gave no answer that says anything about it.
+    Unreachable
+    NoGit
     Auth
     Catalog
     Empty
@@ -39,6 +43,8 @@ pub fn Problem.Code.name(c: Problem.Code) -> str {
         .Collection => "COLLECTION"
         .Skill => "SKILL"
         .Source => "SOURCE"
+        .Unreachable => "SOURCE"
+        .NoGit => "SOURCE"
         .Auth => "AUTH"
         .Catalog => "CATALOG"
         .Empty => "EMPTY"
