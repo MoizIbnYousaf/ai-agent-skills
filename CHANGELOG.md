@@ -27,9 +27,9 @@ The whole program is new, written in [Blood](https://github.com/anomalyco/blood)
 - `uninstall owner/repo` removes everything that came from a repository, for all agents. It asks first. Thanks to bgeesaman.
 - `--agent` takes several agents, as in `--agent claude,codex`, and `all`. Thanks to maheshrijal.
 - `--agent windsurf`, thanks to g594xz, and `--agent qwen`, thanks to modten. Skills in OpenCode's newer `skills` folder are found too. Thanks to Back1ng.
-- `validate --sources` confirms that every upstream skill in your library still exists, and says where a missing one went.
+- `validate --sources` confirms that every upstream skill in your library still exists, and says where a missing one went. A repository that gives no answer is listed apart from what is gone.
 - A library can say where a skill moved. `install animate` now answers that it is part of `emil-design-eng`, and `info`, `check`, `sync` and shared libraries know it too.
-- `install --ref` installs a branch, a tag or a commit.
+- `install --ref` installs a branch or a tag.
 - With `--format json`, `install`, `uninstall` and `sync` list the result for each skill and folder.
 - `uninstall --all`, `check --agent`, and filters, fields and paging for `list --installed`.
 - `validate` takes the name of a skill, and `build-docs` and `add` work in this repository.
@@ -54,7 +54,7 @@ Installing and updating
 - A skill that moved inside its repository is found again by `sync`.
 - Skills installed from this library before their entry pointed to the author can be updated.
 - A folder that cannot be written no longer stops the install for the other agents.
-- A missing branch, a missing repository and missing access each give their own message, without the raw Git command.
+- A missing branch, a missing repository, missing access and a missing connection each give their own message, without the raw Git command.
 - `check` says when it could not compare a skill, and no longer calls one changed because its scripts were run.
 - A skill named twice is installed once.
 - A colon in a description no longer hides a skill's name and description.

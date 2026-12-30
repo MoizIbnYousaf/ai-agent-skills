@@ -50,7 +50,7 @@ npx ai-agent-skills anthropics/skills                # every skill in a GitHub r
 npx ai-agent-skills install openai/skills --list     # look before you install
 ```
 
-Add `--dry-run` to see what would happen without changing anything. `--list` never installs. `--ref` takes a branch, a tag or a commit.
+Add `--dry-run` to see what would happen without changing anything. `--list` never installs. `--ref` takes a branch or a tag.
 
 Skills go to `~/.claude/skills/`, or to `.agents/skills/` with `-p`. The short forms `swift`, `mktg` and `owner/repo` also install for Codex, in `~/.codex/skills/`. A skill folder that you made yourself is never replaced or removed unless you add `--force`.
 
