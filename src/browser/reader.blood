@@ -102,8 +102,15 @@ priv fn State.open_file_row(mut s: State) {
     if row.is_folder { s.fold(row, !row.is_open) } else { s.open_file(row.path) }
 }
 
+/// The folder is the one that is on from now on, whoever has the keys.
+pub fn State.click_folder(mut s: State, path: str) {
+    let .Some(at) = s.files_in_tree().find_index({ row => row.path == path }) else { return }
+    s.page.reader.file_row = at
+    s.open_file_row()
+}
+
 /// Opens or closes a folder.
-pub fn State.fold(mut s: State, row: FileRow, is_open: bool) {
+priv fn State.fold(mut s: State, row: FileRow, is_open: bool) {
     s.page.reader.closed = s.page.reader.closed.filter({ path => path != row.path })
     if !is_open { s.page.reader.closed.push(row.path.clone()) }
     s.show_file_row()

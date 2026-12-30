@@ -89,7 +89,7 @@ pub fn State.click_on(mut s: State, target: Target) {
         .SkillLink { skill } => s.follow_link(skill)
         .SetLink { id } => s.show_list(Filter { set: .Some(id.clone()) })
         .File { path } => s.open_file(path)
-        .Folder { path } => if s.files_in_tree().find_index({ row => row.path == path }) is .Some(at) { s.fold(s.files_in_tree()[at], !s.files_in_tree()[at].is_open) }
+        .Folder { path } => s.click_folder(path)
         .ShelfName { area } => if s.library.areas.find_index({ a => a.id == area }) is .Some(at) { s.pull_shelf(at) }
         .Book { skill } => s.click_book(skill)
         .SetPill { id } => s.click_set(id)

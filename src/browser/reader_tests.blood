@@ -144,6 +144,19 @@ test "the arrows open and close the folders of the tree" {
     assert s.page.reader.file_row == s.files_in_tree().len() - 1
 }
 
+test "a click on a folder opens or closes it, and the arrows go on from there" {
+    let s = reading(few())?
+    s.resize(200, 50)
+    s.keys("f end")
+    let all = s.files_in_tree().len()
+    assert s.click(.Folder { path: "docs" })
+    assert s.files_in_tree().len() < all && s.files_in_tree()[s.page.reader.file_row].path == "docs"
+    s.keys("enter")
+    assert s.files_in_tree().len() == all
+    s.keys("f")
+    assert s.click(.Folder { path: "docs" }) && s.page.reader.focus == .Text
+}
+
 test "the folders of a skill with many files are closed at first" {
     let many = ["part/file-$i.md" for i in 0..30]
     let s = reading(many)?
