@@ -92,6 +92,7 @@ test "nothing is done for a caller that gave up or never stops" {
 }
 
 test "an answer that nobody reads does not hold up the browser" {
+    skills.testing.not_on_windows("The browser has no door for other programs on Windows yet.")
     provide { std.sys.Host } {
         let (ours, theirs) = std.sys.Unix.pair()?
         assert (send_line(ours, "x".repeat(2_000_000), after(std.time.millis(20))) ?? true) == false

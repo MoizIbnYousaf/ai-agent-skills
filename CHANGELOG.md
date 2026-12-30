@@ -143,7 +143,7 @@ Skills in this repository
 - Every skill has a menu with all you can do with it: right-click it, or press `.` in the list and `ctrl+o` anywhere.
 - `#` shows the library in numbers, and each number leads to its skills.
 - Drag the line between the list and the skill to resize them, or press `<` and `>`.
-- `browse --agent-access` lets an agent on your computer look around in the open browser, through `ai-agent-skills mcp`. It can search and read, and it cannot install, change or close anything.
+- `browse --agent-access` lets an agent on your computer look around in the open browser, through `ai-agent-skills mcp`. It can search and read, and it cannot install, change or close anything. Windows does not have this yet.
 
 ### Changed
 - Everything in the browser works with the keyboard and with the mouse.
