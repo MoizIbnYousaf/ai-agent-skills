@@ -3,7 +3,7 @@ namespace skills.cli
 /// The settings after `text` was in their file, and what the file says once they are saved again.
 priv fn reread(text: str) -> (Settings, str) needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { skills.core.Problem, std.sys.IoError, std.Malformed } {
     let s = skills.testing.Sandbox.make()?
-    defer skills.core.remove_tree(s.root)
+    defer s.remove()
     s.write("home/.agent-skills.json", text)?
     provide { std.sys.Env.Fixed(s.env.clone()) } {
         let settings = Settings.read()

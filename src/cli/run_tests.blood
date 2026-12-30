@@ -56,7 +56,7 @@ priv fn document(s: skills.testing.Sandbox, line: str) -> std.json.Value needs {
 test "a person reads text, with problems on the other stream, and a program JSON" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?
-        defer skills.core.remove_tree(s.root)
+        defer s.remove()
         assert person(s, "version")?.out == "ai-agent-skills v${skills.core.VERSION}\n"
         assert document(s, "-v")?.encode() == r#"{"command":"version","status":"ok","data":{"version":"6.0.0"},"errors":[]}"#
         let wrong = person(s, "uninstall pdf --dryrun")?
@@ -70,7 +70,7 @@ test "a person reads text, with problems on the other stream, and a program JSON
 test "without a word the browser opens for a person, and a program gets the help" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?
-        defer skills.core.remove_tree(s.root)
+        defer s.remove()
         for line in ["", "browse", "b --agent codex", "-p"] { assert person(s, line)?.code == BROWSES }
         for line in ["mcp", "mcp --format json", "--format text mcp"] { assert person(s, line)?.code == SERVES }
         let help = ran(s, "", .Program, "")?
@@ -86,7 +86,7 @@ test "without a word the browser opens for a person, and a program gets the help
 test "a first word that is no command is a skill, a source or a mistake" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?
-        defer skills.core.remove_tree(s.root)
+        defer s.remove()
         for line in ["plain-words --dry-run", "acme/skills", "./here"] {
             let command = skills.core.text_at(document(s, line)?, "command")
             assert command == .Some("install")
@@ -114,7 +114,7 @@ test "an empty word is none, as when a script has nothing to give" {
 test "every command says how it is used, and what it needs" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?
-        defer skills.core.remove_tree(s.root)
+        defer s.remove()
         for c in Command.values() {
             let name = c.info().name
             let asked = person(s, "$name --help")?
@@ -133,7 +133,7 @@ test "every command says how it is used, and what it needs" {
 test "the description for programs is JSON in one line, however it is asked for" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?
-        defer skills.core.remove_tree(s.root)
+        defer s.remove()
         let one = ran(s, "describe search", .Program, "")?.out
         assert one.lines().len() == 1 && one.starts_with(r#"{"command":"help","status":"ok","data":{"binary":"ai-agent-skills""#)
         for line in ["help search --json", "help search --format json", "search --help --json", "describe search --format text"] { assert person(s, line)?.out == one }
@@ -145,7 +145,7 @@ test "the description for programs is JSON in one line, however it is asked for"
 test "JSON is read from standard input where a command takes it" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?
-        defer skills.core.remove_tree(s.root)
+        defer s.remove()
         assert ran(s, "uninstall --json", .Program, "")?.out.contains("Expected a JSON object on stdin when using --json.")
         assert ran(s, "uninstall --json", .Program, r#"{"name":"pdf","dry_run":true}"#)?.out.contains(r#"Unknown key in the JSON payload: \"dry_run\""#)
         assert !ran(s, "uninstall --json", .Program, r#"{"name":"pdf"}"#)?.out.contains("INVALID_JSON_INPUT")
@@ -155,7 +155,7 @@ test "JSON is read from standard input where a command takes it" {
 test "settings are shown and changed, all of them or none" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?
-        defer skills.core.remove_tree(s.root)
+        defer s.remove()
         assert person(s, "config")?.out.contains("defaultAgent: claude\nagents:       (not set, uses defaultAgent)\nautoUpdate:   false\n")
         assert skills.core.clean(person(s, "config --default-agent=cursor --agents claude,codex")?.out) == "Config updated: default-agent = cursor\nConfig updated: agents = claude,codex\n"
         assert document(s, "config")?.encode().contains(r#""config":{"defaultAgent":"cursor","agents":["claude","codex"],"autoUpdate":false}"#)
@@ -171,7 +171,7 @@ test "settings are shown and changed, all of them or none" {
 test "a broken settings file is told, and stops nothing" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?
-        defer skills.core.remove_tree(s.root)
+        defer s.remove()
         s.write("home/.agent-skills.json", "{ not json")?
         let told = person(s, "version")?
         assert told.code == 0 && skills.core.clean(told.err).starts_with("Ignoring the settings in ${s.home}/.agent-skills.json: it is not JSON")

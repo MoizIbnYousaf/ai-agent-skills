@@ -209,7 +209,7 @@ test "a library or a collection without skills, and an old name of a collection,
         s.write("project/none/.ai-agent-skills/config.json", "{}")?
         s.write("project/none/skills.json", r#"{"skills":[],"collections":[{"id":"later","title":"Later","description":"","skills":[]}]}"#)?
         s.write("project/bare/readme.md", "")?
-        let inside = skills.testing.Sandbox { project: "${s.project}/none", ..s.clone() }
+        let inside = standing_in(s, "project/none")
         for (line, message) in [
             ("install ./none", "No installable skills found in ${s.project}/none\nAdd skills to the shared library first, then retry."), ("install ./bare", "No skills found in source")
             ("install ./none --skill x", "Skill \"x\" not found in ${s.project}/none")

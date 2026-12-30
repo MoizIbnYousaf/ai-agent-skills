@@ -3,7 +3,7 @@ namespace skills.library
 test "the library is the nearest one of somebody's own, or the one of this program" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?
-        defer skills.core.remove_tree(s.root)
+        defer s.remove()
         s.write("home/mine/skills.json", "{}")?
         s.write("home/mine/.ai-agent-skills/config.json", r#"{"libraryName":"Mine","librarySlug":"mine"}"#)?
         s.write("home/mine/skills/a/SKILL.md", "")?

@@ -36,7 +36,7 @@ priv fn start(script: str, args: Vec<str>) -> u8 needs { std.sys.Process } fails
 }
 
 /// The exit code that `exit=N` asks for.
-fn code(wish: str) -> u8 {
+priv fn code(wish: str) -> u8 {
     if !wish.starts_with("exit=") { return 0 }
     let n = std.num.parse_u64(wish[5..wish.len()]) ?? 1
     if n > 255 { 255 } else { n.to_u8() }

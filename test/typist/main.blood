@@ -8,7 +8,7 @@ namespace typist
 
 const ROWS: u64 = 30
 const COLUMNS: u64 = 100
-const PATIENCE: std.time.Duration = std.time.Duration { ns: 20_000_000_000 }
+const PATIENCE: std.time.Duration = std.time.seconds(20)
 
 pub fn main() -> u8 fails { std.sys.IoError } {
     provide { std.sys.Host, std.os.Libc, pty.PtySys } {

@@ -17,6 +17,7 @@ The whole program is new, written in [Blood](https://github.com/anomalyco/blood)
 - `list` and `install` print one line for each skill. `info` has the details.
 - `add` is the one command that puts a skill in your library. `add --copy` keeps the files there, also for a skill from GitHub. `catalog` and `vendor` still work.
 - `add` asks only for what is missing, and says exactly which value is wrong.
+- A dry run of a whole shared library no longer asks first, because it changes nothing.
 - Editing a library writes only what changed in `skills.json`. The first edit used to rewrite nearly every entry.
 - `help --json` says the same in far less text.
 - The library has 211 skills. Emil Kowalski merged six of his into `emil-design-eng` and `improve-animations`, and marketing-cli merged ten of its own and added `marketing-setup` and `marketing-teardown`. The descriptions of all marketing skills are current again.
@@ -65,6 +66,7 @@ Installing and updating
 - An empty `--agent` is an error. `uninstall` took it for Claude Code.
 - `version` and other commands that need no folder work in one that was deleted.
 - `doctor` names the broken folders, and leaves Codex's own `.system` folder out.
+- `doctor` fails when a file is where the skills folder of an agent should be. It passed, though nothing could be installed there.
 
 Finding and reading
 - `search "code review"` finds `code-review`. Words may come in any order.
@@ -118,6 +120,8 @@ Browser
 
 For agents and programs
 - Every failure is in `errors`. Some commands exited with 1 and an empty list. Late warnings, and those about your settings file, are in the JSON too.
+- `import --dry-run` says `dryRun: true` in `data`, like other dry runs, and each of its `failures` has a `layout`.
+- The `.skill-meta.json` of a skill that comes with this package no longer has `repo`, `ref`, `subpath` and `installSource`. They were always `null` there.
 - The schema in `help --json` matches what the commands take and print.
 - `build-docs --dry-run` says under `currentlyInSync` with `true` or `false` whether each document is up to date, and no longer gives both in full, and `init-library --import` reports the library as well as the import.
 - `mcp` speaks the MCP versions 2025-06-18, 2025-11-25 and 2026-07-28. Clients from before June 2025, which know only 2024-11-05 or 2025-03-26, can no longer connect.

@@ -95,7 +95,7 @@ test "a copy from a library of somebody's own finds it again" {
         let s = full_sandbox()?
         defer s.remove()
         share(s)?
-        let inside = skills.testing.Sandbox { project: "${s.project}/team", ..s.clone() }
+        let inside = standing_in(s, "project/team")
         assert person(inside, "install release-notes --no-deps")?.code == 0
         assert s.read("home/.claude/skills/release-notes/.skill-meta.json")?.contains("\"librarySlug\": \"team\"")
         s.write("project/team/skills/release-notes/SKILL.md", "---\nname: release-notes\n---\nNew.")?
