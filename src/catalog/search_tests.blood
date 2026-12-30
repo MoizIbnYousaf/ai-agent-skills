@@ -88,3 +88,8 @@ test "every place of a word can be found, whatever its capitals" {
     assert [span.start for span in p.every("test", 0)] == [0, 29] && [span.start for span in p.every("test", 1)] == [29]
     assert p.every("", 0).is_empty()
 }
+
+test "a mark is in a text, but it is no word of it" {
+    let p = Phrase.of("Says \"stop\", and it's so")
+    assert p.has("stop") && p.has("it") && !p.has("\"") && !p.has("it's") && p.starting("\"") == .Some(5)
+}

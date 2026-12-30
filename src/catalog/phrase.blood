@@ -23,12 +23,13 @@ priv fn lower_in_place(text: str) -> str {
     out
 }
 
-/// Whether `word` is one of its words.
+/// Whether `word` is one of its words, which have only letters and digits.
 pub fn Phrase.has(p: Phrase, word: str) -> bool {
+    for c in word.chars() { if !is_letter(c) { return false } }
     let from: u64 = 0
     while p.next_start(word, from) is .Some(at) {
         let end = at + word.len()
-        if end == p.small.len() || !is_letter(std.text.decode_char(p.small, end).c) { return !word.contains("-") }
+        if end == p.small.len() || !is_letter(std.text.decode_char(p.small, end).c) { return true }
         from = end
     }
     false
