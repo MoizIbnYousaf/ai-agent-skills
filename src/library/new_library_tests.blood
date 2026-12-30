@@ -46,6 +46,7 @@ test "a new library is complete, and its documents are up to date" {
         assert skills.core.keys_of(c.value) == ["version", "updated", "total", "workAreas", "collections", "skills", "libraryName", "librarySlug"]
         let readme = s.read("project/equipe-c-co/README.md")?
         assert readme.starts_with("<h1 align=\"center\">Équipe &lt;C#&gt; &amp; Co</h1>\n") && readme.contains("0 skills · 5 shelves · 0 collections")
+        assert [line.clone() for line in readme.lines() if line.starts_with("## ")] == ["## Library", "## Shelves", "## Collections", "## Sources"]
         assert why_not(s, "equipe c co") == "Workspace already initialized at ~/project/equipe-c-co"
     }
 }

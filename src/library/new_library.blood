@@ -115,6 +115,12 @@ priv fn first_readme(name: str) -> str { """
 
     ${skills.catalog.Section.Stats.empty()}
 
+    ## Library
+
+    This workspace is your library root.
+
+    Use `ai-agent-skills` to keep the catalog, house copies, and generated docs in sync.
+
     ## Shelves
 
     ${skills.catalog.Section.Shelves.empty()}
