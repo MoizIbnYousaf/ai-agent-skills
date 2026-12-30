@@ -26,7 +26,8 @@ pub fn NewLibrary.at(typed: str) -> NewLibrary needs { std.sys.Fs, skills.core.H
 priv fn NewLibrary.check_free(n: NewLibrary) needs { std.sys.Fs } fails { skills.core.Problem } {
     if skills.catalog.Library.own(n.root).is_some() { fail skills.core.problem("Workspace already initialized at ${n.root}") }
     if skills.core.entry_at("${n.root}/skills.json").is_some() { fail skills.core.problem("Refusing to overwrite the skills.json in ${n.root}") }
-    if n.is_here || skills.core.entry_at(n.root).is_none() { return }
+    if n.is_here { return n.library().check_closed()? }
+    if skills.core.entry_at(n.root).is_none() { return }
     let there: Vec<std.sys.DirEntry> = try { std.sys.Fs.list(n.root)? } catch { _ => fail n.occupied() }
     if !there.is_empty() { fail n.occupied() }
 }

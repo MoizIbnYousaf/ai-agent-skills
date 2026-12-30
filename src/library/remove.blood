@@ -18,11 +18,12 @@ pub fn files_after(c: skills.catalog.Catalog, skill: skills.catalog.Skill) -> Fi
     let path = std.path.join(c.library.root, folder)
     if skills.core.entry_at(path).is_none() || skill.tier == .Upstream { return .None }
     let is_ours = is_nested(folder) && skills.core.entry_at(path) == .Some(.Dir) && skills.core.is_file("$path/SKILL.md")
-        && skills.core.is_below(path, "${c.library.root}/skills") && !c.skills.any({ s => s.name != skill.name && is_in(std.path.normalize(s.folder()), folder) })
+        && skills.core.is_below(path, "${c.library.root}/skills") && !c.skills.any({ s => s.name != skill.name && is_in("${c.library.root}/${s.folder()}", path) })
     if is_ours { .Deleted(folder) } else { .Kept(folder) }
 }
 
-priv fn is_in(path: str, folder: str) -> bool { path == folder || path.starts_with("$folder/") }
+/// Most Macs and Windows take `PDF` and `pdf` for the same folder, so the disk has to say.
+priv fn is_in(path: str, folder: str) -> bool needs { std.sys.Fs } { skills.core.is_same_place(path, folder) || skills.core.is_below(path, folder) }
 
 /// What `remove` did. `notes` are about the documents of the library.
 pub struct Removed { pub files: FilesAfter, pub notes: Vec<str> }

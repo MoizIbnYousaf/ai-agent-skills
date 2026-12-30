@@ -4,15 +4,16 @@ namespace skills.library
 /// Refuses a library that nobody here owns: it has to be one of somebody's own, or the checkout of this program that they
 /// stand in.
 pub fn check_editable(l: skills.catalog.Library, command: str) needs { std.sys.Fs, skills.core.Here } fails { skills.core.Problem } {
-    if l.is_own() || is_checkout_here(l)? { return }
+    if l.is_own() || is_checkout_here(l)? { return l.check_closed()? }
     // The two words for a library are the ones that 5.x used for these commands.
     let own = if skills.core.is_one_of(command, ["catalog", "vendor", "curate"]) { "a managed workspace" } else { "an initialized library workspace" }
     fail outside(command, "$own or the maintainer repo")
 }
 
 /// Refuses any library but one of somebody's own.
-pub fn check_own(l: skills.catalog.Library, command: str) fails { skills.core.Problem } {
+pub fn check_own(l: skills.catalog.Library, command: str) needs { std.sys.Fs } fails { skills.core.Problem } {
     if !l.is_own() { fail outside(command, "an initialized library workspace") }
+    l.check_closed()?
 }
 
 priv fn outside(command: str, place: str) -> skills.core.Problem {

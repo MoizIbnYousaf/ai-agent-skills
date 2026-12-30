@@ -31,6 +31,16 @@ pub fn Library.is_own(l: Library) -> bool {
     }
 }
 
+/// Refuses a library with a part that a link takes out of its folder. A library can come from anybody, and what a change
+/// writes into it would then go to any file of this computer.
+pub fn Library.check_closed(l: Library) needs { std.sys.Fs } fails { skills.core.Problem } {
+    for name in ["skills.json", "README.md", "WORK_AREAS.md", "skills", SETTINGS] {
+        let path = "${l.root}/$name"
+        if skills.core.is_below(path, l.root) { continue }
+        fail skills.core.Problem { message: "$name leads out of the library, to ${std.sys.Fs.resolve(path) ?? path}, so nothing was changed.", hint: .Some("Put the file or folder itself in place of the link.") }
+    }
+}
+
 pub fn Library.skills_json(l: Library) -> str { "${l.root}/skills.json" }
 pub fn Library.settings(l: Library) -> str { "${l.root}/$SETTINGS" }
 pub fn Library.readme(l: Library) -> str { "${l.root}/README.md" }

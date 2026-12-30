@@ -32,6 +32,19 @@ test "only a skill of the library itself is deleted with its entry" {
     }
 }
 
+test "a folder that another entry names in other letters stays" {
+    provide { std.sys.Host, skills.core.Interrupt.Never } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        let l = with_path(s, "skills/Both/Y")?
+        s.write("project/skills/both/y/SKILL.md", "")?
+        // On a disk that tells `Y` from `y` the entry has no files.
+        let is_one = skills.core.entry_at("${s.project}/skills/Both/Y").is_some()
+        assert remove(l, "x")?.files == (if is_one { FilesAfter.Kept { folder: "skills/Both/Y" } } else { FilesAfter.None })
+        assert s.read("project/skills/both/y/SKILL.md")? == ""
+    }
+}
+
 test "a skill that others need stays, with its files" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?
