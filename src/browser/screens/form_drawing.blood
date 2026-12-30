@@ -86,7 +86,7 @@ priv fn Canvas.answer(mut c: Canvas, r: Rect, answer: Answer, part: u64, is_on: 
             }
         }
         .Switch { is_on: is_yes } => {
-            let _ = c.text(r, if is_yes { "━━● yes" } else { "○── no" }, if is_on || is_yes { overlay.accent } else { overlay.muted })
+            let _ = c.text(r, if is_yes { "━━● yes" } else { "○── no" }, if is_on { colors.on } else if is_yes { overlay.accent } else { overlay.muted })
         }
     }
 }

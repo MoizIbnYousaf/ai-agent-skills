@@ -26,18 +26,17 @@ pub fn State.finish(mut s: State, job: Job, found: Vec<FoundSkill>) {
 /// Says what went wrong: in a dialog, or in the footer when a dialog or a half-typed search is in the way. What somebody
 /// filled in comes back with it.
 priv fn State.tell_failure(mut s: State, again: Job, text: str) {
+    s.jobs.retry = .Some(again.clone())
     let has_words = again.dialogs.any({ dialog => dialog.body.holds_words() })
     let has_form = !again.dialogs.is_empty() && again.dialogs[again.dialogs.len() - 1].body is .Form(_)
     if !has_words && (s.dialog().is_some() || s.is_typing()) {
         s.offer(.Bad, text, .Some(.Retry))
-        s.jobs.retry = .Some(again.clone())
         return
     }
     let first = if has_form { MenuRow { label: "Back to the form", choice: .GoBack } } else { MenuRow { label: "Try again", choice: .TryAgain } }
     let dialogs: Vec<Dialog> = if has_words { [dialog.from_the_top() for dialog in again.dialogs] } else { [] }
     dialogs.push(Dialog { title: "That did not work", note: text.clone(), body: .Menu(menu([first, MenuRow { label: "Close" }])) })
     s.show_later(dialogs)
-    if !has_form { s.jobs.retry = .Some(again.clone()) }
 }
 
 /// Nobody knows which of the answers was wrong, so a form begins at the first one.

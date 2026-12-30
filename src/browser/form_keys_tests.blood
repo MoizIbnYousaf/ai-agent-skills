@@ -138,6 +138,20 @@ test "a form that could not be saved comes back with its answers, at the first o
     assert s.answer_to(.Group) == typed && s.field().0 == .Shelf
 }
 
+test "a form that could not be saved is saved with the same answers by trying again" {
+    let s = list_of([])?
+    s.keys("c tab")
+    s.type("new")
+    s.keys("ctrl+s")
+    let saved = s.commands()
+    s.answer_job(.Failed { reason: "ENOSPC: no space left on device" })
+    s.keys("2")
+    assert s.dialogs.open.is_empty() && s.key_for(.Retry) == "r"
+    s.effects = []
+    s.keys("r")
+    assert s.commands() == saved && !saved.is_empty()
+}
+
 test "an entry is taken out of the library only after a question" {
     let s = list_of([])?
     s.keys("c shift+tab enter")
