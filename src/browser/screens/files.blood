@@ -6,10 +6,11 @@ pub fn Canvas.files(mut c: Canvas, r: Rect, mut s: State) {
     let listing = s.listing()
     let x = c.text(r.row(0), "Files ", raised.accent)
     let _ = c.text(r.row(0).after(x - r.x), "${listing.names.len()}", raised.faint)
+    let is_here = s.skill_on() is .Some(skill) && skill.folder.is_some()
     let note = match listing.status {
         .Loading => "Looking for more files…"
-        .Failed => "GitHub did not list the rest."
-        .Partial => "GitHub did not list them all."
+        .Failed => if is_here { "The folder cannot be read." } else { "GitHub did not list the rest." }
+        .Partial => "There are more than these."
         .Complete => ""
     }
     let tree = r.below(2).above(if note.is_empty() { 0 } else { 2 })

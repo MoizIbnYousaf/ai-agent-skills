@@ -172,10 +172,10 @@ priv fn Call.of_our_own(call: Call, collection: str) -> Call needs { std.sys.Env
     Call { library: skills.catalog.Library.bundled(skills.core.package_root()?), args: call.args.with(.Collection, collection), ..call.clone() }
 }
 
-priv fn Call.browse(call: Call) -> Next needs { Person } fails { skills.core.Problem } {
-    if Person.is_there() { return .Browse(call.clone()) }
-    fail skills.core.Problem {
-        message: "The interactive browser requires a TTY terminal."
-        hint: .Some("Try: npx ai-agent-skills list, search, info, or preview")
-    }
+priv fn Call.browse(call: Call) -> Next needs { std.sys.Env, Person } fails { skills.core.Problem } {
+    let hint: Option<str> = .Some("Try: npx ai-agent-skills list, search, info, or preview")
+    if !Person.is_there() { fail skills.core.Problem { message: "The interactive browser requires a TTY terminal.", hint } }
+    // Such a terminal, as the shell in Emacs, shows the codes for colors and places as text.
+    if std.sys.Env.var("TERM") == .Some("dumb") { fail skills.core.Problem { message: "This terminal cannot show the browser, because TERM is dumb.", hint } }
+    .Browse(call.clone())
 }

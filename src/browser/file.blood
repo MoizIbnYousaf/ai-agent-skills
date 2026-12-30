@@ -25,7 +25,7 @@ pub struct Listing {
 pub enum ListingStatus {
     Loading
     Complete
-    /// GitHub names only a part of a very large repository.
+    /// There are more than fit in the tree, or GitHub names only a part of a very large repository.
     Partial
     Failed
 }

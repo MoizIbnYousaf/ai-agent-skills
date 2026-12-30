@@ -83,7 +83,12 @@ test "the names of the files can still be on their way, or be only a part of the
     s.keys("enter")
     assert !s.row_with("Looking for more files…").is_empty()
     s.hear(.FilesListed { skill: "frontend-design", folder: "", listing: Listing { names: few(), status: .Partial } })
-    assert !s.row_with("GitHub did not list them all.").is_empty()
+    assert !s.row_with("There are more than these.").is_empty()
+    s.hear(.FilesListed { skill: "frontend-design", folder: "", listing: Listing { names: few(), status: .Failed } })
+    assert !s.row_with("GitHub did not list the rest.").is_empty()
+    for at in 0..s.library.skills.len() { s.library.skills[at].folder = .Some("/library/ours") }
+    s.hear(.FilesListed { skill: "frontend-design", folder: "/library/ours", listing: Listing { names: few(), status: .Failed } })
+    assert !s.row_with("The folder cannot be read.").is_empty()
 }
 
 test "the page of an installed skill says where it is, and whether it differs from its source" {

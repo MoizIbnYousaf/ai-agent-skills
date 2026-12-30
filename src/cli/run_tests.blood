@@ -77,6 +77,9 @@ test "without a word the browser opens for a person, and a program gets the help
         assert help.code == 0 && help.out.contains("\"command\": \"help\"") && help.out.contains("AI Agent Skills")
         let refused = ran(s, "browse", .Program, "")?
         assert refused.code == 1 && refused.out.contains("The interactive browser requires a TTY terminal.")
+        s.env = s.env.clone().set("TERM", "dumb")?
+        let without = person(s, "browse")?
+        assert without.code == 1 && without.err.contains("This terminal cannot show the browser, because TERM is dumb.")
     }
 }
 
