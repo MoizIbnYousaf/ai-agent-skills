@@ -41,10 +41,4 @@ pub fn Source.written(s: Source, folder: str) -> str needs { std.sys.Env, skills
     }
 }
 
-/// The page to open in a browser: on GitHub the page of `folder`, elsewhere the address of the repository.
-pub fn Source.page(s: Source, folder: str) -> Option<str> {
-    if s.place is .GitHub { owner, repo } { return .Some(below("https://github.com/$owner/$repo/tree/${s.ref ?? "main"}", folder)) }
-    s.address()
-}
-
 priv fn below(address: str, folder: str) -> str { if folder.is_empty() { address.clone() } else { "$address/$folder" } }

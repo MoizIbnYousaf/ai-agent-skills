@@ -61,12 +61,22 @@ test "addresses on GitHub have every part encoded" {
     assert Source { place: .Git { address: "https://h/r" } }.file_url("SKILL.md") is .None && Source { place: .Folder { path: "." } }.list_url() is .None
 }
 
+/// Reads the file `name` of the skill at `source` from GitHub, and waits for it.
+priv fn read_from_github(source: Source, name: str) -> FileText
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { skills.core.Problem }
+{
+    let .Some(url) = source.file_url(name) else { fail unreadable("This skill has no $name on GitHub.") }
+    let fetch = Fetch.start(url, FILE_LIMIT)?
+    while !fetch.job.wait(std.time.millis(50)) {}
+    FileText.of(Fetch.finish(move fetch)?, name)?
+}
+
 test "a file comes from GitHub, or the reason why not" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?
         defer s.remove()
         s.write("web/raw.githubusercontent.com/o/r/HEAD/a/SKILL.md", "---\nname: a\n---\nHi\n200\n")?
-        provide { std.sys.Env.Fixed(s.env.clone()), skills.core.Interrupt.Never } {
+        provide { std.sys.Env.Fixed(s.env.clone()) } {
             let skill = source_at("o/r/a")?
             let elsewhere = source_at("https://h/r")?
             assert text_or_reason(try read_from_github(skill, "SKILL.md")) == "Hi\n200"
@@ -78,7 +88,7 @@ test "a file comes from GitHub, or the reason why not" {
                 assert text_or_reason(try read_from_github(skill, "SKILL.md")) == message
             }
         }
-        provide { std.sys.Env.Fixed(std.sys.EnvMap.from([("PATH", s.home.clone())])?), skills.core.Interrupt.Never } {
+        provide { std.sys.Env.Fixed(std.sys.EnvMap.from([("PATH", s.home.clone())])?) } {
             assert (try read_from_github(source_at("o/r")?, "SKILL.md")) is .Err(p) && p.message == "curl was not found. Install it to read skills that are not on this computer."
         }
     }

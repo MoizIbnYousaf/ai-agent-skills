@@ -79,19 +79,18 @@ test "a password is never shown, and what ssh needs stays" {
 
 test "a source is written so that it can be read again" {
     provide { std.sys.Env.Fixed(std.sys.EnvMap.from([("HOME", "/home/ada")])?), skills.core.Here.At("/work") } {
-        for (text, folder, label, written, page) in [
-            ("o/r.js", "", "o/r.js", "o/r.js", "https://github.com/o/r.js/tree/main"),
-            ("github.com/o/r", "skills/a", "o/r", "o/r/skills/a", "https://github.com/o/r/tree/main/skills/a"),
-            ("o/r#v1", "", "o/r", "https://github.com/o/r/tree/v1", "https://github.com/o/r/tree/v1"),
-            ("o/r#v1", "a", "o/r", "https://github.com/o/r/tree/v1/a", "https://github.com/o/r/tree/v1/a"),
-            ("https://bob:pw@h/r.git#v1", "a/b", "https://h/r.git", "https://h/r.git/a/b#v1", "https://h/r.git"),
-            ("./x", "a", "/work/x", "/work/x/a", ""),
-            ("~/x", "", "/home/ada/x", "/home/ada/x", ""),
+        for (text, folder, label, written) in [
+            ("o/r.js", "", "o/r.js", "o/r.js"),
+            ("github.com/o/r", "skills/a", "o/r", "o/r/skills/a"),
+            ("o/r#v1", "", "o/r", "https://github.com/o/r/tree/v1"),
+            ("o/r#v1", "a", "o/r", "https://github.com/o/r/tree/v1/a"),
+            ("https://bob:pw@h/r.git#v1", "a/b", "https://h/r.git", "https://h/r.git/a/b#v1"),
+            ("./x", "a", "/work/x", "/work/x/a"),
+            ("~/x", "", "/home/ada/x", "/home/ada/x"),
         ] {
             let .Some(s) = Source.parse(text) else { assert false }
             assert s.label()? == label
             assert s.written(folder)? == written
-            assert (s.page(folder) ?? "") == page
             let .Some(again) = Source.parse(written) else { assert false }
             assert again.folder == folder || again.place is .Folder { .. }
             assert again.place is .Folder { .. } || again.ref == s.ref

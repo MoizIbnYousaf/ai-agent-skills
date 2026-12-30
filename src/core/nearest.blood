@@ -12,9 +12,6 @@ pub fn did_you_mean(typed: str, names: Vec<str>) -> Vec<str> {
     [name.clone() for (_, name) in near[..std.num.min(MOST_SUGGESTIONS, near.len())]]
 }
 
-/// The one of `known` that somebody most likely meant.
-pub fn nearest(typed: str, known: Vec<str>) -> Option<str> { did_you_mean(typed, known).get_cloned(0) }
-
 /// `Did you mean: pdf, pdf-tools?`, or `.None` when nothing is near.
 pub fn suggestion(typed: str, names: Vec<str>) -> Option<str> {
     let near = did_you_mean(typed, names)

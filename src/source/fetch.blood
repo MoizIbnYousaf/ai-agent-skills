@@ -72,15 +72,3 @@ priv fn answer_of(ended: skills.core.Ended) -> str fails { skills.core.Problem }
     if status != "200" { fail unreadable("GitHub answered $status.") }
     ended.out[..end].clone()
 }
-
-/// Reads the file `name` of the skill at `source` from GitHub, and waits for it.
-pub fn read_from_github(source: Source, name: str) -> FileText
-    needs { std.sys.Env, std.sys.Fs, std.sys.Process, skills.core.Interrupt } fails { skills.core.Problem }
-{
-    let .Some(url) = source.file_url(name) else { fail unreadable("This skill has no $name on GitHub.") }
-    let fetch = Fetch.start(url, FILE_LIMIT)?
-    while !fetch.job.wait(std.time.millis(50)) {
-        if skills.core.Interrupt.signal().is_some() { Fetch.cancel(move fetch); fail skills.core.stopped() }
-    }
-    FileText.of(Fetch.finish(move fetch)?, name)?
-}

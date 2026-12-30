@@ -5,7 +5,6 @@ test "a change keeps unknown keys, their order and numbers as they are written" 
     let v2 = with(move v, "a", text("new"))
     let v3 = with(move v2, "end", list([]))
     assert v3.encode() == "{\"z\":1.50,\"a\":\"new\",\"b\":\"x\",\"end\":[]}"
-    assert without(v3, "z").encode() == "{\"a\":\"new\",\"b\":\"x\",\"end\":[]}"
 }
 
 test "what is missing or of another kind is told apart from what is there" {

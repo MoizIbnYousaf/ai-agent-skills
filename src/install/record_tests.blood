@@ -59,8 +59,12 @@ test "a record that somebody changed leads nowhere else" {
 
 /// The record in `folder`, without the two times.
 priv fn written_to(folder: str) -> str needs { std.sys.Fs } fails { skills.core.Problem } {
-    let value = skills.core.parse_json(skills.core.read_text("$folder/${skills.core.RECORD}")?)?
-    skills.core.without(skills.core.without(value, "installedAt"), "updatedAt").encode()
+    let record = skills.core.parse_json(skills.core.read_text("$folder/${skills.core.RECORD}")?)?
+    let kept: Vec<(str, std.json.Value)> = []
+    if record is .Object { keys, values } {
+        for i in 0..keys.len() { if keys[i] != "installedAt" && keys[i] != "updatedAt" { kept.push((keys[i].clone(), values[i].clone())) } }
+    }
+    skills.core.object(kept).encode()
 }
 
 test "a new record says all that 5.x reads" {

@@ -78,12 +78,3 @@ pub fn with(move value: std.json.Value, key: str, move next: std.json.Value) -> 
         other => other
     }
 }
-
-/// `value` without `key`.
-pub fn without(value: std.json.Value, key: str) -> std.json.Value {
-    let out = std.json.object()
-    if value is .Object { keys, values } {
-        for i in 0..keys.len() { if keys[i] != key { out.push(keys[i], values[i].clone()) } }
-    }
-    out.finish()
-}
