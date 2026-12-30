@@ -59,9 +59,10 @@ test "a job that writes without end does not fill the memory" {
     provide { std.sys.Host } {
         for script in ["exec yes", "exec yes >&2"] {
             let j = sh(script)?
-            wait_for(mut j)
+            // Without a wait, in which a fast computer takes in any amount.
+            while !j.poll() {}
             let e = Job.finish(move j)
-            assert !e.ok && e.code.is_none() && e.out.len() + e.err.len() < 3 * OUTPUT_LIMIT
+            assert !e.ok && e.code.is_none() && e.out.len() + e.err.len() < 2 * OUTPUT_LIMIT
         }
     }
 }

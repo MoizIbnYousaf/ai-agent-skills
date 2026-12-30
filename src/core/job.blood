@@ -21,7 +21,7 @@ pub fn Job.poll(mut j: Job) -> bool needs { std.sys.Process } { j.wait(std.time.
 /// The most that a job may write. A server can make git repeat what it says without end, and all of it is kept here.
 const OUTPUT_LIMIT: u64 = 64 * 1024 * 1024
 
-/// The same, waiting for its end at most `limit`. A job that writes too much is killed.
+/// The same, waiting for its end at most `limit`. A job that writes too much is killed after the wait.
 pub fn Job.wait(mut j: Job, limit: std.time.Duration) -> bool needs { std.sys.Process } {
     drain(mut j.child, mut j.out, true)
     drain(mut j.child, mut j.err, false)
