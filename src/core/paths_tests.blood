@@ -17,6 +17,7 @@ test "on Windows a path has a drive and either slash, and every path of ours has
             (r"~\x", "C:/home/ada/x"), (r"\tools", "C:/tools"), (r"\\server\share\x\..\y", "//server/share/y"), (r"C:\", "C:/"),
         ] { assert absolute_in(.Windows, typed)? == whole }
     }
+    assert normal_in(.Windows, "//server/team//skills/./pdf") == "//server/team/skills/pdf" && normal_in(.Posix, "//a/../b") == "/b"
     for path in [r"..\lib", r"~\x", r"\\server\share", r"C:\x", "../x", r"skills\pdf"] { assert is_path_in(.Windows, path) }
     assert !is_path_in(.Posix, r"..\lib") && !is_path_in(.Posix, r"a\b") && !is_path_in(.Windows, "a/b") && !is_path_in(.Windows, r"a/b/c\d") && slashed_in(.Posix, r"a\b") == r"a\b"
 }

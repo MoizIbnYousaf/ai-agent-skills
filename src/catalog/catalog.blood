@@ -74,7 +74,7 @@ pub enum Files {
 /// A folder that is there counts, whatever the entry says, also the library itself with `"path": "."`. One that leads out
 /// of the library is refused.
 pub fn Catalog.files(c: Catalog, skill: Skill) -> Files needs { std.sys.Fs } fails { skills.core.Problem } {
-    let folder = std.path.normalize("${c.library.root}/${skill.folder()}")
+    let folder = skills.core.normal("${c.library.root}/${skill.folder()}")
     if skills.core.kind_at(folder).is_some() {
         if !skills.core.is_same_place(folder, c.library.root) && !skills.core.is_below(folder, c.library.root) { fail skills.core.problem("The library entry for \"${skill.name}\" points outside the library: $folder") }
         return .Kept(folder)

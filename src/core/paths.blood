@@ -42,8 +42,13 @@ priv fn absolute_in(system: std.path.PathFlavor, path: str) -> str needs { std.s
     let typed = slashed_in(system, path)
     // An absolute path stays itself when it is joined.
     let whole = if typed == "~" || typed.starts_with("~/") { "${home()?}${typed[1..]}" } else { std.path.join_in(system, Here.folder()?, typed) }
-    slashed_in(system, std.path.normalize_in(system, whole))
+    normal_in(system, whole)
 }
+
+/// `path` without `.`, `..` and doubled slashes. The two at the start of `//server/share` stay on Windows.
+pub fn normal(path: str) -> str { normal_in(std.path.host_flavor(), path) }
+
+priv fn normal_in(system: std.path.PathFlavor, path: str) -> str { slashed_in(system, std.path.normalize_in(system, path)) }
 
 /// The folder with `skills.json` and `skills/` that this program came in: two folders above the file that runs, once
 /// every link to it is followed. `AI_AGENT_SKILLS_ROOT` says otherwise.
