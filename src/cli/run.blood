@@ -88,7 +88,7 @@ priv fn prepare(move args: Arguments, format: skills.core.Format, mut answer: sk
     if args.command.is_none() && args.words.is_empty() && !Person.is_there() { command = .Help }
     if args.has(.Json) && command.reads_json() { args.add_payload(skills.core.Payload.read(command.keys())?)? }
     args.check()?
-    if command.info().operand is .Some(operand) && operand.is_required && args.operand().is_empty() { fail command.usage(operand.asks) }
+    if command.info().operand is .Some(operand) && operand.is_required && args.operand().trim().is_empty() { fail command.usage(operand.asks) }
     Call { command, args, library, settings, agents, usual_agents: if is_for_two { [.Claude, .Codex] } else { [] }, format }
 }
 

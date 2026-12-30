@@ -100,6 +100,17 @@ test "a first word that is no command is a skill, a source or a mistake" {
     }
 }
 
+test "an empty word is none, as when a script has nothing to give" {
+    provide { std.sys.Host } {
+        let s = skills.testing.Sandbox.make()?
+        defer s.remove()
+        for (line, asks) in [("uninstall ", "a skill name"), ("uninstall  ", "a skill name"), ("info ", "a skill name"), ("search ", "a search query")] {
+            let r = person(s, line)?
+            assert r.code == 1 && r.err.contains("Please specify $asks.") && r.err.contains("Usage: ")
+        }
+    }
+}
+
 test "every command says how it is used, and what it needs" {
     provide { std.sys.Host } {
         let s = skills.testing.Sandbox.make()?
