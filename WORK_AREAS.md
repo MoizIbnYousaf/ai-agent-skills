@@ -31,13 +31,13 @@ House copies stay flat under `skills/<name>/`. The catalog holds the real struct
 
 ## Workflow
 
-35 skills. Files, docs, planning, release work, and research-to-output flows.
+36 skills. Files, docs, planning, release work, and research-to-output flows.
 
 | Branch | Skills | Source |
 | --- | --- | --- |
 | Code Quality | `benchmark-checklist`, `blast-radius`, `correct`, `interrogate`, `no-comments`, `code-review`, `diagnosing-bugs`, `tdd`, `thermo-nuclear-code-quality-review`, `prune-tests`, `untangle-codebase` | poteto, mattpocock, cursor, caldoai |
 | Files & Docs | `pdf`, `xlsx`, `docx`, `pptx` | anthropics |
-| Planning | `wayfinder`, `grilling`, `vision`, `project-goals`, `define-goal`, `design-principles` | mattpocock, kunchenguid, MoizIbnYousaf |
+| Planning | `wayfinder`, `grilling`, `vision`, `project-goals`, `define-goal`, `design-principles`, `engineering-principles` | mattpocock, kunchenguid, MoizIbnYousaf |
 | Release | `pr`, `gh-pr-artifact` | mattpocock, github |
 | Research & Writing | `technical-writing`, `unslop`, `research`, `readme`, `deep-research`, `empirical-research` | poteto, mattpocock, Shpigford, google-gemini, ychampion |
 | Understanding Code | `how`, `why` | poteto |

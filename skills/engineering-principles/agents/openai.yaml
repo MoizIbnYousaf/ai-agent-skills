@@ -1,0 +1,5 @@
+interface:
+  display_name: "Engineering Principles"
+  short_description: "Review engineering judgment with evidence and tradeoffs"
+policy:
+  allow_implicit_invocation: false

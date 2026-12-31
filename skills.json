@@ -1,7 +1,7 @@
 {
   "version": "7.0.1",
   "updated": "2026-12-31T00:00:00Z",
-  "total": 100,
+  "total": 101,
   "workAreas": [
     {
       "id": "frontend",
@@ -3356,6 +3356,35 @@
       "addedDate": "2026-12-31",
       "lastCurated": "2026-12-31T00:00:00Z",
       "path": "skills/swarm"
+    },
+    {
+      "name": "engineering-principles",
+      "description": "Apply a compact set of engineering judgment principles to an explicit review, architecture decision, or stubborn implementation problem. Use when asked to evaluate the approach against engineering principles.",
+      "category": "development",
+      "workArea": "workflow",
+      "branch": "Planning",
+      "author": "MoizIbnYousaf",
+      "source": "MoizIbnYousaf/Ai-Agent-Skills",
+      "license": "MIT",
+      "tier": "house",
+      "distribution": "bundled",
+      "vendored": true,
+      "installSource": "",
+      "requires": [],
+      "tags": [],
+      "featured": false,
+      "verified": false,
+      "origin": "authored",
+      "trust": "listed",
+      "syncMode": "authored",
+      "sourceUrl": "https://github.com/MoizIbnYousaf/Ai-Agent-Skills/tree/main/skills/engineering-principles",
+      "whyHere": "Consolidates engineering judgment into one explicit workflow, not many automatic skills.",
+      "lastVerified": "",
+      "notes": "",
+      "labels": [],
+      "addedDate": "2026-12-31",
+      "lastCurated": "2026-12-31T00:00:00Z",
+      "path": "skills/engineering-principles"
     }
   ]
 }

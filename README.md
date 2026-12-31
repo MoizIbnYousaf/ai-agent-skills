@@ -9,10 +9,10 @@
   <a href="https://github.com/MoizIbnYousaf/Ai-Agent-Skills"><img alt="GitHub stars" src="https://img.shields.io/github/stars/MoizIbnYousaf/Ai-Agent-Skills?style=for-the-badge&label=stars&labelColor=313244&color=89b4fa&logo=github&logoColor=cdd6f4" /></a>
   <a href="https://www.npmjs.com/package/ai-agent-skills"><img alt="npm version" src="https://img.shields.io/npm/v/ai-agent-skills?style=for-the-badge&label=version&labelColor=313244&color=b4befe&logo=npm&logoColor=cdd6f4" /></a>
   <a href="https://www.npmjs.com/package/ai-agent-skills"><img alt="npm total downloads" src="https://img.shields.io/npm/dt/ai-agent-skills?style=for-the-badge&label=downloads&labelColor=313244&color=f5e0dc&logo=npm&logoColor=cdd6f4" /></a>
-  <a href="https://github.com/MoizIbnYousaf/Ai-Agent-Skills#the-library"><img alt="Library structure" src="https://img.shields.io/badge/library-100%20skills%20%C2%B7%204%20shelves-cba6f7?style=for-the-badge&labelColor=313244&logo=bookstack&logoColor=cdd6f4" /></a>
+  <a href="https://github.com/MoizIbnYousaf/Ai-Agent-Skills#the-library"><img alt="Library structure" src="https://img.shields.io/badge/library-101%20skills%20%C2%B7%204%20shelves-cba6f7?style=for-the-badge&labelColor=313244&logo=bookstack&logoColor=cdd6f4" /></a>
 </p>
 
-<p align="center"><sub>78 copies kept here · 22 installed from their authors</sub></p>
+<p align="center"><sub>79 copies kept here · 22 installed from their authors</sub></p>
 <!-- GENERATED:library-stats:end -->
 
 ```bash
@@ -147,7 +147,7 @@ npx ai-agent-skills uninstall anthropics/skills      # remove all that came from
 | --- | --- | --- |
 | Frontend | 31 | Interfaces, design systems, browser work, and product polish. |
 | Backend | 8 | Systems, data, security, and runtime operations. |
-| Workflow | 35 | Files, docs, planning, release work, and research-to-output flows. |
+| Workflow | 36 | Files, docs, planning, release work, and research-to-output flows. |
 | Agent Engineering | 26 | MCP, skill-building, prompting discipline, and LLM application work. |
 <!-- GENERATED:shelf-table:end -->
 
@@ -290,7 +290,7 @@ Nearly all that is left is Node: started without it, the program lists the libra
 | `mattpocock/skills` | 16 |
 | `jakubkrehel/skills` | 14 |
 | `emilkowalski/skills` | 12 |
-| `MoizIbnYousaf/Ai-Agent-Skills` | 9 |
+| `MoizIbnYousaf/Ai-Agent-Skills` | 10 |
 | `anthropics/skills` | 7 |
 | `openai/skills` | 3 |
 | `caldoai/skills` | 2 |
