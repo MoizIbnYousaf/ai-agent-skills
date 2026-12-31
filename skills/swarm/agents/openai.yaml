@@ -1,5 +1,5 @@
 interface:
   display_name: "Swarm"
-  short_description: "Coordinate a user-requested multi-agent review or project across indep"
+  short_description: "Coordinate explicit multi-agent work with evidence"
 policy:
   allow_implicit_invocation: false

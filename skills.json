@@ -3214,7 +3214,7 @@
     },
     {
       "name": "project-goals",
-      "description": "Define or review a project's priorities, measurable outcomes, baselines and release gates. Use when choosing what to improve, tracking progress across releases, or revisiting a goal after evidence changes.",
+      "description": "Maintain a project's durable priorities, measurable outcomes, baselines and release gates. Use for cross-release progress or revisiting an existing goal, not defining a single task.",
       "category": "development",
       "workArea": "workflow",
       "branch": "Planning",

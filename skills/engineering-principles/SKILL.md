@@ -3,11 +3,12 @@ name: engineering-principles
 description: Apply a compact set of engineering judgment principles to an explicit review, architecture decision, or stubborn implementation problem. Use when asked to evaluate the approach against engineering principles.
 disable-model-invocation: true
 license: MIT
+author: MoizIbnYousaf
 ---
 
 # Engineering principles
 
-Choose the few principles that materially affect the decision; do not run every item as a ritual. Ground recommendations in actual code, runtime evidence, and the user's objective.
+Choose the few principles that materially affect the decision; do not run every item as a ritual. Ground recommendations in actual code, runtime evidence, and the user's objective. Apply judgment to a decision; for authoring durable project rules, read [design-principles](../design-principles/SKILL.md).
 
 | Principle | Useful question |
 |---|---|
@@ -17,10 +18,10 @@ Choose the few principles that materially affect the decision; do not run every 
 | Explore alternatives | What distinct designs solve the actual problem? What is the smallest experiment to distinguish them? |
 | Experience first | How does this behave from the user's entry point, including errors, accessibility and degraded conditions? |
 | Explain the numbers | Are the baseline, denominator, measurement method, uncertainty and comparison equivalent? |
-| Simplify from first principles | Remove obsolete or redundant layers after verifying callers and migration. Do not delete a working escape hatch prematurely. |
-| Make operations recoverable | Are retries idempotent, concurrent updates safe, failures visible and rollback paths tested? |
+| Simplify from first principles | Count indirection and hidden mutable state; remove obsolete or redundant layers after verifying callers and migration. Do not delete a working escape hatch prematurely. |
+| Make operations recoverable | Can shared ownership be eliminated before adding serialization? Are retries idempotent, concurrent updates safe, failures visible and rollback paths tested? |
 | Keep units verifiable | Can this change be proven in a small reversible slice, with independent review and a clear stop condition? |
-| Test behavior | Does an actual observable outcome change when the implementation fails? A mock or test count is not a production proof. |
+| Test behavior | Does an actual observable outcome change when the implementation fails? Inspect the actual artifact or outcome; a mock or test count is not a production proof. |
 | Encode lessons | Make repeated failures harder to repeat through types, tests, tools or a short durable rule; avoid long generic instruction lists. |
 | Preserve human and context boundaries | Keep context concise, delegate independent work, solve reversible blockers, and escalate only decisions or access genuinely reserved for the user. |
 

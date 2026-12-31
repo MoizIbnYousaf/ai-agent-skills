@@ -1,5 +1,5 @@
 interface:
   display_name: "Define Goal"
-  short_description: "Turn a requested task into a measurable outcome, evidence of completio"
+  short_description: "Define a verifiable task outcome and stop condition"
 policy:
   allow_implicit_invocation: false
