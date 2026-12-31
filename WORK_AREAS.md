@@ -31,13 +31,13 @@ House copies stay flat under `skills/<name>/`. The catalog holds the real struct
 
 ## Workflow
 
-32 skills. Files, docs, planning, release work, and research-to-output flows.
+35 skills. Files, docs, planning, release work, and research-to-output flows.
 
 | Branch | Skills | Source |
 | --- | --- | --- |
 | Code Quality | `benchmark-checklist`, `blast-radius`, `correct`, `interrogate`, `no-comments`, `code-review`, `diagnosing-bugs`, `tdd`, `thermo-nuclear-code-quality-review`, `prune-tests`, `untangle-codebase` | poteto, mattpocock, cursor, caldoai |
 | Files & Docs | `pdf`, `xlsx`, `docx`, `pptx` | anthropics |
-| Planning | `wayfinder`, `grilling`, `vision` | mattpocock, kunchenguid |
+| Planning | `wayfinder`, `grilling`, `vision`, `project-goals`, `define-goal`, `design-principles` | mattpocock, kunchenguid, MoizIbnYousaf |
 | Release | `pr`, `gh-pr-artifact` | mattpocock, github |
 | Research & Writing | `technical-writing`, `unslop`, `research`, `readme`, `deep-research`, `empirical-research` | poteto, mattpocock, Shpigford, google-gemini, ychampion |
 | Understanding Code | `how`, `why` | poteto |
@@ -45,11 +45,11 @@ House copies stay flat under `skills/<name>/`. The catalog holds the real struct
 
 ## Agent Engineering
 
-24 skills. MCP, skill-building, prompting discipline, and LLM application work.
+26 skills. MCP, skill-building, prompting discipline, and LLM application work.
 
 | Branch | Skills | Source |
 | --- | --- | --- |
-| Agent Workflows | `arena`, `figure-it-out`, `sharpen`, `show-me-your-work`, `wizard`, `ask` | poteto, mattpocock, MoizIbnYousaf |
+| Agent Workflows | `arena`, `figure-it-out`, `sharpen`, `show-me-your-work`, `wizard`, `ask`, `zoom-out`, `swarm` | poteto, mattpocock, MoizIbnYousaf |
 | Communication | `bro`, `in-your-own-words`, `ketchup`, `ketchup-video`, `recall`, `reframe`, `retro`, `handoff`, `teach`, `recap` | poteto, mattpocock, MoizIbnYousaf |
 | Learning | `socratic-tutor` | janestreet |
 | MCP | `mcp-builder` | anthropics |

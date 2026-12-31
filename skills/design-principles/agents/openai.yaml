@@ -1,0 +1,5 @@
+interface:
+  display_name: "Design Principles"
+  short_description: "Record or revisit a project's decision principles, tradeoffs, defaults"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Zoom Out"
+  short_description: "Explicitly pause a stuck engineering discussion, reconsider assumption"
+policy:
+  allow_implicit_invocation: false
