@@ -11,7 +11,7 @@
     {
       "name": "ai-agent-skills",
       "description": "Skills for planning, building, reviewing and explaining work. Start with ask, which picks the right one.",
-      "version": "7.0.1",
+      "version": "7.1.0",
       "author": {
         "name": "Moiz Ibn Yousaf",
         "url": "https://github.com/MoizIbnYousaf"

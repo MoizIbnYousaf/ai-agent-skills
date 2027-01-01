@@ -1,6 +1,6 @@
 Package {
     name: "skills"
-    version: "7.0.1"
+    version: "7.1.0"
     toolchain: "0.0.26"
     entry: "skills.main"
     ffi: .Some { value: Ffi { symbols: [] } }

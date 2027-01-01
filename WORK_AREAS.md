@@ -20,14 +20,13 @@ House copies stay flat under `skills/<name>/`. The catalog holds the real struct
 
 ## Backend
 
-8 skills. Systems, data, security, and runtime operations.
+7 skills. Systems, data, security, and runtime operations.
 
 | Branch | Skills | Source |
 | --- | --- | --- |
 | Architecture | `architect`, `codebase-design`, `domain-modeling`, `improve-codebase-architecture`, `prototype` | poteto, mattpocock |
 | Operations | `gh-fix-ci` | openai |
 | Security | `security-best-practices` | openai |
-| TypeScript | `typescript-best-practices` | poteto |
 
 ## Workflow
 
@@ -45,12 +44,12 @@ House copies stay flat under `skills/<name>/`. The catalog holds the real struct
 
 ## Agent Engineering
 
-26 skills. MCP, skill-building, prompting discipline, and LLM application work.
+22 skills. MCP, skill-building, prompting discipline, and LLM application work.
 
 | Branch | Skills | Source |
 | --- | --- | --- |
-| Agent Workflows | `arena`, `figure-it-out`, `sharpen`, `show-me-your-work`, `wizard`, `ask`, `zoom-out`, `swarm` | poteto, mattpocock, MoizIbnYousaf |
-| Communication | `bro`, `in-your-own-words`, `ketchup`, `ketchup-video`, `recall`, `reframe`, `retro`, `handoff`, `teach`, `recap` | poteto, mattpocock, MoizIbnYousaf |
+| Agent Workflows | `arena`, `sharpen`, `show-me-your-work`, `wizard`, `ask`, `zoom-out`, `swarm` | poteto, mattpocock, MoizIbnYousaf |
+| Communication | `bro`, `in-your-own-words`, `ketchup`, `ketchup-video`, `reframe`, `handoff`, `recap` | poteto, mattpocock, MoizIbnYousaf |
 | Learning | `socratic-tutor` | janestreet |
 | MCP | `mcp-builder` | anthropics |
 | Prompting | `meta` | MoizIbnYousaf |
