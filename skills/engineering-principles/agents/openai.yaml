@@ -1,0 +1,5 @@
+interface:
+  display_name: "Engineering Principles"
+  short_description: "Apply practical engineering judgment to a decision"
+policy:
+  allow_implicit_invocation: false

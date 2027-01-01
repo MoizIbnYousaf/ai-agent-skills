@@ -1,0 +1,5 @@
+interface:
+  display_name: "Design Principles"
+  short_description: "Record and apply project decision rules"
+policy:
+  allow_implicit_invocation: false

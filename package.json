@@ -1,6 +1,6 @@
 {
   "name": "ai-agent-skills",
-  "version": "7.0.0",
+  "version": "7.0.1",
   "description": "Skills for coding agents as one plugin, and a package manager to browse, install and keep your own.",
   "bin": {
     "ai-agent-skills": "npm/cli.js"

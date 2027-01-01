@@ -1,0 +1,5 @@
+interface:
+  display_name: "Define Goal"
+  short_description: "Define a verifiable task outcome and stop condition"
+policy:
+  allow_implicit_invocation: false

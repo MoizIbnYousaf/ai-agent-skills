@@ -1,0 +1,5 @@
+interface:
+  display_name: "Zoom Out"
+  short_description: "Reframe a stuck engineering decision deliberately"
+policy:
+  allow_implicit_invocation: false

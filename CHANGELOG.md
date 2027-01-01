@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [7.0.1] - 2026-12-31
+
+### Added
+- Six focused, host-neutral workflows: project-goals, define-goal, design-principles, zoom-out, swarm, and engineering-principles. Five are manual-only, keeping automatic context small.
+- These authored workflows work without machine-specific configuration.
+
 ## [7.0.0] - 2026-12-30
 
 The library is now a plugin that your agent can install, and it has 95 skills in place of 211. The program and every command stay. Copies that you installed stay as they are.

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Swarm"
+  short_description: "Coordinate explicit multi-agent work with evidence"
+policy:
+  allow_implicit_invocation: false
