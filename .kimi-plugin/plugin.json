@@ -1,6 +1,6 @@
 {
   "name": "ai-agent-skills",
-  "version": "7.0.1",
+  "version": "7.1.0",
   "description": "Skills for planning, building, reviewing and explaining work. Start with ask, which picks the right one.",
   "keywords": [
     "agent-skills",

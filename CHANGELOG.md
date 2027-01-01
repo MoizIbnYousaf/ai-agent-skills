@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [7.1.0] - 2027-01-01
+
+### Removed
+- Five skills that I did not use or that another skill here covers: `teach` (`socratic-tutor` stays), `retro` (`reflect` stays), `recall` (`recap` stays), `figure-it-out` (`wayfinder` and `architect` stay) and `typescript-best-practices`. They are still where Matt Pocock and Lauren Tan keep them, and their old names lead there. Copies that you installed stay as they are.
+
 ## [7.0.1] - 2026-12-31
 
 ### Added

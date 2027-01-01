@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "ai-agent-skills",
   "displayName": "AI Agent Skills",
-  "version": "7.0.1",
+  "version": "7.1.0",
   "description": "Skills for planning, building, reviewing and explaining work. Start with ask, which picks the right one.",
   "suggestedPrompts": [
     "Which skill should I use to review this branch?",

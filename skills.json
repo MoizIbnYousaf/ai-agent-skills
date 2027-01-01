@@ -1,7 +1,7 @@
 {
-  "version": "7.0.1",
-  "updated": "2026-12-31T00:00:00Z",
-  "total": 101,
+  "version": "7.1.0",
+  "updated": "2027-01-01T00:00:00Z",
+  "total": 96,
   "workAreas": [
     {
       "id": "frontend",
@@ -95,9 +95,8 @@
     {
       "id": "pstack",
       "title": "pstack",
-      "description": "Lauren Tan's engineering skills from Cursor. Start with figure-it-out.",
+      "description": "Lauren Tan's engineering skills from Cursor. Start with architect.",
       "skills": [
-        "figure-it-out",
         "architect",
         "arena",
         "benchmark-checklist",
@@ -114,14 +113,12 @@
         "maintain-verification-skill",
         "no-comments",
         "no-prose",
-        "recall",
         "reflect",
         "reframe",
         "sharpen",
         "show-me-your-work",
         "statechart",
         "technical-writing",
-        "typescript-best-practices",
         "unslop",
         "why"
       ]
@@ -179,13 +176,11 @@
         "pr",
         "prototype",
         "research",
-        "retro",
         "tdd",
         "wayfinder",
         "wizard",
         "grilling",
         "handoff",
-        "teach",
         "writing-for-agents"
       ]
     }
@@ -498,6 +493,26 @@
     {
       "from": "MoizIbnYousaf/marketing-cli/skills/marketing-psychology",
       "to": "MoizIbnYousaf/marketing-cli/skills/marketing-psychology"
+    },
+    {
+      "from": "MoizIbnYousaf/Ai-Agent-Skills/skills/teach",
+      "to": "mattpocock/skills/skills/productivity/teach"
+    },
+    {
+      "from": "MoizIbnYousaf/Ai-Agent-Skills/skills/retro",
+      "to": "mattpocock/skills/skills/engineering/retro"
+    },
+    {
+      "from": "MoizIbnYousaf/Ai-Agent-Skills/skills/recall",
+      "to": "cursor/plugins/pstack/skills/recall"
+    },
+    {
+      "from": "MoizIbnYousaf/Ai-Agent-Skills/skills/figure-it-out",
+      "to": "cursor/plugins/pstack/skills/figure-it-out"
+    },
+    {
+      "from": "MoizIbnYousaf/Ai-Agent-Skills/skills/typescript-best-practices",
+      "to": "cursor/plugins/pstack/skills/typescript-best-practices"
     }
   ],
   "skills": [
@@ -1053,38 +1068,6 @@
       "addedDate": "2026-12-21"
     },
     {
-      "name": "figure-it-out",
-      "description": "Design an auditable playbook when no narrower one fits: a large migration, an ambitious multi-part change, or work a human reviews after stepping away. Scales rigor to the task, runs a hypothesis loop, and logs decisions. Use for /figure-it-out or 'figure it out'.",
-      "category": "development",
-      "workArea": "agent-engineering",
-      "branch": "Agent Workflows",
-      "author": "poteto",
-      "source": "cursor/plugins",
-      "license": "MIT",
-      "tags": [],
-      "featured": false,
-      "verified": false,
-      "origin": "curated",
-      "trust": "listed",
-      "syncMode": "adapted",
-      "sourceUrl": "https://github.com/cursor/plugins/tree/main/pstack/skills/figure-it-out",
-      "whyHere": "Plans large or unusual work that no smaller playbook covers.",
-      "commit": "af458a9b16b38f5777f6961c27cd628910380dfa",
-      "tier": "house",
-      "vendored": true,
-      "distribution": "bundled",
-      "installSource": "",
-      "notes": "",
-      "labels": [],
-      "path": "skills/figure-it-out",
-      "addedDate": "2026-12-21",
-      "requires": [
-        "architect",
-        "arena",
-        "show-me-your-work"
-      ]
-    },
-    {
       "name": "how",
       "description": "Use for \"how does X work\", code walkthroughs before changing something, and placement / ownership / layering questions (\"where should this live\", \"which package owns this\", \"is this the right layer\"). Explains subsystem architecture, runtime flow, onboarding mental models. Use why for motivation.",
       "category": "development",
@@ -1322,36 +1305,6 @@
       ]
     },
     {
-      "name": "recall",
-      "description": "Reconstruct your recent working context from your own chat history, live state, and the shared record (user reports, prior fixes, incidents), then hand back a tight current-state brief. Use for 'recall my work on X', 'catch me up', 'what have I been working on', 'where did I leave off', before starting or resuming work.",
-      "category": "development",
-      "workArea": "agent-engineering",
-      "branch": "Communication",
-      "author": "poteto",
-      "source": "cursor/plugins",
-      "license": "MIT",
-      "tags": [],
-      "featured": false,
-      "verified": false,
-      "origin": "curated",
-      "trust": "listed",
-      "syncMode": "adapted",
-      "sourceUrl": "https://github.com/cursor/plugins/tree/main/pstack/skills/recall",
-      "whyHere": "Rebuilds your recent working context from chat history.",
-      "commit": "af458a9b16b38f5777f6961c27cd628910380dfa",
-      "tier": "house",
-      "vendored": true,
-      "distribution": "bundled",
-      "installSource": "",
-      "notes": "",
-      "labels": [],
-      "path": "skills/recall",
-      "addedDate": "2026-12-21",
-      "requires": [
-        "unslop"
-      ]
-    },
-    {
       "name": "reflect",
       "description": "Mine the active transcript for durable learnings and route each to a concrete edit on an existing skill. Use when the user says reflect.",
       "category": "development",
@@ -1518,33 +1471,6 @@
       "requires": [
         "unslop"
       ]
-    },
-    {
-      "name": "typescript-best-practices",
-      "description": "TypeScript best practices. Use when reading or editing any .ts or .tsx file.",
-      "category": "development",
-      "workArea": "backend",
-      "branch": "TypeScript",
-      "author": "poteto",
-      "source": "cursor/plugins",
-      "license": "MIT",
-      "tags": [],
-      "featured": false,
-      "verified": false,
-      "origin": "curated",
-      "trust": "listed",
-      "syncMode": "adapted",
-      "sourceUrl": "https://github.com/cursor/plugins/tree/main/pstack/skills/typescript-best-practices",
-      "whyHere": "A TypeScript reference for reading and editing.",
-      "commit": "af458a9b16b38f5777f6961c27cd628910380dfa",
-      "tier": "house",
-      "vendored": true,
-      "distribution": "bundled",
-      "installSource": "",
-      "notes": "",
-      "labels": [],
-      "path": "skills/typescript-best-practices",
-      "addedDate": "2026-12-21"
     },
     {
       "name": "unslop",
@@ -2114,36 +2040,6 @@
       "addedDate": "2026-12-21"
     },
     {
-      "name": "retro",
-      "description": "Conduct a retrospective on a coding session.",
-      "category": "development",
-      "workArea": "agent-engineering",
-      "branch": "Communication",
-      "author": "mattpocock",
-      "source": "mattpocock/skills",
-      "license": "MIT",
-      "tags": [],
-      "featured": false,
-      "verified": false,
-      "origin": "curated",
-      "trust": "listed",
-      "syncMode": "snapshot",
-      "sourceUrl": "https://github.com/mattpocock/skills/tree/main/skills/engineering/retro",
-      "whyHere": "Looks back over a coding session.",
-      "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
-      "tier": "house",
-      "vendored": true,
-      "distribution": "bundled",
-      "installSource": "",
-      "notes": "",
-      "labels": [],
-      "path": "skills/retro",
-      "addedDate": "2026-12-21",
-      "requires": [
-        "writing-for-agents"
-      ]
-    },
-    {
       "name": "tdd",
       "description": "Test-driven development. Use when the user wants to build features or fix bugs test-first, mentions \"red-green-refactor\", or wants integration tests.",
       "category": "development",
@@ -2281,33 +2177,6 @@
       "notes": "",
       "labels": [],
       "path": "skills/handoff",
-      "addedDate": "2026-12-21"
-    },
-    {
-      "name": "teach",
-      "description": "Teach the user a new skill or concept, within this workspace.",
-      "category": "development",
-      "workArea": "agent-engineering",
-      "branch": "Communication",
-      "author": "mattpocock",
-      "source": "mattpocock/skills",
-      "license": "MIT",
-      "tags": [],
-      "featured": false,
-      "verified": false,
-      "origin": "curated",
-      "trust": "listed",
-      "syncMode": "snapshot",
-      "sourceUrl": "https://github.com/mattpocock/skills/tree/main/skills/productivity/teach",
-      "whyHere": "Teaches you a concept inside your own workspace.",
-      "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
-      "tier": "house",
-      "vendored": true,
-      "distribution": "bundled",
-      "installSource": "",
-      "notes": "",
-      "labels": [],
-      "path": "skills/teach",
       "addedDate": "2026-12-21"
     },
     {
