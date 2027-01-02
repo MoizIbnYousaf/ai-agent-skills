@@ -44,7 +44,7 @@ House copies stay flat under `skills/<name>/`. The catalog holds the real struct
 
 ## Agent Engineering
 
-22 skills. MCP, skill-building, prompting discipline, and LLM application work.
+23 skills. MCP, skill-building, prompting discipline, and LLM application work.
 
 | Branch | Skills | Source |
 | --- | --- | --- |
@@ -52,5 +52,5 @@ House copies stay flat under `skills/<name>/`. The catalog holds the real struct
 | Communication | `bro`, `in-your-own-words`, `ketchup`, `ketchup-video`, `reframe`, `handoff`, `recap` | poteto, mattpocock, MoizIbnYousaf |
 | Learning | `socratic-tutor` | janestreet |
 | MCP | `mcp-builder` | anthropics |
-| Prompting | `meta` | MoizIbnYousaf |
+| Prompting | `meta`, `find-me-a-prompt` | MoizIbnYousaf, emilkowalski |
 | Skill Authoring | `skill-creator`, `no-prose`, `reflect`, `writing-for-agents`, `skill-library` | anthropics, poteto, mattpocock, MoizIbnYousaf |

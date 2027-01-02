@@ -1,7 +1,7 @@
 {
-  "version": "7.1.0",
-  "updated": "2027-01-01T00:00:00Z",
-  "total": 96,
+  "version": "7.2.0",
+  "updated": "2027-01-02T00:00:00Z",
+  "total": 97,
   "workAreas": [
     {
       "id": "frontend",
@@ -139,7 +139,8 @@
         "learn-taste",
         "mobile-native",
         "pick-ui-library",
-        "ui-research"
+        "ui-research",
+        "find-me-a-prompt"
       ]
     },
     {
@@ -3254,6 +3255,35 @@
       "addedDate": "2026-12-31",
       "lastCurated": "2026-12-31T00:00:00Z",
       "path": "skills/engineering-principles"
+    },
+    {
+      "name": "find-me-a-prompt",
+      "description": "Look at a project and find which prompts from aiforui.dev/prompts are worth running on it, then run the one you pick.",
+      "category": "development",
+      "workArea": "agent-engineering",
+      "branch": "Prompting",
+      "author": "emilkowalski",
+      "source": "emilkowalski/skills",
+      "license": "MIT",
+      "tier": "upstream",
+      "distribution": "live",
+      "vendored": false,
+      "installSource": "emilkowalski/skills/skills/find-me-a-prompt",
+      "requires": [],
+      "tags": [],
+      "featured": false,
+      "verified": false,
+      "origin": "curated",
+      "trust": "listed",
+      "syncMode": "live",
+      "sourceUrl": "https://github.com/emilkowalski/skills/tree/main/skills/find-me-a-prompt",
+      "whyHere": "Finds which well-known prompts fit your project, and shows why.",
+      "lastVerified": "",
+      "notes": "",
+      "labels": [],
+      "addedDate": "2027-01-02",
+      "lastCurated": "2027-01-02T00:00:00Z",
+      "path": ""
     }
   ]
 }

@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [7.2.0] - 2027-01-02
+
+### Added
+- `find-me-a-prompt` by Emil Kowalski. It looks at your project, finds which of a short list of well-known prompts fit it, shows where in the code it saw that, and runs the one you pick. It installs from his repository, and comes with his plugin. It is in the collection `emil-kowalski`.
+
 ## [7.1.0] - 2027-01-01
 
 ### Removed
