@@ -9,10 +9,10 @@
   <a href="https://github.com/MoizIbnYousaf/Ai-Agent-Skills"><img alt="GitHub stars" src="https://img.shields.io/github/stars/MoizIbnYousaf/Ai-Agent-Skills?style=for-the-badge&label=stars&labelColor=313244&color=89b4fa&logo=github&logoColor=cdd6f4" /></a>
   <a href="https://www.npmjs.com/package/ai-agent-skills"><img alt="npm version" src="https://img.shields.io/npm/v/ai-agent-skills?style=for-the-badge&label=version&labelColor=313244&color=b4befe&logo=npm&logoColor=cdd6f4" /></a>
   <a href="https://www.npmjs.com/package/ai-agent-skills"><img alt="npm total downloads" src="https://img.shields.io/npm/dt/ai-agent-skills?style=for-the-badge&label=downloads&labelColor=313244&color=f5e0dc&logo=npm&logoColor=cdd6f4" /></a>
-  <a href="https://github.com/MoizIbnYousaf/Ai-Agent-Skills#the-library"><img alt="Library structure" src="https://img.shields.io/badge/library-96%20skills%20%C2%B7%204%20shelves-cba6f7?style=for-the-badge&labelColor=313244&logo=bookstack&logoColor=cdd6f4" /></a>
+  <a href="https://github.com/MoizIbnYousaf/Ai-Agent-Skills#the-library"><img alt="Library structure" src="https://img.shields.io/badge/library-97%20skills%20%C2%B7%204%20shelves-cba6f7?style=for-the-badge&labelColor=313244&logo=bookstack&logoColor=cdd6f4" /></a>
 </p>
 
-<p align="center"><sub>74 copies kept here · 22 installed from their authors</sub></p>
+<p align="center"><sub>74 copies kept here · 23 installed from their authors</sub></p>
 <!-- GENERATED:library-stats:end -->
 
 ```bash
@@ -87,11 +87,12 @@ That also installs these two in Claude Code, Codex and Antigravity. Nothing of t
 | have a change reviewed | `code-review`, `interrogate`, `thermo-nuclear-code-quality-review` |
 | build or polish an interface | `frontend-design`, `build-design`, `better-interface`, `emil-design-eng` |
 | animate it | `better-motion`, `choreograph`, `gestures` |
+| find a prompt worth running on your project | `find-me-a-prompt` |
 | look something up | `research`, `deep-research`, `ui-research` |
 | write | `technical-writing`, `readme`, `unslop`, `pr` |
 | catch up or hand over | `ketchup`, `recap`, `handoff`, `meta` |
 
-`emil-design-eng`, `choreograph`, `gestures` and `ui-research` come with Emil Kowalski's plugin.
+`emil-design-eng`, `choreograph`, `gestures`, `find-me-a-prompt` and `ui-research` come with Emil Kowalski's plugin.
 
 ## The program
 
@@ -148,10 +149,10 @@ npx ai-agent-skills uninstall anthropics/skills      # remove all that came from
 | Frontend | 31 | Interfaces, design systems, browser work, and product polish. |
 | Backend | 7 | Systems, data, security, and runtime operations. |
 | Workflow | 36 | Files, docs, planning, release work, and research-to-output flows. |
-| Agent Engineering | 22 | MCP, skill-building, prompting discipline, and LLM application work. |
+| Agent Engineering | 23 | MCP, skill-building, prompting discipline, and LLM application work. |
 <!-- GENERATED:shelf-table:end -->
 
-[WORK_AREAS.md](./WORK_AREAS.md) lists every skill. The 73 in the plugin are kept in this repository, each at a fixed commit of its author, and install offline. The other 22 install from their authors' repositories, so you get the current version: Emil Kowalski's, and ten that are large or that your agent already has something like. A weekly check confirms that each of those still exists. When a skill moves or leaves, its old name tells you where to find it.
+[WORK_AREAS.md](./WORK_AREAS.md) lists every skill. The 74 in the plugin are kept in this repository, each at a fixed commit of its author, and install offline. The other 23 install from their authors' repositories, so you get the current version: Emil Kowalski's, and ten that are large or that your agent already has something like. A weekly check confirms that each of those still exists. When a skill moves or leaves, its old name tells you where to find it.
 
 Version 6 had 211 skills. `npx ai-agent-skills@6 install <name>` still installs every one of them, and the [changelog](./CHANGELOG.md) lists the ones that left.
 
@@ -289,7 +290,7 @@ Nearly all that is left is Node: started without it, the program lists the libra
 | `cursor/plugins` | 25 |
 | `jakubkrehel/skills` | 14 |
 | `mattpocock/skills` | 14 |
-| `emilkowalski/skills` | 12 |
+| `emilkowalski/skills` | 13 |
 | `MoizIbnYousaf/Ai-Agent-Skills` | 10 |
 | `anthropics/skills` | 7 |
 | `openai/skills` | 3 |
